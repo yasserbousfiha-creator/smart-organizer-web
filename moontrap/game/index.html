@@ -152,7 +152,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=4;
+const GAME_VERSION=5;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -816,6 +816,36 @@ function sfx(k){
  g.gain.setValueAtTime(S[4],n);g.gain.exponentialRampToValueAtTime(0.0001,n+S[3]);o.start(n);o.stop(n+S[3]+0.02);
  }catch(e){}
 }
+// splash jingle: oud-like plucks up the Hijaz scale on D, darbuka dum/tak, a chime for the crescent and a pop for the byline
+let jingled=false;
+function jingle(){
+ if(jingled||!ac)return;jingled=true;
+ try{
+ const t0=ac.currentTime+0.05,out=ac.createGain();out.gain.value=0.55;
+ const dl=ac.createDelay(),fb=ac.createGain(),wet=ac.createGain();dl.delayTime.value=0.19;fb.gain.value=0.28;wet.gain.value=0.3;
+ out.connect(ac.destination);out.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(ac.destination);
+ const env=(g,t,a,v,d)=>{g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+d)};
+ const pluck=(f,t,d,v)=>{const o=ac.createOscillator(),o2=ac.createOscillator(),lp=ac.createBiquadFilter(),g=ac.createGain();
+  o.type='sawtooth';o2.type='triangle';o.frequency.value=f;o2.frequency.value=f*2.003;lp.type='lowpass';lp.Q.value=4;
+  lp.frequency.setValueAtTime(3200,t);lp.frequency.exponentialRampToValueAtTime(500,t+d*0.6);
+  o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(out);env(g,t,0.004,v,d);o.start(t);o2.start(t);o.stop(t+d+0.05);o2.stop(t+d+0.05)};
+ const bell=(f,t,d,v)=>{for(const [m,k] of [[1,1],[2.76,0.35],[5.4,0.12]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*m;o.connect(g);g.connect(out);env(g,t,0.003,v*k,d/m);o.start(t);o.stop(t+d+0.05)}};
+ const noiseBuf=(()=>{const b=ac.createBuffer(1,ac.sampleRate*0.25,ac.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;return b})();
+ const dum=(t,v)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(52,t+0.25);o.connect(g);g.connect(out);env(g,t,0.003,v,0.4);o.start(t);o.stop(t+0.45)};
+ const tak=(t,v)=>{const n=ac.createBufferSource(),bp=ac.createBiquadFilter(),g=ac.createGain();n.buffer=noiseBuf;bp.type='bandpass';bp.frequency.value=2600;bp.Q.value=1.2;n.connect(bp);bp.connect(g);g.connect(out);env(g,t,0.002,v,0.09);n.start(t);n.stop(t+0.12)};
+ const D=293.66,H=[D,311.13,369.99,392,440,466.16,523.25,587.33];
+ // crescent drops
+ bell(1760,t0+0.15,1.2,0.07);bell(2637,t0+0.3,1,0.04);
+ // title wipes in: run up the scale
+ [0,1,2,3,4,5,4,6].forEach((n,i)=>pluck(H[n],t0+0.35+i*0.12,0.5,0.16));
+ dum(t0+0.35,0.5);tak(t0+0.59,0.22);tak(t0+0.71,0.16);dum(t0+0.95,0.45);tak(t0+1.19,0.2);tak(t0+1.31,0.14);
+ // byline pops: strummed chord + boing
+ const tb=t0+1.45;dum(tb,0.6);[D/2,D,369.99,440,587.33].forEach((f,i)=>pluck(f,tb+i*0.025,1.4,0.13));
+ {const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(380,tb);o.frequency.exponentialRampToValueAtTime(980,tb+0.14);o.connect(g);g.connect(out);env(g,tb,0.005,0.09,0.2);o.start(tb);o.stop(tb+0.25)}
+ // version: soft closing chime
+ bell(1174.66,t0+2.05,1.6,0.06);bell(1760,t0+2.17,1.4,0.04);
+ }catch(e){}
+}
 function startAudio(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.resume)ac.resume()}catch(e){}}
 
 /* =============== INPUT =============== */
@@ -877,7 +907,10 @@ function splash(){
  // a deep link (#lvN) or a hot reload goes straight to the game
  if(/^#lv\d+$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
  let gone=false;const out=()=>{if(gone)return;gone=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};
- s.addEventListener('pointerdown',()=>{startAudio();out()});
+ // the app's WebView lets sound start on its own; a browser waits for the first tap, which then plays it
+ startAudio();setTimeout(()=>{if(ac&&ac.state==='running')jingle()},60);
+ s.addEventListener('pointerdown',()=>{startAudio();if(!gone)jingle();out()});
+ addEventListener('keydown',function k(){removeEventListener('keydown',k);startAudio();if(!gone)jingle();out()});
  if(/still/.test(location.search))s.classList.add('still');
  if(!/hold/.test(location.search))setTimeout(out,3800);
 }
