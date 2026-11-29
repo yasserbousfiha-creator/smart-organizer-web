@@ -92,6 +92,15 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 @keyframes sShine{to{background-position:-50% 0}}
 @keyframes sPop{0%{opacity:0;transform:scale(.3)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
 @keyframes sUp{to{opacity:1;transform:none}}
+.modes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.mode{position:relative;background:rgba(23,19,48,.7);border:1.5px solid var(--line);padding:7px 18px;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:150px}
+.mode b{font-family:var(--display);font-weight:400;font-size:22px;line-height:1.2;color:var(--ink)}
+.mode small{font-size:12px;color:var(--muted);font-weight:400}
+.mode.on{border-color:var(--accent);background:rgba(242,179,61,.13)}
+.mode.on b{color:var(--accent)}
+.mode i{position:absolute;top:-9px;inset-inline-start:-6px;background:var(--fez);color:#fff;font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px}
+@media (max-height:460px){#menuDesc,.keys{display:none}.screen{gap:9px}.screen h1{font-size:clamp(34px,13vh,60px)}}
+@media (pointer:coarse){.keys{display:none}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}.splash *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 </head>
@@ -124,12 +133,16 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 
     <div class="screen" id="menuScr">
       <h1>فخ القمر</h1>
-      <p>حمّادي فالمدينة القديمة. الطريق للباب باين ساهل، ولكن كل خطوة فيها فخ، وكل ما متي المرحلة كتبدّل.</p>
+      <p id="menuDesc">حمّادي فالمدينة القديمة. الطريق للباب باين ساهل، ولكن كل خطوة فيها فخ، وكل ما متي المرحلة كتبدّل.</p>
+      <div class="modes">
+        <button class="mode" type="button" data-mode="city"><b>المدينة</b><small>20 مرحلة · كتقفز</small></button>
+        <button class="mode" type="button" data-mode="flip"><b>المقلوب</b><small>30 مرحلة · كتقلب الجاذبية</small><i>جديد</i></button>
+      </div>
       <div class="row">
         <button class="cta" id="playBtn" type="button">العب</button>
         <button class="sec" id="levelsBtn" type="button">المراحل</button>
       </div>
-      <div class="keys"><kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> للقفز · <kbd>R</kbd> للإعادة</div>
+      <div class="keys" id="menuKeys"><kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> للقفز · <kbd>R</kbd> للإعادة</div>
       <div class="sub" id="menuStats"></div>
     </div>
 
@@ -140,8 +153,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
     </div>
 
     <div class="screen" id="endScr" hidden>
-      <h1>كملتي المدينة!</h1>
-      <p>حمّادي دوّز 20 مرحلة ب <b id="endDeaths">0</b> موتة. العالم الجاي، السوق، غادي يوصل فالتحديث.</p>
+      <h1 id="endTitle">كملتي المدينة!</h1>
+      <p id="endText"></p>
       <button class="cta" id="endBtn" type="button">القائمة</button>
     </div>
 
@@ -152,7 +165,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=5;
+const GAME_VERSION=6;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -166,7 +179,7 @@ const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)'
    ^ spikes  v ceiling spikes  h hidden spikes  P start  D door
 */
 const roll=(A,speed,r=20,delay=0)=>A.saw({r,path:t=>({x:1000-Math.max(0,t-delay)*speed,y:GROUND-r})});
-const LEVELS=[
+const CLASSIC=[
 {name:'أول خطوة',
  map(F,S){F('#',0,29,14,16);F('.',12,13,14,16);S('P',2,13);S('D',27,13);F('h',23,24,13,13)},
  hint:a=>a===1?'شي حاجة تبدلات...':a===2?'ولا كتعرف كلشي؟':null,
@@ -347,16 +360,231 @@ const LEVELS=[
   else A.zone(21.5,30,()=>A.pop(26,27));
  }},
 ];
+/* =============== FLIP MODE: «المقلوب» ===============
+   The jump button turns gravity over. Ceiling = rows 0-3 (Hammadi hangs under row 3, at row 4), floor = rows 14-16.
+   Extra map chars: H hidden spikes in the ceiling, U a door hanging from the ceiling. def.up = start on the ceiling.
+*/
+const CY=4*T, MID=(CY+GROUND)/2;
+const BOX=F=>{F('#',0,29,0,3);F('#',0,29,14,16)};
+const rollF=(A,sp,r=20,d=0)=>A.saw({r,path:t=>({x:1000-Math.max(0,t-d)*sp,y:GROUND-r})});
+const rollC=(A,sp,r=20,d=0)=>A.saw({r,path:t=>({x:1000-Math.max(0,t-d)*sp,y:CY+r})});
+const vsaw=(A,c,amp,k,ph=0,r=22)=>A.saw({r,path:t=>({x:c*T+16,y:MID+amp*Math.sin(k*t+ph)})});
+const isUp=p=>p.gd<0, isDn=p=>p.gd>0;
+const FLIP=[
+{name:'الدنيا مقلوبة',
+ map(F,S){BOX(F);F('h',8,10,13,13);F('^',11,18,13,13);F('h',20,22,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ما تنزلش بزربة':null,
+ setup(A,a){
+  if(a===0)A.say('زر القفز هنا كيقلب الجاذبية');
+  A.zone(5.5,30,()=>A.pop(8,10),isDn);
+  if(a>=1)A.zone(17,30,()=>A.pop(20,22),isUp);
+ }},
+{name:'السقف عندو الشوك',
+ map(F,S){BOX(F);F('^',6,12,13,13);F('v',15,22,4,4);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'المنشار كيجي من القدام':null,
+ setup(A,a){
+  if(a===0)A.zone(13.5,30,()=>A.say('ساهلة؟'),isDn);
+  else A.zone(13.5,30,()=>rollF(A,240),isDn);
+ }},
+{name:'الحفرة',
+ map(F,S){BOX(F);F('.',9,13,14,16);F('.',17,21,0,3);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'السقف حتى هو كيطيح':null,
+ setup(A,a){
+  A.crumble(14,16,14,16,0.4);
+  if(a>=1)A.crumble(5,8,0,3,0.45);
+ }},
+{name:'الأعمدة',
+ map(F,S,a){BOX(F);F('#',7,8,8,13);F('#',13,14,4,9);F('#',19,20,8,13);F('#',24,25,4,9);S('P',2,13);if(a===0)S('D',27,13);else S('U',27,4)},
+ hint:a=>a===1?'الباب ولّا فالسقف':null,
+ setup(A,a){
+  if(a===0)A.zone(22,30,()=>{A.doorTo(27,4,500,true);A.say('الباب طلع للسقف')},isDn);
+  else A.zone(26.4,30,()=>{A.doorTo(27,13,500,false);A.say('دابا تحت!')},isUp);
+ }},
+{name:'المنشار الطالع',
+ map(F,S){BOX(F);F('^',9,12,13,13);F('v',15,18,4,4);F('^',21,24,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'المناشير فاقو':null,
+ setup(A,a){
+  const k=a>=1?2.0:1.6;
+  vsaw(A,13.5,105,k,0);vsaw(A,19.5,105,k,Math.PI);
+  if(a===0)A.zone(25,30,()=>rollF(A,200),isDn);
+ }},
+{name:'الزربية',
+ map(F,S){BOX(F);F('.',7,23,14,16);F('.',6,24,0,3);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'المنشار كيتسنا فالأرض':null,
+ setup(A,a){
+  A.carpet({w:3,path:t=>({x:6*T+(1-Math.cos(t*0.9))/2*16*T,y:9*T})});
+  if(a===0)A.say('شد الزربية من تحت');
+  else A.zone(21,30,()=>rollF(A,220),isUp);
+ }},
+{name:'السقف طاح',
+ map(F,S){BOX(F);F('^',8,21,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'السقف ماشي ديما صاحبك':null,
+ setup(A,a){
+  A.zone(a>=1?9:11,30,()=>{A.drop(14,15,2,3);A.say('السقف طاح!')},isUp);
+  if(a>=1)A.zone(16.5,30,()=>A.drop(19,20,2,3),isUp);
+ }},
+{name:'الموجة',
+ map(F,S){BOX(F);F('h',1,26,13,13);F('^',12,13,13,13);F('v',16,17,4,4);F('^',20,21,13,13);S('P',1,13);S('D',28,13)},
+ hint:a=>a===1?'الموجة ولات أسرع':null,
+ setup(A,a){A.say('جري!');A.wave(1,26,1.0,a>=1?1/7:1/5.5)}},
+{name:'الباب المقلوب',
+ map(F,S){BOX(F);F('^',12,22,13,13);F('H',22,26,4,4);S('P',2,13);S('D',9,13)},
+ hint:a=>a===1?'هاد المرة الباب تحت':null,
+ setup(A,a){
+  A.fakeDoor();
+  A.zone(7.2,30,()=>{A.hideDoor();A.say('هادا ماشي الباب');A.after(0.6,()=>a>=1?A.realDoor(25,13):A.realDoor(25,4,true))});
+  if(a>=1)A.zone(19.5,30,()=>A.pop(22,26,'down'),isUp);
+ }},
+{name:'الدروج',
+ map(F,S){BOX(F);F('.',7,22,14,16);F('v',11,12,4,4);F('v',17,18,4,4);F('=',10,13,10,10);F('=',16,19,10,10);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'حتى الخشبة الأولى عيات':null,
+ setup(A,a){
+  if(a===0)A.crumble(16,19,10,10,0.45);
+  else A.crumble(10,13,10,10,0.6);
+ }},
+{name:'فوق وتحت',
+ map(F,S){BOX(F);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'دابا أسرع':null,
+ setup(A,a){
+  const sp=a>=1?250:220;
+  A.every(2.4,()=>rollF(A,sp),1.0);
+  A.every(2.4,()=>rollC(A,sp),2.2);
+ }},
+{name:'الجاذبية كتقلب بوحدها',
+ map(F,S){BOX(F);F('v',10,15,4,4);F('^',20,23,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'هنا الجاذبية كتقلب بوحدها':null,
+ setup(A,a){
+  A.zone(a>=1?7.5:9.5,30,()=>{A.flip();A.say('الجاذبية تقلبات!')},isDn);
+  if(a>=1)A.zone(17,30,()=>{A.flip();A.say('عاوتاني!')},isUp);
+ }},
+{name:'الزليج المكسور',
+ map(F,S){BOX(F);F('.',6,23,0,2);F('C',6,23,3,3);F('^',6,15,13,13);F('H',19,20,4,4);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'انزل قبل الشوك':null,
+ setup(A,a){
+  if(a>=1){A.crumble(6,23,3,3,0.22);A.zone(16,30,()=>A.pop(19,20,'down'),isUp)}
+ }},
+{name:'الفانوس',
+ map(F,S){BOX(F);F('^',9,21,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'دارو بالزربة':null,
+ setup(A,a){
+  const k=a>=1?1.7:1.3;
+  for(const ph of [0,Math.PI])A.saw({r:22,path:t=>({x:15*T+125*Math.cos(k*t+ph),y:MID+125*Math.sin(k*t+ph)})});
+ }},
+{name:'البيبان الكذابين',
+ map(F,S){BOX(F);F('^',11,23,13,13);S('P',2,13);S('D',8,13)},
+ hint:a=>a===1?'المنشار كيعرف فين غادي':null,
+ setup(A,a){
+  A.fakeDoor();
+  A.zone(6.2,30,()=>{A.hideDoor();A.say('كذاب');A.after(0.6,()=>{A.realDoor(16,4,true);L.door.fake=true})});
+  A.zone(13.5,30,()=>{A.hideDoor();A.say('حتى هادا!');A.after(0.6,()=>A.realDoor(26,13));if(a>=1)rollC(A,230)},p=>isUp(p)&&L.door&&L.door.vis&&L.door.fake);
+ }},
+{name:'النفق',
+ map(F,S,a){BOX(F);F('#',5,24,8,9);F('^',8,11,13,13);F('v',14,17,10,10);F('^',20,22,13,13);if(a>=1)F('f',18,19,8,9);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الحيط فيه بلاصة كذابة':null,
+ setup(){}},
+{name:'السما مفتوحة',
+ map(F,S){BOX(F);F('.',6,11,0,3);F('.',17,23,0,3);F('.',12,16,14,16);F('.',24,25,14,16);S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الأرض حتى هي كتكذب':null,
+ setup(A,a){if(a>=1)A.crumble(26,27,14,16,0.25)}},
+{name:'الشوك كيتبعك',
+ map(F,S){BOX(F);F('h',1,27,13,13);F('H',1,27,4,4);F('^',10,11,13,13);F('v',18,19,4,4);S('P',1,13);S('D',28,13)},
+ hint:a=>a===1?'ولات أسرع':null,
+ setup(A,a){const per=a>=1?1/6.5:1/5;A.say('جري!');
+  for(let c=1;c<=27;c++){const cc=c;A.after(0.8+(c-1)*per,()=>A.pop(cc,cc,'up'));A.after(1.6+(c-1)*per,()=>A.pop(cc,cc,'down'))}}},
+{name:'المرايا',
+ map(F,S){BOX(F);F('^',6,8,13,13);F('v',11,13,4,4);F('^',16,18,13,13);F('v',21,23,4,4);S('P',1,13);S('D',28,13)},
+ hint:a=>a===1?'المنشار فالوسط':null,
+ setup(A,a){if(a>=1)vsaw(A,14.5,105,1.8,0)}},
+{name:'الزربيتين',
+ map(F,S){BOX(F);F('.',5,24,14,16);F('.',5,24,0,3);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'المنشار كيتسناك فالآخر':null,
+ setup(A,a){
+  A.carpet({w:3,path:t=>({x:5*T+(1-Math.cos(t*0.8))/2*8*T,y:14*T})});
+  A.carpet({w:3,path:t=>({x:13*T+(1-Math.cos(t*0.8+Math.PI))/2*9*T,y:7*T})});
+  if(a>=1)A.zone(23,30,()=>rollF(A,200),isUp);
+ }},
+{name:'الباب كينقز',
+ map(F,S){BOX(F);F('^',6,10,13,13);F('v',14,18,4,4);S('P',2,13);S('D',25,13)},
+ hint:a=>a===1?'الباب كيبدّل بسرعة':null,
+ setup(A,a){
+  const per=a>=1?1.3:1.7;let top=false;
+  A.zone(20,30,()=>A.every(per,()=>{top=!top;A.doorTo(25,top?4:13,700,top)},0.3));
+ }},
+{name:'الأرض الكذابة',
+ map(F,S,a){BOX(F);F('.',0,29,0,2);
+  F('f',9,10,14,16);
+  if(a!==1)F('f',15,16,3,3);
+  if(a>=1){F('f',12,13,3,3);F('f',20,21,14,16)}
+  if(a>=2)F('f',24,24,3,3);
+  S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الأرض والسقف بدّلو البلايص':a===2?'كلشي كذاب':null,
+ setup(){}},
+{name:'المنشار الكبير',
+ map(F,S){BOX(F);F('^',8,10,13,13);F('v',14,16,4,4);F('^',20,22,13,13);F('.',25,25,0,3);S('P',3,13);S('D',28,13)},
+ hint:a=>a===1?'المنشار ولّا أسرع':null,
+ setup(A,a){const v=a>=1?150:125;A.say('جري!');A.saw({r:150,big:true,path:t=>({x:-170+Math.max(0,t-0.8)*v,y:MID})})}},
+{name:'الأشباح',
+ map(F,S){BOX(F);F('^',9,20,13,13);F('h',21,23,13,13);F('g',9,11,8,8);F('g',17,18,9,9);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'كاين حيوط ما كيبانوش':null,
+ setup(A,a){if(a>=1)A.zone(14,30,()=>A.pop(21,23,'up'),isUp)}},
+{name:'القمر الكامل',
+ map(F,S){BOX(F);F('.',6,23,14,16);F('v',10,12,4,4);F('v',18,20,4,4);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الزربية ولات أسرع':null,
+ setup(A,a){
+  const k=a>=1?0.85:0.7;
+  if(a===0)A.say('طلع للسقف، ونزل على الزربية');
+  A.carpet({w:3,path:t=>({x:6*T+(1-Math.cos(t*k))/2*15*T,y:10*T})});
+  vsaw(A,14.5,90,1.5,0);
+ }},
+{name:'الطريق كيتهرس',
+ map(F,S){BOX(F);F('.',0,29,0,2);F('C',5,25,3,3);F('C',5,25,14,14);F('.',5,25,15,16);S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'ما توقفش، والمنشار جاي':null,
+ setup(A,a){A.crumble(5,25,3,3,0.35);A.crumble(5,25,14,14,0.35);
+  A.zone(8,30,()=>rollF(A,240));
+  A.zone(14,30,()=>rollC(A,a>=1?260:230),isUp);
+  if(a>=1)A.zone(19,30,()=>rollF(A,260),isDn)}},
+{name:'ليلة المناشير',
+ map(F,S){BOX(F);F('^',5,8,13,13);F('v',11,14,4,4);F('^',17,20,13,13);F('v',23,25,4,4);S('P',1,13);S('D',28,13)},
+ hint:a=>a===1?'المناشير ولّاو أسرع':null,
+ setup(A,a){const k=a>=1?2.1:1.7;vsaw(A,9.5,105,k,0);vsaw(A,15.5,105,k,2.1);vsaw(A,21.5,105,k,4.2)}},
+{name:'الجاذبية المجنونة',
+ map(F,S){BOX(F);F('^',7,9,13,13);F('v',12,14,4,4);F('^',17,19,13,13);F('v',22,24,4,4);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'كتقلب كل شوية، حسب معاها':null,
+ setup(A,a){A.say('الجاذبية حماقت');A.every(a>=1?1.6:2.0,()=>A.flip(),1.5)}},
+{name:'آخر الليل',
+ map(F,S){BOX(F);F('.',8,12,14,16);F('.',17,21,0,3);F('^',22,24,13,13);S('P',2,13);S('D',14,13)},
+ hint:a=>a===1?'الباب الأول ديما كذاب':null,
+ setup(A,a){
+  A.fakeDoor();
+  A.zone(12.5,30,()=>{A.hideDoor();A.say('ههه');A.after(0.5,()=>A.realDoor(27,4,true));rollF(A,a>=1?260:220)},isDn);
+  A.every(2.6,()=>rollC(A,200),2.0);
+ }},
+{name:'القمر المقلوب',
+ map(F,S){BOX(F);F('.',7,9,14,16);F('.',12,14,0,3);F('^',17,19,13,13);F('.',21,23,0,3);F('h',25,26,13,13);S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'المنشار الكبير كيعرف الطريق':null,
+ setup(A,a){
+  const v=a>=1?150:130;A.say('آخر مرحلة، جري');
+  A.saw({r:150,big:true,path:t=>({x:-170+Math.max(0,t-1)*v,y:MID})});
+  A.zone(a>=1?22.5:24,30,()=>A.pop(25,26,'up'),isDn);
+ }},
+];
+
+const MODES={
+ city:{key:'moontrap.v1',levels:CLASSIC,title:'المدينة القديمة',flip:false},
+ flip:{key:'moontrap.flip.v1',levels:FLIP,title:'المقلوب',flip:true}};
+let mode='city',M=MODES.city,LEVELS=CLASSIC,started=false;
 
 /* =============== STATE =============== */
 let L=null, lv=0, state='menu', deadT=0, winT=0, shake=0, parts=[], fez=null;
 let attempts=LEVELS.map(()=>0);
-const P={x:0,y:0,w:18,h:28,vx:0,vy:0,on:false,coy:0,buf:0,face:1,sq:0,gb:null,anim:0};
+const P={x:0,y:0,w:18,h:28,vx:0,vy:0,on:false,coy:0,buf:0,face:1,sq:0,gb:null,anim:0,gd:1};
 const K={l:false,r:false,j:false,jp:false};
-const SAVE_KEY='moontrap.v1';
-let prog={unlocked:0,best:{},total:0};
-try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&typeof s.unlocked==='number')prog=Object.assign(prog,s)}catch(e){}
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(prog))}catch(e){}}
+let prog;
+function loadProg(){prog={unlocked:0,best:{},total:0};try{const s=JSON.parse(localStorage.getItem(M.key)||'null');if(s&&typeof s.unlocked==='number')prog=Object.assign(prog,s)}catch(e){}}
+loadProg();
+function save(){try{localStorage.setItem(M.key,JSON.stringify(prog))}catch(e){}}
+function setMode(m){if(!MODES[m])return;mode=m;M=MODES[m];LEVELS=M.levels;attempts=LEVELS.map(()=>0);loadProg();
+ try{localStorage.setItem('moontrap.mode',m)}catch(e){}if(started)fit()}
 
 const TAUNTS=['ما كنتيش متوقعها، صح؟','المنشار كان كيتسناك','عاود، وردّ البال','قريب... ولا لا','اللعبة كتعرفك مزيان','الطربوش طار، عاود','حتى أنا ما توقعتهاش','هادي ساهلة، غير ما شفتيهاش','حمّادي كيسمح ليك'];
 
@@ -368,17 +596,18 @@ function api(){
   zone:(x0,x1,fn,cond)=>L.zones.push({x0:x0*T,x1:x1*T,fn,cond,done:false}),
   after:(s,fn)=>L.timers.push({t:s,fn}),
   every:(p,fn,off=0)=>L.timers.push({t:off,period:p,fn}),
-  pop:(c0,c1)=>{let any=false;for(const s of L.spikes)if(s.hid&&s.c>=c0&&s.c<=c1&&s.target>0){s.target=0;any=true}if(any)sfx('pop')},
+  pop:(c0,c1,w)=>{let any=false;for(const s of L.spikes)if(s.hid&&s.c>=c0&&s.c<=c1&&s.target>0&&(!w||(w==='down')===s.down)){s.target=0;any=true}if(any)sfx('pop')},
+  flip:()=>{if(state!=='play')return;P.gd=-P.gd;P.on=false;P.gb=null;P.vy=P.gd*160;sfx('flip');shake=Math.max(shake,reduce?0:5)},
   wave(c0,c1,delay,per){for(let c=c0;c<=c1;c++){const cc=c;L.timers.push({t:delay+(c-c0)*per,fn:()=>this.pop(cc,cc)})}},
   crumble:(c0,c1,r0,r1,d)=>{for(const b of L.blocks)if(b.c>=c0&&b.c<=c1&&b.r>=r0&&b.r<=r1)b.crumble=d},
   drop:(c0,c1,r0,r1)=>{for(const b of L.blocks)if(b.c>=c0&&b.c<=c1&&b.r>=r0&&b.r<=r1&&b.st==='static'){b.st='drop';b.vy=0}sfx('rumble')},
   saw:o=>{const s=Object.assign({x:-99,y:-99,r:22,t:0,rot:0,kind:o.big?'big':'saw'},o);if(s.path){const p=s.path(0);s.x=p.x;s.y=p.y}L.saws.push(s);if(L.t>0.05)sfx('saw');return s},
   tajine:x=>{L.saws.push({kind:'tajine',x,y:-30,r:15,t:0,rot:0,vy:0,upd:tajUpd})},
   carpet:o=>{const p=o.path(0);const b={x:p.x,y:p.y,w:o.w*T,h:12,c:-1,r:-1,grp:'k'+L.blocks.length,kind:'carpet',st:'static',vy:0,timer:0,crumble:null,ghost:false,vis:true,top:false,path:o.path,dx:0,dy:0};L.blocks.push(b);return b},
-  doorTo:(c,r,spd)=>{L.door.tx=c*T;L.door.ty=r*T;L.door.spd=spd},
+  doorTo:(c,r,spd,fl)=>{L.door.tx=c*T;L.door.ty=r*T;L.door.spd=spd;if(fl!=null)L.door.flip=fl},
   fakeDoor:()=>{L.door.fake=true},
   hideDoor:()=>{L.door.vis=false},
-  realDoor:(c,r)=>{L.door={x:c*T,y:r*T,tx:c*T,ty:r*T,spd:0,fake:false,vis:true,pop:1}},
+  realDoor:(c,r,fl)=>{L.door={x:c*T,y:r*T,tx:c*T,ty:r*T,spd:0,fake:false,vis:true,pop:1,flip:!!fl}},
   say:t=>toast(t,1500),
  };
 }
@@ -404,15 +633,17 @@ function loadLevel(i,afterDeath){
   if(ch==='#'||ch==='='||ch==='g'||ch==='f'||ch==='C'){
    const kind=ch==='='?'beam':ch==='f'?'fake':'wall';
    L.blocks.push({x:c*T,y:r*T,w:T,h:kind==='beam'?14:T,c,r,grp:c,kind,st:'static',vy:0,timer:0,crumble:ch==='C'?0.3:null,cracked:ch==='C',
-    ghost:ch==='g',vis:ch!=='g',top:kind!=='beam'&&(r===0||!isWall(m[r-1][c])),depth:kind==='beam'?0:(()=>{let k=0;while(r-k-1>=0&&isWall(m[r-k-1][c]))k++;return k})()});
+    ghost:ch==='g',vis:ch!=='g',top:kind!=='beam'&&(r===0?!M.flip:!isWall(m[r-1][c])),bot:kind!=='beam'&&r<ROWS-1&&!isWall(m[r+1][c]),depth:kind==='beam'?0:depthAt(m,r,c,isWall)});
   }
   else if(ch==='^'||ch==='v')L.spikes.push({x:c*T,y:r*T,c,off:0,target:0,down:ch==='v',hid:false});
   else if(ch==='h')L.spikes.push({x:c*T,y:r*T,c,off:T,target:T,down:false,hid:true});
+  else if(ch==='H')L.spikes.push({x:c*T,y:r*T,c,off:T,target:T,down:true,hid:true});
   else if(ch==='P')start={c,r};
-  else if(ch==='D')L.door={x:c*T,y:r*T,tx:c*T,ty:r*T,spd:0,fake:false,vis:true,pop:0};
+  else if(ch==='D'||ch==='U')L.door={x:c*T,y:r*T,tx:c*T,ty:r*T,spd:0,fake:false,vis:true,pop:0,flip:ch==='U'};
  }
  def.setup(api(),a);
- Object.assign(P,{x:start.c*T+(T-P.w)/2,y:start.r*T+T-P.h,vx:0,vy:0,on:true,coy:0,buf:0,face:1,sq:0,gb:null});
+ const upStart=M.flip&&!!def.up;
+ Object.assign(P,{x:start.c*T+(T-P.w)/2,y:upStart?start.r*T:start.r*T+T-P.h,vx:0,vy:0,on:true,coy:0,buf:0,face:1,sq:0,gb:null,gd:upStart?-1:1});
  K.jp=false;parts=[];fez=null;
  state='play';lv=i;
  tiles=tileSet(i);bgCanvas=makeBG(i);camSnap=true;
@@ -423,6 +654,11 @@ function loadLevel(i,afterDeath){
  if(afterDeath){const h=def.hint&&def.hint(a);if(h)toast(h,1700)}
 }
 
+// how far a wall tile sits from open air; in the flip mode the ceiling's underside counts as a surface too
+function depthAt(m,r,c,isWall){
+ let k=0;while(r-k-1>=0&&isWall(m[r-k-1][c]))k++;if(!M.flip)return k;
+ if(r-k-1<0)k=99;let j=0;while(r+j+1<ROWS&&isWall(m[r+j+1][c]))j++;if(r+j+1>=ROWS)j=99;return Math.min(k,j);
+}
 /* =============== PHYSICS =============== */
 const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const solidB=b=>(b.st==='static'||b.st==='shake')&&b.kind!=='fake';
@@ -435,9 +671,13 @@ function stepPlayer(dt){
  if(dir)P.face=dir;
  if(K.jp){P.buf=0.12;K.jp=false}
  P.buf-=dt;P.coy-=dt;
- if(P.buf>0&&(P.on||P.coy>0)){P.vy=-JUMP;P.on=false;P.coy=0;P.buf=0;P.sq=-0.6;sfx('jump')}
- if(!K.j&&P.vy<-280)P.vy=-280;
- P.vy=Math.min(P.vy+G*dt,MAXFALL);
+ if(P.buf>0&&(P.on||P.coy>0)){
+  // flip mode: the jump button turns gravity over instead of jumping
+  if(M.flip){P.gd=-P.gd;P.vy=P.gd*160;sfx('flip')}else{P.vy=-JUMP;sfx('jump')}
+  P.on=false;P.coy=0;P.buf=0;P.sq=-0.6;
+ }
+ if(!M.flip&&!K.j&&P.vy<-280)P.vy=-280;
+ P.vy=Math.max(-MAXFALL,Math.min(P.vy+G*P.gd*dt,MAXFALL));
 
  P.x+=P.vx*dt;
  for(const b of L.blocks){
@@ -451,16 +691,29 @@ function stepPlayer(dt){
  for(const b of L.blocks){
   if(!solidB(b)||!hit(P,b))continue;
   if(b.ghost&&!b.vis){
-   if(P.vy<0&&prevTop>=b.y+b.h-0.5){P.y=b.y+b.h;P.vy=0;b.vis=true;b.flash=1;sfx('bonk');shake=Math.max(shake,4)}
-   continue;
+   if(!M.flip){
+    if(P.vy<0&&prevTop>=b.y+b.h-0.5){P.y=b.y+b.h;P.vy=0;b.vis=true;b.flash=1;sfx('bonk');shake=Math.max(shake,4)}
+    continue;
+   }
+   // flip mode: an invisible wall shows up when Hammadi flies into it from either side, then acts as a wall
+   const fromBelow=P.vy<0&&prevTop>=b.y+b.h-0.5,fromAbove=P.vy>0&&prevBot<=b.y+0.5;
+   if(!fromBelow&&!fromAbove)continue;
+   b.vis=true;b.flash=1;sfx('bonk');shake=Math.max(shake,4);
   }
-  if(P.vy>=0&&prevBot<=b.y+Math.max(6,b.dy>0?0:-b.dy+6)){P.y=b.y-P.h;P.vy=0;P.on=true;P.gb=b}
-  else if(P.vy<0&&prevTop>=b.y+b.h-8){P.y=b.y+b.h;P.vy=0;sfx('bonk')}
-  else if(P.vy>=0){P.y=b.y-P.h;P.vy=0;P.on=true;P.gb=b}
+  if(P.gd>0){
+   if(P.vy>=0&&prevBot<=b.y+Math.max(6,b.dy>0?0:-b.dy+6)){P.y=b.y-P.h;P.vy=0;P.on=true;P.gb=b}
+   else if(P.vy<0&&prevTop>=b.y+b.h-8){P.y=b.y+b.h;P.vy=0;sfx('bonk')}
+   else if(P.vy>=0){P.y=b.y-P.h;P.vy=0;P.on=true;P.gb=b}
+  }else{
+   if(P.vy<=0&&prevTop>=b.y+b.h-Math.max(6,b.dy<0?0:b.dy+6)){P.y=b.y+b.h;P.vy=0;P.on=true;P.gb=b}
+   else if(P.vy>0&&prevBot<=b.y+8){P.y=b.y-P.h;P.vy=0;sfx('bonk')}
+   else if(P.vy<=0){P.y=b.y+b.h;P.vy=0;P.on=true;P.gb=b}
+  }
  }
- if(P.on&&!wasOn&&prevVy>300){P.sq=Math.min(1,prevVy/900);dust(P.x+P.w/2,P.y+P.h,7)}
- P.dustT=(P.dustT||0)-dt;if(P.on&&Math.abs(P.vx)>150&&P.dustT<0){P.dustT=0.09;dust(P.x+P.w/2-P.face*6,P.y+P.h,1)}
- if(wasOn&&!P.on&&P.vy>=0)P.coy=0.08;
+ const feetY=P.gd>0?P.y+P.h:P.y;
+ if(P.on&&!wasOn&&prevVy*P.gd>300){P.sq=Math.min(1,Math.abs(prevVy)/900);dust(P.x+P.w/2,feetY,7)}
+ P.dustT=(P.dustT||0)-dt;if(P.on&&Math.abs(P.vx)>150&&P.dustT<0){P.dustT=0.09;dust(P.x+P.w/2-P.face*6,feetY,1)}
+ if(wasOn&&!P.on&&P.vy*P.gd>=0)P.coy=0.08;
  P.sq*=Math.pow(0.0005,dt);
  P.anim+=Math.abs(P.vx)*dt;
  if(P.gb&&P.gb.crumble!=null&&P.gb.st==='static'){
@@ -510,7 +763,7 @@ function stepWorld(dt){
   if(tm.done)continue;tm.t-=dt;
   if(tm.t<=0){tm.fn();if(tm.period)tm.t+=tm.period;else tm.done=true}
  }
- if(state==='play'&&P.y>H+30)die();
+ if(state==='play'&&(P.y>H+30||P.y<-70))die();
 }
 
 function die(){
@@ -533,7 +786,8 @@ function winLevel(){
  if(i===LEVELS.length-1)prog.world1=true;
  save();
  if(i<LEVELS.length-1){attempts[i+1]=0;loadLevel(i+1)}
- else{state='end';setText('endDeaths',String(prog.total));show('endScr')}
+ else{state='end';setText('endTitle',M.flip?'كملتي المقلوب!':'كملتي المدينة!');
+  setText('endText',`حمّادي دوّز ${LEVELS.length} مرحلة ب <b>${prog.total}</b> موتة. ${M.flip?'نتا بطل الجاذبية.':'جرّب «المقلوب» من القائمة.'}`,true);show('endScr')}
 }
 
 function update(dt){
@@ -561,8 +815,14 @@ const KEYS=[
  {top:'#3a2147',bot:'#f08a5d',far:'#6b3a4a',near:'#4a2638',wall:'#c98a4b'},
  {top:'#0a0c22',bot:'#29295b',far:'#1d1d45',near:'#12122e',wall:'#82605a'},
  {top:'#40407e',bot:'#f5bfa0',far:'#5a4a72',near:'#3a3052',wall:'#bf8f6c'}];
-function tod(i){const u=i/(LEVELS.length-1);const night=u<0.5?u*2:1-(u-0.5)*2;
- const [a,b,t]=u<0.5?[KEYS[0],KEYS[1],u*2]:[KEYS[1],KEYS[2],(u-0.5)*2];
+// flip mode: a cold moonlit night that drifts from blue to violet to plum
+const KEYS_FLIP=[
+ {top:'#06142a',bot:'#1f4a6b',far:'#173653',near:'#0c2038',wall:'#7b8fb0'},
+ {top:'#0d0624',bot:'#3c2470',far:'#2a1a52',near:'#170c33',wall:'#8d7ab0'},
+ {top:'#1a0820',bot:'#6a2c5c',far:'#43183f',near:'#280c26',wall:'#a8849c'}];
+function tod(i){const u=i/(LEVELS.length-1);const night=M.flip?0.75+0.25*Math.sin(Math.PI*u):u<0.5?u*2:1-(u-0.5)*2;
+ const KS=M.flip?KEYS_FLIP:KEYS;
+ const [a,b,t]=u<0.5?[KS[0],KS[1],u*2]:[KS[1],KS[2],(u-0.5)*2];
  const o={u,night};for(const k in a)o[k]=mix(a[k],b[k],t);return o}
 
 let bgCanvas=null,tiles=null;
@@ -669,7 +929,8 @@ function drawBlock(b){
  x=Math.round(x);y=Math.round(y);
  if(b.kind==='carpet'){drawCarpet(x,y,b.w);return}
  if(b.kind==='beam'){cx.drawImage(tiles.beam,x,y);return}
- cx.drawImage(b.cracked?(b.top?tiles.crackTop:tiles.crack):(b.top?tiles.wallTop:tiles.wall),x,y);
+ if(M.flip&&b.bot&&!b.top){cx.save();cx.translate(x,y+T);cx.scale(1,-1);cx.drawImage(b.cracked?tiles.crackTop:tiles.wallTop,0,0);cx.restore()}
+ else cx.drawImage(b.cracked?(b.top?tiles.crackTop:tiles.crack):(b.top?tiles.wallTop:tiles.wall),x,y);
  if(b.depth){cx.fillStyle='rgba(14,7,26,'+Math.min(0.62,b.depth*0.2)+')';cx.fillRect(x,y,T,T)}
  if(b.flash){cx.fillStyle=`rgba(242,179,61,${b.flash*0.7})`;cx.fillRect(x,y,T,T)}
 }
@@ -684,7 +945,7 @@ function drawCarpet(x,y,w){
 function drawSpike(s){
  if(s.off>=T)return;
  cx.save();cx.beginPath();cx.rect(s.x,s.y-2,T,T+4);cx.clip();
- if(s.down){for(let k=0;k<2;k++){const x=s.x+k*16;cx.fillStyle='#cfc8de';cx.beginPath();cx.moveTo(x,s.y);cx.lineTo(x+8,s.y+24);cx.lineTo(x+16,s.y);cx.fill();cx.fillStyle='#8f88a8';cx.beginPath();cx.moveTo(x+8,s.y+24);cx.lineTo(x+16,s.y);cx.lineTo(x+8,s.y);cx.fill()}}
+ if(s.down){const y=s.y-s.off;for(let k=0;k<2;k++){const x=s.x+k*16;cx.fillStyle='#cfc8de';cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+8,y+24);cx.lineTo(x+16,y);cx.fill();cx.fillStyle='#8f88a8';cx.beginPath();cx.moveTo(x+8,y+24);cx.lineTo(x+16,y);cx.lineTo(x+8,y);cx.fill()}}
  else{const y=s.y+s.off;for(let k=0;k<2;k++){const x=s.x+k*16;cx.fillStyle='#dcd6ee';cx.beginPath();cx.moveTo(x,y+T);cx.lineTo(x+8,y+6);cx.lineTo(x+16,y+T);cx.fill();cx.fillStyle='#9a93b8';cx.beginPath();cx.moveTo(x+8,y+6);cx.lineTo(x+16,y+T);cx.lineTo(x+8,y+T);cx.fill()}}
  cx.restore();
 }
@@ -711,7 +972,7 @@ function drawDoor(f){
  if(!f||!f.vis)return;
  const sc=1-f.pop*0.7;
  {const gx=f.x+16,gy=f.y;const g=cx.createRadialGradient(gx,gy,4,gx,gy,70);g.addColorStop(0,'rgba(255,205,110,'+(0.28+0.08*Math.sin(performance.now()/400))+')');g.addColorStop(1,'rgba(255,205,110,0)');cx.fillStyle=g;cx.fillRect(gx-70,gy-70,140,140)}
- cx.save();cx.translate(Math.round(f.x+16),Math.round(f.y+T));cx.scale(sc,sc);cx.translate(-16,-64);
+ cx.save();cx.translate(Math.round(f.x+16),Math.round(f.flip?f.y:f.y+T));cx.scale(sc,f.flip?-sc:sc);cx.translate(-16,-64);
  // frame (zellige) + horseshoe arch
  cx.fillStyle='#e8dcc0';cx.beginPath();cx.moveTo(-3,64);cx.lineTo(-3,22);cx.arc(16,22,19,Math.PI,0);cx.lineTo(35,64);cx.fill();
  cx.fillStyle='#1f7a5a';cx.beginPath();cx.moveTo(0,64);cx.lineTo(0,22);cx.arc(16,22,16,Math.PI,0);cx.lineTo(32,64);cx.fill();
@@ -726,10 +987,11 @@ function drawPlayer(){
  if(state==='dead')return;
  const s=P.sq;const sw=24*(1+s*0.22),sh=32*(1-s*0.22);
  let k='idle';if(!P.on)k='jump';else if(Math.abs(P.vx)>30)k=(Math.floor(P.anim/26)%2)?'runA':'runB';
- const x=Math.round(P.x+P.w/2),y=Math.round(P.y+P.h);
+ const inv=P.gd<0;
+ const x=Math.round(P.x+P.w/2),y=Math.round(inv?P.y:P.y+P.h);
  if(P.on){cx.fillStyle='rgba(8,4,16,.35)';cx.beginPath();cx.ellipse(x,y,11,3,0,0,7);cx.fill()}
  const br=k==='idle'?Math.round(Math.sin(performance.now()/260)):0;
- cx.save();cx.translate(x,y);if(P.face<0)cx.scale(-1,1);
+ cx.save();cx.translate(x,y);cx.scale(P.face<0?-1:1,inv?-1:1);
  cx.drawImage(SPR[k],-sw/2,-sh-br,sw,sh+br);
  cx.restore();
 }
@@ -737,7 +999,8 @@ let camX=0,camY=0,camSnap=true,motes=[],VW=W,VH=H,Z=1,DPR=1,vig=null;
 const VIEW_ROWS=10.5;
 function updCam(dt){
  const tx=Math.max(0,Math.min(W-VW,P.x+P.w/2-VW/2+P.face*VW*0.1));
- const ty=Math.max(0,Math.min(H-VH,P.y+P.h/2-VH*0.6));
+ // flip mode keeps floor and ceiling both in view
+ const ty=Math.max(0,Math.min(H-VH,M.flip?(CY+GROUND)/2-VH/2:P.y+P.h/2-VH*0.6));
  if(camSnap){camX=tx;camY=ty;camSnap=false;return}
  const k=1-Math.exp(-dt*5);camX+=(tx-camX)*k;camY+=(ty-camY)*k*0.9;
 }
@@ -756,6 +1019,7 @@ function render(){
  for(const L3 of bgCanvas.layers)cx.drawImage(L3[0],Math.round(cX*L3[1]),Math.round((cY-restY)*L3[2]));
  const ab=cx.createLinearGradient(0,GROUND-6,0,H);ab.addColorStop(0,'rgba(22,14,34,0)');ab.addColorStop(0.15,'#160e22');ab.addColorStop(1,'#07050c');
  cx.fillStyle=ab;cx.fillRect(-20,GROUND-6,W+40,H-GROUND+60);
+ if(M.flip){const tv=cx.createLinearGradient(0,-40,0,CY+6);tv.addColorStop(0,'#07050c');tv.addColorStop(0.85,'#160e22');tv.addColorStop(1,'rgba(22,14,34,0)');cx.fillStyle=tv;cx.fillRect(-20,-60,W+40,CY+66)}
  const t=performance.now()/1000;
  for(const m of motes){const x=(m.x+t*m.s)%W,y=m.y+Math.sin(t*0.8+m.ph)*10;cx.fillStyle='rgba(255,226,170,'+(0.18+0.18*Math.sin(t*1.7+m.ph))+')';cx.fillRect(x|0,y|0,2,2)}
  drawDoor(L.door);
@@ -778,11 +1042,15 @@ const SCREENS=['menuScr','levelsScr','endScr'];
 function show(id){for(const s of SCREENS){const el=$(s);if(el)el.hidden=s!==id}const pads=$('pads');if(pads)pads.hidden=!(isTouch&&!id)}
 function showMenu(){state='menu';
  const done=Object.keys(prog.best).length;
- setText('menuStats',`كملتي ${done} من ${LEVELS.length} · الموتات كاملين: ${prog.total} · النسخة ${GAME_VERSION}`);
+ setText('menuStats',`${M.title}: كملتي ${done} من ${LEVELS.length} · الموتات: ${prog.total} · الإصدار ${GAME_VERSION}`);
+ setText('menuDesc',M.flip?'حمّادي ولّا كيمشي حتى فالسقف. زر القفز كيقلب الجاذبية، والفخاخ كتبدّل كل ما متي.':'حمّادي فالمدينة القديمة. الطريق للباب باين ساهل، ولكن كل خطوة فيها فخ، وكل ما متي المرحلة كتبدّل.');
+ setText('menuKeys',M.flip?'<kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> باش تقلب الجاذبية · <kbd>R</kbd> للإعادة':'<kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> للقفز · <kbd>R</kbd> للإعادة',true);
+ document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
  setText('playBtn',done?'كمّل':'العب');show('menuScr');
 }
+function pickMode(m){if(m===mode)return;setMode(m);loadLevel(Math.min(prog.unlocked,LEVELS.length-1));showMenu()}
 function showLevels(){
- const g=$('grid');g.innerHTML='';
+ const g=$('grid');g.innerHTML='';setText('worldTitle',M.title);
  LEVELS.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.className='cell';
   const lock=i>prog.unlocked;const best=prog.best[i];
   if(lock)b.classList.add('lock');if(best!=null)b.classList.add('done');
@@ -798,7 +1066,7 @@ function fit(){
  DPR=Math.min(2,window.devicePixelRatio||1);
  cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);
  // fill the whole screen, never show past the level's edges, keep about 10 rows in view so Hammadi reads big
- Z=Math.max(cw/W,ch/H,ch/(VIEW_ROWS*T));VW=cw/Z;VH=ch/Z;camSnap=true;
+ Z=Math.max(cw/W,ch/H,ch/((M.flip?12.5:VIEW_ROWS)*T));VW=cw/Z;VH=ch/Z;camSnap=true;
  const vv=mk(cv.width,cv.height),g=vv[1];
  const r=g.createRadialGradient(cv.width/2,cv.height*0.55,Math.min(cv.width,cv.height)*0.35,cv.width/2,cv.height*0.55,Math.max(cv.width,cv.height)*0.75);
  r.addColorStop(0,'rgba(6,3,14,0)');r.addColorStop(1,'rgba(6,3,14,0.55)');g.fillStyle=r;g.fillRect(0,0,cv.width,cv.height);vig=vv[0];
@@ -810,7 +1078,7 @@ function sfx(k){
  if(!ac)return;
  try{
  const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.connect(g);g.connect(ac.destination);
- const S={jump:['square',520,880,0.09,0.04],die:['sawtooth',300,60,0.35,0.07],win:['triangle',520,1320,0.4,0.07],bonk:['square',180,120,0.08,0.04],
+ const S={jump:['square',520,880,0.09,0.04],flip:['triangle',260,820,0.16,0.06],die:['sawtooth',300,60,0.35,0.07],win:['triangle',520,1320,0.4,0.07],bonk:['square',180,120,0.08,0.04],
   pop:['square',900,300,0.08,0.03],saw:['sawtooth',700,1200,0.16,0.02],crack:['square',140,90,0.05,0.02],rumble:['sawtooth',90,50,0.3,0.05],thud:['square',80,40,0.12,0.06],crash:['triangle',400,120,0.1,0.03]}[k];
  if(!S)return;o.type=S[0];o.frequency.setValueAtTime(S[1],n);o.frequency.exponentialRampToValueAtTime(S[2],n+S[3]);
  g.gain.setValueAtTime(S[4],n);g.gain.exponentialRampToValueAtTime(0.0001,n+S[3]);o.start(n);o.stop(n+S[3]+0.02);
@@ -869,6 +1137,7 @@ function bindInput(){
  bindPad('pl','l');bindPad('pr','r');bindPad('pj','j');
  $('playBtn').addEventListener('click',()=>startLevel(Math.min(prog.unlocked,LEVELS.length-1)));
  $('levelsBtn').addEventListener('click',showLevels);
+ document.querySelectorAll('.mode').forEach(b=>b.addEventListener('click',()=>pickMode(b.dataset.mode)));
  $('backBtn').addEventListener('click',showMenu);
  $('endBtn').addEventListener('click',showMenu);
  $('menuBtn').addEventListener('click',e=>{e.currentTarget.blur();showMenu()});
@@ -888,15 +1157,18 @@ window.GAME_VERSION=GAME_VERSION;
 let last=0,acc=0;
 function frame(now){const d=Math.min(0.05,(now-last)/1000);last=now;acc+=d;const st=1/120;while(acc>=st){update(st);acc-=st}if(L)updCam(d);render();requestAnimationFrame(frame)}
 
-window.__MT={LEVELS,loadLevel,update,P,K,attempts,get L(){return L},get state(){return state},set state(v){state=v}};
+window.__MT={get LEVELS(){return LEVELS},setMode,loadLevel,update,P,K,get attempts(){return attempts},get L(){return L},get state(){return state},set state(v){state=v}};
 
 function start(data){
- buildSprites();bindInput();fit();
+ try{const sm=localStorage.getItem('moontrap.mode');if(sm&&MODES[sm])setMode(sm)}catch(e){}
+ const mh=(location.hash||'').match(/^#(lv|f)(\d+)$/);
+ if(mh)setMode(mh[1]==='f'?'flip':'city');
+ buildSprites();bindInput();fit();started=true;
  tiles=tileSet(0);bgCanvas=makeBG(0);
  L=null;
- if(data&&typeof data.lv==='number'&&data.playing){show(null);attempts[data.lv]=data.a||0;loadLevel(data.lv)}
- else{const mh=(location.hash||'').match(/^#lv(\d+)$/);
-  if(mh&&LEVELS[mh[1]-1]){show(null);attempts[mh[1]-1]=0;loadLevel(mh[1]-1)}
+ if(data&&typeof data.lv==='number'&&data.playing&&LEVELS[data.lv]){show(null);attempts[data.lv]=data.a||0;loadLevel(data.lv)}
+ else{
+  if(mh&&LEVELS[mh[2]-1]){show(null);attempts[mh[2]-1]=0;loadLevel(mh[2]-1)}
   else{loadLevel(Math.min(prog.unlocked,LEVELS.length-1));showMenu()}}
  requestAnimationFrame(t=>{last=t;frame(t)});
  splash();
@@ -905,7 +1177,7 @@ function splash(){
  const s=$('splash');if(!s)return;
  setText('splashVer','الإصدار '+GAME_VERSION);
  // a deep link (#lvN) or a hot reload goes straight to the game
- if(/^#lv\d+$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
+ if(/^#(lv|f)\d+$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
  let gone=false;const out=()=>{if(gone)return;gone=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};
  // the app's WebView lets sound start on its own; a browser waits for the first tap, which then plays it
  startAudio();setTimeout(()=>{if(ac&&ac.state==='running')jingle()},60);
