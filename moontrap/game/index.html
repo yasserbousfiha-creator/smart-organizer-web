@@ -165,7 +165,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=6;
+const GAME_VERSION=7;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -179,6 +179,7 @@ const reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)'
    ^ spikes  v ceiling spikes  h hidden spikes  P start  D door
 */
 const roll=(A,speed,r=20,delay=0)=>A.saw({r,path:t=>({x:1000-Math.max(0,t-delay)*speed,y:GROUND-r})});
+const rollPot=(A,speed,r=18)=>A.pot({r,path:t=>({x:1000-t*speed,y:GROUND-r})});
 const CLASSIC=[
 {name:'أول خطوة',
  map(F,S){F('#',0,29,14,16);F('.',12,13,14,16);S('P',2,13);S('D',27,13);F('h',23,24,13,13)},
@@ -193,14 +194,15 @@ const CLASSIC=[
  hint:a=>a===1?'المرة الجاية ما تقفزش بزربة':null,
  setup(A,a){
   A.zone(16.5,30,()=>{A.doorTo(27,8,700);A.pop(20,24);A.say('لا لا، ماشي هنا')});
-  if(a>=1)A.zone(20.6,23.6,()=>A.saw({r:22,path:t=>({x:1010-t*360,y:9*T-22})}),p=>p.on&&p.y<380);
+  if(a>=1)A.zone(20.6,23.6,()=>A.pot({r:20,path:t=>({x:1010-t*360,y:9*T-20})}),p=>p.on&&p.y<380);
  }},
 {name:'الشوك المخبّع',
  map(F,S){F('#',0,29,14,16);F('h',8,9,13,13);F('^',14,15,13,13);F('h',17,18,13,13);F('h',21,22,13,13);S('P',2,13);S('D',27,13)},
- hint:a=>a===1?'الأرض كتهضر معاك':null,
+ hint:a=>a===1?'الأرض كتهضر معاك':a===2?'رد البال للقفة':null,
  setup(A,a){
   if(a===0){A.zone(7.3,30,()=>A.pop(8,9));A.zone(13.2,16.6,()=>A.pop(17,18),p=>!p.on)}
   else{A.zone(5,30,()=>A.pop(8,9));A.zone(19.4,30,()=>A.pop(21,22))}
+  if(a>=1)A.snake(25,13);
  }},
 {name:'السقف ماشي صاحبك',
  map(F,S){F('#',0,29,14,16);F('#',6,21,8,9);F('^',16,17,13,13);S('P',2,13);S('D',27,13)},
@@ -242,7 +244,8 @@ const CLASSIC=[
  hint:a=>a===1?'المناشير ولّاو أسرع':null,
  setup(A,a){
   const sp=a>=1?300:260;
-  A.every(2.0,()=>roll(A,sp,20),1.0);
+  A.every(2.0,()=>rollPot(A,sp),1.0);
+  A.lantern(14*T+16,0,11.6*T,0.55,2.0);
   if(a===0)A.crumble(17,19,11,11,0.45);
   else A.zone(21.5,30,()=>A.pop(23,24));
  }},
@@ -252,7 +255,7 @@ const CLASSIC=[
  setup(A,a){
   A.crumble(5,24,14,14,0.28);
   A.zone(10.2,30,()=>A.pop(12,13));
-  if(a>=1)A.zone(16.5,30,()=>A.saw({r:24,path:t=>({x:18*T+16,y:t<1.4?Math.max(400,600-1200*t):400+(t-1.4)*700})}));
+  if(a>=1)A.zone(16.5,30,()=>A.pot({r:22,spin:9,path:t=>({x:18*T+16,y:t<1.4?Math.max(400,600-1200*t):400+(t-1.4)*700})}));
  }},
 {name:'السور',
  map(F,S){F('#',0,29,14,16);F('=',5,7,11,11);F('=',10,12,8,8);F('=',15,17,5,5);F('=',21,24,5,5);F('h',19,26,13,13);S('P',2,13);S('D',23,4)},
@@ -285,13 +288,13 @@ const CLASSIC=[
   if(a>=2)F('f',22,22,14,16);
   S('g',15,11);S('P',2,13);S('D',27,13)},
  hint:a=>a===1?'الأرض بدّلات البلاصة':a===2?'كلشي كذاب هاد المرة':null,
- setup(){}},
+ setup(A,a){if(a>=1)A.fire(20,13,false,0.8,1.6)}},
 {name:'ليلة القمر',
  map(F,S){F('#',0,6,14,16);F('=',9,10,12,12);F('=',14,15,10,10);F('=',19,20,12,12);F('#',23,29,14,16);F('^',7,22,16,16);S('P',2,13);S('D',27,13)},
  hint:a=>a===1?'المنشار جاي بكري هاد المرة':null,
  setup(A,a){
-  A.saw({r:22,path:t=>({x:12*T+16,y:300+140*Math.sin(1.8*t)})});
-  A.saw({r:22,path:t=>({x:17*T+16,y:300+140*Math.sin(1.8*t+Math.PI)})});
+  A.lantern(12*T+16,0,9.5*T,0.5,1.8);
+  A.lantern(17*T+16,0,9.5*T,0.5,1.8,Math.PI);
   A.crumble(14,15,10,10,0.4);
   if(a===0)A.zone(24.5,30,()=>roll(A,300,20));
   else A.zone(23.2,30,()=>roll(A,240,20),p=>p.on);
@@ -326,6 +329,7 @@ const CLASSIC=[
  map(F,S){F('#',0,29,14,16);F('#',4,25,8,9);F('f',10,10,14,16);F('^',18,19,13,13);S('g',16,12);S('P',1,13);S('D',28,13)},
  hint:a=>a===1?'السقف عندو بزاف ديال الحجر':null,
  setup(A,a){
+  A.fire(13,13,false,0.9,1.5);
   A.zone(6.5,30,()=>A.drop(8,9,8,9));
   A.zone(12.5,30,()=>A.drop(14,15,8,9));
   if(a>=1)A.zone(20.5,30,()=>A.drop(22,23,8,9));
@@ -369,6 +373,8 @@ const BOX=F=>{F('#',0,29,0,3);F('#',0,29,14,16)};
 const rollF=(A,sp,r=20,d=0)=>A.saw({r,path:t=>({x:1000-Math.max(0,t-d)*sp,y:GROUND-r})});
 const rollC=(A,sp,r=20,d=0)=>A.saw({r,path:t=>({x:1000-Math.max(0,t-d)*sp,y:CY+r})});
 const vsaw=(A,c,amp,k,ph=0,r=22)=>A.saw({r,path:t=>({x:c*T+16,y:MID+amp*Math.sin(k*t+ph)})});
+const potF=(A,sp,r=18)=>A.pot({r,path:t=>({x:1000-t*sp,y:GROUND-r})});
+const potC=(A,sp,r=18)=>A.pot({r,path:t=>({x:1000-t*sp,y:CY+r})});
 const isUp=p=>p.gd<0, isDn=p=>p.gd>0;
 const FLIP=[
 {name:'الدنيا مقلوبة',
@@ -384,14 +390,14 @@ const FLIP=[
  hint:a=>a===1?'المنشار كيجي من القدام':null,
  setup(A,a){
   if(a===0)A.zone(13.5,30,()=>A.say('ساهلة؟'),isDn);
-  else A.zone(13.5,30,()=>rollF(A,240),isDn);
+  else A.zone(13.5,30,()=>potF(A,240),isDn);
  }},
 {name:'الحفرة',
  map(F,S){BOX(F);F('.',9,13,14,16);F('.',17,21,0,3);S('P',2,13);S('D',27,13)},
  hint:a=>a===1?'السقف حتى هو كيطيح':null,
  setup(A,a){
   A.crumble(14,16,14,16,0.4);
-  if(a>=1)A.crumble(5,8,0,3,0.45);
+  if(a>=1){A.crumble(5,8,0,3,0.45);A.fire(24,13,false,0.8,1.4)}
  }},
 {name:'الأعمدة',
  map(F,S,a){BOX(F);F('#',7,8,8,13);F('#',13,14,4,9);F('#',19,20,8,13);F('#',24,25,4,9);S('P',2,13);if(a===0)S('D',27,13);else S('U',27,4)},
@@ -400,13 +406,13 @@ const FLIP=[
   if(a===0)A.zone(22,30,()=>{A.doorTo(27,4,500,true);A.say('الباب طلع للسقف')},isDn);
   else A.zone(26.4,30,()=>{A.doorTo(27,13,500,false);A.say('دابا تحت!')},isUp);
  }},
-{name:'المنشار الطالع',
+{name:'الفوانيس',
  map(F,S){BOX(F);F('^',9,12,13,13);F('v',15,18,4,4);F('^',21,24,13,13);S('P',2,13);S('D',27,13)},
- hint:a=>a===1?'المناشير فاقو':null,
+ hint:a=>a===1?'الفوانيس ولاو كيتمايلو أكثر':null,
  setup(A,a){
   const k=a>=1?2.0:1.6;
-  vsaw(A,13.5,105,k,0);vsaw(A,19.5,105,k,Math.PI);
-  if(a===0)A.zone(25,30,()=>rollF(A,200),isDn);
+  A.lantern(13.5*T+16,CY,150,0.8,k);A.lantern(19.5*T+16,CY,150,0.8,k,Math.PI);
+  if(a===0)A.zone(25,30,()=>potF(A,200),isDn);
  }},
 {name:'الزربية',
  map(F,S){BOX(F);F('.',7,23,14,16);F('.',6,24,0,3);S('P',2,13);S('D',27,13)},
@@ -447,8 +453,8 @@ const FLIP=[
  hint:a=>a===1?'دابا أسرع':null,
  setup(A,a){
   const sp=a>=1?250:220;
-  A.every(2.4,()=>rollF(A,sp),1.0);
-  A.every(2.4,()=>rollC(A,sp),2.2);
+  A.every(2.4,()=>potF(A,sp),1.0);
+  A.every(2.4,()=>potC(A,sp),2.2);
  }},
 {name:'الجاذبية كتقلب بوحدها',
  map(F,S){BOX(F);F('v',10,15,4,4);F('^',20,23,13,13);S('P',2,13);S('D',27,13)},
@@ -463,12 +469,11 @@ const FLIP=[
  setup(A,a){
   if(a>=1){A.crumble(6,23,3,3,0.22);A.zone(16,30,()=>A.pop(19,20,'down'),isUp)}
  }},
-{name:'الفانوس',
+{name:'الكوانن',
  map(F,S){BOX(F);F('^',9,21,13,13);S('P',2,13);S('D',27,13)},
- hint:a=>a===1?'دارو بالزربة':null,
+ hint:a=>a===1?'شوف الجمر قبل ما تدوز':null,
  setup(A,a){
-  const k=a>=1?1.7:1.3;
-  for(const ph of [0,Math.PI])A.saw({r:22,path:t=>({x:15*T+125*Math.cos(k*t+ph),y:MID+125*Math.sin(k*t+ph)})});
+  for(const [c,ph] of [[11,0],[15,0.75],[19,1.5]])A.fire(c,4,true,a>=1?1.0:0.9,a>=1?1.1:1.3,ph);
  }},
 {name:'البيبان الكذابين',
  map(F,S){BOX(F);F('^',11,23,13,13);S('P',2,13);S('D',8,13)},
@@ -481,11 +486,11 @@ const FLIP=[
 {name:'النفق',
  map(F,S,a){BOX(F);F('#',5,24,8,9);F('^',8,11,13,13);F('v',14,17,10,10);F('^',20,22,13,13);if(a>=1)F('f',18,19,8,9);S('P',2,13);S('D',27,13)},
  hint:a=>a===1?'الحيط فيه بلاصة كذابة':null,
- setup(){}},
+ setup(A){A.snake(15,13)}},
 {name:'السما مفتوحة',
  map(F,S){BOX(F);F('.',6,11,0,3);F('.',17,23,0,3);F('.',12,16,14,16);F('.',24,25,14,16);S('P',2,13);S('D',28,13)},
  hint:a=>a===1?'الأرض حتى هي كتكذب':null,
- setup(A,a){if(a>=1)A.crumble(26,27,14,16,0.25)}},
+ setup(A,a){A.snake(20,13);if(a>=1)A.crumble(26,27,14,16,0.25)}},
 {name:'الشوك كيتبعك',
  map(F,S){BOX(F);F('h',1,27,13,13);F('H',1,27,4,4);F('^',10,11,13,13);F('v',18,19,4,4);S('P',1,13);S('D',28,13)},
  hint:a=>a===1?'ولات أسرع':null,
@@ -494,14 +499,14 @@ const FLIP=[
 {name:'المرايا',
  map(F,S){BOX(F);F('^',6,8,13,13);F('v',11,13,4,4);F('^',16,18,13,13);F('v',21,23,4,4);S('P',1,13);S('D',28,13)},
  hint:a=>a===1?'المنشار فالوسط':null,
- setup(A,a){if(a>=1)vsaw(A,14.5,105,1.8,0)}},
+ setup(A,a){if(a>=1)A.lantern(14.5*T+16,CY,150,0.9,1.8)}},
 {name:'الزربيتين',
  map(F,S){BOX(F);F('.',5,24,14,16);F('.',5,24,0,3);S('P',2,13);S('D',27,13)},
  hint:a=>a===1?'المنشار كيتسناك فالآخر':null,
  setup(A,a){
   A.carpet({w:3,path:t=>({x:5*T+(1-Math.cos(t*0.8))/2*8*T,y:14*T})});
   A.carpet({w:3,path:t=>({x:13*T+(1-Math.cos(t*0.8+Math.PI))/2*9*T,y:7*T})});
-  if(a>=1)A.zone(23,30,()=>rollF(A,200),isUp);
+  if(a>=1)A.zone(23,30,()=>potF(A,200),isUp);
  }},
 {name:'الباب كينقز',
  map(F,S){BOX(F);F('^',6,10,13,13);F('v',14,18,4,4);S('P',2,13);S('D',25,13)},
@@ -534,13 +539,13 @@ const FLIP=[
   const k=a>=1?0.85:0.7;
   if(a===0)A.say('طلع للسقف، ونزل على الزربية');
   A.carpet({w:3,path:t=>({x:6*T+(1-Math.cos(t*k))/2*15*T,y:10*T})});
-  vsaw(A,14.5,90,1.5,0);
+  A.lantern(14.5*T+16,CY,165,0.7,1.5);
  }},
 {name:'الطريق كيتهرس',
  map(F,S){BOX(F);F('.',0,29,0,2);F('C',5,25,3,3);F('C',5,25,14,14);F('.',5,25,15,16);S('P',2,13);S('D',28,13)},
  hint:a=>a===1?'ما توقفش، والمنشار جاي':null,
  setup(A,a){A.crumble(5,25,3,3,0.35);A.crumble(5,25,14,14,0.35);
-  A.zone(8,30,()=>rollF(A,240));
+  A.zone(8,30,()=>potF(A,240));
   A.zone(14,30,()=>rollC(A,a>=1?260:230),isUp);
   if(a>=1)A.zone(19,30,()=>rollF(A,260),isDn)}},
 {name:'ليلة المناشير',
@@ -557,7 +562,7 @@ const FLIP=[
  setup(A,a){
   A.fakeDoor();
   A.zone(12.5,30,()=>{A.hideDoor();A.say('ههه');A.after(0.5,()=>A.realDoor(27,4,true));rollF(A,a>=1?260:220)},isDn);
-  A.every(2.6,()=>rollC(A,200),2.0);
+  A.every(2.6,()=>potC(A,200),2.0);
  }},
 {name:'القمر المقلوب',
  map(F,S){BOX(F);F('.',7,9,14,16);F('.',12,14,0,3);F('^',17,19,13,13);F('.',21,23,0,3);F('h',25,26,13,13);S('P',2,13);S('D',28,13)},
@@ -603,6 +608,27 @@ function api(){
   drop:(c0,c1,r0,r1)=>{for(const b of L.blocks)if(b.c>=c0&&b.c<=c1&&b.r>=r0&&b.r<=r1&&b.st==='static'){b.st='drop';b.vy=0}sfx('rumble')},
   saw:o=>{const s=Object.assign({x:-99,y:-99,r:22,t:0,rot:0,kind:o.big?'big':'saw'},o);if(s.path){const p=s.path(0);s.x=p.x;s.y=p.y}L.saws.push(s);if(L.t>0.05)sfx('saw');return s},
   tajine:x=>{L.saws.push({kind:'tajine',x,y:-30,r:15,t:0,rot:0,vy:0,upd:tajUpd})},
+  // a clay jar that rolls along a path (same as a saw, rounder and slower to spin)
+  pot:o=>{const s=Object.assign({x:-99,y:-99,r:18,t:0,rot:0,kind:'pot',spin:-11},o);if(s.path){const p=s.path(0);s.x=p.x;s.y=p.y}L.saws.push(s);if(L.t>0.05)sfx('roll');return s},
+  // a lantern swinging on a chain from (ax,ay)
+  lantern:(ax,ay,len,amp,k,ph=0)=>{const s={kind:'lantern',ax,ay,r:14,t:0,rot:0,spin:0,ang:0,x:ax,y:ay+len};
+   s.path=t=>{const an=amp*Math.sin(k*t+ph);s.ang=-an;return{x:ax+len*Math.sin(an),y:ay+len*Math.cos(an)}};
+   const p=s.path(0);s.x=p.x;s.y=p.y;L.saws.push(s);return s},
+  // a brazier (kanoun) in cell (c,r): flames for `on` s every on+off s; embers glow just before. down = hangs from a ceiling
+  fire:(c,r,down,on=0.9,off=1.4,ph=0,len=92)=>{const s={kind:'fire',x:c*T+16,y:0,r:0,t:0,rot:0,h:0,down:!!down,base:down?r*T+12:(r+1)*T-12,warn:false,was:false};
+   s.upd=(s,dt)=>{const cyc=on+off,u=(((s.t+ph)%cyc)+cyc)%cyc,act=u<on;s.warn=!act&&u>cyc-0.5;
+    s.h+=((act?len:0)-s.h)*Math.min(1,dt*(act?16:9));if(act&&!s.was&&state==='play')sfx('fire');s.was=act};
+   s.box=()=>s.h<18?null:(s.down?{x:s.x-9,y:s.base,w:18,h:s.h-8}:{x:s.x-9,y:s.base-s.h+8,w:18,h:s.h-8});
+   s.y=s.base;L.saws.push(s);return s},
+  // a snake in a basket in cell (c,r): rises when Hammadi comes near on its side, waits, sinks, rests
+  snake:(c,r,down)=>{const s={kind:'snake',x:c*T+16,y:0,r:0,t:0,rot:0,h:0,st:0,tm:0,down:!!down,base:down?r*T+4:(r+1)*T-4};
+   s.upd=(s,dt)=>{const near=Math.abs(P.x+P.w/2-s.x)<2.4*T&&Math.abs(P.y+P.h/2-s.base)<3*T;
+    if(s.st===0){s.tm-=dt;if(near&&s.tm<=0){s.st=1;if(state==='play')sfx('hiss')}}
+    else if(s.st===1){s.h=Math.min(46,s.h+dt*320);if(s.h>=46){s.st=2;s.tm=0.9}}
+    else if(s.st===2){s.tm-=dt;if(s.tm<=0)s.st=3}
+    else{s.h=Math.max(0,s.h-dt*140);if(s.h<=0){s.st=0;s.tm=0.7}}};
+   s.box=()=>s.h<10?null:(s.down?{x:s.x-6,y:s.base+12,w:12,h:s.h+2}:{x:s.x-6,y:s.base-14-s.h,w:12,h:s.h+2});
+   s.y=s.base;L.saws.push(s);return s},
   carpet:o=>{const p=o.path(0);const b={x:p.x,y:p.y,w:o.w*T,h:12,c:-1,r:-1,grp:'k'+L.blocks.length,kind:'carpet',st:'static',vy:0,timer:0,crumble:null,ghost:false,vis:true,top:false,path:o.path,dx:0,dy:0};L.blocks.push(b);return b},
   doorTo:(c,r,spd,fl)=>{L.door.tx=c*T;L.door.ty=r*T;L.door.spd=spd;if(fl!=null)L.door.flip=fl},
   fakeDoor:()=>{L.door.fake=true},
@@ -749,8 +775,8 @@ function stepWorld(dt){
  }
  for(const s of L.saws){
   s.t+=dt;
-  if(s.path){const p=s.path(s.t);s.x=p.x;s.y=p.y;s.rot+=dt*(s.kind==='big'?6:14)}else if(s.upd)s.upd(s,dt);
-  if(play&&!s.dead&&circleHit(s,P))die();
+  if(s.path){const p=s.path(s.t);s.x=p.x;s.y=p.y;s.rot+=dt*(s.spin!=null?s.spin:(s.kind==='big'?6:14))}else if(s.upd)s.upd(s,dt);
+  if(play&&!s.dead){if(s.box){const bx=s.box();if(bx&&hit(P,bx))die()}else if(circleHit(s,P))die()}
  }
  L.saws=L.saws.filter(s=>!s.dead&&(s.t<0.1||(s.y<H+140&&s.x>-220&&s.x<W+220)));
  const f=L.door;
@@ -951,6 +977,10 @@ function drawSpike(s){
 }
 function drawSaw(s){
  if(s.kind==='tajine'){drawTajine(s);return}
+ if(s.kind==='pot'){drawPot(s);return}
+ if(s.kind==='lantern'){drawLantern(s);return}
+ if(s.kind==='fire'){drawFire(s);return}
+ if(s.kind==='snake'){drawSnake(s);return}
  cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);
  const n=s.kind==='big'?20:12;cx.beginPath();
  for(let k=0;k<n*2;k++){const a=k/(n*2)*Math.PI*2,rr=k%2?s.r*0.8:s.r;cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}
@@ -958,6 +988,53 @@ function drawSaw(s){
  cx.fillStyle='#86829e';cx.beginPath();cx.arc(0,0,s.r*0.56,0,7);cx.fill();
  cx.fillStyle='#cfccdc';for(let k=0;k<3;k++){cx.rotate(Math.PI*2/3);cx.fillRect(s.r*0.2,-2,s.r*0.3,4)}
  cx.fillStyle='#c8282c';cx.beginPath();cx.arc(0,0,s.r*0.17,0,7);cx.fill();
+ cx.restore();
+}
+function drawPot(s){
+ const r=s.r;cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);
+ cx.fillStyle='#7e3518';cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();
+ cx.fillStyle='#b95a2a';cx.beginPath();cx.arc(-1,-1,r-3,0,7);cx.fill();
+ cx.fillStyle='#7e3518';cx.fillRect(-5,-r-4,10,7);cx.fillRect(-7,-r-5,14,3);
+ cx.fillStyle='#e0c070';cx.fillRect(-r+3,-3,2*r-6,3);cx.fillRect(-r+5,5,2*r-10,2);
+ cx.fillStyle='#1f7a5a';for(let k=-2;k<=2;k++)cx.fillRect(k*6-1,0,3,3);
+ cx.fillStyle='rgba(255,226,190,.35)';cx.fillRect(-r*0.55,-r*0.55,4,7);
+ cx.restore();
+}
+function drawLantern(s){
+ cx.strokeStyle='#4a3a26';cx.lineWidth=2;cx.beginPath();cx.moveTo(s.ax,s.ay);cx.lineTo(s.x,s.y);cx.stroke();
+ const g=cx.createRadialGradient(s.x,s.y,2,s.x,s.y,52);g.addColorStop(0,'rgba(255,200,100,.4)');g.addColorStop(1,'rgba(255,200,100,0)');cx.fillStyle=g;cx.fillRect(s.x-52,s.y-52,104,104);
+ cx.save();cx.translate(s.x,s.y);cx.rotate(s.ang||0);
+ cx.fillStyle='#9a7426';cx.beginPath();cx.moveTo(-5,-17);cx.lineTo(5,-17);cx.lineTo(12,-9);cx.lineTo(-12,-9);cx.fill();
+ cx.fillStyle='#ffd27a';cx.fillRect(-10,-9,20,18);
+ cx.fillStyle='rgba(255,140,60,.7)';cx.fillRect(-3,-4,6,8);
+ cx.fillStyle='#9a7426';cx.fillRect(-11,-9,2,18);cx.fillRect(9,-9,2,18);cx.fillRect(-1,-9,2,18);cx.fillRect(-11,-1,22,2);
+ cx.beginPath();cx.moveTo(-12,9);cx.lineTo(12,9);cx.lineTo(4,16);cx.lineTo(-4,16);cx.fill();
+ cx.fillStyle='#c8282c';cx.fillRect(-2,15,4,4);
+ cx.restore();
+}
+function drawFire(s){
+ cx.save();cx.translate(s.x,s.base);if(s.down)cx.scale(1,-1);
+ if(s.h>2){const h=s.h;
+  const g=cx.createRadialGradient(0,-h*0.45,4,0,-h*0.45,h*0.8);g.addColorStop(0,'rgba(255,150,60,.3)');g.addColorStop(1,'rgba(255,150,60,0)');cx.fillStyle=g;cx.fillRect(-h,-h*1.3,2*h,h*1.4);
+  for(let k=0;k<3;k++){const w=14-k*4,hh=h*(1-k*0.2),j=Math.sin(s.t*31+k*1.7)*2.5;
+   cx.fillStyle=['#d8381a','#ff9a1a','#ffe27a'][k];cx.beginPath();cx.moveTo(-w,-2);cx.quadraticCurveTo(-w*0.7+j,-hh*0.55,j*1.6,-hh);cx.quadraticCurveTo(w*0.7+j,-hh*0.55,w,-2);cx.fill()}}
+ cx.fillStyle='#2e2020';cx.fillRect(-12,2,3,10);cx.fillRect(9,2,3,10);
+ cx.fillStyle='#5a3626';cx.beginPath();cx.moveTo(-16,-3);cx.lineTo(16,-3);cx.lineTo(11,6);cx.lineTo(-11,6);cx.fill();
+ cx.fillStyle='#e0c070';cx.fillRect(-14,-3,28,2);
+ const emb=s.warn?0.6+0.4*Math.sin(s.t*40):0.3;cx.fillStyle=`rgba(255,${110+90*emb|0},40,${0.45+0.55*emb})`;cx.fillRect(-11,-6,22,3);
+ if(s.warn)for(let k=0;k<3;k++){cx.fillStyle='rgba(255,210,90,.9)';cx.fillRect(Math.sin(s.t*29+k*2.1)*9-1,-9-((s.t*70+k*7)%16),2,2)}
+ cx.restore();
+}
+function drawSnake(s){
+ cx.save();cx.translate(s.x,s.base);if(s.down)cx.scale(1,-1);
+ if(s.h>2){const h=s.h,w=k=>Math.sin(k*0.16+s.t*7)*4;
+  for(let k=0;k<h;k+=3){cx.fillStyle=(k/3|0)%3===0?'#c8a030':'#2f8a3a';cx.fillRect(w(k)-3,-12-k,6,4)}
+  const hx=w(h);cx.fillStyle='#3fa84a';cx.fillRect(hx-6,-16-h,12,8);cx.fillRect(hx-4,-18-h,8,2);
+  cx.fillStyle='#f0e060';cx.fillRect(hx-4,-14-h,2,2);cx.fillRect(hx+2,-14-h,2,2);
+  if((s.t*6|0)%2===0){cx.fillStyle='#d02030';cx.fillRect(hx-1,-21-h,2,4);cx.fillRect(hx-2,-22-h,1,1);cx.fillRect(hx+1,-22-h,1,1)}}
+ cx.fillStyle='#9a6a30';cx.beginPath();cx.moveTo(-14,4);cx.lineTo(-11,-12);cx.lineTo(11,-12);cx.lineTo(14,4);cx.fill();
+ cx.fillStyle='#6e4a1e';for(let y=-9;y<4;y+=4)cx.fillRect(-12,y,24,1);for(let x=-9;x<10;x+=6)cx.fillRect(x,-11,1,14);
+ cx.fillStyle='#c89858';cx.fillRect(-13,-14,26,3);
  cx.restore();
 }
 function drawTajine(s){
@@ -1078,7 +1155,7 @@ function sfx(k){
  if(!ac)return;
  try{
  const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.connect(g);g.connect(ac.destination);
- const S={jump:['square',520,880,0.09,0.04],flip:['triangle',260,820,0.16,0.06],die:['sawtooth',300,60,0.35,0.07],win:['triangle',520,1320,0.4,0.07],bonk:['square',180,120,0.08,0.04],
+ const S={jump:['square',520,880,0.09,0.04],flip:['triangle',260,820,0.16,0.06],fire:['sawtooth',140,50,0.3,0.035],hiss:['sawtooth',2400,1700,0.22,0.012],roll:['triangle',160,110,0.12,0.03],die:['sawtooth',300,60,0.35,0.07],win:['triangle',520,1320,0.4,0.07],bonk:['square',180,120,0.08,0.04],
   pop:['square',900,300,0.08,0.03],saw:['sawtooth',700,1200,0.16,0.02],crack:['square',140,90,0.05,0.02],rumble:['sawtooth',90,50,0.3,0.05],thud:['square',80,40,0.12,0.06],crash:['triangle',400,120,0.1,0.03]}[k];
  if(!S)return;o.type=S[0];o.frequency.setValueAtTime(S[1],n);o.frequency.exponentialRampToValueAtTime(S[2],n+S[3]);
  g.gain.setValueAtTime(S[4],n);g.gain.exponentialRampToValueAtTime(0.0001,n+S[3]);o.start(n);o.stop(n+S[3]+0.02);
