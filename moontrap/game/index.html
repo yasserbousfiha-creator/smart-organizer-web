@@ -36,6 +36,14 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 .toast{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);direction:rtl;background:rgba(12,10,24,.84);
   padding:7px 16px;border-radius:6px;font-size:clamp(13px,2.1vw,18px);font-weight:700;white-space:nowrap;pointer-events:none;border:1px solid var(--line);transition:opacity .2s}
 .toast.off{opacity:0}
+.intro{position:absolute;z-index:3;left:0;right:0;top:22%;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;direction:rtl;text-align:center;opacity:0}
+.intro.go{animation:introIn 2.3s cubic-bezier(.2,.9,.3,1.2) forwards}
+.intro small{font-size:clamp(12px,2.2vw,16px);letter-spacing:.08em;color:#f6e7c4;background:rgba(12,10,24,.7);padding:2px 12px;border-radius:20px}
+.intro b{font-family:var(--display);font-weight:400;font-size:clamp(34px,8.5vw,72px);line-height:1.1;color:#f2b33d;
+ text-shadow:0 2px 0 #8e1a1f,0 4px 0 #5a1012,0 8px 18px rgba(0,0,0,.55)}
+.intro span{font-size:clamp(13px,2.4vw,18px);color:#fff;background:rgba(142,26,31,.82);padding:3px 14px;border-radius:6px;font-weight:700}
+@keyframes introIn{0%{opacity:0;transform:scale(.4) rotate(-4deg)}14%{opacity:1;transform:scale(1.12) rotate(1deg)}22%{transform:scale(1)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05) translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){.intro.go{animation:introFade 2s forwards}@keyframes introFade{0%,80%{opacity:1}100%{opacity:0}}}
 .screen{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
   direction:rtl;background:rgba(10,8,22,.8);border-radius:6px;padding:16px;overflow:auto}
 .screen h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,8vw,86px);line-height:1;margin:0;color:var(--accent);text-wrap:balance}
@@ -93,8 +101,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 @keyframes sPop{0%{opacity:0;transform:scale(.3)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
 @keyframes sUp{to{opacity:1;transform:none}}
 .modes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.mode{position:relative;background:rgba(23,19,48,.7);border:1.5px solid var(--line);padding:7px 18px;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:150px}
-.mode b{font-family:var(--display);font-weight:400;font-size:22px;line-height:1.2;color:var(--ink)}
+.mode{position:relative;background:rgba(23,19,48,.7);border:1.5px solid var(--line);padding:6px 12px;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:122px}
+.mode b{font-family:var(--display);font-weight:400;font-size:21px;line-height:1.2;color:var(--ink)}
 .mode small{font-size:12px;color:var(--muted);font-weight:400}
 .mode.on{border-color:var(--accent);background:rgba(242,179,61,.13)}
 .mode.on b{color:var(--accent)}
@@ -126,6 +134,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
   <div class="stage" id="stage">
     <canvas id="cv" width="960" height="544" aria-label="شاشة اللعبة"></canvas>
     <div class="toast off" id="toast"></div>
+    <div class="intro" id="intro"><small id="introLv"></small><b id="introName"></b><span id="introHype"></span></div>
     <div class="pads" id="pads" hidden>
       <div class="grp"><div class="pad" id="pl"><span>◀</span></div><div class="pad" id="pr"><span>▶</span></div></div>
       <div class="grp"><div class="pad" id="pj"><span>▲</span></div></div>
@@ -135,7 +144,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <h1>فخ القمر</h1>
       <p id="menuDesc">حمّادي فالمدينة القديمة. الطريق للباب باين ساهل، ولكن كل خطوة فيها فخ، وكل ما متي المرحلة كتبدّل.</p>
       <div class="modes">
-        <button class="mode" type="button" data-mode="city"><b>المدينة</b><small>20 مرحلة · كتقفز</small></button>
+        <button class="mode" type="button" data-mode="city"><b>تازة</b><small>20 مرحلة · كتقفز</small></button>
+        <button class="mode" type="button" data-mode="tetouan"><b>تطوان</b><small>20 مرحلة · الحمامة البيضاء</small><i>جديد</i></button>
         <button class="mode" type="button" data-mode="flip"><b>المقلوب</b><small>30 مرحلة · كتقلب الجاذبية</small></button>
         <button class="mode" type="button" data-mode="desert"><b>الصحرا</b><small>25 مرحلة · جوج قفزات</small><i>جديد</i></button>
         <button class="mode" type="button" data-mode="snow"><b>الثلج</b><small>25 مرحلة · الجليد كيزلق</small><i>جديد</i></button>
@@ -167,7 +177,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=8;
+const GAME_VERSION=9;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -961,11 +971,201 @@ const SNOW=[
  }},
 ];
 
+/* =============== TAZA: the first mode's levels carry the names of Taza's quarters =============== */
+[['بين جرادي','من بين جرادي كتبدا الحكاية! يلاه أ حمّادي!'],
+ ['بيت غلام','بيت غلام كيتسناك... وريهم شكون نتا!'],
+ ['المسيرة','المسيرة! خطوة بخطوة حتى للباب'],
+ ['تازة العليا','طلعنا لتازة العليا! من الفوق كيبان كلشي'],
+ ['باب الريح','باب الريح! شدّ الطربوش مزيان'],
+ ['باب الجمعة','باب الجمعة! ما تتّيقش فالباب الأول'],
+ ['المشور','المشور كبير، والفخاخ كثار. زيد!'],
+ ['الجامع الكبير','الفانوس كيضوي... ردّ البال وزيد'],
+ ['البستيون','البستيون صامد من قرون، وحتى نتا صمد!'],
+ ['سور تازة','سور تازة عالي؟ نتا أعلى!'],
+ ['حي القدس','الزرابي كيطيرو! ركب ونطلقو'],
+ ['تازة الجديدة','الطواجن طايحين من السما، جري!'],
+ ['المحطة','المحطة! ما تتسناش التران، جري!'],
+ ['جبل تازكة','الليل فجبل تازكة... والقمر معاك'],
+ ['مغارة فريواطو','نزلنا للمغارة! الأعمدة والظلام'],
+ ['ممر تازة','ممر تازة! الطريق بين الجبال كتموج'],
+ ['واد إيناون','الزرابي والطواجن مجموعين فالواد'],
+ ['الطريق للقمة','قربنا! تازة كلها كتشجعك'],
+ ['ليلة تازة','البيبان كذابين، ولكن نتا لا!'],
+ ['تازة كاملة','آخر مرحلة! تازة كاملة كتصفق ليك!']].forEach(([n,h],i)=>{if(CLASSIC[i]){CLASSIC[i].name=n;CLASSIC[i].hype=h}});
+
+/* =============== TETOUAN (white medina: doves, flowerpots, fountains, footballs) =============== */
+const TETOUAN=[
+{name:'باب العقلة',hype:'مرحبا بك فتطوان! الحمامة البيضاء كتسناك',
+ map(F,S){FL(F);F('=',10,12,9,9);F('h',20,21,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'البلكون فيه الورد... وكيطيح':a===2?'حتى الحمام':null,
+ setup(A,a){
+  A.zone(8,30,()=>A.flowerpot(11*T+16,9*T+24));
+  if(a>=1)A.zone(18,30,()=>A.pop(20,21));
+  if(a>=2)A.after(1.2,()=>A.dove(1000,150,-170));
+ }},
+{name:'الفدان',hype:'ساحة الفدان! السقاية كترشّ، دوز فالوقت',
+ map(F,S){FL(F);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ولّاو ثلاثة':a===2?'والحمام فوقك':null,
+ setup(A,a){
+  A.fountain(14,13,0.9,1.3);
+  if(a>=1){A.fountain(9,13,0.9,1.3,1.1);A.fountain(19,13,0.9,1.3,0.5)}
+  if(a>=2)A.after(1.5,()=>A.dove(1000,130,-150));
+ }},
+{name:'الطرنكات',hype:'الطرنكات عامرة! والبلاكين فيهم الورد',
+ map(F,S){FL(F);F('=',6,7,8,8);F('=',12,13,8,8);F('=',18,19,8,8);F('h',23,24,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الورد ولّا كيطيح أسرع':a===2?'قدام الباب':null,
+ setup(A,a){
+  let k=0;A.every(a>=1?0.85:1.15,()=>{A.flowerpot([7,13,19][k%3]*T+16,8*T+24);k++},0.5);
+  if(a>=2)A.zone(21,30,()=>A.pop(23,24));
+ }},
+{name:'الغرسة الكبيرة',hype:'الغرسة الكبيرة! من شجرة لشجرة',
+ map(F,S){FL(F);F('^',9,19,13,13);F('=',9,11,11,11);F('=',14,15,10,10);F('=',18,20,11,11);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'فالقفة كاين شي حاجة':a===2?'الغصن كيتهرس':null,
+ setup(A,a){
+  if(a>=1)A.snake(23,13);
+  if(a>=2)A.crumble(14,15,10,10,0.3);
+ }},
+{name:'السوق الفوقي',hype:'السوق الفوقي! القلال كيتدحرجو، ما تطيحش',
+ map(F,S){FL(F);F('=',8,10,11,11);F('=',16,18,11,11);F('h',22,23,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الحانوت ماشي صحيح':a===2?'قدام الباب':null,
+ setup(A,a){
+  A.every(2.0,()=>rollPot(A,a>=1?280:240),0.8);
+  if(a>=1)A.crumble(16,18,11,11,0.35);
+  if(a>=2)A.zone(20,30,()=>A.pop(22,23));
+ }},
+{name:'الملاح',hype:'دروب الملاح ضيقين... وفيهم الأسرار',
+ map(F,S){FL(F);F('#',11,11,11,13);F('^',12,13,13,13);F('f',18,18,7,13);F('h',20,21,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ماشي كل حيط حيط':a===2?'الحمام كيعرف الدروب':null,
+ setup(A,a){
+  if(a===0)A.zone(15,30,()=>A.say('حيط؟ متأكد؟'));
+  if(a>=1)A.zone(18.5,30,()=>A.pop(20,21));
+  if(a>=2)A.zone(14,30,()=>A.dove(1000,140,-170));
+ }},
+{name:'باب التوت',hype:'باب التوت! واش هاد الباب ديالك؟',
+ map(F,S){FL(F);F('#',22,25,9,13);F('=',19,20,11,11);S('P',2,13);S('D',14,13)},
+ hint:a=>a===1?'الخشبة ما كتصبرش':a===2?'شوف السما':null,
+ setup(A,a){
+  A.fakeDoor();
+  A.zone(12.5,30,()=>{A.hideDoor();A.say('هادا باب التوت، ماشي ديالك');A.after(0.4,()=>A.realDoor(24,8))});
+  if(a>=1)A.crumble(19,20,11,11,0.3);
+  if(a>=2)A.zone(17,30,()=>A.dove(1000,110,-180,{range:90}));
+ }},
+{name:'باب الرواح',hype:'باب الرواح! الريح كتدفع، وحتى نتا دفع',
+ map(F,S){FL(F);F('.',9,11,14,16);F('.',17,19,14,16);F('h',12,13,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'تسنّى الريح تهدن':a===2?'ولّات أقوى':null,
+ setup(A,a){
+  A.gust(a>=2?-140:-120,1.0,1.2,0.3);
+  if(a>=1)A.zone(9,30,()=>A.pop(12,13),p=>!p.on);
+ }},
+{name:'العيون',hype:'حومة العيون! كل سقاية عندها وقتها',
+ map(F,S){FL(F);F('h',24,24,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ولّاو أسرع':a===2?'قدام الباب':null,
+ setup(A,a){
+  for(let k=0;k<5;k++)A.fountain(8+k*3,13,0.8,a>=1?1.0:1.2,k*0.35);
+  if(a>=2)A.zone(22,30,()=>A.pop(24,24));
+ }},
+{name:'باب سعيدة',hype:'باب سعيدة! ركب الزربية وطير',
+ map(F,S,a){F('#',0,8,14,16);F('#',20,29,14,16);if(a>=2)S('g',14,8);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الحمام كيحب الزرابي':a===2?'فوق راسك حيط ما كيبانش':null,
+ setup(A,a){
+  A.carpet({w:3,path:t=>({x:8*T+(1-Math.cos(t*0.9))/2*9*T,y:11*T})});
+  if(a>=1)A.after(2.2,()=>A.dove(1000,120,-160));
+ }},
+{name:'باب المقابر',hype:'باب المقابر... الليل قرب، شجّع راسك',
+ map(F,S){FL(F);F('h',8,9,13,13);F('h',15,16,13,13);F('.',20,22,15,16);F('C',20,22,14,14);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الأرض مخبعة الشوك':a===2?'والحمام':null,
+ setup(A,a){
+  A.zone(6.5,30,()=>A.pop(8,9),p=>p.on);
+  A.snake(12,13);A.snake(18,13);
+  if(a>=1)A.zone(13.5,30,()=>A.pop(15,16));
+  if(a>=2)A.after(1.8,()=>A.dove(1000,120,-160));
+ }},
+{name:'القصبة',hype:'طلع للقصبة! من البرج للبرج',
+ map(F,S){FL(F);F('#',6,7,11,13);F('#',11,12,9,13);F('#',16,17,10,13);F('#',21,25,8,13);F('^',8,10,13,13);F('^',13,15,13,13);F('^',18,20,13,13);S('P',2,13);S('D',23,7)},
+ hint:a=>a===1?'البرج الثالث كيتهرس':a===2?'الحمام فوق القصبة':null,
+ setup(A,a){
+  A.every(1.5,()=>A.flowerpot(P.x+P.w/2+P.vx*0.6),1.2);
+  if(a>=1)A.crumble(16,17,10,10,0.3);
+  if(a>=2)A.after(2.5,()=>A.dove(1000,90,-150));
+ }},
+{name:'باريو مالقا',hype:'باريو مالقا! الفوانيس كيتمايلو',
+ map(F,S){FL(F);F('=',8,10,11,11);F('=',14,16,10,10);F('=',20,22,11,11);F('^',8,22,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'القلة جاية فوق الخشب':a===2?'والحمام':null,
+ setup(A,a){
+  A.lantern(12*T,0,8.4*T,0.5,1.8);A.lantern(18*T+16,0,8.4*T,0.5,1.8,Math.PI);
+  if(a>=1)A.every(2.6,()=>A.pot({r:14,path:t=>({x:1000-t*170,y:10*T-14})}),1.0);
+  if(a>=2)A.after(2,()=>A.dove(1000,100,-150));
+ }},
+{name:'سانية الرمل',hype:'سانية الرمل! الكورة جاية، دير الدريبل',
+ map(F,S){FL(F);F('h',14,15,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الكورة ولّات أسرع':a===2?'والتيران فيه الشوك':null,
+ setup(A,a){
+  A.say('الكورة جاية!');
+  A.every(1.7,()=>A.snowball(30*T,6*T,-1,a>=1?250:210,{r:12,kind:'ball',bounce:0.62,ghost:true}),0.3);
+  if(a>=2)A.zone(12,30,()=>A.pop(14,15));
+ }},
+{name:'جبل درسة',hype:'طلع جبل درسة! تطوان كاملة تحت رجليك',
+ map(F,S){FL(F);F('#',7,11,12,16);F('#',12,16,10,16);F('#',17,21,8,16);F('#',22,29,6,16);S('P',2,13);S('D',27,5)},
+ hint:a=>a===1?'ولّاو كثار':a===2?'والحمام':null,
+ setup(A,a){
+  A.every(a>=1?1.3:1.7,()=>A.snowball(30*T,4*T,-1,150,{r:15,kind:'pot'}),0.5);
+  if(a>=2)A.after(2.5,()=>A.dove(1000,60,-140));
+ }},
+{name:'الحمامة البيضاء',hype:'الحمامة البيضاء! الحمام كامل خرج يسلّم عليك',
+ map(F,S){FL(F);F('h',22,23,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ولّاو كثار':a===2?'حتى من اللور':null,
+ setup(A,a){
+  A.every(a>=1?1.0:1.35,()=>A.dove(1000,100+A.rand()*60,-170),0.4);
+  if(a>=1)A.zone(19,30,()=>A.pop(22,23));
+  if(a>=2)A.every(2.2,()=>A.dove(-40,90,170),1.5);
+ }},
+{name:'مرتيل',hype:'مرتيل! البحر والرملة... الرملة مبلولة',
+ map(F,S){FL(F);F('q',8,12,14,15);F('q',17,20,14,15);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'النوارس جاو':a===2?'والريح ديال البحر':null,
+ setup(A,a){
+  if(a===0)A.say('الرملة كتبلع، قفز منها');
+  if(a>=1)A.after(1.5,()=>A.dove(1000,120,-160));
+  if(a>=2)A.gust(-90,1.0,1.4);
+ }},
+{name:'كابو نيغرو',hype:'كابو نيغرو! من صخرة لصخرة فوق البحر',
+ map(F,S,a){F('#',0,5,14,16);F('#',24,29,14,16);if(a>=2)S('g',13,8);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الحمام ولا النورس؟':a===2?'السما فيها حيط':null,
+ setup(A,a){
+  A.carpet({w:3,path:t=>({x:5*T+(1-Math.cos(t*1.0))/2*5*T,y:11*T})});
+  A.carpet({w:3,path:t=>({x:13*T+(1-Math.cos(t*0.85+Math.PI))/2*8*T,y:10*T})});
+  if(a>=1)A.after(2.5,()=>A.dove(1000,110,-160));
+ }},
+{name:'ليلة تطوان',hype:'ليلة تطوان! الفوانيس ضاويين، والسقايات خدامين',
+ map(F,S){FL(F);F('h',16,17,13,13);S('P',2,13);S('D',13,13)},
+ hint:a=>a===1?'الباب الأول ديما كذاب':a===2?'الحمام ما ناعسش':null,
+ setup(A,a){
+  A.fakeDoor();
+  A.zone(11.5,30,()=>{A.hideDoor();A.say('ههه، الباب الحقيقي بعيد');A.after(0.4,()=>A.realDoor(27,13))});
+  A.fountain(20,13,0.9,1.3);A.fountain(23,13,0.9,1.3,1.1);
+  A.lantern(9*T,0,12.6*T,0.45,1.6);
+  if(a>=1)A.zone(14,30,()=>A.pop(16,17));
+  if(a>=2)A.after(2.5,()=>A.dove(1000,110,-160));
+ }},
+{name:'تطوان كاملة',hype:'آخر مرحلة! تطوان كاملة كتشجعك، جري!',
+ map(F,S){FL(F);F('#',10,11,12,13);F('h',17,18,13,13);S('P',3,13);S('D',28,13)},
+ hint:a=>a===1?'القلة الكبيرة ولّات أسرع':a===2?'والحمام زاد':null,
+ setup(A,a){
+  A.say('القلة الكبيرة جاية!');
+  const v=a>=1?160:145;A.pot({r:110,big:true,spin:-4,path:t=>({x:-130+Math.max(0,t-1)*v,y:GROUND-110})});
+  A.fountain(22,13,0.8,1.0);
+  A.zone(15,30,()=>A.pop(17,18));
+  if(a>=2)A.after(1.5,()=>A.dove(1000,110,-170));
+ }},
+];
+
 const KB='<kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> ';
 const MODES={
- city:{key:'moontrap.v1',levels:CLASSIC,title:'المدينة القديمة',theme:'city',flip:false,
-  desc:'حمّادي فالمدينة القديمة. الطريق للباب باين ساهل، ولكن كل خطوة فيها فخ، وكل ما متي المرحلة كتبدّل.',keys:KB+'للقفز · <kbd>R</kbd> للإعادة',
-  end:'كملتي المدينة!',endT:'جرّب «المقلوب» من القائمة.'},
+ city:{key:'moontrap.v1',levels:CLASSIC,title:'مدينة تازة',theme:'city',flip:false,
+  desc:'حمّادي ولد تازة. من بين جرادي حتى تازة العليا، كل حومة فيها فخ، وكل ما متي المرحلة كتبدّل.',keys:KB+'للقفز · <kbd>R</kbd> للإعادة',
+  end:'كملتي تازة!',endT:'تازة كتصفق ليك. دابا سير لتطوان.'},
+ tetouan:{key:'moontrap.tetouan.v1',levels:TETOUAN,title:'مدينة تطوان',theme:'tetouan',flip:false,
+  desc:'حمّادي وصل للحمامة البيضاء. الحمام كيطير، البلاكين فيهم الورد، والسقايات كيرشّو. كل حومة فيها مفاجأة.',keys:KB+'للقفز · <kbd>R</kbd> للإعادة',
+  end:'كملتي تطوان!',endT:'الحمامة البيضاء ولّات ديالك. جرّب «المقلوب».'},
  flip:{key:'moontrap.flip.v1',levels:FLIP,title:'المقلوب',theme:'flip',flip:true,
   desc:'حمّادي ولّا كيمشي حتى فالسقف. زر القفز كيقلب الجاذبية، والفخاخ كتبدّل كل ما متي.',keys:KB+'باش تقلب الجاذبية · <kbd>R</kbd> للإعادة',
   end:'كملتي المقلوب!',endT:'نتا بطل الجاذبية. جرّب «الصحرا».'},
@@ -1071,11 +1271,24 @@ function api(){
      for(const b of L.blocks)if(solidB(b)&&s.x>=b.x&&s.x<b.x+b.w&&s.y+s.len>=b.y&&py+s.len<=b.y+8){s.dead=true;burst(s.x,b.y-2,'#d8f0ff',12,0.5);sfx('shatter');break}}};
    s.box=()=>({x:s.x-5,y:s.y+2,w:10,h:s.len-6});L.saws.push(s);return s},
   // a snowball rolling dir (+1/-1) at sp, falls off ledges, grows while it rolls
-  snowball:(x,y,dir,sp,o={})=>{const r0=o.r||12;const s={kind:'snow',x,y,r:r0,t:0,rot:0,vy:0,big:r0>40};
+  // ---- Tetouan ----
+  // a white dove: flies across, dives at Hammadi when it is above him, then flies off
+  dove:(x,y,sp,o={})=>{const s={kind:'dove',x,y,r:11,t:0,rot:0,st:0,vx:sp,vy:0,face:sp<0?-1:1};
+   s.upd=(s,dt)=>{if(s.st===0){s.x+=s.vx*dt;s.y+=Math.sin(s.t*5)*20*dt;const dx=P.x+P.w/2-s.x;
+     if(state==='play'&&Math.abs(dx)<(o.range||100)&&P.y>s.y){s.st=1;const ty=P.y+P.h/2,d=Math.hypot(dx,ty-s.y)||1,v=o.dive||400;s.vx=dx/d*v;s.vy=(ty-s.y)/d*v;sfx('coo')}}
+    else if(s.st===1){s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.y>GROUND-24||s.t>6){s.st=2;s.vy=-320;s.vx=sp}}
+    else{s.vy=Math.min(-160,s.vy+200*dt);s.x+=s.vx*dt;s.y+=s.vy*dt}
+    if(Math.abs(s.vx)>1)s.face=s.vx<0?-1:1};
+   L.saws.push(s);return s},
+  // a flowerpot knocked off a balcony
+  flowerpot:(x,y=-30)=>{L.saws.push({kind:'fpot',x,y,r:12,t:0,rot:0,vy:0,upd:tajUpd})},
+  // a fountain (seqaya) in cell (c,r): a water jet like the kanoun's flame
+  fountain:(c,r,on=0.9,off=1.4,ph=0,len=100)=>{const s=api().fire(c,r,false,on,off,ph,len);s.water=true;return s},
+  snowball:(x,y,dir,sp,o={})=>{const r0=o.r||12;const s={kind:o.kind||'snow',x,y,r:r0,t:0,rot:0,vy:0,big:r0>40};
    s.upd=(s,dt)=>{if(o.grow)s.r=Math.min(o.rmax||70,r0+o.grow*s.t);s.big=s.r>40;s.x+=dir*sp*dt;s.rot+=dir*sp/s.r*dt;
     s.vy=Math.min(900,s.vy+1800*dt);const py=s.y;s.y+=s.vy*dt;
     for(const b of L.blocks){const sx=Math.max(1,Math.min(W-1,s.x));if(!solidB(b)||(b.ghost&&!b.vis)||sx<b.x-2||sx>b.x+b.w+2)continue;
-     if(s.vy>=0&&py+s.r<=b.y+12&&s.y+s.r>=b.y){s.y=b.y-s.r;s.vy=0}}
+     if(s.vy>=0&&py+s.r<=b.y+12&&s.y+s.r>=b.y){s.y=b.y-s.r;s.vy=o.bounce&&s.vy>160?-s.vy*o.bounce:0}}
     if(!o.ghost)for(const b of L.blocks){if(!solidB(b)||b.kind==='beam'||(b.ghost&&!b.vis))continue;if(s.y>b.y+4&&s.y<b.y+b.h&&Math.abs(s.x-(b.x+b.w/2))<b.w/2+s.r*0.6){s.dead=true;burst(s.x,s.y,'#eef6ff',14,0.5);sfx('shatter');break}}};
    L.saws.push(s);sfx('roll');return s},
   // a Barbary macaque on the floor under row r: throws a snowball at Hammadi every per s
@@ -1257,7 +1470,7 @@ function stepWorld(dt){
  if(f){
   if(f.spd){const dx=f.tx-f.x,dy=f.ty-f.y,dd=Math.hypot(dx,dy);if(dd<1){f.x=f.tx;f.y=f.ty;f.spd=0}else{const st=Math.min(dd,f.spd*dt);f.x+=dx/dd*st;f.y+=dy/dd*st}}
   if(f.pop)f.pop=Math.max(0,f.pop-dt*2.5);
-  if(play&&f.vis&&!f.fake&&!f.spd&&hit(P,{x:f.x+6,y:f.y-20,w:20,h:52})){state='win';winT=1.1;sfx('win');burst(f.x+16,f.y,'#f2b33d',30)}
+  if(play&&f.vis&&!f.fake&&!f.spd&&hit(P,{x:f.x+6,y:f.y-20,w:20,h:52})){state='win';winT=1.1;sfx('win');burst(f.x+16,f.y,'#f2b33d',30);celebrate(f)}
   else if(play&&f.vis&&f.fake&&f.mirage&&hit(P,{x:f.x+6,y:f.y-20,w:20,h:52})){f.vis=false;burst(f.x+16,f.y+16,'#f6dca0',26,0.7);sfx('whoosh');
    if(typeof f.mirage==='function')f.mirage();else toast('سراب!',1200)}
  }
@@ -1287,7 +1500,7 @@ function winLevel(){
  prog.unlocked=Math.max(prog.unlocked,Math.min(LEVELS.length-1,i+1));
  if(i===LEVELS.length-1)prog.world1=true;
  save();
- if(i<LEVELS.length-1){attempts[i+1]=0;loadLevel(i+1)}
+ if(i<LEVELS.length-1){attempts[i+1]=0;loadLevel(i+1);intro(i+1)}
  else{state='end';setText('endTitle',M.end);
   setText('endText',`حمّادي دوّز ${LEVELS.length} مرحلة ب <b>${prog.total}</b> موتة. ${M.endT}`,true);show('endScr')}
 }
@@ -1322,6 +1535,11 @@ const KEYS_FLIP=[
  {top:'#06142a',bot:'#1f4a6b',far:'#173653',near:'#0c2038',wall:'#7b8fb0'},
  {top:'#0d0624',bot:'#3c2470',far:'#2a1a52',near:'#170c33',wall:'#8d7ab0'},
  {top:'#1a0820',bot:'#6a2c5c',far:'#43183f',near:'#280c26',wall:'#a8849c'}];
+// Tetouan: bright Mediterranean morning -> golden sunset over Dersa -> blue night
+const KEYS_TET=[
+ {top:'#3f8ad2',bot:'#f6ead6',far:'#78a06a',near:'#4f6f5a',wall:'#e9e3d6'},
+ {top:'#3c3a7a',bot:'#f4a676',far:'#6c6a82',near:'#3c3c56',wall:'#dccbbe'},
+ {top:'#070a22',bot:'#26305e',far:'#1e2648',near:'#111530',wall:'#a4a8bc'}];
 // desert: hot afternoon -> sunset -> starry night
 const KEYS_DESERT=[
  {top:'#2c78c0',bot:'#f7d9a0',far:'#e3a463',near:'#b56a36',wall:'#d08a50'},
@@ -1333,8 +1551,8 @@ const KEYS_SNOW=[
  {top:'#56647f',bot:'#cfd6e0',far:'#9ca8bc',near:'#5d6b84',wall:'#7f899b'},
  {top:'#25285a',bot:'#f2aaa2',far:'#8c6c9c',near:'#3c3462',wall:'#8e7c94'}];
 function tod(i){const u=i/(LEVELS.length-1);const th=M.theme;
- const night=th==='flip'?0.75+0.25*Math.sin(Math.PI*u):th==='desert'?(u<0.5?0.05+u*0.3:0.2+(u-0.5)*1.6):th==='snow'?0.05+0.5*u*u:u<0.5?u*2:1-(u-0.5)*2;
- const KS=th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
+ const night=th==='tetouan'?0.05+0.85*u*u:th==='flip'?0.75+0.25*Math.sin(Math.PI*u):th==='desert'?(u<0.5?0.05+u*0.3:0.2+(u-0.5)*1.6):th==='snow'?0.05+0.5*u*u:u<0.5?u*2:1-(u-0.5)*2;
+ const KS=th==='tetouan'?KEYS_TET:th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
  const [a,b,t]=u<0.5?[KS[0],KS[1],u*2]:[KS[1],KS[2],(u-0.5)*2];
  const o={u,night};for(const k in a)o[k]=mix(a[k],b[k],t);return o}
 
@@ -1351,7 +1569,7 @@ function makeBG(i){
  if(d.night>0.05){const mx=790,my=250-150*d.night;b.globalAlpha=d.night*0.12;b.fillStyle='#f2e1b4';b.beginPath();b.arc(mx,my,110,0,7);b.fill();
   b.globalAlpha=d.night;b.fillStyle='#efe2bd';b.beginPath();b.arc(mx,my,52,0,7);b.fill();b.fillStyle='#d8c898';
   [[770,-14,10],[806,18,14],[812,-24,6],[778,24,5]].forEach(([x,y,rr])=>{b.beginPath();b.arc(x+mx-790,my+y,rr,0,7);b.fill()});b.globalAlpha=1}
- if(M.theme==='desert'||M.theme==='snow')return themeBG(i,d,b,r,c);
+ if(M.theme==='desert'||M.theme==='snow'||M.theme==='tetouan')return themeBG(i,d,b,r,c);
  // distant mountains (Atlas), painted into the sky so they never move
  b.fillStyle=mix(rgbToHex(d.bot),rgbToHex(d.far),0.35);b.beginPath();b.moveTo(0,H);
  for(let x=0;x<=W;x+=6)b.lineTo(x,330-60*Math.sin(x*0.004+1.3)-28*Math.sin(x*0.013+i)-10*Math.sin(x*0.05));b.lineTo(W,H);b.fill();
@@ -1395,7 +1613,33 @@ function themeBG(i,d,b,r,sky){
  const win=`rgba(255,196,92,${0.1+d.night*0.85})`;
  const fog=(g,base,a)=>{const f=g.createLinearGradient(0,base-90,0,base+10);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(1,d.bot.replace('rgb','rgba').replace(')',`,${a})`));g.fillStyle=f;g.fillRect(0,base-90,W,H-base+90)};
  const lit=()=>r()<0.25+d.night*0.6;
- if(th==='desert'){
+ if(th==='tetouan'){
+  // Dersa mountain, the white medina climbing it, green-tiled minarets, terracotta roofs
+  const hill=(g,base,amp,f,ph,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=4)g.lineTo(x,base-amp*(0.55+0.45*Math.sin(x*f+ph))-amp*0.25*Math.sin(x*f*3.1+ph));g.lineTo(W,H);g.fill()};
+  const wh=(a)=>mix('#f4f1ea',hx(d.far),a);
+  const house=(g,x,base,w,h,col,lt,trim)=>{g.fillStyle=col;g.fillRect(x,base-h,w,H-base+h);
+   if(r()<0.35){g.fillStyle=mix('#b8562e',hx(d.far),0.3+d.night*0.4);g.beginPath();g.moveTo(x-3,base-h);g.lineTo(x+w/2,base-h-10);g.lineTo(x+w+3,base-h);g.fill()}
+   for(let wy=base-h+10;wy<base-10;wy+=20)for(let wx=x+6;wx<x+w-8;wx+=16)if(r()<0.45){const l=lt&&r()<0.25+d.night*0.6;g.fillStyle=l?win:trim;g.fillRect(wx,wy,6,9);g.beginPath();g.arc(wx+3,wy,3,Math.PI,0);g.fill()}};
+  const minaret=(g,mx,top,base,col,tile,lt)=>{g.fillStyle=col;g.fillRect(mx,top,34,base-top);g.fillRect(mx+8,top-30,18,30);
+   g.fillStyle=tile;g.fillRect(mx,top+8,34,6);g.fillRect(mx+8,top-22,18,4);for(let k=0;k<4;k++)g.fillRect(mx-2+k*10,top-5,6,5);
+   g.fillStyle=col;g.fillRect(mx+15,top-46,4,16);g.fillStyle=mix('#e0c070',hx(d.far),d.night*0.5);g.beginPath();g.arc(mx+17,top-48,4,0,7);g.fill();
+   if(lt){g.fillStyle=win;g.fillRect(mx+13,top+30,8,12)}};
+  hill(b,330,120,0.004,1.1+i*0.2,mix(hx(d.bot),hx(d.far),0.5));
+  {const g=L1[1];const col=wh(0.55+d.night*0.3);
+   hill(g,405,40,0.006,i,mix(hx(d.far),hx(d.bot),0.3));
+   for(let k=0;k<26;k++){const x=k*38+(r()*14|0),bh=18+r()*40;house(g,x,402-Math.sin(k*0.4+i)*12,30+r()*14|0,bh,col,false,'rgba(0,0,0,.12)')}
+   minaret(g,700,300,405,col,mix('#1f7a5a',hx(d.far),0.4),false);fog(g,405,0.3)}
+  {const g=L2[1];const col=wh(0.25+d.night*0.55),trim=mix('#2f8a6a',hx(d.far),0.25+d.night*0.4);
+   let x=-10;while(x<W){const w=46+r()*50|0,h=60+r()*90|0;house(g,x,438,w,h,col,true,trim);x+=w+2}
+   minaret(g,180,250,438,col,mix('#1f7a5a',hx(d.far),0.2+d.night*0.4),true);fog(g,438,0.25)}
+  {const g=L3[1];const col=mix(hx(d.near),'#dfe6ea',0.35-d.night*0.25),trim=mix('#1f6a8a',hx(d.near),0.3+d.night*0.4);
+   let x=-20;while(x<W){const w=40+r()*56|0,h=28+r()*50|0;house(g,x,458,w,h,col,true,trim);
+    g.fillStyle=trim;const dx=x+w/2-7|0;g.fillRect(dx,452-22,14,28);g.beginPath();g.arc(dx+7,430,7,Math.PI,0);g.fill();x+=w+(r()*30|0)}
+   // orange trees of the Ghersa
+   for(let k=0;k<4;k++){const tx=120+k*230+(r()*50|0);g.fillStyle=mix('#3a5a2a',hx(d.near),0.4);g.fillRect(tx-2,436,4,22);g.beginPath();g.arc(tx,428,15,0,7);g.fill();
+    g.fillStyle=`rgba(240,150,40,${0.9-d.night*0.5})`;for(let q=0;q<5;q++)g.fillRect(tx-10+q*5,422+(q%2)*8,3,3)}
+   if(d.night>0.2)for(let k=0;k<5;k++){const lx=80+k*200,ly=400;const gl=g.createRadialGradient(lx,ly,0,lx,ly,24);gl.addColorStop(0,`rgba(255,210,120,${d.night*0.5})`);gl.addColorStop(1,'rgba(255,210,120,0)');g.fillStyle=gl;g.fillRect(lx-24,ly-24,48,48);g.fillStyle=`rgba(255,220,140,${d.night})`;g.fillRect(lx-3,ly-4,6,8)}}
+ }else if(th==='desert'){
   const dy=(x,base,amp,f,ph)=>base-amp*(0.5+0.5*Math.sin(x*f+ph))-amp*0.3*Math.sin(x*f*2.7+ph*1.7);
   const dune=(g,base,amp,f,ph,col,hl)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=4)g.lineTo(x,dy(x,base,amp,f,ph));g.lineTo(W,H);g.fill();
    if(hl){g.fillStyle=hl;for(let x=0;x<=W;x+=4){const y=dy(x,base,amp,f,ph),y2=dy(x+4,base,amp,f,ph);if(y2<y)g.fillRect(x,y,4,3)}}};
@@ -1452,6 +1696,20 @@ function themeBG(i,d,b,r,sky){
  }
  return{sky,layers:[[L1[0],0.2,0.35,405],[L2[0],0.4,0.55,438],[L3[0],0.65,0.8,458]]};
 }
+// whitewashed walls with a blue plinth and a green-and-white zellige crown
+function tetTiles(d,base){
+ const zf=1-d.night*0.35;const Z=[shadeA(hex('#1f7a5a'),zf),shadeA(hex('#f4efe3'),zf),shadeA(hex('#2a7aa0'),zf),shadeA(hex('#f4efe3'),zf)];
+ const blue=shadeA(hex('#3d7fb0'),zf);
+ const wall=(top,cracked)=>{const[c,g]=mk(T,T);g.fillStyle=rgb(base);g.fillRect(0,0,T,T);
+  g.fillStyle=rgb(shadeA(base,0.9));[[4,6,8],[18,12,9],[8,20,7],[22,26,6]].forEach(([x,y,w])=>g.fillRect(x,y,w,2));
+  g.fillStyle=rgb(shadeA(base,1.06));g.fillRect(2,2,12,2);g.fillRect(16,18,10,2);
+  if(top){for(let k=0;k<8;k++){g.fillStyle=rgb(Z[k%4]);g.fillRect(k*4,0,4,4);g.fillStyle=rgb(Z[(k+2)%4]);g.fillRect(k*4,4,4,3)}g.fillStyle=rgb(blue);g.fillRect(0,7,T,2)}
+  if(cracked){g.fillStyle=rgb(shadeA(base,0.5));[[8,12],[10,14],[12,16],[14,18],[16,16],[18,20],[20,22]].forEach(([x,y])=>g.fillRect(x,y,2,2))}
+  return c};
+ const beam=(()=>{const[c,g]=mk(T,T);g.fillStyle='#2f6f5a';g.fillRect(0,0,T,14);g.fillStyle='#4a9a7a';g.fillRect(0,0,T,3);g.fillStyle='#1f4a3c';g.fillRect(0,12,T,2);
+  g.fillStyle='#e8e2d4';for(let x=2;x<T;x+=6)g.fillRect(x,5,2,6);return c})();
+ return{wall:wall(false,false),wallTop:wall(true,false),crack:wall(false,true),crackTop:wall(true,true),beam,ice:beam};
+}
 function themeTiles(d,base){
  const des=M.theme==='desert';const zf=1-d.night*0.4;
  const sand=shadeA(hex('#f0cf86'),zf),sandHi=shadeA(hex('#fff0c4'),zf),snow=shadeA(hex('#f4f8fc'),1-d.night*0.25),snowSh=shadeA(hex('#b8cce0'),1-d.night*0.25);
@@ -1480,6 +1738,7 @@ function themeTiles(d,base){
 function tileSet(i){
  const d=tod(i);const base=hex(d.wall.match(/\d+/g)?rgbToHex(d.wall):d.wall);
  if(M.theme==='desert'||M.theme==='snow')return themeTiles(d,base);
+ if(M.theme==='tetouan')return tetTiles(d,base);
  const dark=shadeA(base,0.72),light=shadeA(base,1.12),mort=shadeA(base,0.6);
  const zf=1-d.night*0.35;
  const Z=[shadeA(hex('#1f7a5a'),zf),shadeA(hex('#efe6cf'),zf),shadeA(hex('#2b5d9c'),zf),shadeA(hex('#efe6cf'),zf)];
@@ -1604,6 +1863,9 @@ function drawSaw(s){
  if(s.kind==='snow'||s.kind==='shot'){drawSnowball(s);return}
  if(s.kind==='monkey'){drawMonkey(s);return}
  if(s.kind==='storm'){drawStorm(s);return}
+ if(s.kind==='dove'){drawDove(s);return}
+ if(s.kind==='fpot'){drawFlowerpot(s);return}
+ if(s.kind==='ball'){drawBall(s);return}
  cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);
  const n=s.kind==='big'?20:12;cx.beginPath();
  for(let k=0;k<n*2;k++){const a=k/(n*2)*Math.PI*2,rr=k%2?s.r*0.8:s.r;cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}
@@ -1697,7 +1959,38 @@ function drawLantern(s){
  cx.fillStyle='#c8282c';cx.fillRect(-2,15,4,4);
  cx.restore();
 }
+function drawFountain(s){
+ cx.save();cx.translate(s.x,s.base);
+ if(s.h>2){const h=s.h;for(let k=0;k<3;k++){const w=10-k*3,j=Math.sin(s.t*24+k)*1.5;cx.fillStyle=['rgba(120,190,230,.75)','rgba(170,220,245,.85)','rgba(240,250,255,.95)'][k];
+   cx.beginPath();cx.moveTo(-w,-2);cx.lineTo(-w*0.4+j,-h);cx.lineTo(w*0.4+j,-h);cx.lineTo(w,-2);cx.fill()}
+  for(let k=0;k<6;k++){const a=s.t*6+k,u=(s.t*1.8+k/6)%1;cx.fillStyle='rgba(220,240,255,.9)';cx.fillRect(Math.sin(a)*(8+u*16)|0,-h+u*h*0.7|0,3,3)}}
+ cx.fillStyle='#e8e2d4';cx.fillRect(-16,-4,32,10);cx.fillStyle='#1f7a5a';for(let k=-14;k<14;k+=6)cx.fillRect(k,-1,4,4);cx.fillStyle='#2a7aa0';cx.fillRect(-16,-6,32,2);
+ if(s.warn){cx.fillStyle='rgba(200,235,255,.9)';for(let k=0;k<3;k++)cx.fillRect(Math.sin(s.t*30+k*2)*8-1,-8-((s.t*60+k*6)%10),2,2)}
+ cx.restore();
+}
+function drawDove(s){
+ cx.save();cx.translate(s.x,s.y);cx.scale(s.face,1);const fl=Math.sin(s.t*(s.st===1?8:22));
+ cx.fillStyle='#f4f4f0';cx.beginPath();cx.ellipse(0,0,11,6,0,0,7);cx.fill();cx.fillRect(-15,-3,6,5);
+ cx.beginPath();cx.arc(9,-4,5,0,7);cx.fill();cx.fillStyle='#e08a2a';cx.fillRect(13,-4,4,2);cx.fillStyle='#1d1420';cx.fillRect(10,-6,2,2);
+ cx.fillStyle='#d8d8e4';cx.beginPath();cx.moveTo(-4,-2);cx.lineTo(4,-2);cx.lineTo(-2,-2-12*fl);cx.fill();
+ cx.restore();
+}
+function drawFlowerpot(s){
+ cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);
+ cx.fillStyle='#2f7a3a';cx.fillRect(-9,-14,4,6);cx.fillRect(-2,-17,4,9);cx.fillRect(5,-14,4,6);
+ cx.fillStyle='#e0303c';[[-9,-17],[-2,-21],[5,-17],[1,-15]].forEach(([x,y])=>cx.fillRect(x,y,5,5));
+ cx.fillStyle='#b4562e';cx.beginPath();cx.moveTo(-11,-8);cx.lineTo(11,-8);cx.lineTo(8,10);cx.lineTo(-8,10);cx.fill();
+ cx.fillStyle='#d47a46';cx.fillRect(-12,-9,24,4);cx.fillStyle='#2a7aa0';cx.fillRect(-9,0,18,2);
+ cx.restore();
+}
+function drawBall(s){
+ const r=s.r;cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);
+ cx.fillStyle='#f4f4f4';cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();cx.fillStyle='#1d1420';
+ for(let k=0;k<5;k++){const a=k*1.2566;cx.beginPath();cx.arc(Math.cos(a)*r*0.62,Math.sin(a)*r*0.62,r*0.22,0,7);cx.fill()}
+ cx.beginPath();cx.arc(0,0,r*0.26,0,7);cx.fill();cx.restore();
+}
 function drawFire(s){
+ if(s.water){drawFountain(s);return}
  cx.save();cx.translate(s.x,s.base);if(s.down)cx.scale(1,-1);
  if(s.h>2){const h=s.h;
   const g=cx.createRadialGradient(0,-h*0.45,4,0,-h*0.45,h*0.8);g.addColorStop(0,'rgba(255,150,60,.3)');g.addColorStop(1,'rgba(255,150,60,0)');cx.fillStyle=g;cx.fillRect(-h,-h*1.3,2*h,h*1.4);
@@ -1826,7 +2119,41 @@ function showLevels(){
   b.addEventListener('click',()=>startLevel(i));g.appendChild(b)});
  show('levelsScr');
 }
-function startLevel(i){startAudio();show(null);attempts[i]=0;loadLevel(i)}
+function startLevel(i){startAudio();show(null);attempts[i]=0;loadLevel(i);intro(i)}
+// the big title card at the start of every level, with a drum roll
+const HYPE=['يلاه أ حمّادي!','زيد، راك قدها!','الحومة كاملة كتشوف فيك','ما تخافش، غير ردّ البال','هادي ديالك!','سير سير سير!'];
+let introT=0;
+function intro(i){
+ const def=LEVELS[i];if(!def)return;
+ setText('introLv',`${M.title} · المرحلة ${i+1}`);setText('introName',def.name);setText('introHype',def.hype||HYPE[i%HYPE.length]);
+ const el=$('intro');if(!el)return;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');
+ clearTimeout(introT);introT=setTimeout(()=>el.classList.remove('go'),2400);
+ drumRoll();
+}
+// a win: confetti, a zaghrouta and a cheer
+const CHEERS=['تبارك الله عليك!','ناااضت!','واعر أ حمّادي!','ولد الحومة!','نيشان!','كيف درتيها؟!'];
+let streak=0;
+function celebrate(f){
+ const cols=['#f2b33d','#c8282c','#1f7a5a','#2b5d9c','#f4efe3'];
+ for(let k=0;k<46;k++){const a=-Math.PI/2+(Math.random()-0.5)*2.4,s=260+Math.random()*420;parts.push({x:f.x+16,y:f.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1.1+Math.random()*0.6,col:cols[k%5],sz:3+(k%3),g:0.35})}
+ streak=attempts[lv]===0?streak+1:0;
+ toast(streak>=3?`${streak} مراحل بلا موتة!`:CHEERS[(lv+prog.total)%CHEERS.length],1000);
+ zaghrouta();
+}
+function drumRoll(){
+ if(!ac)return;try{const t0=ac.currentTime+0.02;
+  const hit=(t,f,v,d)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*0.45,t+d);o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.start(t);o.stop(t+d+0.02)};
+  const tak=(t,v)=>{const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*0.08,ac.sampleRate),c=b.getChannelData(0);for(let k=0;k<c.length;k++)c[k]=(Math.random()*2-1)*(1-k/c.length);n.buffer=b;const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=2800;const g=ac.createGain();g.gain.value=v;n.connect(bp);bp.connect(g);g.connect(ac.destination);n.start(t)};
+  hit(t0,130,0.3,0.3);tak(t0+0.16,0.12);tak(t0+0.26,0.09);hit(t0+0.36,130,0.25,0.25);for(let k=0;k<5;k++)tak(t0+0.5+k*0.055,0.06+k*0.02);hit(t0+0.8,150,0.32,0.4);
+  [587,740,880].forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=t0+0.8+k*0.07;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.06,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+0.5);o.start(t);o.stop(t+0.55)});
+ }catch(e){}
+}
+function zaghrouta(){
+ if(!ac)return;try{const t=ac.currentTime+0.05,o=ac.createOscillator(),lf=ac.createOscillator(),lg=ac.createGain(),g=ac.createGain();
+  o.type='triangle';o.frequency.setValueAtTime(1250,t);o.frequency.linearRampToValueAtTime(1500,t+0.9);lf.frequency.value=13;lg.gain.value=120;lf.connect(lg);lg.connect(o.frequency);
+  o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.045,t+0.06);g.gain.setValueAtTime(0.045,t+0.75);g.gain.exponentialRampToValueAtTime(0.0001,t+1.0);
+  o.start(t);lf.start(t);o.stop(t+1.05);lf.stop(t+1.05)}catch(e){}
+}
 
 function fit(){
  const cw=Math.max(200,window.innerWidth||960),ch=Math.max(150,window.innerHeight||544);
@@ -1845,7 +2172,7 @@ function sfx(k){
  if(!ac)return;
  try{
  const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.connect(g);g.connect(ac.destination);
- const S={jump2:['square',700,1250,0.1,0.035],wind:['triangle',140,70,0.6,0.025],whoosh:['sawtooth',180,900,0.3,0.03],sand:['triangle',110,60,0.18,0.04],throw:['triangle',520,240,0.14,0.04],shatter:['square',1900,700,0.12,0.025],jump:['square',520,880,0.09,0.04],flip:['triangle',260,820,0.16,0.06],fire:['sawtooth',140,50,0.3,0.035],hiss:['sawtooth',2400,1700,0.22,0.012],roll:['triangle',160,110,0.12,0.03],die:['sawtooth',300,60,0.35,0.07],win:['triangle',520,1320,0.4,0.07],bonk:['square',180,120,0.08,0.04],
+ const S={coo:['sine',700,420,0.18,0.05],jump2:['square',700,1250,0.1,0.035],wind:['triangle',140,70,0.6,0.025],whoosh:['sawtooth',180,900,0.3,0.03],sand:['triangle',110,60,0.18,0.04],throw:['triangle',520,240,0.14,0.04],shatter:['square',1900,700,0.12,0.025],jump:['square',520,880,0.09,0.04],flip:['triangle',260,820,0.16,0.06],fire:['sawtooth',140,50,0.3,0.035],hiss:['sawtooth',2400,1700,0.22,0.012],roll:['triangle',160,110,0.12,0.03],die:['sawtooth',300,60,0.35,0.07],win:['triangle',520,1320,0.4,0.07],bonk:['square',180,120,0.08,0.04],
   pop:['square',900,300,0.08,0.03],saw:['sawtooth',700,1200,0.16,0.02],crack:['square',140,90,0.05,0.02],rumble:['sawtooth',90,50,0.3,0.05],thud:['square',80,40,0.12,0.06],crash:['triangle',400,120,0.1,0.03]}[k];
  if(!S)return;o.type=S[0];o.frequency.setValueAtTime(S[1],n);o.frequency.exponentialRampToValueAtTime(S[2],n+S[3]);
  g.gain.setValueAtTime(S[4],n);g.gain.exponentialRampToValueAtTime(0.0001,n+S[3]);o.start(n);o.stop(n+S[3]+0.02);
@@ -1910,7 +2237,7 @@ function bindInput(){
  $('menuBtn').addEventListener('click',e=>{e.currentTarget.blur();showMenu()});
  $('restart').addEventListener('click',e=>{e.currentTarget.blur();if(state==='play')loadLevel(lv)});
  $('skip').addEventListener('click',e=>{e.currentTarget.blur();if(state!=='play'&&state!=='dead')return;state='play';
-  prog.unlocked=Math.max(prog.unlocked,lv+1);save();attempts[lv+1]=0;loadLevel(lv+1)});
+  prog.unlocked=Math.max(prog.unlocked,lv+1);save();attempts[lv+1]=0;loadLevel(lv+1);intro(lv)});
  $('updBtn').addEventListener('click',()=>{try{window.Native&&window.Native.postMessage('reload')}catch(e){}});
  addEventListener('resize',fit);
 }
@@ -1928,8 +2255,8 @@ window.__MT={get LEVELS(){return LEVELS},setMode,loadLevel,update,P,K,get attemp
 
 function start(data){
  try{const sm=localStorage.getItem('moontrap.mode');if(sm&&MODES[sm])setMode(sm)}catch(e){}
- const mh=(location.hash||'').match(/^#(lv|f|d|s)(\d+)(~.*)?$/);
- if(mh)setMode({lv:'city',f:'flip',d:'desert',s:'snow'}[mh[1]]);
+ const mh=(location.hash||'').match(/^#(lv|f|d|s|t)(\d+)(~.*)?$/);
+ if(mh)setMode({lv:'city',f:'flip',d:'desert',s:'snow',t:'tetouan'}[mh[1]]);
  buildSprites();bindInput();fit();started=true;
  tiles=tileSet(0);bgCanvas=makeBG(0);
  L=null;
@@ -1937,7 +2264,7 @@ function start(data){
  else{
   if(mh&&LEVELS[mh[2]-1]){show(null);const qa=(location.hash.match(/~a(\d+)/)||[])[1];attempts[mh[2]-1]=+qa||0;loadLevel(mh[2]-1);
    // test hook: #d6~sim3~a2 opens attempt 2 and runs the level 3 s before the first frame
-   const sm=+((location.hash.match(/~sim([\d.]+)/)||[])[1]||0);for(let k=0;k<sm*120&&state==='play';k++)update(1/120)}
+   const sm=+((location.hash.match(/~sim([\d.]+)/)||[])[1]||0);for(let k=0;k<sm*120&&state==='play';k++)update(1/120);if(/~intro/.test(location.hash))intro(mh[2]-1)}
   else{loadLevel(Math.min(prog.unlocked,LEVELS.length-1));showMenu()}}
  requestAnimationFrame(t=>{last=t;frame(t)});
  splash();
@@ -1946,7 +2273,7 @@ function splash(){
  const s=$('splash');if(!s)return;
  setText('splashVer','الإصدار '+GAME_VERSION);
  // a deep link (#lvN) or a hot reload goes straight to the game
- if(/^#(lv|f|d|s)\d+(~.*)?$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
+ if(/^#(lv|f|d|s|t)\d+(~.*)?$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
  let gone=false;const out=()=>{if(gone)return;gone=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};
  // the app's WebView lets sound start on its own; a browser waits for the first tap, which then plays it
  startAudio();setTimeout(()=>{if(ac&&ac.state==='running')jingle()},60);
