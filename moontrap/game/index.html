@@ -136,7 +136,9 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <p id="menuDesc">حمّادي فالمدينة القديمة. الطريق للباب باين ساهل، ولكن كل خطوة فيها فخ، وكل ما متي المرحلة كتبدّل.</p>
       <div class="modes">
         <button class="mode" type="button" data-mode="city"><b>المدينة</b><small>20 مرحلة · كتقفز</small></button>
-        <button class="mode" type="button" data-mode="flip"><b>المقلوب</b><small>30 مرحلة · كتقلب الجاذبية</small><i>جديد</i></button>
+        <button class="mode" type="button" data-mode="flip"><b>المقلوب</b><small>30 مرحلة · كتقلب الجاذبية</small></button>
+        <button class="mode" type="button" data-mode="desert"><b>الصحرا</b><small>25 مرحلة · جوج قفزات</small><i>جديد</i></button>
+        <button class="mode" type="button" data-mode="snow"><b>الثلج</b><small>25 مرحلة · الجليد كيزلق</small><i>جديد</i></button>
       </div>
       <div class="row">
         <button class="cta" id="playBtn" type="button">العب</button>
@@ -165,7 +167,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=7;
+const GAME_VERSION=8;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -574,9 +576,405 @@ const FLIP=[
  }},
 ];
 
+/* =============== DESERT (double jump, quicksand, wind) ===============
+   q quicksand   (floor stays under it)
+*/
+const FL=F=>F('#',0,29,14,16);
+const storm=(A,v,d=1)=>{const s={kind:'storm',x:-80,y:H/2,r:0,t:0,rot:0};s.upd=s=>{s.x=-80+Math.max(0,s.t-d)*v};s.box=()=>({x:-1200,y:-200,w:s.x+1190,h:H+400});A.say('العجاجة جاية، جري!');return s};
+const DESERT=[
+{name:'جوج قفزات',
+ map(F,S){FL(F);F('#',12,13,9,13);F('h',15,17,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'قفز بعيد، ماشي غير فوق':null,
+ setup(A,a){
+  if(a===0)A.say('فالصحرا عندك جوج قفزات: قفز، وعاود قفز فالسما');
+  if(a>=1)A.zone(12,30,()=>A.pop(15,17),p=>!p.on);
+  if(a>=2)A.scorpion(20,25,13,60);
+ }},
+{name:'الرملة كتبلع',
+ map(F,S){FL(F);F('q',9,16,14,15);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'فالرملة قفز بلا ما توقف':a===2?'الريح جات من القدام':null,
+ setup(A,a){
+  if(a===0)A.say('الرملة كتبلع، ولكن تقدر تقفز منها');
+  if(a>=1)A.scorpion(18,25,13,70,{at:22});
+  if(a>=2)A.gust(-110,1.0,1.4,0.5);
+ }},
+{name:'العقارب',
+ map(F,S){FL(F);F('=',11,16,10,10);F('h',24,25,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'حتى الفوق فيه عقرب':a===2?'الأرض قدام الباب ما تيقش فيها':null,
+ setup(A,a){
+  A.scorpion(6,23,13,80,{at:8});A.scorpion(6,23,13,95,{at:20,dir:-1});
+  if(a>=1)A.scorpion(11,16,9,45,{at:14});
+  if(a>=2)A.zone(21.5,30,()=>A.pop(24,25));
+ }},
+{name:'السراب',
+ map(F,S){FL(F);F('#',24,26,8,13);F('=',20,21,11,11);S('P',2,13);S('D',14,13)},
+ hint:a=>a===1?'الخشبة ما كتصبرش':a===2?'شوف الفوق قبل ما تقفز':null,
+ setup(A,a){
+  A.mirage(()=>{A.say('سراب! الباب الحقيقي فوق');A.realDoor(25,7)});
+  if(a>=1)A.crumble(20,21,11,11,0.22);
+  if(a>=2)A.zone(22,30,()=>A.teapot(25*T+16),p=>!p.on);
+ }},
+{name:'الريح',
+ map(F,S){FL(F);F('.',8,10,14,16);F('.',16,19,14,16);F('h',11,12,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'تسنّى الريح تهدن':a===2?'وردّ البال فين كتنزل':null,
+ setup(A,a){
+  A.gust(a>=2?-170:-150,1.2,1.0,0.4);
+  if(a>=1)A.zone(7,30,()=>A.pop(11,12),p=>!p.on);
+ }},
+{name:'الزوبعة',
+ map(F,S){FL(F);F('#',7,22,7,7);F('v',7,22,8,8);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الزوبعة كترميك للفوق، قفزة وحدة صغيرة':a===2?'جوج زوابع':null,
+ setup(A,a){
+  A.whirl(30*T,a>=2?-150:-110);
+  if(a>=1)A.after(2.4,()=>A.whirl(30*T,-130));
+ }},
+{name:'الجمل',
+ map(F,S){FL(F);F('q',6,23,14,15);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الجمل صاحبك، العقرب لا':a===2?'البراد كيطيح من السما':null,
+ setup(A,a){
+  A.camel(5,21,11,0.45);
+  if(a===0)A.say('ركب على الجمل');
+  if(a>=1)A.scorpion(24,28,13,60,{at:25});
+  if(a>=2)A.every(1.8,()=>A.teapot(P.x+P.w/2+P.vx*0.7+60),2.5);
+ }},
+{name:'البراد سخون',
+ map(F,S){FL(F);F('q',12,15,14,15);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'البراريد ولّاو أسرع':null,
+ setup(A,a){
+  A.say('الشاي سخون...');
+  A.every(a>=1?0.6:0.75,()=>A.teapot(P.x+P.w/2+P.vx*0.8),0.6);
+ }},
+{name:'القصبة',
+ map(F,S){FL(F);F('#',6,7,11,13);F('#',11,12,8,13);F('#',17,18,9,13);F('#',23,26,7,13);F('^',8,10,13,13);F('^',13,16,13,13);F('^',19,22,13,13);S('P',2,13);S('D',25,6)},
+ hint:a=>a===1?'السور كيطيح':a===2?'الباب ما كيبغيش يتسنى':null,
+ setup(A,a){
+  if(a>=1)A.crumble(17,18,9,9,0.25);
+  if(a>=2)A.zone(22.5,30,()=>A.doorTo(28,13,260),p=>p.on);
+ }},
+{name:'الواحة',
+ map(F,S){F('#',0,4,14,16);F('#',25,29,14,16);F('#',5,24,16,16);F('q',5,24,14,15);F('=',7,8,11,11);F('=',12,13,9,9);F('=',17,18,11,11);F('=',21,22,9,9);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'النخلة كتهرس':a===2?'شوف شكون فالخشبة':null,
+ setup(A,a){
+  if(a>=1)A.crumble(17,18,11,11,0.2);
+  if(a>=2)A.scorpion(21,22,8,30,{at:22});
+ }},
+{name:'العاصفة',
+ map(F,S){FL(F);F('h',10,11,13,13);F('^',22,26,13,13);S('P',2,13);S('D',20,13)},
+ hint:a=>a===1?'الباب طار مع الريح':a===2?'والريح رجعات':null,
+ setup(A,a){
+  A.zone(3,30,()=>{A.wind(150);A.say('الريح من اللور!')});
+  A.zone(8,30,()=>A.pop(10,11));
+  if(a>=1)A.zone(17,30,()=>{A.doorTo(28,13,500);if(a>=2)A.wind(-70)});
+ }},
+{name:'الخيمة',
+ map(F,S){FL(F);F('#',8,21,9,9);F('v',8,21,10,10);F('h',23,24,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'قفزة صغيرة، السقف فيه الشوك':a===2?'العقرب الثالث كيجري':null,
+ setup(A,a){
+  if(a===0)A.say('تحت الخيمة، ضغطة خفيفة');
+  A.scorpion(9,20,13,60,{at:12});A.scorpion(9,20,13,75,{at:18,dir:-1});
+  if(a>=1)A.zone(22,30,()=>A.pop(23,24));
+  if(a>=2)A.scorpion(9,20,13,60,{at:20,chase:4});
+ }},
+{name:'الجملين',
+ map(F,S){F('#',0,3,14,16);F('#',26,29,14,16);F('#',4,25,16,16);F('q',4,25,14,15);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الجمل الثاني عيا':null,
+ setup(A,a){
+  A.camel(4,11,11,0.6);A.camel(13,22,9,0.55,Math.PI,{kneel:a>=1?0.6:null});
+  if(a>=2)A.scorpion(26,29,13,50,{at:28});
+ }},
+{name:'العقارب كيجريو',
+ map(F,S){FL(F);F('#',10,10,12,13);F('#',18,18,12,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ملي كيشوفوك كيجريو':a===2?'حتى الأخير':null,
+ setup(A,a){
+  A.scorpion(11,17,13,50,{chase:5,at:15});A.scorpion(19,26,13,50,{chase:5,at:24,dir:-1});
+  if(a>=1)A.scorpion(3,9,13,50,{chase:4,at:8,dir:-1});
+  if(a>=2)A.every(1.6,()=>A.teapot(P.x+P.w/2+P.vx*0.8),1.2);
+ }},
+{name:'النجوم',
+ map(F,S,a){F('#',0,5,14,16);F('#',25,29,14,16);F('=',8,9,11,11);F('=',13,14,8,8);F('=',18,19,10,10);F('=',22,23,12,12);if(a>=1)S('g',11,8);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'السما فيها حيط ما كيبانش':a===2?'والريح فالليل':null,
+ setup(A,a){
+  if(a===0)A.say('من نجمة لنجمة');
+  if(a>=2)A.gust(-90,1.0,1.5);
+ }},
+{name:'البير',
+ map(F,S){F('#',0,8,10,16);F('#',21,29,10,16);F('#',9,10,13,16);F('#',19,20,13,16);F('q',11,18,13,14);F('#',11,18,15,16);S('P',2,9);S('D',27,9)},
+ hint:a=>a===1?'حتى الحجر ولّا رملة':a===2?'شي واحد كيتسناك فوق':null,
+ setup(A,a){
+  if(a>=1)A.zone(18.6,22,()=>A.sandify(19,20,13,14),p=>p.on&&p.y>380);
+  if(a>=2)A.scorpion(22,28,9,65,{at:23});
+ }},
+{name:'الزوبعة صاحبتك',
+ map(F,S){FL(F);F('#',20,29,5,5);F('H',8,14,5,5);F('h',18,19,13,13);S('P',2,13);S('D',27,4)},
+ hint:a=>a===1?'خدها من الجيهة اللي ما فيهاش الشوك':a===2?'ولّات أسرع':null,
+ setup(A,a){
+  if(a===0)A.say('الباب فوق... شكون غادي يطلعك؟');
+  A.whirl(12*T,a>=2?95:70,{x0:8,x1:16.5,lift:1080});
+  if(a>=1)A.zone(7.5,15.2,()=>A.pop(8,14,'down'),p=>p.vy<-600);
+  A.zone(16.5,30,()=>A.pop(18,19),p=>p.on);
+ }},
+{name:'الرملة الحية',
+ map(F,S){FL(F);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الأرض كتولي رملة تحت رجليك':a===2?'حتى الأخيرة':null,
+ setup(A,a){
+  A.zone(6.5,30,()=>A.sandify(8,12,14,15));
+  A.zone(14.5,30,()=>A.sandify(a>=1?15:16,21,14,15));
+  if(a>=2)A.zone(22,30,()=>A.sandify(23,26,14,15));
+ }},
+{name:'القافلة',
+ map(F,S){FL(F);F('^',4,25,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الجمل اللي فالوسط عيان':a===2?'وجا البراد':null,
+ setup(A,a){
+  A.camel(3,9,11,0.55);A.camel(10,16,11,0.55,1.7,{kneel:a>=1?0.45:null});A.camel(17,23,11,0.55,3.2);
+  if(a>=2)A.every(2.2,()=>A.teapot(P.x+P.w/2+P.vx*0.8),2);
+ }},
+{name:'العقرب الكبير',
+ map(F,S){FL(F);F('#',10,11,12,13);F('q',15,18,14,15);F('#',22,22,11,13);S('P',3,13);S('D',28,13)},
+ hint:a=>a===1?'ما تحبسش فالرملة':null,
+ setup(A,a){
+  A.say('جري!');
+  const v=a>=1?160:145;A.scorpion(0,29,13,0,{big:true,path:t=>-90+Math.max(0,t-0.9)*v});
+ }},
+{name:'الكثبان',
+ map(F,S){F('#',0,5,13,16);F('#',6,9,11,16);F('q',10,13,13,14);F('#',10,13,15,16);F('#',14,17,10,16);F('#',18,21,12,16);F('q',22,24,12,14);F('#',22,24,15,16);F('#',25,29,10,16);S('P',2,12);S('D',27,9)},
+ hint:a=>a===1?'الريح من القدام':a===2?'فوق الكثيب عقرب':null,
+ setup(A,a){
+  A.every(1.4,()=>A.teapot(P.x+P.w/2+P.vx*0.8),1.5);
+  if(a>=1)A.gust(-110,1.0,1.6);
+  if(a>=2)A.scorpion(14,17,9,55,{at:16});
+ }},
+{name:'جوج سرابات',
+ map(F,S){FL(F);F('#',15,16,9,13);F('h',11,12,13,13);S('P',2,13);S('D',10,13)},
+ hint:a=>a===1?'فالرجوع ردّ البال':a===2?'شي حد تبعك':null,
+ setup(A,a){
+  A.mirage(()=>{A.say('سراب...');A.realDoor(22,13);
+   A.mirage(()=>{A.say('الباب الحقيقي ورّاك');A.realDoor(4,13);
+    if(a>=1)A.zone(0,14,()=>A.pop(11,12),p=>p.vx<0);
+    if(a>=2)A.scorpion(17,27,13,90,{at:26,dir:-1,chase:6})})});
+ }},
+{name:'ليلة الصحرا',
+ map(F,S){FL(F);F('=',9,11,10,10);F('=',15,17,8,8);F('=',21,23,10,10);F('^',8,24,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الخشبة الفوقانية كتطيح':a===2?'العقرب فالخشبة':null,
+ setup(A,a){
+  A.lantern(13*T,0,8.6*T,0.5,1.8);A.lantern(19*T+16,0,8.6*T,0.5,1.8,Math.PI);
+  if(a>=1)A.crumble(15,17,8,8,0.3);
+  if(a>=2)A.scorpion(21,23,9,40,{at:23});
+ }},
+{name:'الريح والرملة',
+ map(F,S){FL(F);F('q',6,11,14,15);F('q',16,22,14,15);F('h',24,25,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'زوبعة فالرملة':a===2?'وقدام الباب...':null,
+ setup(A,a){
+  A.gust(-130,1.2,1.1);
+  if(a>=1)A.whirl(20*T,-60,{x0:16,x1:22});
+  if(a>=2)A.zone(22.6,30,()=>A.pop(24,25),p=>p.on);
+ }},
+{name:'آخر الكثبان',
+ map(F,S){FL(F);F('q',8,10,14,15);F('#',14,15,10,13);F('q',19,21,14,15);F('h',24,25,13,13);S('P',3,13);S('D',28,13)},
+ hint:a=>a===1?'الأرض قدام الباب':a===2?'العجاجة زربانة':null,
+ setup(A,a){
+  if(a>=1)A.zone(22,30,()=>A.pop(24,25));
+  A.add(storm(A,a>=2?150:135,1.2));
+ }},
+];
+
+/* =============== SNOW (ice, icicles, snowballs, macaques) ===============
+   i ice (slippery)   I icicle hanging in this cell
+*/
+const SNOW=[
+{name:'الجليد كيزلق',
+ map(F,S){FL(F);F('i',6,22,14,14);F('^',14,15,13,13);F('h',23,24,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'قدام الباب حتى هو':a===2?'والسقف بدا كيبكي':null,
+ setup(A,a){
+  if(a===0)A.say('الأرض مزلقة، وقف بكري');
+  if(a>=1)A.zone(17,30,()=>A.pop(23,24));
+  if(a>=2)A.icicle(20,9,{trig:1.6});
+ }},
+{name:'سهام الجليد',
+ map(F,S,a){FL(F);F('#',7,22,6,7);for(const c of [9,12,15,18,21])S('I',c,8);if(a>=2)F('i',7,22,14,14);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ما توقفش تحتهم':a===2?'ولّاو كيطيحو قدامك':null,
+ setup(A,a){
+  if(a>=1)for(const c of [10,13,16,19])A.icicle(c,8,{trig:2.4,delay:0.12});
+ }},
+{name:'كورة الثلج',
+ map(F,S,a){FL(F);F('#',22,29,11,13);if(a>=2)F('i',8,20,14,14);S('P',2,13);S('D',27,10)},
+ hint:a=>a===1?'الكور كيكبرو':a===2?'وحتى الأرض ولات مزلقة':null,
+ setup(A,a){
+  A.every(a>=1?1.8:2.3,()=>A.snowball(30*T,9*T,-1,160,{r:10,grow:a>=1?16:12,rmax:44}),0.4);
+ }},
+{name:'القرد',
+ map(F,S){FL(F);F('#',18,20,8,8);F('^',9,11,13,13);F('^',22,23,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'القرد كيعرف فين غادي':a===2?'جوج قردة':null,
+ setup(A,a){
+  if(a===0)A.say('رد البال للقرد');
+  A.monkey(19,7,1.8,0.6,{lead:a>=1?1:0});
+  if(a>=2)A.monkey(28,13,2.1,1.2);
+ }},
+{name:'البحيرة',
+ map(F,S){F('#',0,5,14,16);F('#',24,29,14,16);F('i',6,23,14,14);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الجليد كيتهرس أسرع':a===2?'القرد فالجيهة الأخرى':null,
+ setup(A,a){
+  A.crumble(6,23,14,14,a>=1?0.2:0.3);
+  if(a===0)A.say('الجليد رقيق، ما توقفش');
+  if(a>=2)A.monkey(26,13,2.0,0.8);
+ }},
+{name:'العجاجة ديال الثلج',
+ map(F,S){FL(F);F('i',5,24,14,14);F('^',10,11,13,13);F('^',17,18,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الريح كتبدل الجيهة':a===2?'والسقف عندو السهام':null,
+ setup(A,a){
+  A.gust(-130,1.4,1.0);
+  if(a>=1)A.zone(13,30,()=>A.gust(160,0.9,1.1));
+  if(a>=2){A.icicle(21,9,{trig:1.6});A.icicle(14,9,{trig:1.6})}
+ }},
+{name:'الأرز',
+ map(F,S){F('#',0,4,14,16);F('#',25,29,14,16);F('=',6,8,12,12);F('=',11,13,10,10);F('=',16,18,11,11);F('=',21,23,9,9);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'القرد فالشجرة':a===2?'الغصن كيتهرس':null,
+ setup(A,a){
+  if(a>=1)A.monkey(22,8,2.0,0.5);
+  if(a>=2)A.crumble(16,18,11,11,0.25);
+ }},
+{name:'الكور كيطيحو',
+ map(F,S,a){FL(F);if(a>=2)F('i',6,24,14,14);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'كيكبرو ملي كيتدحرجو':a===2?'والأرض مزلقة':null,
+ setup(A,a){
+  A.every(1.3,()=>A.snowball(Math.min(29*T,P.x+220),-30,-1,70,{r:15,grow:a>=1?10:0,rmax:40}),0.6);
+ }},
+{name:'الشاليه',
+ map(F,S){FL(F);F('#',5,9,11,13);F('#',13,17,10,13);F('#',21,25,11,13);F('^',10,12,13,13);F('^',18,20,13,13);S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'القرد فالسطح':a===2?'الشمينيات ولّاو أسرع':null,
+ setup(A,a){
+  const on=a>=2?1.0:0.8,off=a>=2?1.0:1.4;
+  A.fire(7,10,false,on,off,0);A.fire(15,9,false,on,off,0.9);A.fire(23,10,false,on,off,1.6);
+  if(a>=1)A.monkey(16,9,2.2,0.4);
+ }},
+{name:'الانهيار',
+ map(F,S){FL(F);F('#',9,10,12,13);F('i',13,18,14,14);F('#',21,21,11,13);S('P',3,13);S('D',28,13)},
+ hint:a=>a===1?'ولّا أسرع':null,
+ setup(A,a){
+  A.say('الانهيار!');
+  A.after(0.9,()=>A.snowball(-130,GROUND-110,1,a>=1?168:150,{r:110,ghost:true}));
+ }},
+{name:'جوج قردة',
+ map(F,S){FL(F);F('#',7,9,10,10);F('#',21,23,10,10);F('.',13,16,14,16);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'حتى السهام':a===2?'ولّاو كيعرفو فين غادي':null,
+ setup(A,a){
+  A.monkey(8,9,2.0,0.3,{lead:a>=2?1:0});A.monkey(22,9,2.0,1.3,{lead:a>=2?1:0});
+  if(a>=1){A.icicle(18,9);A.icicle(11,9)}
+ }},
+{name:'الجليد والشوك',
+ map(F,S){FL(F);F('^',5,24,13,13);F('i',6,8,11,11);F('i',12,14,10,10);F('i',18,20,11,11);F('i',23,24,9,9);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الجليد كيتهرس':a===2?'والريح':null,
+ setup(A,a){
+  if(a>=1)A.crumble(12,14,10,10,0.3);
+  if(a>=2)A.gust(-90,1.0,1.4);
+ }},
+{name:'الثلج الكذاب',
+ map(F,S,a){FL(F);if(a!==1)F('f',9,10,14,16);if(a>=1){F('f',13,14,14,16);F('f',22,23,14,16)}S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ماشي ديما فنفس البلاصة':a===2?'كلهم':null,
+ setup(A,a){
+  if(a===0)A.say('الثلج زوين...');
+ }},
+{name:'السهام',
+ map(F,S){FL(F);F('i',4,25,14,14);F('#',4,25,5,6);for(let c=6;c<=24;c+=3)S('I',c,7);F('h',15,15,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'حتى الأرض فيها':a===2?'ولّاو كيحسّو بك من بعيد':null,
+ setup(A,a){
+  if(a>=1)A.zone(12,30,()=>A.pop(15,15));
+  if(a>=2)for(let c=7;c<=22;c+=5)A.icicle(c,7,{trig:3,delay:0.3});
+ }},
+{name:'التيليسيج',
+ map(F,S){F('#',0,4,14,16);F('#',25,29,14,16);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'القرد كيتسناك':a===2?'شي كراسي مهرسين':null,
+ setup(A,a){
+  if(a===0)A.say('ركب فالكرسي');
+  A.lift(5*T,11,110,3,{drop:a>=2?[1]:null});
+  if(a>=1)A.monkey(27,13,2.4,1.0);
+ }},
+{name:'الكورة الكبيرة',
+ map(F,S){FL(F);F('^',9,10,13,13);F('i',13,19,14,14);F('#',22,23,12,13);S('P',3,13);S('D',28,13)},
+ hint:a=>a===1?'كتكبر وكتزرب':null,
+ setup(A,a){
+  A.after(0.4,()=>A.snowball(-20,GROUND-14,1,a>=1?158:140,{r:10,grow:24,rmax:90,ghost:true}));
+ }},
+{name:'القرد كيتبعك',
+ map(F,S){FL(F);F('#',6,20,7,7);for(const c of [8,11,14,17])S('I',c,8);S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'القرد ولّا كيعرفك':a===2?'جوج':null,
+ setup(A,a){
+  A.monkey(24,13,1.7,0.8,{lead:a>=1?1:0});
+  if(a>=2)A.monkey(26,13,2.2,1.6);
+ }},
+{name:'الريح الباردة',
+ map(F,S){F('#',0,3,14,16);F('#',26,29,14,16);F('i',5,7,12,12);F('i',10,12,11,11);F('i',15,17,12,12);F('i',20,22,11,11);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الريح كتبدل':a===2?'الجليد كيتهرس':null,
+ setup(A,a){
+  A.gust(140,0.8,1.4);
+  if(a>=1)A.zone(13,30,()=>A.gust(-150,0.8,1.3));
+  if(a>=2)A.crumble(15,17,12,12,0.35);
+ }},
+{name:'الكهف',
+ map(F,S){FL(F);F('#',0,29,0,9);for(const c of [7,10,13,17,20,23])S('I',c,10);F('i',12,18,14,14);F('h',15,15,13,13);F('h',25,25,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الأرض حتى هي':a===2?'السهام ولّاو كيحسو':null,
+ setup(A,a){
+  if(a>=1){A.zone(13,30,()=>A.pop(15,15));A.zone(22,30,()=>A.pop(25,25))}
+  if(a>=2)for(const c of [9,16,22])A.icicle(c,10,{trig:2.4,delay:0.2});
+ }},
+{name:'الدروج ديال الثلج',
+ map(F,S){F('#',0,3,14,16);F('#',5,6,12,12);F('#',9,10,10,10);F('#',13,14,8,8);F('#',17,18,10,10);F('#',21,22,12,12);F('#',25,29,13,16);S('P',2,13);S('D',27,12)},
+ hint:a=>a===1?'ولّا كيطيح أسرع':a===2?'السما فيها السهام':null,
+ setup(A,a){
+  A.crumble(5,22,8,12,a>=1?0.24:0.35);
+  if(a>=2)A.every(1.6,()=>A.snowball(Math.min(29*T,P.x+180),-30,-1,40,{r:13}),0.8);
+ }},
+{name:'الجبل',
+ map(F,S){FL(F);F('#',7,11,12,16);F('#',12,16,10,16);F('#',17,21,8,16);F('#',22,29,6,16);S('P',2,13);S('D',27,5)},
+ hint:a=>a===1?'كيكبرو فالطريق':a===2?'ولّاو كثار':null,
+ setup(A,a){
+  A.every(a>=2?1.3:1.7,()=>A.snowball(30*T,4*T,-1,150,{r:11,grow:a>=1?10:0,rmax:30}),0.5);
+ }},
+{name:'الليل فالجبل',
+ map(F,S){FL(F);F('i',5,25,14,14);F('h',18,18,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ما تقدرش توقف فوق الجليد':a===2?'القرد ما ناعسش':null,
+ setup(A,a){
+  A.lantern(9*T,0,12.9*T,0.45,1.7);A.lantern(15*T,0,12.9*T,0.45,1.7,1.6);A.lantern(21*T,0,12.9*T,0.45,1.7,3.1);
+  if(a>=1)A.zone(13,30,()=>A.pop(18,18));
+  if(a>=2)A.monkey(27,13,2.3,0.9);
+ }},
+{name:'الجليد المكسور',
+ map(F,S,a){F('#',0,4,14,16);F('#',24,29,14,16);F('i',5,9,13,13);F('#',12,14,11,11);F('i',17,21,12,12);if(a>=1)S('g',15,8);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'فالسما حيط ما كيبانش':a===2?'والجليد الثاني':null,
+ setup(A,a){
+  A.crumble(5,9,13,13,0.35);
+  if(a>=2)A.crumble(17,21,12,12,0.3);
+ }},
+{name:'التيليسيج المكسور',
+ map(F,S){F('#',0,3,14,16);F('#',26,29,14,16);F('i',14,17,13,13);F('h',26,26,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الكراسي كيطيحو، نزل فالوسط':a===2?'شوف فين كتنزل':null,
+ setup(A,a){
+  A.lift(5*T,11,a>=1?130:110,4,{drop:a>=1?[0,1,2,3]:null,dropT:2.4});
+  if(a>=2)A.zone(22,30,()=>A.pop(26,26));
+ }},
+{name:'القمة',
+ map(F,S){FL(F);F('#',8,9,12,13);F('i',12,17,14,14);F('#',11,18,7,7);S('I',13,8);S('I',16,8);F('#',21,22,11,13);S('P',3,13);S('D',28,13)},
+ hint:a=>a===1?'القرد كيتسناك فالقمة':a===2?'الانهيار زربان':null,
+ setup(A,a){
+  A.say('آخر مرحلة... الانهيار!');
+  A.after(1.0,()=>A.snowball(-130,GROUND-100,1,a>=2?160:145,{r:100,ghost:true}));
+  if(a>=1)A.monkey(25,13,2.2,1.0);
+ }},
+];
+
+const KB='<kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> ';
 const MODES={
- city:{key:'moontrap.v1',levels:CLASSIC,title:'المدينة القديمة',flip:false},
- flip:{key:'moontrap.flip.v1',levels:FLIP,title:'المقلوب',flip:true}};
+ city:{key:'moontrap.v1',levels:CLASSIC,title:'المدينة القديمة',theme:'city',flip:false,
+  desc:'حمّادي فالمدينة القديمة. الطريق للباب باين ساهل، ولكن كل خطوة فيها فخ، وكل ما متي المرحلة كتبدّل.',keys:KB+'للقفز · <kbd>R</kbd> للإعادة',
+  end:'كملتي المدينة!',endT:'جرّب «المقلوب» من القائمة.'},
+ flip:{key:'moontrap.flip.v1',levels:FLIP,title:'المقلوب',theme:'flip',flip:true,
+  desc:'حمّادي ولّا كيمشي حتى فالسقف. زر القفز كيقلب الجاذبية، والفخاخ كتبدّل كل ما متي.',keys:KB+'باش تقلب الجاذبية · <kbd>R</kbd> للإعادة',
+  end:'كملتي المقلوب!',endT:'نتا بطل الجاذبية. جرّب «الصحرا».'},
+ desert:{key:'moontrap.desert.v1',levels:DESERT,title:'الصحرا',theme:'desert',jumps:2,
+  desc:'حمّادي تلف فالصحرا. عندو جوج قفزات فالسما، ولكن الرملة كتبلع، والريح كتدفع، والعقارب كيتسناوه.',keys:KB+'للقفز، وعاود فالسما للقفزة الثانية · <kbd>R</kbd> للإعادة',
+  end:'خرجتي من الصحرا!',endT:'دابا جرّب «الثلج».'},
+ snow:{key:'moontrap.snow.v1',levels:SNOW,title:'الثلج',theme:'snow',ice:true,
+  desc:'حمّادي طلع لإفران فالثلج. الجليد كيزلق، السقف كيطيّح السهام، والقرد عندو كور ديال الثلج.',keys:KB+'للقفز · الجليد كيزلق، وقف بكري · <kbd>R</kbd> للإعادة',
+  end:'وصلتي للقمة!',endT:'حمّادي برد، ولكن ربح.'}};
 let mode='city',M=MODES.city,LEVELS=CLASSIC,started=false;
 
 /* =============== STATE =============== */
@@ -635,6 +1033,66 @@ function api(){
   hideDoor:()=>{L.door.vis=false},
   realDoor:(c,r,fl)=>{L.door={x:c*T,y:r*T,tx:c*T,ty:r*T,spd:0,fake:false,vis:true,pop:1,flip:!!fl}},
   say:t=>toast(t,1500),
+  add:s=>{L.saws.push(s);return s},
+  // ---- desert ----
+  // wind pushes Hammadi sideways (px/s); gust = on/off cycles
+  wind:(v,dur)=>{const t0=L.t;L.windFn=t=>dur==null||t-t0<dur?v:0;sfx('wind')},
+  gust:(v,on,off,ph=0)=>{L.windFn=t=>{const c=on+off,u=(((t+ph)%c)+c)%c;return u<on?v:0}},
+  calm:()=>{L.windFn=null},
+  // ground turns into quicksand under his feet
+  sandify:(c0,c1,r0,r1)=>{L.blocks=L.blocks.filter(b=>!(b.c>=c0&&b.c<=c1&&b.r>=r0&&b.r<=r1));
+   for(let c=c0;c<=c1;c++)for(let r=r0;r<=r1;r++)L.sand.push({x:c*T,y:r*T,w:T,h:T,c,top:r0*T});
+   for(let c=c0;c<=c1;c++)burst(c*T+16,r0*T,'#e8c07a',3,0.5);sfx('sand')},
+  // a scorpion walking c0..c1 on the floor below row r; o.chase = runs at Hammadi when he is within that many tiles; o.big
+  scorpion:(c0,c1,r,sp=70,o={})=>{const z=o.big?2.6:1;const s={kind:'scorp',x:(o.at!=null?o.at:c0)*T+16,y:(r+1)*T,r:0,t:0,rot:0,dir:o.dir||1,sz:z,x0:c0*T+12*z,x1:(c1+1)*T-12*z};
+   s.upd=(s,dt)=>{let v=sp;if(o.path){const nx=o.path(s.t);s.dir=nx>=s.x?1:-1;s.x=nx;return}
+    if(o.chase&&state==='play'){const d=P.x+P.w/2-s.x;if(Math.abs(d)<o.chase*T&&Math.abs(P.y+P.h-s.y)<3*T){s.dir=d>0?1:-1;v=sp*1.9}}
+    s.x+=s.dir*v*dt;if(s.x<s.x0){s.x=s.x0;s.dir=1}if(s.x>s.x1){s.x=s.x1;s.dir=-1}};
+   s.box=()=>({x:s.x-10*z,y:s.y-10*z,w:20*z,h:10*z});L.saws.push(s);return s},
+  // a whirlwind of sand: not deadly, it throws Hammadi up in the air
+  whirl:(x,sp,o={})=>{const s={kind:'whirl',x,y:o.y||GROUND,r:0,t:0,rot:0,h:o.h||96,sp,cool:0};
+   s.upd=(s,dt)=>{s.x+=s.sp*dt;if(o.x0!=null&&(s.x<o.x0*T||s.x>o.x1*T)){s.sp=-s.sp;s.x=Math.max(o.x0*T,Math.min(o.x1*T,s.x))}s.cool-=dt;
+    if(state==='play'&&s.cool<=0&&hit(P,{x:s.x-16,y:s.y-s.h,w:32,h:s.h})){P.vy=-(o.lift||1000);P.lift=true;P.on=false;P.gb=null;P.air=0;s.cool=0.7;sfx('whoosh');burst(P.x+P.w/2,P.y+P.h,'#e8c07a',8,0.5)}};
+   s.box=()=>null;L.saws.push(s);return s},
+  // a camel walking c0..c1 (its saddle is a platform at row r)
+  camel:(c0,c1,r,k=0.45,ph=0,o={})=>{const x0=c0*T,x1=c1*T;
+   const path=t=>({x:x0+(x1-x0)*(1-Math.cos(k*t+ph))/2,y:r*T+Math.abs(Math.sin(k*t*6))*2});
+   const p=path(0);const b={x:p.x,y:p.y,w:3*T,h:12,c:-1,r:-1,grp:'k'+L.blocks.length,kind:'camel',st:'static',vy:0,timer:0,crumble:o.kneel!=null?o.kneel:null,ghost:false,vis:true,top:false,path,dx:0,dy:0,gy:o.gy||GROUND,face:1};
+   L.blocks.push(b);return b},
+  teapot:x=>{L.saws.push({kind:'teapot',x,y:-30,r:13,t:0,rot:0,vy:0,upd:tajUpd})},
+  // the door is a mirage: touching it makes it vanish, then fn()
+  mirage:fn=>{L.door.fake=true;L.door.mirage=fn||true},
+  // ---- snow ----
+  // an icicle hanging under cell (c,r): falls when Hammadi walks under it
+  icicle:(c,r,o={})=>{const s={kind:'icicle',x:c*T+16,y:r*T,r:0,t:0,rot:0,st:0,vy:0,tm:0,shk:0,trig:(o.trig||1.3)*T,len:o.len||28};
+   s.upd=(s,dt)=>{if(s.st===0){if(state==='play'&&Math.abs(P.x+P.w/2-s.x)<s.trig&&P.y>s.y){s.st=1;s.tm=o.delay!=null?o.delay:0.25;sfx('crack')}}
+    else if(s.st===1){s.tm-=dt;s.shk=Math.sin(s.t*90)*1.5;if(s.tm<=0)s.st=2}
+    else{s.shk=0;s.vy+=2300*dt;const py=s.y;s.y+=s.vy*dt;
+     for(const b of L.blocks)if(solidB(b)&&s.x>=b.x&&s.x<b.x+b.w&&s.y+s.len>=b.y&&py+s.len<=b.y+8){s.dead=true;burst(s.x,b.y-2,'#d8f0ff',12,0.5);sfx('shatter');break}}};
+   s.box=()=>({x:s.x-5,y:s.y+2,w:10,h:s.len-6});L.saws.push(s);return s},
+  // a snowball rolling dir (+1/-1) at sp, falls off ledges, grows while it rolls
+  snowball:(x,y,dir,sp,o={})=>{const r0=o.r||12;const s={kind:'snow',x,y,r:r0,t:0,rot:0,vy:0,big:r0>40};
+   s.upd=(s,dt)=>{if(o.grow)s.r=Math.min(o.rmax||70,r0+o.grow*s.t);s.big=s.r>40;s.x+=dir*sp*dt;s.rot+=dir*sp/s.r*dt;
+    s.vy=Math.min(900,s.vy+1800*dt);const py=s.y;s.y+=s.vy*dt;
+    for(const b of L.blocks){const sx=Math.max(1,Math.min(W-1,s.x));if(!solidB(b)||(b.ghost&&!b.vis)||sx<b.x-2||sx>b.x+b.w+2)continue;
+     if(s.vy>=0&&py+s.r<=b.y+12&&s.y+s.r>=b.y){s.y=b.y-s.r;s.vy=0}}
+    if(!o.ghost)for(const b of L.blocks){if(!solidB(b)||b.kind==='beam'||(b.ghost&&!b.vis))continue;if(s.y>b.y+4&&s.y<b.y+b.h&&Math.abs(s.x-(b.x+b.w/2))<b.w/2+s.r*0.6){s.dead=true;burst(s.x,s.y,'#eef6ff',14,0.5);sfx('shatter');break}}};
+   L.saws.push(s);sfx('roll');return s},
+  // a Barbary macaque on the floor under row r: throws a snowball at Hammadi every per s
+  monkey:(c,r,per=2.2,ph=0,o={})=>{const s={kind:'monkey',x:c*T+16,y:(r+1)*T,r:0,t:0,rot:0,tm:Math.max(0.05,per-ph),arm:0,face:-1};
+   s.upd=(s,dt)=>{s.face=P.x+P.w/2<s.x?-1:1;s.tm-=dt;s.arm=Math.max(0,s.arm-dt*3);
+    if(s.tm<=0){s.tm+=per;if(state!=='play'||Math.abs(P.x-s.x)>(o.range||14)*T)return;s.arm=1;
+     const fl=o.fl||0.8,g=1300,sx=s.x+s.face*10,sy=s.y-28,tx=P.x+P.w/2+(o.lead?P.vx*fl*o.lead:0),ty=P.y+P.h/2;
+     const q={kind:'shot',x:sx,y:sy,r:9,t:0,rot:0,vx:(tx-sx)/fl,vy:(ty-sy-0.5*g*fl*fl)/fl};
+     q.upd=(q,dt)=>{q.vy+=g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.rot+=dt*8;
+      if(q.t>0.12)for(const b of L.blocks)if(solidB(b)&&!(b.ghost&&!b.vis)&&hit({x:q.x-4,y:q.y-4,w:8,h:8},b)){q.dead=true;burst(q.x,q.y,'#eef6ff',8,0.4);break}};
+     L.saws.push(q);sfx('throw')}};
+   s.box=()=>null;L.saws.push(s);return s},
+  // chairs of a ski lift hanging from a cable at y=cy; they move right at sp and wrap around off screen
+  lift:(cy,r,sp,n=3,o={})=>{L.cable=cy;const span=W+200;const out=[];
+   for(let k=0;k<n;k++){const off=(o.off||0)+k*span/n;const path=t=>({x:-100+((((t*sp+off)%span)+span)%span),y:r*T});
+    const p=path(0);const b={x:p.x,y:p.y,w:2*T,h:12,c:-1,r:-1,grp:'k'+L.blocks.length,kind:'chair',st:'static',vy:0,timer:0,crumble:o.drop&&o.drop.includes(k)?(o.dropT||0.35):null,ghost:false,vis:true,top:false,path,dx:0,dy:0,cy};
+    L.blocks.push(b);out.push(b)}return out},
  };
 }
 function tajUpd(s,dt){
@@ -650,14 +1108,16 @@ function loadLevel(i,afterDeath){
  const F=(ch,c0,c1,r0,r1)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)if(r>=0&&r<ROWS&&c>=0&&c<COLS)m[r][c]=ch};
  const S=(ch,c,r)=>F(ch,c,c,r,r);
  def.map(F,S,a);
- L={blocks:[],spikes:[],saws:[],zones:[],timers:[],door:null,t:0,i};
+ L={blocks:[],spikes:[],saws:[],zones:[],timers:[],door:null,t:0,i,sand:[],wind:0,windFn:null,cable:null};
  seed=1000+i*97+a*13;
- let start={c:2,r:13};
- const isWall=ch=>ch==='#'||ch==='C'||ch==='f';
+ let start={c:2,r:13};const icq=[];
+ const isWall=ch=>ch==='#'||ch==='C'||ch==='f'||ch==='i';
  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
   const ch=m[r][c];
-  if(ch==='#'||ch==='='||ch==='g'||ch==='f'||ch==='C'){
-   const kind=ch==='='?'beam':ch==='f'?'fake':'wall';
+  if(ch==='q'){let rr=r;while(rr>0&&m[rr-1][c]==='q')rr--;L.sand.push({x:c*T,y:r*T,w:T,h:T,c,top:rr*T})}
+  else if(ch==='I')icq.push([c,r]);
+  if(ch==='#'||ch==='='||ch==='g'||ch==='f'||ch==='C'||ch==='i'){
+   const kind=ch==='='?'beam':ch==='f'?'fake':ch==='i'?'ice':'wall';
    L.blocks.push({x:c*T,y:r*T,w:T,h:kind==='beam'?14:T,c,r,grp:c,kind,st:'static',vy:0,timer:0,crumble:ch==='C'?0.3:null,cracked:ch==='C',
     ghost:ch==='g',vis:ch!=='g',top:kind!=='beam'&&(r===0?!M.flip:!isWall(m[r-1][c])),bot:kind!=='beam'&&r<ROWS-1&&!isWall(m[r+1][c]),depth:kind==='beam'?0:depthAt(m,r,c,isWall)});
   }
@@ -667,9 +1127,9 @@ function loadLevel(i,afterDeath){
   else if(ch==='P')start={c,r};
   else if(ch==='D'||ch==='U')L.door={x:c*T,y:r*T,tx:c*T,ty:r*T,spd:0,fake:false,vis:true,pop:0,flip:ch==='U'};
  }
- def.setup(api(),a);
+ const A=api();def.setup(A,a);for(const [c,r] of icq)A.icicle(c,r);
  const upStart=M.flip&&!!def.up;
- Object.assign(P,{x:start.c*T+(T-P.w)/2,y:upStart?start.r*T:start.r*T+T-P.h,vx:0,vy:0,on:true,coy:0,buf:0,face:1,sq:0,gb:null,gd:upStart?-1:1});
+ Object.assign(P,{x:start.c*T+(T-P.w)/2,y:upStart?start.r*T:start.r*T+T-P.h,vx:0,vy:0,on:true,coy:0,buf:0,face:1,sq:0,gb:null,gd:upStart?-1:1,sand:null,air:0,lift:false});
  K.jp=false;parts=[];fez=null;
  state='play';lv=i;
  tiles=tileSet(i);bgCanvas=makeBG(i);camSnap=true;
@@ -688,24 +1148,31 @@ function depthAt(m,r,c,isWall){
 /* =============== PHYSICS =============== */
 const hit=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 const solidB=b=>(b.st==='static'||b.st==='shake')&&b.kind!=='fake';
-function circleHit(s,p){const pad=s.kind==='big'?8:3;const nx=Math.max(p.x,Math.min(s.x,p.x+p.w)),ny=Math.max(p.y,Math.min(s.y,p.y+p.h));const dx=s.x-nx,dy=s.y-ny;return dx*dx+dy*dy<(s.r-pad)*(s.r-pad)}
+function circleHit(s,p){const pad=s.kind==='big'||s.big?8:3;const nx=Math.max(p.x,Math.min(s.x,p.x+p.w)),ny=Math.max(p.y,Math.min(s.y,p.y+p.h));const dx=s.x-nx,dy=s.y-ny;return dx*dx+dy*dy<(s.r-pad)*(s.r-pad)}
 
 function stepPlayer(dt){
- if(P.on&&P.gb&&P.gb.path&&solidB(P.gb)){P.x+=P.gb.dx;P.y+=P.gb.dy}
+ if(P.on&&P.gb&&P.gb.path&&solidB(P.gb)&&Math.abs(P.gb.dx)<40){P.x+=P.gb.dx;P.y+=P.gb.dy}
  const dir=(K.r?1:0)-(K.l?1:0);
- P.vx+=(dir*SPEED-P.vx)*Math.min(1,dt*(P.on?18:10));
+ // ice: almost no grip, Hammadi slides on
+ const ice=P.on&&P.gb&&P.gb.kind==='ice';
+ P.vx+=(dir*SPEED*(P.sand?0.45:1)-P.vx)*Math.min(1,dt*(ice?1.6:P.on?18:10));
  if(dir)P.face=dir;
  if(K.jp){P.buf=0.12;K.jp=false}
  P.buf-=dt;P.coy-=dt;
- if(P.buf>0&&(P.on||P.coy>0)){
+ if(P.buf>0&&(P.on||P.coy>0||(P.sand&&P.vy>=0))){
   // flip mode: the jump button turns gravity over instead of jumping
-  if(M.flip){P.gd=-P.gd;P.vy=P.gd*160;sfx('flip')}else{P.vy=-JUMP;sfx('jump')}
-  P.on=false;P.coy=0;P.buf=0;P.sq=-0.6;
+  if(M.flip){P.gd=-P.gd;P.vy=P.gd*160;sfx('flip')}else{P.vy=-JUMP*(P.sand?0.8:1);sfx(P.sand?'sand':'jump')}
+  P.on=false;P.coy=0;P.buf=0;P.sq=-0.6;P.air=0;
+ }else if(P.buf>0&&M.jumps&&(P.air||0)<M.jumps-1){
+  // desert: a second jump in the air
+  P.air=(P.air||0)+1;P.vy=-JUMP*0.88;P.lift=false;P.buf=0;P.sq=-0.5;sfx('jump2');
+  for(let k=0;k<8;k++)parts.push({x:P.x+P.w/2,y:P.y+P.h,vx:Math.cos(k*0.785)*120,vy:Math.abs(Math.sin(k*0.785))*60,l:0.3,col:'rgba(255,236,190,.8)',sz:3,g:0})
  }
- if(!M.flip&&!K.j&&P.vy<-280)P.vy=-280;
- P.vy=Math.max(-MAXFALL,Math.min(P.vy+G*P.gd*dt,MAXFALL));
+ if(P.vy>=0)P.lift=false;
+ if(!M.flip&&!K.j&&P.vy<-280&&!P.lift)P.vy=-280;
+ P.vy=Math.max(P.lift?-1500:-MAXFALL,Math.min(P.vy+G*P.gd*dt,MAXFALL));
 
- P.x+=P.vx*dt;
+ P.x+=(P.vx+L.wind*(P.on?0.75:1))*dt;
  for(const b of L.blocks){
   if(!solidB(b)||(b.ghost&&!b.vis))continue;
   if(hit(P,b)){if(P.x+P.w/2<b.x+b.w/2)P.x=b.x-P.w;else P.x=b.x+b.w;P.vx=0}
@@ -736,6 +1203,12 @@ function stepPlayer(dt){
    else if(P.vy<=0){P.y=b.y+b.h;P.vy=0;P.on=true;P.gb=b}
   }
  }
+ if(P.on)P.air=0;
+ // quicksand: Hammadi sinks slowly, can still jump out; under the sand = dead
+ P.sand=null;
+ if(L.sand.length){for(const s of L.sand)if(P.x+P.w>s.x+3&&P.x<s.x+s.w-3&&P.y+P.h>s.y+3&&P.y<s.y+s.h){P.sand=s;break}
+  if(P.sand){if(P.vy>36)P.vy=36;P.air=0;if(Math.random()<0.15)parts.push({x:P.x+Math.random()*P.w,y:P.sand.top,vx:(Math.random()-0.5)*40,vy:-40,l:0.4,col:'#e8c07a',sz:3,g:0.3});
+   if(P.y>P.sand.top+4&&state==='play')die()}}
  const feetY=P.gd>0?P.y+P.h:P.y;
  if(P.on&&!wasOn&&prevVy*P.gd>300){P.sq=Math.min(1,Math.abs(prevVy)/900);dust(P.x+P.w/2,feetY,7)}
  P.dustT=(P.dustT||0)-dt;if(P.on&&Math.abs(P.vx)>150&&P.dustT<0){P.dustT=0.09;dust(P.x+P.w/2-P.face*6,feetY,1)}
@@ -753,8 +1226,9 @@ function stepPlayer(dt){
 function stepWorld(dt){
  L.t+=dt;
  const play=state==='play';
+ L.wind=L.windFn?L.windFn(L.t):0;
  for(const b of L.blocks){
-  if(b.path&&(b.st==='static'||b.st==='shake')){const p=b.path(L.t);b.dx=p.x-b.x;b.dy=p.y-b.y;b.x=p.x;b.y=p.y}
+  if(b.path&&(b.st==='static'||b.st==='shake')){const p=b.path(L.t);b.dx=p.x-b.x;b.dy=p.y-b.y;b.x=p.x;b.y=p.y;if(Math.abs(b.dx)>0.01&&Math.abs(b.dx)<40)b.face=b.dx>0?1:-1}
   if(b.st==='shake'){b.timer-=dt;if(b.timer<=0){b.st='fall';b.vy=0}}
   else if(b.st==='fall'){b.vy+=G*dt;b.y+=b.vy*dt}
   else if(b.st==='drop'){
@@ -784,6 +1258,8 @@ function stepWorld(dt){
   if(f.spd){const dx=f.tx-f.x,dy=f.ty-f.y,dd=Math.hypot(dx,dy);if(dd<1){f.x=f.tx;f.y=f.ty;f.spd=0}else{const st=Math.min(dd,f.spd*dt);f.x+=dx/dd*st;f.y+=dy/dd*st}}
   if(f.pop)f.pop=Math.max(0,f.pop-dt*2.5);
   if(play&&f.vis&&!f.fake&&!f.spd&&hit(P,{x:f.x+6,y:f.y-20,w:20,h:52})){state='win';winT=1.1;sfx('win');burst(f.x+16,f.y,'#f2b33d',30)}
+  else if(play&&f.vis&&f.fake&&f.mirage&&hit(P,{x:f.x+6,y:f.y-20,w:20,h:52})){f.vis=false;burst(f.x+16,f.y+16,'#f6dca0',26,0.7);sfx('whoosh');
+   if(typeof f.mirage==='function')f.mirage();else toast('سراب!',1200)}
  }
  for(const tm of L.timers){
   if(tm.done)continue;tm.t-=dt;
@@ -812,8 +1288,8 @@ function winLevel(){
  if(i===LEVELS.length-1)prog.world1=true;
  save();
  if(i<LEVELS.length-1){attempts[i+1]=0;loadLevel(i+1)}
- else{state='end';setText('endTitle',M.flip?'كملتي المقلوب!':'كملتي المدينة!');
-  setText('endText',`حمّادي دوّز ${LEVELS.length} مرحلة ب <b>${prog.total}</b> موتة. ${M.flip?'نتا بطل الجاذبية.':'جرّب «المقلوب» من القائمة.'}`,true);show('endScr')}
+ else{state='end';setText('endTitle',M.end);
+  setText('endText',`حمّادي دوّز ${LEVELS.length} مرحلة ب <b>${prog.total}</b> موتة. ${M.endT}`,true);show('endScr')}
 }
 
 function update(dt){
@@ -846,8 +1322,19 @@ const KEYS_FLIP=[
  {top:'#06142a',bot:'#1f4a6b',far:'#173653',near:'#0c2038',wall:'#7b8fb0'},
  {top:'#0d0624',bot:'#3c2470',far:'#2a1a52',near:'#170c33',wall:'#8d7ab0'},
  {top:'#1a0820',bot:'#6a2c5c',far:'#43183f',near:'#280c26',wall:'#a8849c'}];
-function tod(i){const u=i/(LEVELS.length-1);const night=M.flip?0.75+0.25*Math.sin(Math.PI*u):u<0.5?u*2:1-(u-0.5)*2;
- const KS=M.flip?KEYS_FLIP:KEYS;
+// desert: hot afternoon -> sunset -> starry night
+const KEYS_DESERT=[
+ {top:'#2c78c0',bot:'#f7d9a0',far:'#e3a463',near:'#b56a36',wall:'#d08a50'},
+ {top:'#4a2c6a',bot:'#ff9448',far:'#c4643c',near:'#7c3626',wall:'#c4744a'},
+ {top:'#04061a',bot:'#1a2350',far:'#2c2a52',near:'#151430',wall:'#94705e'}];
+// snow: bright morning -> grey snowfall -> pink evening on the peaks
+const KEYS_SNOW=[
+ {top:'#5d9fdc',bot:'#e8f2fb',far:'#b9cbe3',near:'#7a93b3',wall:'#8d99ab'},
+ {top:'#56647f',bot:'#cfd6e0',far:'#9ca8bc',near:'#5d6b84',wall:'#7f899b'},
+ {top:'#25285a',bot:'#f2aaa2',far:'#8c6c9c',near:'#3c3462',wall:'#8e7c94'}];
+function tod(i){const u=i/(LEVELS.length-1);const th=M.theme;
+ const night=th==='flip'?0.75+0.25*Math.sin(Math.PI*u):th==='desert'?(u<0.5?0.05+u*0.3:0.2+(u-0.5)*1.6):th==='snow'?0.05+0.5*u*u:u<0.5?u*2:1-(u-0.5)*2;
+ const KS=th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
  const [a,b,t]=u<0.5?[KS[0],KS[1],u*2]:[KS[1],KS[2],(u-0.5)*2];
  const o={u,night};for(const k in a)o[k]=mix(a[k],b[k],t);return o}
 
@@ -864,6 +1351,7 @@ function makeBG(i){
  if(d.night>0.05){const mx=790,my=250-150*d.night;b.globalAlpha=d.night*0.12;b.fillStyle='#f2e1b4';b.beginPath();b.arc(mx,my,110,0,7);b.fill();
   b.globalAlpha=d.night;b.fillStyle='#efe2bd';b.beginPath();b.arc(mx,my,52,0,7);b.fill();b.fillStyle='#d8c898';
   [[770,-14,10],[806,18,14],[812,-24,6],[778,24,5]].forEach(([x,y,rr])=>{b.beginPath();b.arc(x+mx-790,my+y,rr,0,7);b.fill()});b.globalAlpha=1}
+ if(M.theme==='desert'||M.theme==='snow')return themeBG(i,d,b,r,c);
  // distant mountains (Atlas), painted into the sky so they never move
  b.fillStyle=mix(rgbToHex(d.bot),rgbToHex(d.far),0.35);b.beginPath();b.moveTo(0,H);
  for(let x=0;x<=W;x+=6)b.lineTo(x,330-60*Math.sin(x*0.004+1.3)-28*Math.sin(x*0.013+i)-10*Math.sin(x*0.05));b.lineTo(W,H);b.fill();
@@ -901,8 +1389,97 @@ function makeBG(i){
  return{sky:c,layers:[[L1[0],0.2,0.35,405],[L2[0],0.4,0.55,438],[L3[0],0.65,0.8,458]]};
 }
 
+// desert and snow backdrops: dunes + kasbahs + palms, or snowy peaks + cedars + chalets
+function themeBG(i,d,b,r,sky){
+ const th=M.theme,hx=rgbToHex;const L1=mk(W,H),L2=mk(W,H),L3=mk(W,H);
+ const win=`rgba(255,196,92,${0.1+d.night*0.85})`;
+ const fog=(g,base,a)=>{const f=g.createLinearGradient(0,base-90,0,base+10);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(1,d.bot.replace('rgb','rgba').replace(')',`,${a})`));g.fillStyle=f;g.fillRect(0,base-90,W,H-base+90)};
+ const lit=()=>r()<0.25+d.night*0.6;
+ if(th==='desert'){
+  const dy=(x,base,amp,f,ph)=>base-amp*(0.5+0.5*Math.sin(x*f+ph))-amp*0.3*Math.sin(x*f*2.7+ph*1.7);
+  const dune=(g,base,amp,f,ph,col,hl)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=4)g.lineTo(x,dy(x,base,amp,f,ph));g.lineTo(W,H);g.fill();
+   if(hl){g.fillStyle=hl;for(let x=0;x<=W;x+=4){const y=dy(x,base,amp,f,ph),y2=dy(x+4,base,amp,f,ph);if(y2<y)g.fillRect(x,y,4,3)}}};
+  const tower=(g,x,base,w,h,col,lt)=>{g.fillStyle=col;g.beginPath();g.moveTo(x,base);g.lineTo(x+w*0.1,base-h);g.lineTo(x+w*0.9,base-h);g.lineTo(x+w,base);g.fill();
+   for(let k=0;k<4;k++){const tx=x+w*0.1+k*w*0.2;g.beginPath();g.moveTo(tx,base-h+1);g.lineTo(tx+w*0.1,base-h-9);g.lineTo(tx+w*0.2,base-h+1);g.fill()}
+   g.fillStyle='rgba(0,0,0,.2)';for(let k=0;k<3;k++){g.fillRect(x+w*0.28+k*w*0.17,base-h+12,3,7)}
+   for(let k=0;k<4;k++){g.beginPath();g.moveTo(x+w*0.2+k*w*0.16,base-h+30);g.lineTo(x+w*0.28+k*w*0.16,base-h+24);g.lineTo(x+w*0.36+k*w*0.16,base-h+30);g.fill()}
+   if(lt){for(let y=base-h+44;y<base-14;y+=26)if(lit()){g.fillStyle=win;g.fillRect(x+w/2-3,y,6,8);g.fillStyle='rgba(0,0,0,0)'}}};
+  const kasbah=(g,x,base,s,col,lt)=>{tower(g,x,base,40*s,130*s,col,lt);g.fillStyle=col;g.fillRect(x+36*s,base-78*s,108*s,78*s);
+   for(let mx=x+38*s;mx<x+142*s;mx+=12*s){g.beginPath();g.moveTo(mx,base-78*s);g.lineTo(mx+5*s,base-86*s);g.lineTo(mx+10*s,base-78*s);g.fill()}
+   g.fillStyle='rgba(0,0,0,.32)';g.fillRect(x+82*s,base-34*s,16*s,34*s);g.beginPath();g.arc(x+90*s,base-34*s,8*s,Math.PI,0);g.fill();
+   if(lt)for(let k=0;k<3;k++)if(lit()){g.fillStyle=win;g.fillRect(x+(52+k*30)*s,base-58*s,6*s,9*s)}
+   tower(g,x+140*s,base,40*s,118*s,col,lt)};
+  const palm=(g,x,base,h,col)=>{g.fillStyle=col;for(let k=0;k<h;k+=4)g.fillRect(x+Math.round(Math.sin(k/h*1.4)*9),base-k,5,5);
+   const tx=x+Math.round(Math.sin(1.4)*9)+2,ty=base-h;for(let a=0;a<8;a++){const an=-Math.PI+a*Math.PI/7+0.05;for(let q=0;q<30;q+=3)g.fillRect(tx+Math.cos(an)*q|0,ty+Math.sin(an)*q+q*q*0.03|0,4,3)}
+   g.fillRect(tx-4,ty+2,4,6);g.fillRect(tx+3,ty+3,4,5)};
+  const camelS=(g,x,base,col)=>{g.fillStyle=col;g.fillRect(x,base-26,30,10);g.fillRect(x+8,base-32,12,6);g.fillRect(x+28,base-34,5,14);g.fillRect(x+30,base-38,9,5);
+   for(const lx of [2,8,22,27])g.fillRect(x+lx,base-16,3,16)};
+  const tent=(g,x,base,w,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(x,base);g.lineTo(x+w*0.15,base-30);g.lineTo(x+w*0.85,base-30);g.lineTo(x+w,base);g.fill();
+   g.fillStyle='rgba(255,220,150,.10)';for(let k=1;k<5;k++)g.fillRect(x+w*0.15,base-30+k*6,w*0.7,2);
+   g.fillStyle=d.night>0.4?win:'rgba(0,0,0,.35)';g.fillRect(x+w/2-6,base-18,12,18)};
+  // the big sand sea behind everything
+  dune(b,350,46,0.005,i*0.7,mix(hx(d.bot),hx(d.far),0.35),`rgba(255,240,200,${0.3*(1-d.night)})`);
+  {const g=L1[1],col=mix(hx(d.far),hx(d.bot),0.45);dune(g,402,34,0.008,i*1.3,col,`rgba(255,236,190,${0.25*(1-d.night)})`);
+   kasbah(g,520+(i*37%200),400,0.55,col,false);palm(g,90,402,50,col);palm(g,120,404,40,col);fog(g,405,0.3)}
+  {const g=L2[1],col=d.far;kasbah(g,40+(i*53%120),440,0.95,col,true);kasbah(g,560+(i*29%140),442,0.8,col,true);
+   for(let k=0;k<5;k++)palm(g,300+k*55+(r()*20|0),442,60+r()*40|0,col);dune(g,446,10,0.012,i,col);fog(g,440,0.28)}
+  {const g=L3[1],col=d.near;dune(g,462,26,0.009,i*2.1,col,`rgba(255,226,170,${0.18*(1-d.night)})`);
+   tent(g,140+(i*41%300),452,92,col);for(let k=0;k<3;k++)camelS(g,620+k*46,448-(k%2)*3,col);
+   palm(g,40,456,80,col);palm(g,880,458,90,col);
+   if(d.night>0.3){const lx=190+(i*41%300),ly=430;const gl=g.createRadialGradient(lx,ly,0,lx,ly,40);gl.addColorStop(0,`rgba(255,180,90,${d.night*0.4})`);gl.addColorStop(1,'rgba(255,180,90,0)');g.fillStyle=gl;g.fillRect(lx-40,ly-40,80,80)}}
+ }else{
+  const peaks=(g,base,hgt,n,col,cap,ph)=>{const pts=[];for(let k=0;k<=n;k++){const x=k*W/n+(Math.sin(k*7.3+ph)*30);const y=base-hgt*(0.45+0.55*Math.abs(Math.sin(k*2.17+ph)));pts.push([x,y]);if(k<n)pts.push([x+W/n/2,base-hgt*0.25*Math.abs(Math.sin(k*3.1+ph))-hgt*0.15])}
+   g.fillStyle=col;g.beginPath();g.moveTo(-10,H);for(const [x,y] of pts)g.lineTo(x,y);g.lineTo(W+10,H);g.fill();
+   if(cap){g.fillStyle=cap;for(let k=0;k<pts.length;k+=2){const [x,y]=pts[k];const hh=Math.min(40,(base-y)*0.35);g.beginPath();g.moveTo(x,y);g.lineTo(x-hh*0.9,y+hh);g.lineTo(x-hh*0.35,y+hh*0.75);g.lineTo(x,y+hh*1.1);g.lineTo(x+hh*0.4,y+hh*0.8);g.lineTo(x+hh*0.9,y+hh);g.fill()}}};
+  const snowc=`rgba(248,252,255,${0.92-d.night*0.3})`,pink=`rgba(255,214,214,${0.25*d.night})`;
+  const cedar=(g,x,base,h,col,sn)=>{g.fillStyle=col;g.fillRect(x-3,base-h*0.35,6,h*0.35);
+   for(let k=0;k<5;k++){const y=base-h*0.3-k*h*0.15,w=h*(0.5-k*0.085);g.fillStyle=col;g.beginPath();g.moveTo(x-w,y);g.lineTo(x-w*0.6,y-h*0.1);g.lineTo(x+w*0.6,y-h*0.1);g.lineTo(x+w,y);g.fill();
+    if(sn){g.fillStyle=sn;g.fillRect(x-w*0.6,y-h*0.1-2,w*1.2,3)}}};
+  const chalet=(g,x,base,w,col,roof,sn)=>{const h=w*0.55;g.fillStyle=col;g.fillRect(x,base-h,w,h);g.fillStyle=roof;g.beginPath();g.moveTo(x-8,base-h);g.lineTo(x+w/2,base-h-w*0.55);g.lineTo(x+w+8,base-h);g.fill();
+   g.fillStyle=sn;g.beginPath();g.moveTo(x-8,base-h);g.lineTo(x+w/2,base-h-w*0.55);g.lineTo(x+w+8,base-h);g.lineTo(x+w+2,base-h+3);g.lineTo(x+w/2,base-h-w*0.55+6);g.lineTo(x-2,base-h+3);g.fill();
+   g.fillStyle=roof;g.fillRect(x+w*0.7,base-h-w*0.42,8,18);
+   for(let k=0;k<2;k++){g.fillStyle=lit()?win:'rgba(0,0,0,.3)';g.fillRect(x+w*0.18+k*w*0.42,base-h*0.7,w*0.2,w*0.16)}
+   g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+w*0.42,base-h*0.45,w*0.16,h*0.45)};
+  peaks(b,330,170,7,mix(hx(d.bot),hx(d.far),0.45),snowc,i*0.9);
+  if(d.night>0.2){b.fillStyle=pink;b.fillRect(0,0,W,H)}
+  {const g=L1[1],col=mix(hx(d.far),hx(d.bot),0.35);peaks(g,405,95,10,col,snowc,i*1.7+2);for(let k=0;k<26;k++)cedar(g,k*38+(r()*20|0),405,26+r()*12,col,null);fog(g,405,0.35)}
+  {const g=L2[1],col=d.far,sn=`rgba(240,246,252,${0.8-d.night*0.3})`;
+   for(let k=0;k<4;k++)chalet(g,60+k*240+(r()*60|0),438,60+r()*24|0,mix(hx(d.far),'#6a4a3a',0.35),mix('#a03a32',hx(d.far),0.25+d.night*0.4),sn);
+   for(let k=0;k<16;k++)cedar(g,k*64+(r()*30|0),438,50+r()*30,col,sn);fog(g,438,0.3)}
+  {const g=L3[1],col=d.near,sn=`rgba(236,244,252,${0.85-d.night*0.35})`;
+   g.fillStyle=mix(hx(d.near),'#e8eef6',0.55-d.night*0.3);g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=4)g.lineTo(x,458-10*Math.abs(Math.sin(x*0.011+i))-6*Math.sin(x*0.03));g.lineTo(W,H);g.fill();
+   for(let k=0;k<7;k++)cedar(g,30+k*150+(r()*40|0),460,80+r()*40,col,sn)}
+ }
+ return{sky,layers:[[L1[0],0.2,0.35,405],[L2[0],0.4,0.55,438],[L3[0],0.65,0.8,458]]};
+}
+function themeTiles(d,base){
+ const des=M.theme==='desert';const zf=1-d.night*0.4;
+ const sand=shadeA(hex('#f0cf86'),zf),sandHi=shadeA(hex('#fff0c4'),zf),snow=shadeA(hex('#f4f8fc'),1-d.night*0.25),snowSh=shadeA(hex('#b8cce0'),1-d.night*0.25);
+ const wall=(top,cracked)=>{const[c,g]=mk(T,T);g.fillStyle=rgb(base);g.fillRect(0,0,T,T);
+  if(des){g.fillStyle=rgb(shadeA(base,0.84));g.fillRect(0,10,T,2);g.fillRect(0,21,T,2);
+   g.fillStyle=rgb(shadeA(base,1.16));[[3,4],[14,6],[25,3],[7,15],[20,16],[28,14],[4,26],[16,25],[26,28]].forEach(([x,y])=>g.fillRect(x,y,3,1));
+   g.fillStyle=rgb(shadeA(base,0.68));[[10,13],[22,5],[2,18],[18,29],[29,24]].forEach(([x,y])=>g.fillRect(x,y,2,2));
+   if(top){g.fillStyle=rgb(sand);g.fillRect(0,0,T,5);g.fillRect(3,5,9,2);g.fillRect(19,5,8,1);g.fillStyle=rgb(sandHi);g.fillRect(0,0,T,2);
+    g.fillStyle=rgb(shadeA(base,0.5));for(let k=0;k<4;k++){g.beginPath();g.moveTo(k*8,15);g.lineTo(k*8+4,10);g.lineTo(k*8+8,15);g.fill()}}}
+  else{g.fillStyle=rgb(shadeA(base,0.7));g.fillRect(0,15,T,2);g.fillRect(15,0,2,15);g.fillRect(6,17,2,15);g.fillRect(24,17,2,15);
+   g.fillStyle=rgb(shadeA(base,1.15));g.fillRect(2,2,10,2);g.fillRect(18,3,10,2);g.fillRect(9,19,12,2);g.fillStyle=rgb(shadeA(base,0.85));g.fillRect(26,20,4,2);
+   if(top){g.fillStyle=rgb(snow);g.fillRect(0,0,T,7);[[2,7,3],[9,7,2],[14,7,4],[22,7,2],[27,7,3]].forEach(([x,y,h])=>g.fillRect(x,y,3,h));
+    g.fillStyle=rgb(snowSh);g.fillRect(0,6,T,1);g.fillStyle='#ffffff';g.fillRect(0,0,T,2)}}
+  if(cracked){g.fillStyle=rgb(shadeA(base,0.4));[[8,12],[10,14],[12,16],[14,18],[16,16],[18,20],[20,22]].forEach(([x,y])=>g.fillRect(x,y,2,2))}
+  return c};
+ const beam=(()=>{const[c,g]=mk(T,T);
+  if(des){g.fillStyle='#8a5a30';g.fillRect(0,0,T,14);g.fillStyle='#b07a44';g.fillRect(0,0,T,3);g.fillStyle='#6a4022';for(let x=3;x<T;x+=7)g.fillRect(x,4,2,8);g.fillStyle='#5a331c';g.fillRect(0,12,T,2)}
+  else{g.fillStyle='#6a4a32';g.fillRect(0,0,T,14);g.fillStyle='#4a3020';g.fillRect(0,11,T,3);g.fillRect(15,4,2,7);g.fillStyle=rgb(snow);g.fillRect(0,0,T,4);g.fillRect(5,4,3,2);g.fillRect(21,4,4,2)}
+  return c})();
+ const ice=(()=>{const[c,g]=mk(T,T);const f=1-d.night*0.3;g.fillStyle=rgb(shadeA(hex('#9fd6ee'),f));g.fillRect(0,0,T,T);
+  g.fillStyle=rgb(shadeA(hex('#d6f2fc'),f));g.fillRect(0,0,T,4);
+  g.fillStyle='rgba(255,255,255,.7)';for(let k=0;k<6;k++)g.fillRect(6+k,10+k*2,2,2);for(let k=0;k<3;k++)g.fillRect(20+k,8+k*2,2,2);
+  g.fillStyle=rgb(shadeA(hex('#5f9fc0'),f));g.fillRect(0,T-2,T,2);g.fillRect(T-2,0,2,T);g.fillRect(12,22,8,1);g.fillRect(19,23,1,5);return c})();
+ return{wall:wall(false,false),wallTop:wall(true,false),crack:wall(false,true),crackTop:wall(true,true),beam,ice};
+}
 function tileSet(i){
  const d=tod(i);const base=hex(d.wall.match(/\d+/g)?rgbToHex(d.wall):d.wall);
+ if(M.theme==='desert'||M.theme==='snow')return themeTiles(d,base);
  const dark=shadeA(base,0.72),light=shadeA(base,1.12),mort=shadeA(base,0.6);
  const zf=1-d.night*0.35;
  const Z=[shadeA(hex('#1f7a5a'),zf),shadeA(hex('#efe6cf'),zf),shadeA(hex('#2b5d9c'),zf),shadeA(hex('#efe6cf'),zf)];
@@ -954,11 +1531,50 @@ function drawBlock(b){
  if(b.st==='shake'){x+=(Math.random()-0.5)*3;y+=(Math.random()-0.5)*2}
  x=Math.round(x);y=Math.round(y);
  if(b.kind==='carpet'){drawCarpet(x,y,b.w);return}
+ if(b.kind==='camel'){drawCamel(b,x,y);return}
+ if(b.kind==='chair'){drawChair(b,x,y);return}
+ if(b.kind==='ice'){cx.drawImage(tiles.ice,x,y);if(b.flash){cx.fillStyle=`rgba(242,179,61,${b.flash*0.7})`;cx.fillRect(x,y,T,T)}return}
  if(b.kind==='beam'){cx.drawImage(tiles.beam,x,y);return}
  if(M.flip&&b.bot&&!b.top){cx.save();cx.translate(x,y+T);cx.scale(1,-1);cx.drawImage(b.cracked?tiles.crackTop:tiles.wallTop,0,0);cx.restore()}
  else cx.drawImage(b.cracked?(b.top?tiles.crackTop:tiles.crack):(b.top?tiles.wallTop:tiles.wall),x,y);
  if(b.depth){cx.fillStyle='rgba(14,7,26,'+Math.min(0.62,b.depth*0.2)+')';cx.fillRect(x,y,T,T)}
  if(b.flash){cx.fillStyle=`rgba(242,179,61,${b.flash*0.7})`;cx.fillRect(x,y,T,T)}
+}
+function drawCamel(b,x,y){
+ const f=b.face||1,gy=b.gy,ph=L.t*7;
+ cx.save();cx.translate(x+b.w/2,0);cx.scale(f,1);
+ const leg=(lx,o)=>{const sw=Math.sin(ph+o)*5;cx.fillStyle='#9c6a36';cx.fillRect(lx+sw,y+24,6,Math.max(4,gy-y-30));cx.fillStyle='#6e4a24';cx.fillRect(lx+sw*1.4-1,gy-7,8,7)};
+ leg(-36,0);leg(24,0);
+ cx.fillStyle='#c48a48';cx.beginPath();cx.ellipse(-2,y+16,46,15,0,0,7);cx.fill();
+ cx.fillStyle='#d6a060';cx.beginPath();cx.ellipse(-4,y+11,34,7,0,0,7);cx.fill();
+ // neck and head lead the way
+ cx.fillStyle='#c48a48';cx.beginPath();cx.moveTo(36,y+8);cx.lineTo(50,y-18);cx.lineTo(58,y-16);cx.lineTo(48,y+18);cx.fill();
+ cx.fillRect(48,y-28,22,11);cx.fillRect(66,y-24,6,7);cx.fillStyle='#9c6a36';cx.fillRect(50,y-31,4,4);cx.fillStyle='#1d1420';cx.fillRect(60,y-26,3,3);
+ cx.fillStyle='#6e4a24';cx.fillRect(-50,y+10,4,16);
+ leg(-28,Math.PI);leg(32,Math.PI);
+ // the saddle is where Hammadi stands
+ cx.fillStyle='#8e1a1f';cx.fillRect(-b.w/2+4,y,b.w-8,10);cx.fillStyle='#f0c02c';cx.fillRect(-b.w/2+4,y+3,b.w-8,2);
+ cx.fillStyle='#1f7a5a';for(let k=-36;k<40;k+=12)cx.fillRect(k,y+6,6,3);
+ cx.fillStyle='#e0c070';for(let k=-40;k<44;k+=10)cx.fillRect(k,y+10,2,5);
+ cx.restore();
+}
+function drawChair(b,x,y){
+ cx.strokeStyle='#2a2630';cx.lineWidth=3;cx.beginPath();cx.moveTo(x+b.w/2,b.cy);cx.lineTo(x+b.w/2,y-24);cx.stroke();
+ cx.fillStyle='#3a3440';cx.fillRect(x+b.w/2-6,b.cy-5,12,8);
+ cx.fillStyle='#2a2630';cx.fillRect(x+4,y-26,b.w-8,3);cx.fillRect(x+4,y-26,3,26);cx.fillRect(x+b.w-7,y-26,3,26);
+ cx.fillStyle='#c8282c';cx.fillRect(x,y,b.w,8);cx.fillStyle='#e85a4a';cx.fillRect(x,y,b.w,3);cx.fillStyle='#f4f8fc';cx.fillRect(x+2,y-1,b.w-4,2);
+ cx.fillStyle='#5a2020';cx.fillRect(x+2,y+8,b.w-4,4);
+}
+function drawSand(){
+ const t=L.t;
+ for(const s of L.sand){
+  const top=s.y===s.top;
+  cx.fillStyle=top?'#d9a95c':'#c08a44';cx.fillRect(s.x,s.y+(top?4:0),T,T-(top?4:0));
+  if(top){cx.fillStyle='#e8c07a';cx.beginPath();cx.moveTo(s.x,s.y+6);for(let k=0;k<=8;k++)cx.lineTo(s.x+k*4,s.y+3+Math.sin((s.x+k*4)*0.25+t*3)*1.6);cx.lineTo(s.x+T,s.y+8);cx.lineTo(s.x,s.y+8);cx.fill();
+   cx.fillStyle='rgba(120,70,30,.35)';const u=(t*0.7+s.c*0.37)%1;cx.fillRect(s.x+8+Math.sin(s.c)*6,s.y+10+u*4,16-u*10,1);
+   cx.fillStyle='rgba(255,240,200,.5)';cx.fillRect(s.x+((s.c*11+t*20)%28),s.y+3,3,1)}
+  else{cx.fillStyle='rgba(90,50,20,.25)';cx.fillRect(s.x+((s.c*7)%20),s.y+12,6,2)}
+ }
 }
 function drawCarpet(x,y,w){
  const wob=Math.sin(L.t*6+x*0.05)*1;
@@ -981,6 +1597,13 @@ function drawSaw(s){
  if(s.kind==='lantern'){drawLantern(s);return}
  if(s.kind==='fire'){drawFire(s);return}
  if(s.kind==='snake'){drawSnake(s);return}
+ if(s.kind==='scorp'){drawScorp(s);return}
+ if(s.kind==='whirl'){drawWhirl(s);return}
+ if(s.kind==='teapot'){drawTeapot(s);return}
+ if(s.kind==='icicle'){drawIcicle(s);return}
+ if(s.kind==='snow'||s.kind==='shot'){drawSnowball(s);return}
+ if(s.kind==='monkey'){drawMonkey(s);return}
+ if(s.kind==='storm'){drawStorm(s);return}
  cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);
  const n=s.kind==='big'?20:12;cx.beginPath();
  for(let k=0;k<n*2;k++){const a=k/(n*2)*Math.PI*2,rr=k%2?s.r*0.8:s.r;cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}
@@ -988,6 +1611,68 @@ function drawSaw(s){
  cx.fillStyle='#86829e';cx.beginPath();cx.arc(0,0,s.r*0.56,0,7);cx.fill();
  cx.fillStyle='#cfccdc';for(let k=0;k<3;k++){cx.rotate(Math.PI*2/3);cx.fillRect(s.r*0.2,-2,s.r*0.3,4)}
  cx.fillStyle='#c8282c';cx.beginPath();cx.arc(0,0,s.r*0.17,0,7);cx.fill();
+ cx.restore();
+}
+function drawStorm(s){
+ const x=s.x;if(x<-60)return;
+ const g=cx.createLinearGradient(x-260,0,x+30,0);g.addColorStop(0,'rgba(120,70,35,.95)');g.addColorStop(0.75,'rgba(176,112,56,.8)');g.addColorStop(1,'rgba(214,160,96,0)');
+ cx.fillStyle=g;cx.fillRect(Math.max(-40,x-1400),-40,Math.min(1400,x+40)+30,H+80);
+ for(let k=0;k<40;k++){const y=(k*53+s.t*(60+k%5*30))%(H+40)-20,o=Math.sin(s.t*3+k)*18;cx.fillStyle=`rgba(240,206,150,${0.25+(k%3)*0.15})`;cx.fillRect(x-20-(k*37%220)+o|0,y|0,10+(k%4)*8,2)}
+}
+function drawScorp(s){
+ const z=s.sz,w=Math.sin(s.t*20);
+ cx.save();cx.translate(s.x,s.y);cx.scale(s.dir*z,z);
+ cx.fillStyle='rgba(0,0,0,.25)';cx.fillRect(-11,-1,22,2);
+ cx.fillStyle='#5a3214';for(let k=0;k<4;k++){const o=(k%2?w:-w)*1.5;cx.fillRect(-7+k*4+o,-4,2,4)}
+ cx.fillStyle='#b8741e';cx.fillRect(-9,-8,16,5);cx.fillStyle='#e0a040';cx.fillRect(-8,-8,14,2);
+ cx.fillStyle='#8a5418';cx.fillRect(7,-7,5,2);cx.fillRect(11,-10,4,3);cx.fillRect(11,-6,4,2);cx.fillRect(14,-10,1,1);
+ cx.fillStyle='#b8741e';[[-11,-9],[-14,-12],[-15,-16],[-13,-20],[-9,-22]].forEach(([x,y],k)=>cx.fillRect(x,y+w*0.6*(k/4),4,4));
+ cx.fillStyle='#2a1408';cx.fillRect(-6,-21+w*0.6,3,2);cx.fillRect(-5,-19+w*0.6,2,2);
+ cx.fillStyle='#120804';cx.fillRect(5,-8,1,1);cx.fillRect(3,-8,1,1);
+ cx.restore();
+}
+function drawWhirl(s){
+ const h=s.h;
+ for(let k=0;k<14;k++){const u=k/13,y=s.y-u*h,w=6+u*24,o=Math.sin(s.t*8+u*5)*7*(0.4+u*0.6);
+  cx.strokeStyle=`rgba(232,196,132,${0.2+0.5*(1-u)})`;cx.lineWidth=3;cx.beginPath();cx.ellipse(s.x+o,y,w,2.5+u*3,0,0,7);cx.stroke()}
+ for(let k=0;k<12;k++){const a=s.t*9+k*0.52,u=(k*0.083+s.t*0.6)%1,y=s.y-u*h,rr=8+u*26;cx.fillStyle='rgba(250,226,170,.85)';cx.fillRect(s.x+Math.cos(a)*rr|0,y+Math.sin(a)*3|0,3,3)}
+}
+function drawTeapot(s){
+ cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);
+ cx.fillStyle='#8a8fa0';cx.beginPath();cx.moveTo(-12,10);cx.quadraticCurveTo(-15,-4,-5,-6);cx.lineTo(5,-6);cx.quadraticCurveTo(15,-4,12,10);cx.fill();
+ cx.fillStyle='#d4d8e2';cx.beginPath();cx.moveTo(-9,8);cx.quadraticCurveTo(-11,-3,-4,-4);cx.lineTo(0,-4);cx.lineTo(-3,8);cx.fill();
+ cx.strokeStyle='#8a8fa0';cx.lineWidth=3;cx.beginPath();cx.moveTo(11,2);cx.quadraticCurveTo(18,-2,20,-10);cx.stroke();
+ cx.beginPath();cx.moveTo(-12,-2);cx.quadraticCurveTo(-20,2,-12,8);cx.stroke();
+ cx.fillStyle='#b4b9c6';cx.fillRect(-6,-10,12,4);cx.beginPath();cx.moveTo(-4,-10);cx.lineTo(0,-17);cx.lineTo(4,-10);cx.fill();
+ cx.fillStyle='#e0c070';cx.fillRect(-10,4,20,2);cx.fillRect(-1,-19,2,3);
+ cx.restore();
+}
+function drawIcicle(s){
+ const x=s.x+(s.shk||0),y=s.y,l=s.len;
+ cx.fillStyle='#e2f6ff';cx.beginPath();cx.moveTo(x-8,y);cx.lineTo(x,y+l);cx.lineTo(x+8,y);cx.fill();
+ cx.fillStyle='#9fd0ea';cx.beginPath();cx.moveTo(x,y+l);cx.lineTo(x+8,y);cx.lineTo(x+2,y);cx.fill();
+ cx.fillStyle='#ffffff';cx.fillRect(x-5,y+1,2,8);
+ if(s.st===1){cx.fillStyle='rgba(255,255,255,.8)';cx.fillRect(x-9,y-2,2,2);cx.fillRect(x+7,y-3,2,2)}
+}
+function drawSnowball(s){
+ const r=s.r;cx.save();cx.translate(s.x,s.y);
+ if(s.kind==='snow'){cx.fillStyle='rgba(20,30,60,.18)';cx.beginPath();cx.ellipse(0,r-2,r*0.9,3,0,0,7);cx.fill()}
+ cx.rotate(s.rot);
+ cx.fillStyle='#c6d8ea';cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();
+ cx.fillStyle='#f4f8fc';cx.beginPath();cx.arc(-r*0.12,-r*0.12,r*0.86,0,7);cx.fill();
+ cx.fillStyle='#d6e4f2';for(let k=0;k<5;k++){const a=k*1.26;cx.fillRect(Math.cos(a)*r*0.5-2,Math.sin(a)*r*0.5-2,Math.max(3,r*0.18),Math.max(3,r*0.12))}
+ cx.fillStyle='#ffffff';cx.fillRect(-r*0.5,-r*0.55,Math.max(2,r*0.2),Math.max(2,r*0.14));
+ cx.restore();
+}
+function drawMonkey(s){
+ cx.save();cx.translate(s.x,s.y);cx.scale(s.face,1);
+ cx.fillStyle='#7a6a5a';cx.beginPath();cx.ellipse(-2,-12,11,12,0,0,7);cx.fill();
+ cx.fillStyle='#958472';cx.beginPath();cx.ellipse(0,-27,9,8,0,0,7);cx.fill();
+ cx.fillStyle='#e8a8a0';cx.fillRect(1,-29,8,7);cx.fillStyle='#1d1420';cx.fillRect(3,-28,2,2);cx.fillRect(7,-28,2,2);cx.fillRect(5,-24,3,1);
+ cx.fillStyle='#7a6a5a';cx.fillRect(-9,-4,7,4);cx.fillRect(4,-4,7,4);
+ const up=s.arm>0.3;cx.fillStyle='#958472';
+ if(up){cx.fillRect(6,-38,4,16);cx.fillStyle='#f4f8fc';cx.beginPath();cx.arc(8,-40,5,0,7);cx.fill()}else{cx.fillRect(6,-18,10,4)}
+ cx.fillStyle='rgba(255,255,255,.85)';cx.fillRect(-7,-36,12,3);
  cx.restore();
 }
 function drawPot(s){
@@ -1098,12 +1783,17 @@ function render(){
  cx.fillStyle=ab;cx.fillRect(-20,GROUND-6,W+40,H-GROUND+60);
  if(M.flip){const tv=cx.createLinearGradient(0,-40,0,CY+6);tv.addColorStop(0,'#07050c');tv.addColorStop(0.85,'#160e22');tv.addColorStop(1,'rgba(22,14,34,0)');cx.fillStyle=tv;cx.fillRect(-20,-60,W+40,CY+66)}
  const t=performance.now()/1000;
- for(const m of motes){const x=(m.x+t*m.s)%W,y=m.y+Math.sin(t*0.8+m.ph)*10;cx.fillStyle='rgba(255,226,170,'+(0.18+0.18*Math.sin(t*1.7+m.ph))+')';cx.fillRect(x|0,y|0,2,2)}
+ const wd=L.wind||0;
+ if(M.theme==='snow'){for(const m of motes){const x=((m.x+t*(m.s*0.6+wd*0.9)+Math.sin(t+m.ph)*14)%W+W)%W,y=(m.y+t*(30+m.s*3))%H;cx.fillStyle='rgba(255,255,255,'+(0.55+0.3*Math.sin(m.ph))+')';const z=m.s>14?3:2;cx.fillRect(x|0,y|0,z,z)}}
+ else for(const m of motes){const x=((m.x+t*(m.s+wd*1.4))%W+W)%W,y=m.y+Math.sin(t*0.8+m.ph)*10;cx.fillStyle='rgba(255,226,170,'+(0.18+0.18*Math.sin(t*1.7+m.ph))+')';cx.fillRect(x|0,y|0,2,2)}
+ if(wd){const col=M.theme==='snow'?'rgba(240,248,255,.45)':'rgba(240,210,150,.4)';cx.fillStyle=col;for(let k=0;k<26;k++){const x=((k*263+t*wd*3.2)%(W+200)+W+200)%(W+200)-100,y=(k*97)%(GROUND+40)+30;cx.fillRect(x|0,y|0,22+(k%3)*10,1)}}
+ if(L.cable!=null){cx.strokeStyle='#2a2630';cx.lineWidth=2;cx.beginPath();cx.moveTo(-20,L.cable);cx.lineTo(W+20,L.cable);cx.stroke()}
  drawDoor(L.door);
  for(const s of L.spikes)drawSpike(s);
  for(const b of L.blocks)drawBlock(b);
  for(const s of L.saws)drawSaw(s);
  drawPlayer();
+ if(L.sand.length)drawSand();
  for(const p of parts){cx.globalAlpha=Math.max(0,Math.min(1,p.l*2));cx.fillStyle=p.col;cx.fillRect(p.x|0,p.y|0,p.sz,p.sz)}
  cx.globalAlpha=1;
  if(fez&&fez.y<H+40){cx.save();cx.translate(fez.x,fez.y);cx.rotate(fez.rot);cx.drawImage(SPR.fez,-12,-4,24,8);cx.restore()}
@@ -1120,8 +1810,8 @@ function show(id){for(const s of SCREENS){const el=$(s);if(el)el.hidden=s!==id}c
 function showMenu(){state='menu';
  const done=Object.keys(prog.best).length;
  setText('menuStats',`${M.title}: كملتي ${done} من ${LEVELS.length} · الموتات: ${prog.total} · الإصدار ${GAME_VERSION}`);
- setText('menuDesc',M.flip?'حمّادي ولّا كيمشي حتى فالسقف. زر القفز كيقلب الجاذبية، والفخاخ كتبدّل كل ما متي.':'حمّادي فالمدينة القديمة. الطريق للباب باين ساهل، ولكن كل خطوة فيها فخ، وكل ما متي المرحلة كتبدّل.');
- setText('menuKeys',M.flip?'<kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> باش تقلب الجاذبية · <kbd>R</kbd> للإعادة':'<kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> للقفز · <kbd>R</kbd> للإعادة',true);
+ setText('menuDesc',M.desc);
+ setText('menuKeys',M.keys,true);
  document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
  setText('playBtn',done?'كمّل':'العب');show('menuScr');
 }
@@ -1155,7 +1845,7 @@ function sfx(k){
  if(!ac)return;
  try{
  const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.connect(g);g.connect(ac.destination);
- const S={jump:['square',520,880,0.09,0.04],flip:['triangle',260,820,0.16,0.06],fire:['sawtooth',140,50,0.3,0.035],hiss:['sawtooth',2400,1700,0.22,0.012],roll:['triangle',160,110,0.12,0.03],die:['sawtooth',300,60,0.35,0.07],win:['triangle',520,1320,0.4,0.07],bonk:['square',180,120,0.08,0.04],
+ const S={jump2:['square',700,1250,0.1,0.035],wind:['triangle',140,70,0.6,0.025],whoosh:['sawtooth',180,900,0.3,0.03],sand:['triangle',110,60,0.18,0.04],throw:['triangle',520,240,0.14,0.04],shatter:['square',1900,700,0.12,0.025],jump:['square',520,880,0.09,0.04],flip:['triangle',260,820,0.16,0.06],fire:['sawtooth',140,50,0.3,0.035],hiss:['sawtooth',2400,1700,0.22,0.012],roll:['triangle',160,110,0.12,0.03],die:['sawtooth',300,60,0.35,0.07],win:['triangle',520,1320,0.4,0.07],bonk:['square',180,120,0.08,0.04],
   pop:['square',900,300,0.08,0.03],saw:['sawtooth',700,1200,0.16,0.02],crack:['square',140,90,0.05,0.02],rumble:['sawtooth',90,50,0.3,0.05],thud:['square',80,40,0.12,0.06],crash:['triangle',400,120,0.1,0.03]}[k];
  if(!S)return;o.type=S[0];o.frequency.setValueAtTime(S[1],n);o.frequency.exponentialRampToValueAtTime(S[2],n+S[3]);
  g.gain.setValueAtTime(S[4],n);g.gain.exponentialRampToValueAtTime(0.0001,n+S[3]);o.start(n);o.stop(n+S[3]+0.02);
@@ -1238,14 +1928,16 @@ window.__MT={get LEVELS(){return LEVELS},setMode,loadLevel,update,P,K,get attemp
 
 function start(data){
  try{const sm=localStorage.getItem('moontrap.mode');if(sm&&MODES[sm])setMode(sm)}catch(e){}
- const mh=(location.hash||'').match(/^#(lv|f)(\d+)$/);
- if(mh)setMode(mh[1]==='f'?'flip':'city');
+ const mh=(location.hash||'').match(/^#(lv|f|d|s)(\d+)(~.*)?$/);
+ if(mh)setMode({lv:'city',f:'flip',d:'desert',s:'snow'}[mh[1]]);
  buildSprites();bindInput();fit();started=true;
  tiles=tileSet(0);bgCanvas=makeBG(0);
  L=null;
  if(data&&typeof data.lv==='number'&&data.playing&&LEVELS[data.lv]){show(null);attempts[data.lv]=data.a||0;loadLevel(data.lv)}
  else{
-  if(mh&&LEVELS[mh[2]-1]){show(null);attempts[mh[2]-1]=0;loadLevel(mh[2]-1)}
+  if(mh&&LEVELS[mh[2]-1]){show(null);const qa=(location.hash.match(/~a(\d+)/)||[])[1];attempts[mh[2]-1]=+qa||0;loadLevel(mh[2]-1);
+   // test hook: #d6~sim3~a2 opens attempt 2 and runs the level 3 s before the first frame
+   const sm=+((location.hash.match(/~sim([\d.]+)/)||[])[1]||0);for(let k=0;k<sm*120&&state==='play';k++)update(1/120)}
   else{loadLevel(Math.min(prog.unlocked,LEVELS.length-1));showMenu()}}
  requestAnimationFrame(t=>{last=t;frame(t)});
  splash();
@@ -1254,7 +1946,7 @@ function splash(){
  const s=$('splash');if(!s)return;
  setText('splashVer','الإصدار '+GAME_VERSION);
  // a deep link (#lvN) or a hot reload goes straight to the game
- if(/^#(lv|f)\d+$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
+ if(/^#(lv|f|d|s)\d+(~.*)?$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
  let gone=false;const out=()=>{if(gone)return;gone=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};
  // the app's WebView lets sound start on its own; a browser waits for the first tap, which then plays it
  startAudio();setTimeout(()=>{if(ac&&ac.state==='running')jingle()},60);
