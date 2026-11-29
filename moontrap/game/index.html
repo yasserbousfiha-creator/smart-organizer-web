@@ -64,10 +64,46 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 @media (max-height:430px){.pad{width:72px;height:72px}.pad span{width:50px;height:50px;font-size:18px}}
 .upd{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 52px);inset-inline-end:max(12px,env(safe-area-inset-left,0px));direction:rtl;background:var(--zel);border-radius:6px;padding:6px 8px 6px 12px;display:flex;gap:10px;align-items:center;font-size:13px;font-weight:700}
 .upd button{background:var(--accent);color:#1b1230;padding:4px 12px;font-size:13px}
-@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+/* splash: title wipes in with a moon glow, the byline pops, then the version */
+.splash{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;direction:rtl;cursor:pointer;
+  background:radial-gradient(ellipse at 50% 42%,#3a2a66 0%,#1a1236 45%,#07050e 100%);transition:opacity .6s ease,visibility .6s}
+.splash.out{opacity:0;visibility:hidden}
+.splash .moon{position:absolute;top:50%;left:50%;width:min(62vh,58vw);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-58%) scale(.6);opacity:0;
+  background:radial-gradient(circle,rgba(255,226,160,.32) 0%,rgba(242,179,61,.12) 38%,rgba(242,179,61,0) 70%);animation:sMoon 1.6s ease-out .1s forwards}
+.splash .stars{position:absolute;inset:0;background-image:radial-gradient(1.5px 1.5px at 12% 22%,#fff8 50%,#0000),radial-gradient(1px 1px at 28% 68%,#fff6 50%,#0000),radial-gradient(1.5px 1.5px at 72% 18%,#fff9 50%,#0000),
+  radial-gradient(1px 1px at 86% 58%,#fff7 50%,#0000),radial-gradient(1px 1px at 44% 12%,#fff6 50%,#0000),radial-gradient(1.5px 1.5px at 62% 82%,#fff5 50%,#0000),radial-gradient(1px 1px at 8% 84%,#fff6 50%,#0000),radial-gradient(1px 1px at 93% 32%,#fff8 50%,#0000);
+  animation:sTw 3s ease-in-out infinite alternate}
+.splash .crescent{position:relative;width:clamp(34px,7vh,58px);aspect-ratio:1;border-radius:50%;box-shadow:inset -9px 4px 0 0 #f6d27a;transform:rotate(-20deg);opacity:0;animation:sDrop .9s cubic-bezier(.2,1.4,.4,1) .15s forwards;filter:drop-shadow(0 0 12px rgba(246,210,122,.7))}
+.splash .ttl{position:relative;padding:.1em .5em .25em;clip-path:inset(0 0 0 100%);animation:sWipe 1.1s cubic-bezier(.6,0,.2,1) .35s forwards}
+.splash h1{position:relative;font-family:var(--display);font-weight:400;margin:0;line-height:1.15;font-size:clamp(52px,min(24vh,21vw),170px);letter-spacing:.01em;
+  color:#f8d27a;padding:0 .12em;
+  text-shadow:0 -1px 0 #fff3cf,0 3px 0 #d98a26,0 6px 0 #9a4f17,0 9px 0 #4a2210,0 12px 18px rgba(0,0,0,.55),0 0 34px rgba(242,179,61,.4);animation:sGlow 1.3s ease-in-out 1.5s}
+@keyframes sGlow{50%{color:#fff0c2;text-shadow:0 -1px 0 #fff3cf,0 3px 0 #d98a26,0 6px 0 #9a4f17,0 9px 0 #4a2210,0 12px 18px rgba(0,0,0,.55),0 0 60px rgba(255,214,120,.95)}}
+.splash.still *{animation-duration:0s!important;animation-delay:0s!important}
+.splash .by{position:relative;direction:ltr;font-family:var(--body);font-weight:700;font-size:clamp(15px,3.6vh,24px);color:#efe6cf;letter-spacing:.06em;opacity:0;transform:scale(.3);
+  animation:sPop .55s cubic-bezier(.2,1.8,.4,1) 1.45s forwards;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.splash .by b{color:var(--accent);font-weight:700}
+.splash .ver{position:relative;margin-top:10px;font-size:clamp(12px,2.6vh,15px);color:var(--muted);letter-spacing:.08em;opacity:0;transform:translateY(8px);animation:sUp .6s ease-out 2.05s forwards;font-variant-numeric:tabular-nums}
+.splash .tap{position:absolute;bottom:max(14px,env(safe-area-inset-bottom,0px));font-size:12px;color:rgba(167,157,201,.55);opacity:0;animation:sUp .6s ease-out 2.6s forwards}
+@keyframes sMoon{to{opacity:1;transform:translate(-50%,-58%) scale(1)}}
+@keyframes sTw{from{opacity:.5}to{opacity:1}}
+@keyframes sDrop{from{opacity:0;transform:translateY(-30px) rotate(-60deg)}to{opacity:1;transform:translateY(0) rotate(-20deg)}}
+@keyframes sWipe{to{clip-path:inset(0 0 0 0)}}
+@keyframes sShine{to{background-position:-50% 0}}
+@keyframes sPop{0%{opacity:0;transform:scale(.3)}60%{opacity:1}100%{opacity:1;transform:scale(1)}}
+@keyframes sUp{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}.splash *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 </head>
 <body>
+<div class="splash" id="splash" role="button" aria-label="دخول اللعبة">
+  <div class="stars"></div><div class="moon"></div>
+  <div class="crescent"></div>
+  <div class="ttl"><h1>فخ القمر</h1></div>
+  <div class="by">By <b>Yasser Bousfiha</b></div>
+  <div class="ver" id="splashVer"></div>
+  <div class="tap">ضغط باش تدخل</div>
+</div>
 <div class="app" id="app">
   <div class="hud" id="hud">
     <div class="lv" id="lvName">فخ القمر</div>
@@ -109,14 +145,14 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <button class="cta" id="endBtn" type="button">القائمة</button>
     </div>
 
-    <div class="upd" id="upd" hidden><span>كاين تحديث جديد للعبة</span><button id="updBtn" type="button">حدّث دابا</button></div>
+    <div class="upd" id="upd" hidden><span id="updTxt">تحمّل تحديث جديد للعبة</span><button id="updBtn" type="button">حدّث دابا</button></div>
   </div>
 </div>
 
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=3;
+const GAME_VERSION=4;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -814,7 +850,7 @@ function bindInput(){
 }
 
 /* =============== APP BRIDGE (Android) =============== */
-window.onGameUpdate=v=>{if(Number(v)>GAME_VERSION){const u=$('upd');if(u)u.hidden=false}};
+window.onGameUpdate=v=>{if(Number(v)>GAME_VERSION){const u=$('upd');setText('updTxt','تحمّل الإصدار '+Number(v)+' وواجد');if(u)u.hidden=false}};
 window.onBack=()=>{if(state==='menu'){if(!$('levelsScr').hidden){showMenu();return'ok'}return'exit'}showMenu();return'ok'};
 window.GAME_VERSION=GAME_VERSION;
 
@@ -833,6 +869,17 @@ function start(data){
   if(mh&&LEVELS[mh[1]-1]){show(null);attempts[mh[1]-1]=0;loadLevel(mh[1]-1)}
   else{loadLevel(Math.min(prog.unlocked,LEVELS.length-1));showMenu()}}
  requestAnimationFrame(t=>{last=t;frame(t)});
+ splash();
+}
+function splash(){
+ const s=$('splash');if(!s)return;
+ setText('splashVer','الإصدار '+GAME_VERSION);
+ // a deep link (#lvN) or a hot reload goes straight to the game
+ if(/^#lv\d+$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
+ let gone=false;const out=()=>{if(gone)return;gone=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};
+ s.addEventListener('pointerdown',()=>{startAudio();out()});
+ if(/still/.test(location.search))s.classList.add('still');
+ if(!/hold/.test(location.search))setTimeout(out,3800);
 }
 if(window.__MT_TEST)return;
 try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>({lv,a:attempts[lv],playing:state==='play'||state==='dead'}))}catch(e){}
