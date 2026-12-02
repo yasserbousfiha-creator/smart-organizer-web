@@ -26,6 +26,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--body);overflow:hidd
 .hud .lv small{font-family:var(--body);font-size:13px;color:var(--muted);margin-inline-start:8px}
 .hud .right{display:flex;align-items:center;gap:8px;flex-shrink:0}
 .stat{color:var(--muted);white-space:nowrap}.stat b{color:#ff6f7d;font-variant-numeric:tabular-nums;font-size:16px;margin-inline-start:4px}
+.stat b.clock{min-width:1.4em;display:inline-block;text-align:center}.stat b.clock.hot{color:#ff5a3a;text-shadow:0 0 8px rgba(255,60,30,.9)}
 .stat b.gold{color:var(--accent);transition:text-shadow .2s}.stat b.gold.hot{color:#fff3c4;text-shadow:0 0 8px rgba(242,179,61,.95)}
 .cell{position:relative}
 .cell .ch{position:absolute;top:4px;right:4px;width:11px;height:8px;border-radius:2px 2px 1px 1px;background:#3a2c1c;border:1px solid #6a5232}
@@ -134,6 +135,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
   <div class="hud" id="hud">
     <div class="lv" id="lvName">حمّادي</div>
     <div class="right">
+      <span class="stat" id="clockStat" hidden>الوقت<b class="clock" id="clock">0</b></span>
       <span class="stat" id="chestStat" hidden>الكنوز<b class="gold" id="chests">0</b></span>
       <span class="stat">الموتات<b id="deaths">0</b></span>
       <button class="skip" id="skip" type="button" hidden>دوز المرحلة</button>
@@ -165,7 +167,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
         <button class="mode" type="button" data-mode="marrakech"><b>مراكش</b><small>20 مرحلة · صعيبة من الأولى</small><i>جديد</i></button>
         <button class="mode" type="button" data-mode="carpet"><b>الزربية الطايرة</b><small>20 مرحلة · كتطير</small><i>جديد</i></button>
         <button class="mode" type="button" data-mode="hammam"><b>حمّام الجن</b><small>20 مرحلة · أسطورية وصعيبة بزاف</small><i>جديد</i></button>
-        <button class="mode" type="button" data-mode="moon"><b>القمر</b><small>20 مرحلة · الجاذبية خفيفة</small><i>جديد</i></button>
+        <button class="mode" type="button" data-mode="moon"><b>القمر</b><small>20 مرحلة · الجاذبية خفيفة</small></button>
+        <button class="mode" type="button" data-mode="quake"><b>الزلزال</b><small>20 مرحلة · طلع قبل ما تطيح العمارة</small><i>جديد</i></button>
       </div>
       <div class="row">
         <button class="cta" id="playBtn" type="button">العب</button>
@@ -194,7 +197,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=20;
+const GAME_VERSION=21;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -2512,6 +2515,227 @@ const MOON=[
   A.zone(23,30,()=>{A.doorTo(27,7,560);A.say('الباب هرب للفوق!');if(a>=1)A.pop(26,26)});
  }},
 ];
+/* =============== THE EARTHQUAKE: climb the building before it comes down ===============
+   a building: a floor every 4 rows (slabs at rows 16, 12, 8, 4; the roof at row 0), outer walls at columns 0 and 29.
+   A stairwell is a gap of 4 in a slab with a step (a scaffold plank) 2 rows under it at one end: jump on the step, then up.
+   Inside a room the ceiling caps the jump: about 2.5 tiles across at most.
+   One screen = 4 floors; the door on the top floor leads up to the next screen of the same level (def.stages).
+   A countdown on every screen; at zero the building comes down. The last level has checkpoints (def.cp).
+*/
+const HR=c=>[c,c+3,c+2],HL=c=>[c,c+3,c];          // a stairwell you come to from the left (step on its right end) / from the right
+const QR=HR(24),QL=HL(2);
+const QB=(F,holes,o={})=>{F('#',0,29,16,16);F('#',0,29,0,0);F('#',0,0,0,16);F('#',29,29,0,16);
+ [12,8,4].forEach((r,k)=>{F('#',1,28,r,r);const h=holes[k];if(!h)return;F('.',h[0],h[1],r,r);if(h[2]!=null)F('=',h[2],h[2]+1,r+2,r+2)})};
+const STD=F=>QB(F,[QR,QL,QR]);
+const QFL=n=>({stages:Math.ceil((n-1)/3),floor:st=>`الطابق ${3*st+1} حتى ${Math.min(n,3*st+4)}`,say:st=>`الطابق ${3*st+1} من ${n}... طلع!`});
+const AIMQ=(k=1)=>Math.max(20,Math.min(W-20,P.x+P.w/2+P.vx*k));
+// Hammadi is on the floor whose surface is slab row r
+const ON=r=>p=>p.y>(r-4)*T&&p.y<r*T;
+// an elevator in a shaft at columns c..c+1: it waits at the bottom (surface row r0) until Hammadi steps on, rises to row r1,
+// waits there; o.snap: it stops at row r1 and after o.snap s the cable breaks
+const LIFT=(A,c,r0,r1,o={})=>{let b=null,y=r0*T,mode=0,tm=0,last=0,v=0;const sp=o.sp||95;
+ b=A.carpet({w:2,cab:true,path:t=>{const dt=Math.min(0.05,Math.max(0,t-last));last=t;
+  if(mode===0){if(b&&P.on&&P.gb===b&&state==='play')tm+=dt;if(tm>0.2){mode=1;sfx('hum')}}
+  else if(mode===1){y-=sp*dt;if(y<=r1*T){y=r1*T;mode=2;tm=0;sfx('thud')}}
+  else if(mode===2){tm+=dt;if(o.snap!=null&&tm>o.snap){mode=3;sfx('crash');shake=Math.max(shake,reduce?0:8)}}
+  else{v=Math.min(v+G*dt,900);y+=v*dt}
+  return{x:c*T,y}}});return b};
+
+const QUAKE=[
+{name:'الطابق الرابع',hype:'الأرض كتزلزل... الباب فالطابق الرابع، طلع قبل ما تطيح العمارة',chest:[28,15],
+ map(F,S,a){STD(F);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'الثريا كتطيح ملي كتدوز تحتها... ما توقفش':a===2?'شوف السقف':null,
+ setup(A,a){A.collapse(a>=1?26:30);if(a===0)A.say('طلع للطابق الرابع قبل ما يسالي الوقت!');
+  A.lamp(14,4);if(a>=1)A.lamp(11,0);
+  if(a>=2)A.zone(12,16,()=>A.debris(AIMQ(0.9)),ON(4));
+ }},
+{name:'عشرة طوابق',...QFL(10),hype:'هاد المرة عشرة طوابق... وكل طلعة عندها الوقت ديالها',chest:[3,7],chestSt:1,
+ map(F,S,a,st){QB(F,st===1?[QR,HL(12),QR]:[QR,QL,QR]);if(st===2)F('C',10,17,8,8);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'الزليج المشقق كيطيح':a===2?'السقف':null,
+ setup(A,a,st){A.collapse(a>=1?23:26);
+  A.lamp(st===1?19:15,8);A.lamp(st===2?21:9,4);
+  if(a>=2)A.every(2.6,()=>A.debris(AIMQ(1)),2);
+ }},
+{name:'الشقوق',...QFL(7),hype:'الأرض مشققة... إلا وقفتي فوقها كتطيح',chest:[28,11],
+ map(F,S,a,st){
+  if(st===0){STD(F);F('C',9,14,12,12);F('C',15,20,8,8);if(a>=1)F('C',21,23,4,4)}
+  else{QB(F,[QR,HL(10),QR]);F('C',16,22,8,8);F('C',4,9,4,4);if(a>=1)F('C',12,15,12,12)}
+  S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'حتى فين كتنزل مشقق':a===2?'الثريات':null,
+ setup(A,a,st){A.collapse(a>=2?27:a>=1?25:28);if(a===0&&st===0)A.say('الشقوق كيطيحو... جري فوقهم');
+  if(a>=2){A.lamp(12,4,{delay:0});A.lamp(6,8)}
+ }},
+{name:'الثريات',...QFL(7),hype:'الثريات ديال النحاس... شي وحدين كيطيحو دغيا',chest:[2,11],
+ map(F,S,a,st){if(st===0)STD(F);else QB(F,[HR(20),QL,QR]);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'الثريا اللي كتطيح دغيا: قرّب ليها شوية وتراجع':a===2?'كتر':null,
+ setup(A,a,st){A.collapse(a>=1?28:31);
+  if(st===0){A.lamp(8,12);A.lamp(17,12,{delay:0});A.lamp(17,8);A.lamp(10,8,{delay:0});A.lamp(9,4);A.lamp(20,4,{delay:0});A.lamp(14,0);A.lamp(7,0,{delay:0})}
+  else{A.lamp(12,12,{delay:0});A.lamp(16,8,{delay:0});A.lamp(8,8);A.lamp(13,4,{delay:0});A.lamp(18,4);A.lamp(10,0,{delay:0})}
+  if(a>=1)A.lamp(st===0?22:6,st===0?12:0,{delay:0});
+  if(a>=2)A.lamp(st===0?4:22,st===0?0:4,{delay:0,reach:1.6});
+ }},
+{name:'الهزة',...QFL(7),hype:'الهزات كيرجعو... والأرض كتلوحك ليمن وليسر',chest:[28,3],
+ map(F,S,a,st){if(st===0)STD(F);else QB(F,[QR,HL(12),QR]);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'فالهزة شد البلاصة فوق الدروج':a===2?'السقف كيطيح مع الهزة':null,
+ setup(A,a,st){A.collapse(a>=1?27:30);if(a===0&&st===0)A.say('ملي كتسمع الهزة... رد البال');
+  A.tremor(a>=1?2.6:3.0,1.1,{k:a>=1?200:170,f:6,debris:a>=2?1.6:0});
+  A.lamp(st===0?16:11,8);
+ }},
+{name:'البوطة',...QFL(7),hype:'البوطات ديال الغاز تفلتو... وكيتدحرجو فالممرات',chest:[28,7],
+ map(F,S,a,st){if(st===0)STD(F);else QB(F,[QR,QL,QR]);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'نقز فوق البوطة':a===2?'جوج':null,
+ setup(A,a,st){A.collapse(a>=1?27:30);if(a===0&&st===0)A.say('نقز فوق البوطات!');
+  const sp=a>=2?200:170;
+  A.butane(1,28,16,sp,st?0.2:0.7);A.butane(1,23,12,sp,st?0.8:0.3);A.butane(6,28,8,sp,st?0.4:0.1);A.butane(1,23,4,sp,st?0.1:0.6);
+  if(a>=1)A.butane(6,28,8,sp*0.8,st?0.9:0.6);
+ }},
+{name:'السقف',...QFL(7),hype:'السقف كيتفرتت... الحجر كيطيح فين ما كنتي',chest:[28,11],
+ map(F,S,a,st){if(st===0)STD(F);else QB(F,[QR,HL(11),QR]);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'الشقة فالسقف كتقول ليك فين غادي يطيح... بدّل السرعة':a===2?'كتر':null,
+ setup(A,a,st){A.collapse(a>=1?27:30);if(a===0&&st===0)A.say('شوف السقف... الشقة الحمرا = الحجرة جاية');
+  A.every(a>=2?1.05:a>=1?1.25:1.45,()=>A.debris(AIMQ(1.05),{warn:0.6,big:rand()<0.3}),1.0);
+ }},
+{name:'الدروج',...QFL(7),hype:'الدروج ديال الخشب ما بقاوش كيهزّوك بزاف',chest:[3,11],
+ map(F,S,a,st){if(st===0)QB(F,[QR,QL,HR(20)]);else QB(F,[HR(16),QL,HR(20)]);if(a>=1)F('C',st===0?16:13,st===0?19:15,12,12);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'الدرجة كتطيح... نقز منها دغيا':a===2?'السقف':null,
+ setup(A,a,st){A.collapse(a>=1?26:29);if(a===0&&st===0)A.say('الدرجة كتطيح ملي كتوقف فوقها');
+  const d=a>=1?0.2:0.28;
+  if(st===0){A.crumble(26,27,14,14,d);A.crumble(2,3,10,10,d);A.crumble(22,23,6,6,d)}
+  else{A.crumble(18,19,14,14,d);A.crumble(2,3,10,10,d);A.crumble(22,23,6,6,d)}
+  if(a>=2)A.every(2.2,()=>A.debris(AIMQ(1)),1.6);
+ }},
+{name:'الجيران',...QFL(7),hype:'الجيران هربو وخلّاو كلشي... والتلفازات كيطيحو',chest:[28,3],chestSt:1,
+ map(F,S,a,st){if(st===0)STD(F);else QB(F,[HR(18),QL,QR]);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'التلفازة كتطيح ملي كتقرب':a===2?'البوطة':null,
+ setup(A,a,st){A.collapse(a>=1?27:30);
+  A.zone(9,12,()=>A.debris(AIMQ(1),{type:'tv',warn:0.5,big:true}),ON(16));
+  A.zone(16,19,()=>A.debris(AIMQ(1),{type:'tv',warn:0.5,big:true}),ON(12));
+  A.zone(10,13,()=>A.debris(AIMQ(1),{type:'tv',warn:0.45,big:true}),ON(8));
+  A.lamp(st?20:15,0,{delay:0});
+  if(a>=1)A.butane(6,28,8,180,0.3);
+  if(a>=2)A.zone(18,22,()=>A.debris(AIMQ(0.8),{type:'tv',warn:0.4,big:true}),ON(4));
+ }},
+{name:'العمارة كاملة',...QFL(13),hype:'تلطاش الطابق... كل طلعة فيها شي حاجة',chest:[28,11],chestSt:2,
+ map(F,S,a,st){
+  if(st===0)STD(F);else if(st===1){QB(F,[QR,HL(12),QR]);F('C',16,21,8,8)}
+  else if(st===2)QB(F,[QR,QL,QR]);else{QB(F,[HR(18),QL,QR]);F('C',8,12,12,12)}
+  S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'الطلعة الأخيرة هي الصعيبة':a===2?'الهزة':null,
+ setup(A,a,st){A.collapse(a>=1?25:28);
+  if(st===0){A.lamp(14,4,{delay:0});A.lamp(10,8)}
+  else if(st===1)A.every(1.6,()=>A.debris(AIMQ(1)),1.2);
+  else if(st===2){A.butane(1,28,16,170,0.5);A.butane(6,28,8,170,0.2)}
+  else{A.tremor(2.8,1.0,{k:180,f:6});A.lamp(9,0,{delay:0})}
+  if(a>=2&&st>=2)A.every(2.4,()=>A.debris(AIMQ(1)),1.8);
+ }},
+{name:'الضو مقطوع',...QFL(7),hype:'الضو تقطع فالعمارة كاملة... ما كتشوف غير حداك',chest:[28,3],
+ map(F,S,a,st){if(st===0){STD(F);F('C',12,16,12,12)}else{QB(F,[QR,HL(12),QR]);F('C',18,22,8,8)}S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'سمع: الثريا كتقرقب قبل ما تطيح':a===2?'السقف':null,
+ setup(A,a,st){A.collapse(a>=1?28:31);A.dark(a>=1?105:125,{a:0.93});
+  A.lamp(st?8:17,8,{delay:0});A.lamp(st?17:9,4);A.lamp(st?20:12,0,{delay:0});
+  if(a>=2)A.every(2.2,()=>A.debris(AIMQ(1)),1.5);
+ }},
+{name:'الزاج',...QFL(7),hype:'الزاج ديال الشراجم تكسّر وتفرّش فالأرض',chest:[28,3],chestSt:1,
+ map(F,S,a,st){
+  if(st===0){STD(F);F('^',10,10,15,15);F('^',17,17,15,15);F('^',15,15,11,11);F('h',8,8,11,11);F('^',11,11,7,7);F('h',19,19,7,7);F('^',16,16,3,3);F('h',9,9,3,3)}
+  else{QB(F,[QR,HL(12),QR]);F('^',8,8,15,15);F('h',14,14,15,15);F('^',18,18,11,11);F('h',20,20,11,11);F('^',22,22,7,7);F('h',19,19,7,7);F('^',8,8,3,3);F('h',13,13,3,3)}
+  S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'كاين الزاج اللي كيخرج من الأرض':a===2?'كيخرج قبل':null,
+ setup(A,a,st){A.collapse(a>=1?27:30);const k=a>=2?0.7:1.0;
+  const Lz=(c,r)=>A.zone(c+1+k,c+2+k,()=>A.pop(c,c),ON(r)),Rz=(c,r)=>A.zone(c-1-k,c-k,()=>A.pop(c,c),ON(r));
+  if(st===0){Lz(8,12);Rz(19,8);Lz(9,4)}
+  else{Rz(14,16);Lz(20,12);Rz(19,8);Lz(13,4)}
+  if(a>=1)A.lamp(st?16:19,8,{delay:0});
+ }},
+{name:'المصعد',...QFL(7),hype:'المصعد باقي خدام... ولا لا؟',chest:[28,11],chestSt:1,
+ map(F,S,a,st){QB(F,[[14,15],[14,15],st===1?null:[14,15]]);F('.',14,15,16,16);
+  if(st===1){F('.',24,27,4,4);F('=',26,27,6,6);F('.',24,27,12,12);F('=',26,27,14,14)}
+  S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'المصعد واقف فالطابق التالت... نزل منو دغيا':a===2?'الحجر فالبير ديال المصعد':null,
+ setup(A,a,st){A.collapse(st===0?(a>=1?14:16):(a>=1?17:19));
+  if(st===0){if(a===0)A.say('ركب فالمصعد!');LIFT(A,14,16,4,{sp:a>=1?105:95});A.lamp(9,0,{delay:0})}
+  else{LIFT(A,14,16,8,{sp:100,snap:a>=1?0.9:1.6});if(a===0)A.say('المصعد ما كيطلعش للفوق...');A.lamp(20,4)}
+  if(a>=2)A.after(2.6,()=>A.debris(AIMQ(0.4),{warn:0.5}));
+ }},
+{name:'السقف كيطيح',...QFL(7),hype:'قطع ديال السقف كيطيحو كاملين... ما تبقاش تحتهم',chest:[28,15],
+ map(F,S,a,st){if(st===0)STD(F);else QB(F,[QR,HL(12),QR]);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'السقف كيطيح قدامك... تسنى ونقز فوقو':a===2?'كيطيح عليك':null,
+ setup(A,a,st){A.collapse(a>=1?27:30);const d=a>=2?1.6:2.5;
+  // slab (c,r) drops when Hammadi, on the floor below, is d tiles from it: R coming from the left, L from the right
+  const Rd=(c,r)=>A.zone(c-d-0.5,c-d+0.5,()=>A.drop(c,c,r,r),ON(r+4)),Ld=(c,r)=>A.zone(c+1+d-0.5,c+1+d+0.5,()=>A.drop(c,c,r,r),ON(r+4));
+  if(st===0){Rd(9,12);Rd(19,12);Ld(14,8);Ld(8,8);Rd(13,4);Rd(21,4);Ld(15,0);if(a>=2)Ld(7,0)}
+  else{Rd(12,12);Ld(18,8);Rd(21,4);Ld(10,0)}
+  if(a>=1)A.lamp(st?6:19,st?0:8,{delay:0});
+ }},
+{name:'السطوح',stages:2,floor:st=>st?'السطح 2':'السطح 1',say:()=>'كمّل فوق السطوح!',out:()=>true,hype:'خرجتي للسطح... ودابا السطوح كيطيحو',chest:[17,10],
+ map(F,S,a,st){
+  if(st===0){F('#',0,5,12,16);F('#',9,13,10,16);F('#',16,20,11,16);F('#',23,29,8,16);F('#',25,26,6,7);F('C',11,12,10,10);if(a>=1)F('C',17,19,11,11);S('P',2,11);S('D',27,7)}
+  else{F('#',0,5,13,16);F('#',8,11,10,16);F('=',14,17,8,8);F('#',20,23,9,16);F('=',23,26,6,6);F('#',27,29,4,16);F('C',9,10,10,10);if(a>=1)F('C',15,16,8,8);S('P',2,12);S('D',28,3)}},
+ hint:a=>a===1?'السطح المشقق كيطيح':a===2?'الهزة':null,
+ setup(A,a,st){A.collapse(a>=1?16:19,{say:'طاح السطح!'});if(a===0&&st===0)A.say('نقز من سطح لسطح!');
+  A.tremor(a>=2?2.4:3.0,0.9,{k:150,f:6});
+  A.every(a>=1?1.5:2.0,()=>A.debris(AIMQ(1.1),{warn:0.7,y0:-10}),1.3);
+ }},
+{name:'النار',...QFL(7),hype:'قنوات الغاز تقطعو... والعافية خارجة من الحيوط',chest:[28,7],
+ map(F,S,a,st){if(st===0)STD(F);else QB(F,[QR,HL(12),QR]);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'تسنى حتى تطفا العافية':a===2?'من السقف حتى هي':null,
+ setup(A,a,st){A.collapse(a>=1?28:31);if(a===0&&st===0)A.say('العافية كتشعل وكتطفا... حسب');
+  const on=a>=1?0.95:0.8,off=a>=1?1.15:1.35;
+  if(st===0){A.lavajet(9,15,false,on,off,0);A.lavajet(18,15,false,on,off,1.0);A.lavajet(14,11,false,on,off,0.4);A.lavajet(8,11,false,on,off,1.3);A.lavajet(12,7,false,on,off,0.7);A.lavajet(19,7,false,on,off,0.2);A.lavajet(15,3,false,on,off,1.1)}
+  else{A.lavajet(8,15,false,on,off,0.5);A.lavajet(16,13,true,on,off,1.2);A.lavajet(18,11,false,on,off,0);A.lavajet(9,9,true,on,off,0.9);A.lavajet(20,7,false,on,off,0.3);A.lavajet(13,3,false,on,off,1.0)}
+  if(a>=2)A.lavajet(st?5:22,st?3:11,false,on,off,0.6);
+ }},
+{name:'العمارة كتميل',...QFL(10),hype:'العمارة بدات كتميل... كلشي كيزلق لجهة وحدة',chest:[28,11],chestSt:1,
+ map(F,S,a,st){if(st===1)QB(F,[QR,HL(12),QR]);else STD(F);if(st===2)F('C',14,19,8,8);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'العمارة كتجبدك لليسر':a===2?'البوطات':null,
+ setup(A,a,st){A.collapse(a>=1?26:29);if(a===0&&st===0)A.say('العمارة كتميل!');
+  L.windFn=()=>a>=1?-48:-38;
+  A.butane(1,28,16,190,0.4);A.butane(6,28,8,190,0.8);
+  if(a>=2)A.butane(1,23,12,190,0.1);
+  A.lamp(st===1?18:12,4,{delay:0});
+ }},
+{name:'الهزة الكبيرة',...QFL(10),hype:'الهزة الكبيرة جات... كلشي كيطيح',chest:[3,7],chestSt:2,
+ map(F,S,a,st){if(st===1)QB(F,[QR,HL(12),QR]);else if(st===2)QB(F,[QR,HL(10),QR]);else STD(F);
+  if(st===0)F('C',10,15,12,12);if(st===2)F('C',19,20,12,12);S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'الهزة كتجي كل شوية... حسب معاها':a===2?'كتر الحجر':null,
+ setup(A,a,st){A.collapse(a>=1?27:30);A.tremor(a>=1?2.4:2.8,1.1,{k:200,f:5.5,debris:a>=2?1.8:st===2?0.8:1.2});
+  A.lamp(st===1?8:17,8,{delay:0});A.lamp(st===2?20:12,0);
+ }},
+{name:'الهروب',...QFL(13),hype:'آخر عمارة قبل البركان... كلشي مجموع',chest:[28,3],chestSt:3,
+ map(F,S,a,st){
+  if(st===0){STD(F);F('C',9,14,12,12)}
+  else if(st===1){QB(F,[QR,HL(12),QR]);F('^',8,8,15,15);F('^',18,18,7,7)}
+  else if(st===2){QB(F,[HR(18),QL,QR]);F('C',10,15,4,4)}
+  else{QB(F,[QR,HL(11),QR]);F('^',13,13,11,11);F('C',16,21,8,8)}
+  S('P',2,15);S('D',2,3)},
+ hint:a=>a===1?'الطلعة الرابعة فيها الكنز':a===2?'الوقت قل':null,
+ setup(A,a,st){A.collapse(a>=1?25:28);
+  if(st===0){A.tremor(2.8,1.0,{k:180,f:6});A.lamp(17,8,{delay:0})}
+  else if(st===1){A.butane(6,28,8,180,0.3);A.every(1.8,()=>A.debris(AIMQ(1)),1.2)}
+  else if(st===2){A.lavajet(10,15,false,0.8,1.3,0);A.lavajet(14,11,false,0.8,1.3,0.9);A.lamp(20,4,{delay:0});A.butane(1,23,4,170,0.5)}
+  else{A.tremor(2.5,1.0,{k:200,f:6,debris:1.2});A.lavajet(9,7,false,0.8,1.3,0.4);A.lamp(15,0,{delay:0})}
+  if(a>=2)A.every(2.6,()=>A.debris(AIMQ(1)),2.0);
+ }},
+{name:'البركان',stages:5,cp:true,out:st=>st>=2,
+ floor:st=>['العمارة','الطوابق العليا','السطوح','الجبل','الهروب الأخير'][st],
+ say:st=>['','اللافا طالعة من تحت!','خرجتي للسطح... والبركان كيرمي النار','الجبل ديال النار','آخر طلعة... ما تحبسش!'][st],
+ hype:'البركان فاق... والزلزال والنار مجموعين. إلا مت، كتعاود من فين وصلتي',chest:[27,6],chestSt:2,
+ map(F,S,a,st){
+  if(st===0){QB(F,[QR,HL(12),QR]);F('C',8,12,12,12);F('C',17,21,8,8);S('P',2,15);S('D',2,3)}
+  else if(st===1){QB(F,[QR,QL,QR]);F('^',12,12,11,11);F('C',13,17,8,8);S('P',2,15);S('D',2,3)}
+  else if(st===2){F('#',0,5,12,16);F('#',9,13,10,16);F('#',16,19,12,16);F('#',22,29,9,16);F('#',27,28,7,8);F('=',17,20,6,6);F('=',10,13,4,4);F('C',11,12,10,10);S('P',2,11);S('D',11,3)}
+  else if(st===3){F('#',0,4,14,16);F('#',7,9,12,16);F('C',12,13,10,10);F('#',12,13,11,16);F('#',16,18,11,16);F('#',21,22,9,16);F('C',21,22,9,9);F('#',25,29,8,16);S('P',2,13);S('D',27,7)}
+  else{F('#',0,6,14,16);F('=',9,12,12,12);F('=',15,18,10,10);F('#',21,24,8,8);F('C',24,24,8,8);F('#',26,29,6,6);F('#',20,23,4,4);F('C',23,23,4,4);S('P',2,13);S('D',21,3)}},
+ hint:a=>a===1?'كل مرة كتموت كتعاود غير الطلعة اللي كنتي فيها':a===2?'حسب مع النار ديال البركان':a>=6&&a%3===0?'صبر... راك قريب':null,
+ setup(A,a,st){
+  if(st===0){if(a===0)A.roar('البركان فاق!');A.collapse(26);A.tremor(2.4,1.1,{k:210,f:5.5,debris:1.4});A.lamp(16,8,{delay:0});A.lamp(9,0,{delay:0})}
+  else if(st===1){A.lava(H+10,a>=3?25:23,{wait:3.0,top:60});A.butane(1,23,12,180,0.4);A.lavajet(18,7,false,0.8,1.2,0.3);A.lamp(10,0,{delay:0});A.tremor(3.2,0.9,{k:170,f:6})}
+  else if(st===2){A.lava(H+10,15,{wait:0.8,top:200});A.every(a>=3?1.0:1.2,()=>A.meteor(AIMQ(1.1),{warn:0.75}),1.0);A.tremor(3.4,0.8,{k:150,f:6})}
+  else if(st===3){A.lava(H-30,9,{wait:1.5,top:300});A.lavajet(10,16,false,0.9,1.3,0,240);A.lavajet(15,16,false,0.9,1.3,0.7,240);A.lavajet(20,16,false,0.9,1.3,1.4,240);A.lavajet(24,16,false,0.9,1.3,0.4,240);
+   A.every(1.5,()=>A.meteor(AIMQ(1.1),{warn:0.8}),1.2)}
+  else{A.lava(H-20,a>=3?21:18,{wait:1.0,top:40});A.tremor(2.6,1.0,{k:190,f:6});A.every(1.4,()=>A.meteor(AIMQ(1.1),{warn:0.8}),1.5)}
+ }},
+];
 
 const KB='<kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> ';
 const MODES={
@@ -2552,10 +2776,15 @@ const MODES={
  moon:{key:'moontrap.moon.v1',levels:MOON,title:'القمر',theme:'moon',flip:false,rows:14.5,grav:0.45,jumpK:0.75,
   desc:'حمّادي لبس الكاسك وطلع للقمر! الجاذبية خفيفة والقفزات طوال وبطيئة، ولكن الثقوب السودا كيجبدوك ليهم، النيازك كيطيحو وكيحفرو الأرض، الصحون الطايرة كيرفعوك بالضو ديالهم، والبوابات كيرميوك لبلاصة أخرى. والأرض كتشوف فيك من الفوق. فكل مرحلة صندوق ديال الكنز.',
   keys:KB+'للقفز · القفزة طويلة، حسب مزيان · <kbd>R</kbd> للإعادة',
-  end:'هربتي من الثقب الأسود!',endT:'حمّادي أول مغربي كمّل القمر. الأرض كاملة كتصفق ليه.'}};
+  end:'هربتي من الثقب الأسود!',endT:'حمّادي أول مغربي كمّل القمر. الأرض كاملة كتصفق ليه.'},
+ quake:{key:'moontrap.quake.v1',levels:QUAKE,title:'الزلزال',theme:'quake',flip:false,rows:13,
+  desc:'الأرض بدات كتزلزل وحمّادي فقاع العمارة! خاصو يطلع للباب اللي فالطابق الفوقاني قبل ما يسالي الوقت وتطيح العمارة. الحيوط مشققين، السقف كيطيّح الحجر، الثريات كيطيحو، البوطات كيتدحرجو، والهزات كيلوحوك. وفالآخر... البركان فاق. فكل مرحلة صندوق ديال الكنز.',
+  keys:KB+'للقفز · الوقت كيجري، ما توقفش · <kbd>R</kbd> للإعادة',
+  end:'نجيتي من الزلزال والبركان!',endT:'حمّادي خرج من تحت الردم ومن فوق اللافا حي. الحومة كاملة كتسنى فيه تحت.'}};
 let mode='city',M=MODES.city,LEVELS=CLASSIC,started=false;
 
 /* =============== STATE =============== */
+let RUN={i:-1,cp:0,chest:false},wipe=0;
 let L=null, lv=0, state='menu', deadT=0, winT=0, shake=0, parts=[], fez=null;
 let attempts=LEVELS.map(()=>0);
 const P={x:0,y:0,w:18,h:28,vx:0,vy:0,on:false,coy:0,buf:0,face:1,sq:0,gb:null,anim:0,gd:1};
@@ -2605,7 +2834,7 @@ function api(){
     else{s.h=Math.max(0,s.h-dt*140);if(s.h<=0){s.st=0;s.tm=0.7}}};
    s.box=()=>s.h<10?null:(s.down?{x:s.x-6,y:s.base+12,w:12,h:s.h+2}:{x:s.x-6,y:s.base-14-s.h,w:12,h:s.h+2});
    s.y=s.base;L.saws.push(s);return s},
-  carpet:o=>{const p=o.path(0);const b={x:p.x,y:p.y,w:o.w*T,h:12,c:-1,r:-1,grp:'k'+L.blocks.length,kind:'carpet',st:'static',vy:0,timer:0,crumble:null,ghost:false,vis:true,top:false,path:o.path,dx:0,dy:0,log:!!o.log,rock:!!o.rock};L.blocks.push(b);return b},
+  carpet:o=>{const p=o.path(0);const b={x:p.x,y:p.y,w:o.w*T,h:12,c:-1,r:-1,grp:'k'+L.blocks.length,kind:'carpet',st:'static',vy:0,timer:0,crumble:null,ghost:false,vis:true,top:false,path:o.path,dx:0,dy:0,log:!!o.log,rock:!!o.rock,cab:!!o.cab,plank:!!o.plank};L.blocks.push(b);return b},
   doorTo:(c,r,spd,fl)=>{L.door.tx=c*T;L.door.ty=r*T;L.door.spd=spd;if(fl!=null)L.door.flip=fl},
   fakeDoor:()=>{L.door.fake=true},
   hideDoor:()=>{L.door.vis=false},
@@ -2926,6 +3155,51 @@ function api(){
   roid:(y,sp,o={})=>{const r=o.r||18;const s={kind:'roid',x:sp>0?-r-20:W+r+20,y,r,t:0,rot:0,vx:sp,wob:o.wob||0,ph:rand()*6,seed:(rand()*1000)|0};
    s.upd=(s,dt)=>{s.x+=s.vx*dt;s.y=y+Math.sin(s.t*2+s.ph)*s.wob;s.rot+=dt*s.vx/(s.r*2);if((s.vx>0&&s.x>W+s.r+30)||(s.vx<0&&s.x<-s.r-30))s.dead=true};
    L.saws.push(s);return s},
+  // ---- the earthquake ----
+  // the building comes down in `sec` s: a countdown in the HUD; at zero the ceiling falls on Hammadi
+  collapse:(sec,o={})=>{const s={kind:'clock',x:-99,y:-99,r:0,t:0,rot:0,left:sec,last:-1,fall:0};const cs=$('clockStat');if(cs)cs.hidden=false;
+   s.upd=(s,dt)=>{if(state==='play')s.left-=dt;const n=Math.max(0,Math.ceil(s.left));
+    if(n!==s.last){s.last=n;setText('clock',String(n));const b=$('clock');if(b&&b.classList)b.classList.toggle('hot',n<=5);if(n<=5&&n>0&&state==='play'&&s.t>0.2)sfx('tick')}
+    if(s.left<5&&state==='play')shake=Math.max(shake,reduce?0:(5-s.left)*1.1);
+    if(s.left<=0&&state==='play'&&!s.fall){s.fall=1;sfx('crash');shake=reduce?0:18;toast(o.say||'طاحت العمارة!',1400);
+     for(let k=0;k<12;k++)api().debris(P.x+P.w/2+(rand()-0.5)*300,{warn:0.02+rand()*0.2,big:rand()<0.4});
+     L.timers.push({t:0.5,fn:()=>{if(state==='play')die()}})}};
+   s.box=()=>null;L.clock=s;L.saws.push(s);return s},
+  // a chunk of the ceiling above x: it cracks and trickles dust for `warn` s, then falls and smashes on the floor below
+  debris:(x,o={})=>{x=Math.max(14,Math.min(W-14,x));let y0=o.y0;
+   if(y0==null){y0=-10;for(const b of L.blocks)if(solidB(b)&&b.kind!=='carpet'&&x>=b.x&&x<b.x+b.w&&b.y+b.h<=P.y+4&&b.y+b.h>y0)y0=b.y+b.h}
+   const r=o.big?16:11;const s={kind:'debris',x,y:y0+r*0.5,y0,r,t:0,rot:rand()*6,vr:(rand()-0.5)*7,vy:0,warn:o.warn!=null?o.warn:0.7,st:0,big:!!o.big,type:o.type||'chunk',seed:(rand()*999)|0};
+   s.upd=(s,dt)=>{if(s.st===0){if(s.t>=s.warn){s.st=1;if(state==='play')sfx('crack')}else if(rand()<dt*26)parts.push({x:s.x+(rand()-0.5)*s.r*2,y:s.y0+2,vx:(rand()-0.5)*16,vy:20,l:0.5,col:'rgba(206,196,176,.85)',sz:2,g:0.35});return}
+    s.vy=Math.min(s.vy+G*1.1*dt,950);const ny=s.y+s.vy*dt;s.rot+=s.vr*dt;
+    for(const b of L.blocks)if(solidB(b)&&b.y>s.y0+2&&s.x>=b.x-3&&s.x<=b.x+b.w+3&&ny+s.r*0.6>=b.y&&s.y+s.r*0.6<=b.y+6){s.dead=true;smash(s.x,b.y,s.big,s.type);return}
+    s.y=ny};
+   s.box=()=>s.st===0?null:{x:s.x-s.r*0.72,y:s.y-s.r*0.72,w:s.r*1.44,h:s.r*1.44};L.saws.push(s);return s},
+  // a lamp hanging from the ceiling (the slab at row r) in column c: when Hammadi walks under it, it drops
+  lamp:(c,r,o={})=>{const len=o.len||20;const s={kind:'lamp',x:c*T+16,ay:(r+1)*T,y:(r+1)*T+len,len,r:12,t:0,rot:0,vy:0,st:0,tm:0,type:o.type||'lamp'};const reach=o.reach!=null?o.reach:1.2,lead=o.lead||0;
+   s.upd=(s,dt)=>{if(s.st<2)s.rot=Math.sin(s.t*2.4+c)*(0.06+L.trem*0.3);
+    if(s.st===0){const px=P.x+P.w/2+P.vx*lead;if(state==='play'&&Math.abs(px-s.x)<reach*T&&P.y>s.ay-4&&P.y<s.ay+4*T){s.st=1;s.tm=o.delay!=null?o.delay:0.1;sfx('crack')}}
+    else if(s.st===1){s.tm-=dt;s.rot=Math.sin(s.t*45)*0.25;if(s.tm<=0)s.st=2}
+    else if(s.st===2){s.vy=Math.min(s.vy+G*1.2*dt,950);const ny=s.y+s.vy*dt;
+     for(const b of L.blocks)if(solidB(b)&&b.y>s.ay&&s.x>=b.x-2&&s.x<=b.x+b.w+2&&ny+10>=b.y&&s.y+10<=b.y+6){s.st=3;s.y=b.y-6;smash(s.x,b.y,false,'glass');return}
+     s.y=ny}};
+   s.box=()=>s.st===2?{x:s.x-11,y:s.y-6,w:22,h:18}:null;L.saws.push(s);return s},
+  // aftershocks: every `per` s the building shakes for `dur` s (a rumble just before); the floor throws Hammadi left and right
+  tremor:(per,dur,o={})=>{const s={kind:'trem',x:-99,y:-99,r:0,t:0,rot:0,warned:false};const k=o.k!=null?o.k:150,ph=o.ph||0;
+   s.upd=(s,dt)=>{const u=((s.t+ph)%per+per)%per,on=u<dur;L.trem=on?Math.sin(Math.PI*u/dur):0;
+    if(!on&&u>per-0.6&&!s.warned){s.warned=true;if(state==='play')sfx('rumble')}if(on)s.warned=false;
+    if(on){shake=Math.max(shake,reduce?0:2+L.trem*6);if(state==='play'&&P.on)L.push+=Math.sin(s.t*(o.f||17))*k*L.trem;
+     if(o.debris&&state==='play'&&rand()<dt*o.debris)api().debris(P.x+P.w/2+P.vx*0.45+(rand()-0.5)*90,{warn:0.4})}};
+   s.box=()=>null;L.saws.push(s);return s},
+  // a butane bottle rolling along the floor whose surface is row r, between columns c0 and c1 (sp px/s, ph = where it starts)
+  butane:(c0,c1,r,sp=170,ph=0)=>{const a=c0*T+14,b=(c1+1)*T-14,len=b-a;const s={kind:'butane',x:a,y:r*T-11,r:11,t:0,rot:0,vx:sp};
+   s.upd=(s,dt)=>{const u=((s.t*sp+ph*len)%(2*len)+2*len)%(2*len),nx=a+(u<len?u:2*len-u);s.vx=(nx-s.x)/Math.max(dt,1e-4);s.x=nx;s.rot+=s.vx*dt/11};
+   s.box=()=>({x:s.x-13,y:s.y-10,w:26,h:20});L.saws.push(s);return s},
+  // the volcano: lava rising from y0 (px) at sp px/s (after `wait` s) up to `top`; touching it is the end
+  lava:(y0,sp,o={})=>{L.lava={y:y0,sp,top:o.top!=null?o.top:-999,wait:o.wait||0};const s={kind:'lavaA',x:-99,y:-99,r:0,t:0,rot:0};
+   s.upd=(s,dt)=>{const q=L.lava;if(state==='play'&&s.t>q.wait)q.y=Math.max(q.top,q.y-q.sp*dt);if(state==='play'&&P.y+P.h>q.y+8){sfx('lava');die()}};
+   s.box=()=>null;L.saws.push(s);return s},
+  // a jet of lava from a crack in cell (c,r) (down = from the ceiling): like the kanoun's flame
+  lavajet:(c,r,down,on=0.8,off=1.3,ph=0,len=110)=>{const s=api().fire(c,r,down,on,off,ph,len);s.lava=true;return s},
   // ---- the hammam of the jinn ----
   // heat: rises by `base` per s everywhere (the steam), more in hot rooms; at 1 Hammadi faints. A basin of cold water cools him
   heat:(base=0.05)=>{L.heatOn=true;L.heatBase=base},
@@ -2999,16 +3273,18 @@ function tajUpd(s,dt){
  for(const b of L.blocks){if(b.c===c&&solidB(b)&&b.y>=s.y-4&&s.y+s.r>=b.y){s.dead=true;burst(s.x,b.y-4,'#c46a35',10,0.5);sfx('crash');return}}
 }
 
-function loadLevel(i,afterDeath){
- const def=LEVELS[i];
+function loadLevel(i,afterDeath,stg){
+ const def=LEVELS[i];const NS=def.stages||1;let st;
+ if(stg==null){if(!(afterDeath&&def.cp&&RUN.i===i))RUN={i,cp:0,chest:false};st=RUN.cp}else{st=stg;if(RUN.i!==i)RUN={i,cp:0,chest:false};if(def.cp)RUN.cp=stg}
  const m=Array.from({length:ROWS},()=>Array(COLS).fill('.'));
  const a=attempts[i];
  const F=(ch,c0,c1,r0,r1)=>{for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++)if(r>=0&&r<ROWS&&c>=0&&c<COLS)m[r][c]=ch};
  const S=(ch,c,r)=>F(ch,c,c,r,r);
- def.map(F,S,a);
+ def.map(F,S,a,st);
  L={blocks:[],spikes:[],saws:[],zones:[],timers:[],door:null,t:0,i,sand:[],wind:0,windFn:null,cable:null,stains:[],flies:[],dark:null,flash:0,
   sea:def.sea!=null?def.sea*T:null,tide:0,tideTo:0,tideSp:0,swell:null,curFn:null,cur:0,push:0,waves:[],breath:1,weeds:[],school:[],
-  heatOn:false,heatBase:0,heat:0,hotZ:[],inv:0,trail:[],trailOn:false,chest:null};
+  heatOn:false,heatBase:0,heat:0,hotZ:[],inv:0,trail:[],trailOn:false,chest:null,st,ns:NS,trem:0,lava:null,clock:null};
+ {const cs=$('clockStat');if(cs)cs.hidden=true}
  seed=1000+i*97+a*13;
  let start={c:2,r:13};const icq=[];
  const isWall=ch=>ch==='#'||ch==='C'||ch==='f'||ch==='i';
@@ -3027,9 +3303,9 @@ function loadLevel(i,afterDeath){
   else if(ch==='P')start={c,r};
   else if(ch==='D'||ch==='U')L.door={x:c*T,y:r*T,tx:c*T,ty:r*T,spd:0,fake:false,vis:true,pop:0,flip:ch==='U'};
  }
- const A=api();def.setup(A,a);for(const [c,r] of icq)A.icicle(c,r);
+ const A=api();def.setup(A,a,st);for(const [c,r] of icq)A.icicle(c,r);
  // the treasure chest of this level (def.chest = [c,r], it sits on the surface below row r)
- if(def.chest){const cc=typeof def.chest==='function'?def.chest(a):def.chest;if(cc)L.chest={x:cc[0]*T,y:cc[1]*T,got:false,had:!!(prog.chests&&prog.chests[i])}}
+ if(def.chest&&!RUN.chest){const cc=typeof def.chest==='function'?def.chest(a,st):(st===(def.chestSt||0)?def.chest:null);if(cc)L.chest={x:cc[0]*T,y:cc[1]*T,got:false,had:!!(prog.chests&&prog.chests[i])}}
  if(L.sea!=null){
   // posidonia on the sea floor, and little schools of fish (just for the eye)
   for(const b of L.blocks)if(b.top&&b.kind==='wall'&&b.y>L.sea+T*0.9&&((b.c*7+b.r*3)%3)){const n=2+(b.c%3);for(let k=0;k<n;k++)L.weeds.push({x:b.x+5+k*(22/n)+(b.c*5%7),y:b.y,h:14+((b.c*13+k*7)%22),ph:b.c+k*1.7})}
@@ -3043,7 +3319,7 @@ function loadLevel(i,afterDeath){
  state='play';lv=i;
  tiles=tileSet(i);bgCanvas=makeBG(i);camSnap=true;L.night=tod(i).night;L.tc=tod(i);
  motes=Array.from({length:34},()=>({x:Math.random()*W,y:Math.random()*H,ph:Math.random()*6.3,s:6+Math.random()*14}));
- setText('lvName',`المرحلة ${i+1}<small>${def.name}</small>`,true);
+ setText('lvName',`المرحلة ${i+1}<small>${def.name}${NS>1?' · '+(def.floor?def.floor(st):(st+1)+'/'+NS):''}</small>`,true);
  setText('deaths',String(a));chestHUD();
  const sk=$('skip');if(sk)sk.hidden=!(a>=12&&i<LEVELS.length-1);
  if(afterDeath){const h=def.hint&&def.hint(a);if(h)toast(h,1700)}
@@ -3224,11 +3500,13 @@ function burst(x,y,col,n,life=0.8){for(let i=0;i<n;i++){const a=Math.random()*Ma
 function dust(x,y,n){for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-0.5)*10,y:y-2,vx:(Math.random()-0.5)*90-P.vx*0.12,vy:-20-Math.random()*50,l:0.3+Math.random()*0.2,col:'rgba(226,196,150,.75)',sz:2+(Math.random()*3|0),g:0.08})}
 function winLevel(){
  const i=lv;const d=attempts[i];
+ // a door to the next screen of the same level: up the stairs, the countdown starts again
+ if(L&&L.ns>1&&L.st<L.ns-1){if(L.chest&&L.chest.got)RUN.chest=true;const ns=L.st+1,def=LEVELS[i];loadLevel(i,false,ns);wipe=1.15;sfx('stairs');toast(def.say?def.say(ns):'كمّل الطلوع!',1500);return}
  const prev=prog.best[i];prog.best[i]=prev==null?d:Math.min(prev,d);
  prog.unlocked=Math.max(prog.unlocked,Math.min(LEVELS.length-1,i+1));
  if(i===LEVELS.length-1)prog.world1=true;
  // a chest counts once Hammadi gets it out through the door
- let gold=false;if(L&&L.chest&&L.chest.got&&!L.chest.had){prog.chests=prog.chests||{};prog.chests[i]=1;
+ let gold=false;if(((L&&L.chest&&L.chest.got)||RUN.chest)&&!(prog.chests&&prog.chests[i])){prog.chests=prog.chests||{};prog.chests[i]=1;
   if(chestCount().got===chestCount().n&&!goldFez()){try{localStorage.setItem('moontrap.goldfez','1')}catch(e){}buildSprites();gold=true}}
  save();
  if(gold)setTimeout(()=>toast('جمعتي الكنوز كاملين! ربحتي الطربوش الذهبي',3000),1300);
@@ -3246,6 +3524,7 @@ function update(dt){
  if(fez){fez.vy+=G*0.7*dt;fez.x+=fez.vx*dt;fez.y+=fez.vy*dt;fez.rot+=fez.vr*dt}
  shake=Math.max(0,shake-dt*40);
  if(state==='dead'){deadT-=dt;if(deadT<=0)loadLevel(lv,true)}
+ if(wipe>0)wipe=Math.max(0,wipe-dt*2.2);
  if(state==='win'){winT-=dt;if(winT<=0)winLevel()}
 }
 
@@ -3308,8 +3587,8 @@ const KEYS_SNOW=[
  {top:'#56647f',bot:'#cfd6e0',far:'#9ca8bc',near:'#5d6b84',wall:'#7f899b'},
  {top:'#25285a',bot:'#f2aaa2',far:'#8c6c9c',near:'#3c3462',wall:'#8e7c94'}];
 function tod(i){const u=i/(LEVELS.length-1);const th=M.theme;
- const night=th==='moon'?0.55+0.2*u:th==='hammam'?0.22+0.72*u:th==='sky'?0.03+0.85*u*u:th==='marrakech'?0.3+0.68*Math.min(1,u*1.5):th==='forest'?0.04+0.93*Math.pow(u,1.6):th==='tetouan'||th==='chaouen'||th==='hoceima'?0.05+0.85*u*u:th==='flip'?0.75+0.25*Math.sin(Math.PI*u):th==='desert'?(u<0.5?0.05+u*0.3:0.2+(u-0.5)*1.6):th==='snow'?0.05+0.5*u*u:u<0.5?u*2:1-(u-0.5)*2;
- const KS=th==='moon'?KEYS_MOON:th==='hammam'?KEYS_HAM:th==='sky'?KEYS_SKY:th==='marrakech'?KEYS_MAR:th==='forest'?KEYS_FOR:th==='hoceima'?KEYS_HOC:th==='chaouen'?KEYS_CHA:th==='tetouan'?KEYS_TET:th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
+ const night=th==='quake'?0.04+0.92*u*u:th==='moon'?0.55+0.2*u:th==='hammam'?0.22+0.72*u:th==='sky'?0.03+0.85*u*u:th==='marrakech'?0.3+0.68*Math.min(1,u*1.5):th==='forest'?0.04+0.93*Math.pow(u,1.6):th==='tetouan'||th==='chaouen'||th==='hoceima'?0.05+0.85*u*u:th==='flip'?0.75+0.25*Math.sin(Math.PI*u):th==='desert'?(u<0.5?0.05+u*0.3:0.2+(u-0.5)*1.6):th==='snow'?0.05+0.5*u*u:u<0.5?u*2:1-(u-0.5)*2;
+ const KS=th==='quake'?KEYS_QK:th==='moon'?KEYS_MOON:th==='hammam'?KEYS_HAM:th==='sky'?KEYS_SKY:th==='marrakech'?KEYS_MAR:th==='forest'?KEYS_FOR:th==='hoceima'?KEYS_HOC:th==='chaouen'?KEYS_CHA:th==='tetouan'?KEYS_TET:th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
  const [a,b,t]=u<0.5?[KS[0],KS[1],u*2]:[KS[1],KS[2],(u-0.5)*2];
  const o={u,night};for(const k in a)o[k]=mix(a[k],b[k],t);return o}
 
@@ -3318,6 +3597,7 @@ function makeBG(i){
  const d=tod(i);const[c,b]=mk(W,H);
  if(M.theme==='hammam')return hamBG(i,d,c,b);
  if(M.theme==='moon')return moonBG(i,d,c,b);
+ if(M.theme==='quake')return quakeBG(i,d,c,b);
  const g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,d.top);g.addColorStop(0.75,d.bot);g.addColorStop(1,d.bot);b.fillStyle=g;b.fillRect(0,0,W,H);
  let s=11+i;const r=()=>(s=(s*16807)%2147483647)/2147483647;
  const starA=Math.max(0,d.night*1.2-0.15);
@@ -3768,10 +4048,97 @@ function moonTiles(d,base){
   g.fillStyle='#f0c020';g.fillRect(0,12,4,2);g.fillRect(16,12,4,2);return c})();
  return{wall:wall(false,false),wallTop:wall(true,false),crack:wall(false,true),crackTop:wall(true,true),beam,ice:beam};
 }
+// the earthquake: a sunny afternoon in the city -> dust and a red sunset -> night, and the volcano wakes up
+const KEYS_QK=[
+ {top:'#5e9ed8',bot:'#f2dcc0',far:'#a8968a',near:'#7a6a60',wall:'#aaa49a',paint:'#ead8b8',glow:'#ffb060'},
+ {top:'#3c2a58',bot:'#f08a50',far:'#7a5048',near:'#3e2a2c',wall:'#9c928a',paint:'#dcb898',glow:'#ff7a3a'},
+ {top:'#10050a',bot:'#701c0e',far:'#3e1c16',near:'#1e0c0a',wall:'#8a7e76',paint:'#b89c86',glow:'#ff4a1a'}];
+const QK_PAINT=['#ead8b8','#cfe2d6','#ecc8c4','#d2d8ee','#efdca6','#d8c8e6','#c4e0e8'];
+function quakeBG(i,d,c,b){
+ let sd=31+i*17;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ const st=(L&&L.st)||0,def=LEVELS[i],out=!!(def&&def.out&&def.out(st)),hx=rgbToHex;const nt=d.night;
+ // ---- outside ----
+ const[oc,o]=mk(W,H);
+ const g=o.createLinearGradient(0,0,0,H);g.addColorStop(0,d.top);g.addColorStop(0.7,d.bot);g.addColorStop(1,d.bot);o.fillStyle=g;o.fillRect(0,0,W,H);
+ for(let k=0;k<130*nt;k++){o.fillStyle=`rgba(255,240,220,${0.2+r()*0.6})`;o.fillRect(r()*W|0,r()*H*0.5|0,r()<0.9?1:2,1)}
+ if(nt<0.5){o.globalAlpha=1-nt*2;o.fillStyle='rgba(255,236,190,.25)';o.beginPath();o.arc(180,120,70,0,7);o.fill();o.fillStyle='#fff0c8';o.beginPath();o.arc(180,120,30,0,7);o.fill();o.globalAlpha=1}
+ // the horizon drops as Hammadi climbs: the city is further below every screen
+ const hz=Math.min(470,300+st*42+(out?40:0));
+ // the volcano on the horizon: asleep at first, smoking, then glowing and spitting fire
+ const vk=Math.max(0,(i-4)/15);{const vx=690,vh=70+vk*80,vw=260;
+  o.fillStyle=mix(hx(d.far),hx(d.top),0.25);o.beginPath();o.moveTo(vx-vw,hz);o.lineTo(vx-28,hz-vh);o.lineTo(vx+28,hz-vh);o.lineTo(vx+vw,hz);o.fill();
+  o.fillStyle=mix(hx(d.far),'#000000',0.25);o.beginPath();o.moveTo(vx+10,hz-vh);o.lineTo(vx+28,hz-vh);o.lineTo(vx+vw,hz);o.lineTo(vx+60,hz);o.fill();
+  if(vk>0.05){for(let k=0;k<18;k++){const u=k/18,sx=vx+Math.sin(u*5+i)*u*70+u*u*120,sy=hz-vh-u*220,sr=10+u*46;o.fillStyle=`rgba(${70+nt*40|0},${60|0},${60},${(0.5-u*0.4)*Math.min(1,vk*2)})`;o.beginPath();o.arc(sx,sy,sr,0,7);o.fill()}}
+  if(vk>0.45){const gg=o.createRadialGradient(vx,hz-vh,4,vx,hz-vh,120*vk);gg.addColorStop(0,rgbaOf(d.glow,0.7));gg.addColorStop(1,rgbaOf(d.glow,0));o.fillStyle=gg;o.fillRect(vx-160,hz-vh-160,320,320);
+   o.strokeStyle='rgba(255,138,42,.9)';o.lineWidth=3;for(let k=0;k<3+vk*4;k++){o.beginPath();let x=vx-20+k*12,y=hz-vh;o.moveTo(x,y);for(let q=0;q<6;q++){x+=(r()-0.3)*18;y+=vh/6;o.lineTo(x,y)}o.stroke()}}}
+ // the city: two rows of blocks of flats, some already leaning, smoke from fires
+ for(let lay=0;lay<2;lay++){const col=lay?hx(d.near):mix(hx(d.far),hx(d.bot),0.3);let x=-20;
+  while(x<W+20){const w=40+r()*70,h=(lay?50:30)+r()*(lay?120:90),lean=i>3&&r()<0.12+i*0.01?(r()-0.5)*0.16:0;
+   o.save();o.translate(x+w/2,hz+(lay?18:0));o.rotate(lean);o.fillStyle=col;o.fillRect(-w/2,-h,w,h+80);
+   const lit=nt>0.3;for(let yy=-h+8;yy<-6;yy+=12)for(let xx=-w/2+6;xx<w/2-6;xx+=10){const on=r();if(lit?on<0.35:on<0.12){o.fillStyle=lit?(on<0.05?'rgba(255,120,60,.9)':'rgba(255,214,140,.8)'):'rgba(255,255,255,.18)';o.fillRect(xx,yy,4,5)}}
+   if(r()<0.3){o.fillStyle=col;o.fillRect(-w/2+6,-h-10,8,10)}
+   o.restore();x+=w+2+r()*10}}
+ for(let k=0;k<Math.min(5,i/3);k++){const sx=60+r()*(W-120),sy=hz+10;for(let q=0;q<12;q++){const u=q/12;o.fillStyle=`rgba(40,34,34,${0.35-u*0.25})`;o.beginPath();o.arc(sx+u*u*80,sy-u*170,8+u*26,0,7);o.fill()}
+  if(nt>0.4){o.fillStyle=rgbaOf(d.glow,0.6);o.beginPath();o.arc(sx,sy,10,0,7);o.fill()}}
+ // dust in the air
+ o.fillStyle=rgbaOf(d.bot,0.12+0.1*vk);o.fillRect(0,0,W,H);
+ if(out)return{sky:oc,layers:[]};
+ // ---- inside: four rooms, one above the other ----
+ const dk=1-nt*0.45;
+ // behind the slabs (seen through the stairwells): the dark inside of the floor, a pipe and the ends of the rebar
+ for(const r of [0,4,8,12,16]){b.fillStyle=rgb(shadeA(hex('#2a2420'),dk));b.fillRect(0,r*T,W,T);b.fillStyle=rgb(shadeA(hex('#4a3e34'),dk));b.fillRect(0,r*T+4,W,3);b.fillStyle=rgb(shadeA(hex('#7a4a2a'),dk));for(let x=6;x<W;x+=22)b.fillRect(x,r*T+T-8,2,8)}
+ for(let k=0;k<4;k++){const y0=(1+k*4)*T,h=3*T,fl=3*st+(4-k);
+  const pc=shadeA(hex(QK_PAINT[(fl*3+i)%QK_PAINT.length]),dk);b.fillStyle=rgb(pc);b.fillRect(0,y0,W,h);
+  // a faded stripe of paint and the plaster showing through where it fell
+  b.fillStyle=rgb(shadeA(pc,0.93));b.fillRect(0,y0+20,W,3);
+  for(let q=0;q<3;q++){const px=r()*W,py=y0+10+r()*40;b.fillStyle=rgb(shadeA(hex('#c8bca8'),dk));b.beginPath();b.ellipse(px,py,14+r()*20,6+r()*8,r(),0,7);b.fill()}
+  // windows onto the city (cracked glass on later levels)
+  let wx=60+r()*120;while(wx<W-120){const ww=70+r()*24,wh=52,wy=y0+16;b.drawImage(oc,wx,wy,ww,wh,wx,wy,ww,wh);
+   b.fillStyle=rgb(shadeA(hex('#5a4030'),dk));b.fillRect(wx-4,wy-4,ww+8,4);b.fillRect(wx-4,wy+wh,ww+8,6);b.fillRect(wx-4,wy,4,wh);b.fillRect(wx+ww,wy,4,wh);b.fillRect(wx+ww/2-2,wy,4,wh);
+   // the iron grille (moucharabieh) on the lower half
+   b.fillStyle=rgba2(shadeA(hex('#2a2a2e'),dk),0.75);for(let q=0;q<ww;q+=8)b.fillRect(wx+q,wy+wh*0.55,2,wh*0.45);b.fillRect(wx,wy+wh*0.55,ww,2);
+   if(i>2&&r()<0.4+i*0.02){b.strokeStyle='rgba(255,255,255,.65)';b.lineWidth=1;const cx0=wx+r()*ww,cy0=wy+r()*wh*0.5;for(let q=0;q<6;q++){b.beginPath();b.moveTo(cx0,cy0);const a=q*1.05+r();b.lineTo(cx0+Math.cos(a)*(10+r()*22),cy0+Math.sin(a)*(8+r()*16));b.stroke()}}
+   wx+=ww+160+r()*200}
+  // a decorated plate, a crooked frame, an apartment door
+  {const px=W*0.5+(r()-0.5)*500,py=y0+30;b.fillStyle=rgb(shadeA(hex('#f2ead8'),dk));b.beginPath();b.arc(px,py,11,0,7);b.fill();b.fillStyle=rgb(shadeA(hex('#2a70b0'),dk));b.beginPath();b.arc(px,py,7,0,7);b.fill();b.fillStyle=rgb(shadeA(hex('#e8b030'),dk));b.beginPath();b.arc(px,py,3,0,7);b.fill()}
+  {const px=r()*(W-60)+20,py=y0+22;b.save();b.translate(px,py);b.rotate((r()-0.5)*(0.1+i*0.03));b.fillStyle=rgb(shadeA(hex('#8a5a2a'),dk));b.fillRect(-14,-10,28,22);b.fillStyle=rgb(shadeA(hex('#7ab0c8'),dk));b.fillRect(-11,-7,22,16);b.fillStyle=rgb(shadeA(hex('#6a9a5a'),dk));b.fillRect(-11,3,22,6);b.restore()}
+  if(r()<0.6){const dx=r()*(W-80)+30,dy=y0+h-70;b.fillStyle=rgb(shadeA(hex('#6a3e22'),dk));b.fillRect(dx,dy,36,70);b.fillStyle=rgb(shadeA(hex('#86522e'),dk));b.fillRect(dx+4,dy+4,28,28);b.fillRect(dx+4,dy+36,28,30);
+   b.fillStyle=rgb(shadeA(hex('#e0b040'),dk));b.fillRect(dx+28,dy+38,3,3);b.fillRect(dx+14,dy+12,8,6)}
+  // zellige along the bottom of the wall
+  const zy=y0+h-16;const Zc=['#1f7a5a','#f4efe3','#2b5d9c','#c8962a'].map(z=>rgb(shadeA(hex(z),dk)));
+  b.fillStyle=rgb(shadeA(hex('#3a2a22'),dk));b.fillRect(0,zy-2,W,2);for(let x=0;x<W;x+=8){const q=((x/8)|0)%4;b.fillStyle=Zc[q];b.fillRect(x,zy,8,8);b.fillStyle=Zc[(q+2)%4];b.fillRect(x+2,zy+2,4,4);b.fillStyle=Zc[(q+1)%4];b.fillRect(x,zy+8,8,8);b.fillStyle=Zc[(q+3)%4];b.fillRect(x+2,zy+10,4,4)}
+  // the floor number, painted on the wall by the stairs
+  b.fillStyle=rgb(shadeA(hex('#1e4a8a'),dk));b.fillRect(40,y0+8,24,18);b.fillStyle=rgb(shadeA(hex('#f4efe3'),dk));b.fillRect(41,y0+9,22,1);b.font='bold 14px sans-serif';b.textAlign='center';b.textBaseline='middle';b.fillText(String(fl),52,y0+18);
+  b.fillStyle=rgb(shadeA(hex('#1e4a8a'),dk));b.fillRect(W-64,y0+8,24,18);b.fillStyle=rgb(shadeA(hex('#f4efe3'),dk));b.fillText(String(fl),W-52,y0+18);
+  // cracks: more with every level
+  b.strokeStyle=rgba2(shadeA(pc,0.35),0.9);b.lineWidth=1.5;for(let q=0;q<2+i*0.5;q++){let x=r()*W,y=y0+4+r()*(h-24);b.beginPath();b.moveTo(x,y);const dir=r()<0.5?-1:1;for(let s=0;s<6+r()*8;s++){x+=dir*(4+r()*10);y+=(r()-0.35)*10;b.lineTo(x,y);if(r()<0.2){b.moveTo(x,y);b.lineTo(x+(r()-0.5)*14,y+r()*10);b.moveTo(x,y)}}b.stroke()}
+  // the shadow under the ceiling
+  const sh=b.createLinearGradient(0,y0,0,y0+26);sh.addColorStop(0,'rgba(0,0,0,.35)');sh.addColorStop(1,'rgba(0,0,0,0)');b.fillStyle=sh;b.fillRect(0,y0,W,26)}
+ // the rooms move with the level (no parallax); the city stays in the windows and behind
+ return{sky:oc,layers:[[c,0,0]]}}
+const rgba2=(a,al)=>`rgba(${a[0]|0},${a[1]|0},${a[2]|0},${al})`;
+function quakeTiles(d,base){
+ const zf=1-d.night*0.3;
+ const wall=(top,cracked)=>{const[c,g]=mk(T,T);g.fillStyle=rgb(base);g.fillRect(0,0,T,T);
+  // concrete: little stones in it, the line of the formwork
+  g.fillStyle=rgb(shadeA(base,0.86));[[4,9],[19,5],[11,21],[26,17],[7,27],[23,26]].forEach(([x,y])=>g.fillRect(x,y,2,2));g.fillStyle=rgb(shadeA(base,1.1));[[14,11],[2,18],[28,8],[17,29]].forEach(([x,y])=>g.fillRect(x,y,2,1));
+  g.fillStyle=rgb(shadeA(base,0.78));g.fillRect(0,15,T,1);
+  if(top){// a floor of granito tiles with a dark skirting
+   g.fillStyle=rgb(shadeA(hex('#e2d4b8'),zf));g.fillRect(0,0,T,6);g.fillStyle=rgb(shadeA(hex('#b8a888'),zf));g.fillRect(15,0,1,6);[[4,2],[10,3],[21,1],[27,4]].forEach(([x,y])=>g.fillRect(x,y,1,1));
+   g.fillStyle=rgb(shadeA(hex('#c06a4a'),zf));[[7,1],[24,3]].forEach(([x,y])=>g.fillRect(x,y,1,1));g.fillStyle=rgb(shadeA(base,0.55));g.fillRect(0,6,T,2)}
+  if(cracked){g.fillStyle=rgb(shadeA(base,0.3));let x=4,y=top?8:3;for(let k=0;k<11;k++){g.fillRect(x,y,2,2);x+=2+(k%3===0?1:0);y+=(k%2?2:1)*(k%4===3?-1:1)}
+   g.fillStyle='#9a5a32';g.fillRect(20,top?12:8,2,14);g.fillRect(8,22,12,2)}
+  g.fillStyle=rgb(shadeA(base,0.7));g.fillRect(0,T-1,T,1);return c};
+ const beam=(()=>{const[c,g]=mk(T,T);// a scaffold plank on steel clamps
+  g.fillStyle=rgb(shadeA(hex('#b07a3e'),zf));g.fillRect(0,0,T,12);g.fillStyle=rgb(shadeA(hex('#d49a56'),zf));g.fillRect(0,0,T,3);g.fillStyle=rgb(shadeA(hex('#7a5228'),zf));g.fillRect(0,10,T,2);g.fillRect(9,4,7,1);g.fillRect(20,7,8,1);
+  g.fillStyle=rgb(shadeA(hex('#8a8e96'),zf));g.fillRect(2,0,3,14);g.fillRect(27,0,3,14);g.fillStyle='#f0c020';g.fillRect(12,12,8,2);return c})();
+ return{wall:wall(false,false),wallTop:wall(true,false),crack:wall(false,true),crackTop:wall(true,true),beam,ice:beam};
+}
 function tileSet(i){
  const d=tod(i);const base=hex(d.wall.match(/\d+/g)?rgbToHex(d.wall):d.wall);
  if(M.theme==='hammam')return hamTiles(d,base);
  if(M.theme==='moon')return moonTiles(d,base);
+ if(M.theme==='quake')return quakeTiles(d,base);
  if(M.theme==='desert'||M.theme==='snow')return themeTiles(d,base);
  if(M.theme==='tetouan')return tetTiles(d,base);
  if(M.theme==='chaouen')return chaTiles(d,base);
@@ -3832,7 +4199,7 @@ function drawBlock(b){
  let x=b.x,y=b.y;
  if(b.st==='shake'){x+=(Math.random()-0.5)*3;y+=(Math.random()-0.5)*2}
  x=Math.round(x);y=Math.round(y);
- if(b.kind==='carpet'){if(b.rock)drawAsteroidPlat(b,x,y);else if(b.log)drawLog(x,y,b.w);else drawCarpet(x,y,b.w);return}
+ if(b.kind==='carpet'){if(b.cab){drawCab(b,x,y);return}if(b.plank){for(let q=0;q<b.w;q+=T)cx.drawImage(tiles.beam,x+q,y);return}if(b.rock)drawAsteroidPlat(b,x,y);else if(b.log)drawLog(x,y,b.w);else drawCarpet(x,y,b.w);return}
  if(b.kind==='trunk')return;
  if(b.kind==='liana'){drawLiana(b,x,y);return}
  if(b.kind==='camel'){drawCamel(b,x,y);return}
@@ -3909,6 +4276,11 @@ function drawCarpet(x,y,w){
 function drawSpike(s){
  if(s.off>=T)return;
  cx.save();cx.beginPath();cx.rect(s.x,s.y-2,T,T+4);cx.clip();
+ if(M.theme==='quake'){const dn=s.down,y=dn?s.y-s.off:s.y+s.off,yb=dn?y:y+T,sg=dn?1:-1;
+  // broken window glass stuck in the rubble
+  cx.fillStyle='#6a6258';cx.fillRect(s.x+1,dn?yb:yb-4,T-2,4);
+  for(let k=0;k<4;k++){const x=s.x+2+k*7,h=[15,23,18,25][k];cx.fillStyle=k%2?'rgba(196,234,252,.88)':'rgba(140,196,228,.88)';cx.beginPath();cx.moveTo(x,yb);cx.lineTo(x+[3,5,2,4][k],yb+sg*h);cx.lineTo(x+8,yb);cx.fill();cx.fillStyle='rgba(255,255,255,.85)';cx.fillRect(x+2,yb+sg*h*0.55,1,4)}
+  cx.restore();return}
  if(M.theme==='moon'){const dn=s.down,y=dn?s.y-s.off:s.y+s.off,yb=dn?y:y+T,sg=dn?1:-1;
   const gl=cx.createRadialGradient(s.x+16,yb+sg*10,1,s.x+16,yb+sg*10,20);gl.addColorStop(0,'rgba(160,120,255,.35)');gl.addColorStop(1,'rgba(160,120,255,0)');cx.fillStyle=gl;cx.fillRect(s.x-4,Math.min(yb,yb+sg*26),40,26);
   for(let k=0;k<3;k++){const x=s.x+3+k*9,h=k===1?26:18;cx.fillStyle=k===1?'#b070ff':'#7ad0ff';cx.beginPath();cx.moveTo(x,yb);cx.lineTo(x+4.5,yb+sg*h);cx.lineTo(x+9,yb);cx.fill();cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.moveTo(x+4.5,yb+sg*h);cx.lineTo(x+6,yb+sg*(h-10));cx.lineTo(x+4.5,yb+sg*(h-12));cx.fill()}
@@ -3928,6 +4300,13 @@ function drawSpike(s){
 function drawSaw(s){
  if(s.kind==='tajine'){drawTajine(s);return}
  if(s.steam){drawVent(s);return}
+ if(s.lava){drawLavaJet(s);return}
+ if(s.kind==='debris'){drawDebris(s);return}
+ if(s.kind==='lamp'){drawLamp(s);return}
+ if(s.kind==='butane'){drawButane(s);return}
+ if(s.kind==='clock'){drawClockFx(s);return}
+ if(s.kind==='lavaA'){drawLava();return}
+ if(s.kind==='trem')return;
  if(s.kind==='hole'){drawHole(s);return}
  if(s.kind==='portal'){drawPortal(s);return}
  if(s.kind==='meteor'){drawMeteor(s);return}
@@ -4672,6 +5051,66 @@ function drawAsteroidPlat(b,x,y){const w=b.w;
 function drawHelmet(x,y,inv){const hy=inv?y+20:y-24;cx.save();cx.strokeStyle='rgba(220,240,255,.75)';cx.lineWidth=1.5;cx.fillStyle='rgba(170,215,255,.14)';
  cx.beginPath();cx.arc(x,hy,13,0,7);cx.fill();cx.stroke();cx.fillStyle='rgba(255,255,255,.7)';cx.fillRect(x-7,hy-8,3,2);cx.fillRect(x-9,hy-5,2,3);
  cx.fillStyle='#8a92a8';cx.fillRect(x-9,hy+11,18,3);cx.restore()}
+// ---- the earthquake ----
+// something smashes on the floor at (x,y): dust, bits of concrete (or glass), a thud and a jolt
+function smash(x,y,big,type){const glass=type==='glass',n=big?18:11;sfx(glass?'glass':'thud');shake=Math.max(shake,reduce?0:big?9:5);
+ for(let k=0;k<n;k++){const a=-Math.PI*(0.1+0.8*Math.random());const v=90+Math.random()*(big?260:180);
+  parts.push({x:x+(Math.random()-0.5)*14,y:y-4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:0.5+Math.random()*0.4,col:glass?(k%2?'rgba(200,236,255,.9)':'#ffe7a0'):(k%3?'#8c867c':'#b8b0a2'),sz:2+(Math.random()*3|0),g:0.9})}
+ for(let k=0;k<(big?10:6);k++)parts.push({x:x+(Math.random()-0.5)*30,y:y-6,vx:(Math.random()-0.5)*60,vy:-30-Math.random()*40,l:0.7+Math.random()*0.4,col:'rgba(214,204,186,.55)',sz:4+(Math.random()*4|0),g:0.05})}
+function drawDebris(s){
+ if(s.st===0){// a crack opens in the ceiling, dust falls
+  const k=Math.min(1,s.t/Math.max(0.05,s.warn));cx.strokeStyle='rgba(30,24,20,.85)';cx.lineWidth=2;cx.beginPath();
+  let x=s.x-s.r*1.4*k,y=s.y0+1;cx.moveTo(x,y);for(let q=1;q<=6;q++){x=s.x-s.r*1.4*k+q*(s.r*2.8*k/6);cx.lineTo(x,s.y0+1+(((s.seed+q*7)%5)-1)*k)}cx.stroke();
+  if(s.warn>0.15&&((s.t*10)|0)%2===0){cx.fillStyle='rgba(255,90,60,.5)';cx.fillRect(s.x-3,s.y0+4,6,3)}return}
+ cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);const r=s.r;
+ if(s.type==='tv'){cx.fillStyle='#4a4038';cx.fillRect(-r,-r*0.8,r*2,r*1.6);cx.fillStyle='#202a2e';cx.fillRect(-r+3,-r*0.8+3,r*1.4,r*1.6-6);cx.fillStyle='rgba(160,220,255,.35)';cx.fillRect(-r+4,-r*0.8+4,4,3);
+  cx.fillStyle='#b8a890';cx.fillRect(r*0.55,-r*0.5,3,3);cx.fillRect(r*0.55,0,3,3);cx.strokeStyle='#2a2420';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(-4,-r*0.8);cx.lineTo(-9,-r*1.5);cx.moveTo(2,-r*0.8);cx.lineTo(7,-r*1.5);cx.stroke()}
+ else{cx.fillStyle='#7c766c';cx.beginPath();for(let k=0;k<8;k++){const a=k*0.785,rr=r*(0.72+(((s.seed+k*37)%9)/9)*0.38);cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}cx.fill();
+  cx.fillStyle='#a49c8e';cx.beginPath();cx.arc(-r*0.25,-r*0.25,r*0.42,0,7);cx.fill();cx.fillStyle='#5a544c';cx.fillRect(r*0.1,r*0.1,3,3);cx.fillRect(-r*0.5,r*0.3,2,2);
+  // rebar sticking out
+  cx.strokeStyle='#8a4a2a';cx.lineWidth=2;cx.beginPath();cx.moveTo(r*0.3,-r*0.4);cx.lineTo(r*1.25,-r*0.9);if(s.big){cx.moveTo(-r*0.2,r*0.5);cx.lineTo(-r*0.9,r*1.2)}cx.stroke()}
+ cx.restore()}
+// the lift: a steel floor in a cage of bars, hanging on two cables from the top of the shaft
+function drawCab(b,x,y){const w=b.w;cx.strokeStyle='#2a2a30';cx.lineWidth=2;cx.beginPath();cx.moveTo(x+12,y-70);cx.lineTo(x+12,-40);cx.moveTo(x+w-12,y-70);cx.lineTo(x+w-12,-40);cx.stroke();
+ cx.fillStyle='rgba(200,210,220,.12)';cx.fillRect(x+2,y-70,w-4,70);cx.fillStyle='#6a707c';for(let q=0;q<=w;q+=12)cx.fillRect(x+Math.min(q,w-3),y-70,3,70);cx.fillStyle='#8a909c';cx.fillRect(x,y-72,w,5);
+ cx.fillStyle='#9aa0aa';cx.fillRect(x,y,w,12);cx.fillStyle='#c8ccd4';cx.fillRect(x,y,w,3);cx.fillStyle='#5a606a';for(let q=4;q<w;q+=8)cx.fillRect(x+q,y+5,4,2);
+ const on=((L.t*3)|0)%2;cx.fillStyle=on?'#ffcf4a':'#8a6a2a';cx.fillRect(x+w/2-3,y-68,6,3)}
+function drawLamp(s){const x=s.x;
+ if(s.st===3){cx.fillStyle='#b08a3a';cx.fillRect(x-9,s.y+2,8,3);cx.fillStyle='rgba(210,240,255,.7)';cx.fillRect(x+1,s.y+3,5,2);cx.fillRect(x-13,s.y+4,3,1);return}
+ cx.save();cx.translate(x,s.ay);cx.rotate(s.rot);const ly=s.y-s.ay;
+ if(s.st<2){cx.strokeStyle='#2a2420';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,ly-8);cx.stroke()}
+ else{cx.strokeStyle='#2a2420';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(0,ly-8);cx.lineTo(3,ly-16);cx.stroke()}
+ // a warm cone of light (only while it hangs)
+ if(s.st<2){const g=cx.createLinearGradient(0,ly,0,ly+80);g.addColorStop(0,'rgba(255,214,140,.22)');g.addColorStop(1,'rgba(255,214,140,0)');cx.fillStyle=g;cx.beginPath();cx.moveTo(-8,ly+2);cx.lineTo(8,ly+2);cx.lineTo(34,ly+80);cx.lineTo(-34,ly+80);cx.fill()}
+ // a brass Moroccan lamp: a pointed cap, a body of coloured glass in a cut-metal frame
+ cx.fillStyle='#c89a3e';cx.beginPath();cx.moveTo(0,ly-10);cx.lineTo(8,ly-4);cx.lineTo(-8,ly-4);cx.fill();
+ cx.fillStyle='#ffcf6a';cx.fillRect(-7,ly-4,14,11);cx.fillStyle='#e0603a';cx.fillRect(-7,ly-4,4,11);cx.fillStyle='#4aa0c8';cx.fillRect(3,ly-4,4,11);
+ cx.fillStyle='#8a6424';for(let k=-6;k<=6;k+=3)cx.fillRect(k,ly-4,1,11);cx.fillRect(-8,ly+6,16,2);cx.fillStyle='#c89a3e';cx.beginPath();cx.moveTo(-5,ly+8);cx.lineTo(5,ly+8);cx.lineTo(0,ly+13);cx.fill();
+ if(s.st===1){cx.fillStyle='rgba(255,255,255,.8)';cx.fillRect(-1,-2,3,3)}
+ cx.restore()}
+function drawButane(s){cx.save();cx.translate(s.x,s.y);
+ // the blue gas bottle on its side, turning as it rolls
+ cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(0,11,15,3,0,0,7);cx.fill();
+ cx.fillStyle='#2f6ab8';cx.beginPath();cx.arc(0,0,11,0,7);cx.fill();cx.fillStyle='#5a94dc';cx.beginPath();cx.arc(-3,-3,6,0,7);cx.fill();
+ cx.rotate(s.rot);cx.fillStyle='#c8ccd4';cx.fillRect(-2,-11,4,22);cx.fillRect(-11,-2,22,4);cx.fillStyle='#e8a020';cx.fillRect(-3,-14,6,4);
+ cx.restore();cx.fillStyle='rgba(255,255,255,.5)';cx.fillRect(s.x-6,s.y-8,3,2)}
+function drawClockFx(s){if(s.left>5||state!=='play')return;const k=(5-Math.max(0,s.left))/5,p=0.5+0.5*Math.sin(L.t*(8+k*10));
+ const g=cx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.95);g.addColorStop(0,'rgba(255,40,20,0)');g.addColorStop(1,`rgba(255,40,20,${(0.12+0.3*k)*p})`);cx.fillStyle=g;cx.fillRect(0,0,W,H)}
+function drawLava(){const q=L.lava;if(!q||q.y>H+20)return;const y=q.y,t=L.t;
+ const gl=cx.createLinearGradient(0,y-90,0,y);gl.addColorStop(0,'rgba(255,90,20,0)');gl.addColorStop(1,'rgba(255,110,30,.35)');cx.fillStyle=gl;cx.fillRect(0,y-90,W,90);
+ const g=cx.createLinearGradient(0,y,0,H+40);g.addColorStop(0,'#ffd040');g.addColorStop(0.08,'#ff7a1a');g.addColorStop(0.4,'#c8300c');g.addColorStop(1,'#5a0c06');cx.fillStyle=g;
+ cx.beginPath();cx.moveTo(0,H+40);for(let x=0;x<=W;x+=12)cx.lineTo(x,y+Math.sin(x*0.03+t*2.4)*4+Math.sin(x*0.071-t*1.7)*3);cx.lineTo(W,H+40);cx.fill();
+ // crust and bubbles
+ cx.fillStyle='rgba(70,16,8,.55)';for(let k=0;k<14;k++){const x=((k*137+t*(12+k%3*6))%(W+60))-30,yy=y+16+((k*53)%60);cx.fillRect(x|0,yy|0,22+(k%4)*8,4)}
+ for(let k=0;k<7;k++){const u=((t*0.7+k*0.37)%1),x=(k*151+((t*0.7+k*0.37)|0)*97)%W;cx.fillStyle=`rgba(255,236,140,${1-u})`;cx.beginPath();cx.arc(x,y+2-u*10,2+u*5,0,7);cx.fill()}
+ if(Math.random()<0.3)parts.push({x:Math.random()*W,y:y-2,vx:(Math.random()-0.5)*30,vy:-60-Math.random()*90,l:0.8,col:Math.random()<0.5?'#ffcf4a':'#ff6a20',sz:2,g:0.25})}
+function drawLavaJet(s){if(s.h<2&&!s.warn)return;const x=s.x,dn=s.down,b=s.base,sg=dn?1:-1;
+ if(s.warn){cx.fillStyle=`rgba(255,120,30,${0.4+0.4*Math.sin(L.t*30)})`;cx.fillRect(x-8,b-(dn?0:4),16,4);if(Math.random()<0.4)parts.push({x:x+(Math.random()-0.5)*10,y:b,vx:(Math.random()-0.5)*40,vy:sg*(60+Math.random()*80),l:0.4,col:'#ffb040',sz:2,g:0.5})}
+ if(s.h<2)return;const h=s.h,y1=b+sg*h;
+ const g=cx.createLinearGradient(0,b,0,y1);g.addColorStop(0,'#ffe070');g.addColorStop(0.4,'#ff8a20');g.addColorStop(1,'rgba(200,40,10,.85)');cx.fillStyle=g;
+ cx.beginPath();cx.moveTo(x-9,b);for(let k=0;k<=8;k++){const u=k/8;cx.lineTo(x-9+u*4+Math.sin(L.t*20+k)*2,b+sg*h*u)}cx.lineTo(x+9-4+Math.sin(L.t*17)*2,y1);for(let k=8;k>=0;k--){const u=k/8;cx.lineTo(x+9-u*4+Math.sin(L.t*23+k)*2,b+sg*h*u)}cx.fill();
+ cx.fillStyle='#fff2b0';cx.fillRect(x-2,Math.min(b,y1),4,Math.abs(h)*0.7);
+ for(let k=0;k<3;k++){const u=((L.t*2+k/3)%1);cx.fillStyle='#ff6a1a';cx.beginPath();cx.arc(x+Math.sin(k*2+L.t*5)*10,b+sg*h*(0.3+u*0.8),3+k,0,7);cx.fill()}}
 function drawDoor(f){
  if(!f||!f.vis)return;
  const sc=1-f.pop*0.7;
@@ -4733,11 +5172,12 @@ function render(){
  const restY=H-VH;
  for(const L3 of bgCanvas.layers)cx.drawImage(L3[0],Math.round(cX*L3[1]),Math.round((cY-restY)*L3[2]));
  const ab=cx.createLinearGradient(0,GROUND-6,0,H);ab.addColorStop(0,'rgba(22,14,34,0)');ab.addColorStop(0.15,'#160e22');ab.addColorStop(1,'#07050c');
- if(L.sea!=null)drawBackSea();else{cx.fillStyle=ab;cx.fillRect(-20,GROUND-6,W+40,H-GROUND+60)}
+ if(L.sea!=null)drawBackSea();else if(M.theme!=='quake'){cx.fillStyle=ab;cx.fillRect(-20,GROUND-6,W+40,H-GROUND+60)}
  if(M.flip){const tv=cx.createLinearGradient(0,-40,0,CY+6);tv.addColorStop(0,'#07050c');tv.addColorStop(0.85,'#160e22');tv.addColorStop(1,'rgba(22,14,34,0)');cx.fillStyle=tv;cx.fillRect(-20,-60,W+40,CY+66)}
  const t=performance.now()/1000;
  const wd=L.wind||0;
- if(M.theme==='moon'){for(const m of motes){const a=0.2+0.4*Math.abs(Math.sin(t*(0.6+m.s*0.05)+m.ph));cx.fillStyle='rgba(220,235,255,'+a+')';const z=m.s>15?2:1;cx.fillRect(((m.x+t*m.s*0.3)%W)|0,m.y|0,z,z)}
+ if(M.theme==='quake'){for(const m of motes){const y=(m.y+t*(14+m.s*1.5)*(1+(L.trem||0)*4))%H;cx.fillStyle='rgba(226,214,192,'+(0.22+0.18*Math.sin(m.ph+t*2))+')';cx.fillRect(((m.x+Math.sin(t*1.3+m.ph)*10)%W)|0,y|0,2,2)}}
+ else if(M.theme==='moon'){for(const m of motes){const a=0.2+0.4*Math.abs(Math.sin(t*(0.6+m.s*0.05)+m.ph));cx.fillStyle='rgba(220,235,255,'+a+')';const z=m.s>15?2:1;cx.fillRect(((m.x+t*m.s*0.3)%W)|0,m.y|0,z,z)}
   const u=(t*0.22)%1,n=Math.floor(t*0.22);if(u<0.14){const sx=(n*397)%W,sy=30+(n*131)%170,k=u/0.14;cx.strokeStyle='rgba(255,255,255,'+(0.85*(1-k))+')';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(sx+k*240,sy+k*90);cx.lineTo(sx+k*240-46,sy+k*90-18);cx.stroke()}}
  else if(M.theme==='hammam'){for(const m of motes){const x=((m.x+Math.sin(t*0.6+m.ph)*18)%W+W)%W,y=((m.y-t*(10+m.s*1.6))%H+H)%H;cx.fillStyle='rgba(240,238,232,'+(0.08+0.07*Math.sin(t*1.3+m.ph))+')';const z=4+(m.s|0)%4;cx.fillRect(x|0,y|0,z,z)}}
  else if(M.theme==='snow'){for(const m of motes){const x=((m.x+t*(m.s*0.6+wd*0.9)+Math.sin(t+m.ph)*14)%W+W)%W,y=(m.y+t*(30+m.s*3))%H;cx.fillStyle='rgba(255,255,255,'+(0.55+0.3*Math.sin(m.ph))+')';const z=m.s>14?3:2;cx.fillRect(x|0,y|0,z,z)}}
@@ -4763,6 +5203,7 @@ function render(){
  if(L.dark||L.flash)drawDark(cX,cY,k);
  if(vig)cx.drawImage(vig,0,0);
  // possessed: the room goes violet and swims
+ if(wipe>0){cx.fillStyle=`rgba(10,8,6,${Math.min(1,wipe)})`;cx.fillRect(0,0,cv.width,cv.height)}
  if(L.inv>0){cx.fillStyle=`rgba(110,30,160,${Math.min(1,L.inv)*(0.16+0.06*Math.sin(L.t*9))})`;cx.fillRect(0,0,cv.width,cv.height)}
 }
 
@@ -4770,7 +5211,7 @@ function render(){
 function setText(id,t,html){const el=$(id);if(!el)return;if(html)el.innerHTML=t;else el.textContent=t}
 // treasure chests: how many levels of this world hide one, and how many Hammadi has taken out
 function chestCount(){let n=0,got=0;LEVELS.forEach((d,i)=>{if(d.chest){n++;if(prog.chests&&prog.chests[i])got++}});return{n,got}}
-function chestHUD(){const c=chestCount(),el=$('chestStat');if(el)el.hidden=!c.n;if(!c.n)return;const now=L&&L.chest&&L.chest.got&&!L.chest.had;
+function chestHUD(){const c=chestCount(),el=$('chestStat');if(el)el.hidden=!c.n;if(!c.n)return;const now=(L&&L.chest&&L.chest.got&&!L.chest.had)||(RUN.chest&&RUN.i===lv&&!(prog.chests&&prog.chests[lv]));
  setText('chests',`${c.got+(now?1:0)}/${c.n}`);const b=$('chests');if(b&&b.classList)b.classList.toggle('hot',!!now)}
 function goldFez(){try{return localStorage.getItem('moontrap.goldfez')==='1'}catch(e){return false}}
 let toastTimer=0;
@@ -4854,7 +5295,7 @@ function sfx(k){
  const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.connect(g);g.connect(ac.destination);
  const S={splash:['triangle',520,90,0.28,0.05],swim:['sine',260,480,0.14,0.035],leap:['triangle',300,900,0.18,0.05],fish:['square',980,520,0.1,0.03],gull:['sawtooth',1500,950,0.3,0.025],jet:['sawtooth',150,230,0.7,0.03],boing:['sine',200,720,0.22,0.07],wave:['sawtooth',80,160,0.7,0.03],meow:['triangle',620,900,0.28,0.05],baa:['sawtooth',330,260,0.4,0.035],grunt:['sawtooth',110,70,0.3,0.06],drip:['sine',1400,600,0.07,0.04],splat:['square',260,70,0.14,0.05],coo:['sine',700,420,0.18,0.05],jump2:['square',700,1250,0.1,0.035],wind:['triangle',140,70,0.6,0.025],whoosh:['sawtooth',180,900,0.3,0.03],sand:['triangle',110,60,0.18,0.04],throw:['triangle',520,240,0.14,0.04],shatter:['square',1900,700,0.12,0.025],jump:['square',520,880,0.09,0.04],flip:['triangle',260,820,0.16,0.06],fire:['sawtooth',140,50,0.3,0.035],hiss:['sawtooth',2400,1700,0.22,0.012],roll:['triangle',160,110,0.12,0.03],die:['sawtooth',300,60,0.35,0.07],win:['triangle',520,1320,0.4,0.07],bonk:['square',180,120,0.08,0.04],
   howl:['sine',380,780,0.9,0.05],buzz:['sawtooth',190,215,0.45,0.018],creak:['square',70,130,0.45,0.03],roar:['sawtooth',150,40,1.1,0.1],thunder:['sawtooth',70,28,1.0,0.09],
-  warp:['sine',300,1500,0.25,0.06],meteor:['sawtooth',1100,120,0.75,0.04],ufo:['sine',520,780,0.6,0.04],hum:['sine',70,50,0.6,0.04],steam:['sawtooth',2200,600,0.35,0.018],chest:['triangle',660,1980,0.45,0.07],gulp:['sine',320,980,0.16,0.07],whisper:['sine',240,120,0.9,0.05],qarin:['sawtooth',120,50,0.8,0.07],jinn:['triangle',200,90,0.8,0.05],
+  tick:['square',1400,1400,0.05,0.035],glass:['triangle',2400,900,0.22,0.035],stairs:['triangle',380,760,0.22,0.05],lava:['sawtooth',120,40,0.6,0.06],warp:['sine',300,1500,0.25,0.06],meteor:['sawtooth',1100,120,0.75,0.04],ufo:['sine',520,780,0.6,0.04],hum:['sine',70,50,0.6,0.04],steam:['sawtooth',2200,600,0.35,0.018],chest:['triangle',660,1980,0.45,0.07],gulp:['sine',320,980,0.16,0.07],whisper:['sine',240,120,0.9,0.05],qarin:['sawtooth',120,50,0.8,0.07],jinn:['triangle',200,90,0.8,0.05],
   pop:['square',900,300,0.08,0.03],saw:['sawtooth',700,1200,0.16,0.02],crack:['square',140,90,0.05,0.02],rumble:['sawtooth',90,50,0.3,0.05],thud:['square',80,40,0.12,0.06],crash:['triangle',400,120,0.1,0.03]}[k];
  if(!S)return;o.type=S[0];o.frequency.setValueAtTime(S[1],n);o.frequency.exponentialRampToValueAtTime(S[2],n+S[3]);
  g.gain.setValueAtTime(S[4],n);g.gain.exponentialRampToValueAtTime(0.0001,n+S[3]);o.start(n);o.stop(n+S[3]+0.02);
@@ -4899,7 +5340,7 @@ function bindInput(){
  addEventListener('keydown',e=>{
   const k=keyMap[e.code];
   if(k&&state!=='menu'){e.preventDefault();if(k==='j'&&!K.j)K.jp=true;K[k]=true}
-  if(e.code==='KeyR'&&state==='play')loadLevel(lv);
+  if(e.code==='KeyR'&&state==='play')loadLevel(lv,false,LEVELS[lv].cp?L.st:undefined);
   if(e.code==='Escape'){if(state==='menu')return;showMenu()}
  });
  addEventListener('keyup',e=>{const k=keyMap[e.code];if(k)K[k]=false});
@@ -4922,7 +5363,7 @@ function bindInput(){
  $('backBtn').addEventListener('click',showMenu);
  $('endBtn').addEventListener('click',showMenu);
  $('menuBtn').addEventListener('click',e=>{e.currentTarget.blur();showMenu()});
- $('restart').addEventListener('click',e=>{e.currentTarget.blur();if(state==='play')loadLevel(lv)});
+ $('restart').addEventListener('click',e=>{e.currentTarget.blur();if(state==='play')loadLevel(lv,false,LEVELS[lv].cp?L.st:undefined)});
  $('skip').addEventListener('click',e=>{e.currentTarget.blur();if(state!=='play'&&state!=='dead')return;state='play';
   prog.unlocked=Math.max(prog.unlocked,lv+1);save();attempts[lv+1]=0;loadLevel(lv+1);intro(lv)});
  $('updBtn').addEventListener('click',()=>{try{window.Native&&window.Native.postMessage('reload')}catch(e){}});
@@ -4938,12 +5379,12 @@ window.GAME_VERSION=GAME_VERSION;
 let last=0,acc=0;
 function frame(now){const d=Math.min(0.05,(now-last)/1000);last=now;acc+=d;const st=1/120;while(acc>=st){update(st);acc-=st}if(L)updCam(d);render();requestAnimationFrame(frame)}
 
-window.__MT={get LEVELS(){return LEVELS},setMode,loadLevel,update,P,K,get attempts(){return attempts},get L(){return L},get state(){return state},set state(v){state=v}};
+window.__MT={get LEVELS(){return LEVELS},setMode,loadLevel,update,render,updCam,P,K,get attempts(){return attempts},get L(){return L},get state(){return state},set state(v){state=v}};
 
 function start(data){
  try{const sm=localStorage.getItem('moontrap.mode');if(sm&&MODES[sm])setMode(sm)}catch(e){}
- const mh=(location.hash||'').match(/^#(lv|f|d|s|t|c|h|g|m|z|b|q)(\d+)(~.*)?$/);
- if(mh)setMode({lv:'city',f:'flip',d:'desert',s:'snow',t:'tetouan',c:'chaouen',h:'hoceima',g:'forest',m:'marrakech',z:'carpet',b:'hammam',q:'moon'}[mh[1]]);
+ const mh=(location.hash||'').match(/^#(lv|f|d|s|t|c|h|g|m|z|b|q|e)(\d+)(~.*)?$/);
+ if(mh)setMode({lv:'city',f:'flip',d:'desert',s:'snow',t:'tetouan',c:'chaouen',h:'hoceima',g:'forest',m:'marrakech',z:'carpet',b:'hammam',q:'moon',e:'quake'}[mh[1]]);
  buildSprites();bindInput();fit();started=true;
  tiles=tileSet(0);bgCanvas=makeBG(0);
  L=null;
@@ -4960,7 +5401,7 @@ function splash(){
  const s=$('splash');if(!s)return;
  setText('splashVer','الإصدار '+GAME_VERSION);
  // a deep link (#lvN) or a hot reload goes straight to the game
- if(/^#(lv|f|d|s|t|c|h|g|m|z|b|q)\d+(~.*)?$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
+ if(/^#(lv|f|d|s|t|c|h|g|m|z|b|q|e)\d+(~.*)?$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
  let gone=false;const out=()=>{if(gone)return;gone=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};
  // the app's WebView lets sound start on its own; a browser waits for the first tap, which then plays it
  startAudio();setTimeout(()=>{if(ac&&ac.state==='running')jingle()},60);
