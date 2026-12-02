@@ -197,7 +197,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=21;
+const GAME_VERSION=22;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -5348,13 +5348,17 @@ function bindInput(){
  // touch: no need to hit the small rings. A finger that lands on the right half jumps (and stays a jump finger);
  // one on the left half walks, left or right of the line between the two arrows, and can slide across it
  const padsEl=$('pads'),touches=new Map();
- const sideOf=(x,kind)=>{if(kind==='j')return'j';const a=$('pl').getBoundingClientRect(),b=$('pr').getBoundingClientRect();return x<(a.left+a.right+b.left+b.right)/4?'l':'r'};
+ // cur = the side the finger is on now: a thumb rolls a few px while pressing, so it only changes side once it is
+ // well past the middle line (hysteresis), otherwise pressing right could flip to left by itself
+ const sideOf=(x,kind,cur)=>{if(kind==='j')return'j';const a=$('pl').getBoundingClientRect(),b=$('pr').getBoundingClientRect();
+  const ca=(a.left+a.right)/2,cb=(b.left+b.right)/2,mid=(ca+cb)/2,band=Math.max(14,(cb-ca)*0.3);
+  if(cur==='r')return x<mid-band?'l':'r';if(cur==='l')return x>mid+band?'r':'l';return x<mid?'l':'r'};
  const syncPads=()=>{let l=false,r=false,j=false;for(const t of touches.values()){if(t.k==='l')l=true;else if(t.k==='r')r=true;else j=true}
   if(j&&!K.j)K.jp=true;K.l=l;K.r=r;K.j=j;$('pl').classList.toggle('on',l);$('pr').classList.toggle('on',r);$('pj').classList.toggle('on',j)};
  padsEl.addEventListener('pointerdown',e=>{e.preventDefault();startAudio();const rc=padsEl.getBoundingClientRect();
   const kind=e.clientX>rc.left+rc.width*0.5?'j':'m';touches.set(e.pointerId,{kind,k:sideOf(e.clientX,kind)});
   try{padsEl.setPointerCapture(e.pointerId)}catch(_){}syncPads()});
- padsEl.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(!t||t.kind==='j')return;const k=sideOf(e.clientX,'m');if(k!==t.k){t.k=k;syncPads()}});
+ padsEl.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(!t||t.kind==='j')return;const k=sideOf(e.clientX,'m',t.k);if(k!==t.k){t.k=k;syncPads()}});
  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>padsEl.addEventListener(n,e=>{if(touches.delete(e.pointerId))syncPads()}));
  padsEl.addEventListener('contextmenu',e=>e.preventDefault());
  $('playBtn').addEventListener('click',()=>startLevel(Math.min(prog.unlocked,LEVELS.length-1)));
