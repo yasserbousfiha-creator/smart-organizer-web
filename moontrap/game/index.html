@@ -165,6 +165,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
         <button class="mode" type="button" data-mode="marrakech"><b>مراكش</b><small>20 مرحلة · صعيبة من الأولى</small><i>جديد</i></button>
         <button class="mode" type="button" data-mode="carpet"><b>الزربية الطايرة</b><small>20 مرحلة · كتطير</small><i>جديد</i></button>
         <button class="mode" type="button" data-mode="hammam"><b>حمّام الجن</b><small>20 مرحلة · أسطورية وصعيبة بزاف</small><i>جديد</i></button>
+        <button class="mode" type="button" data-mode="moon"><b>القمر</b><small>20 مرحلة · الجاذبية خفيفة</small><i>جديد</i></button>
       </div>
       <div class="row">
         <button class="cta" id="playBtn" type="button">العب</button>
@@ -193,7 +194,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=19;
+const GAME_VERSION=20;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -2330,6 +2331,188 @@ const HAMMAM=[
  }},
 ];
 
+/* =============== THE MOON (low gravity: jumps are long and slow, about 5 tiles high and 8 long) ===============
+   black holes pull Hammadi in (their core kills); portals throw him somewhere else, still moving; meteors show a red
+   mark, then come down (some dig the ground away); a flying saucer's beam lifts him up into it; floating rocks;
+   asteroids flying across; and at the end a black hole that swallows the Moon behind him. A chest in every level.
+*/
+const MF=F=>F('#',0,29,14,16);
+const AIMM=(k=1.2)=>Math.max(40,Math.min(W-40,P.x+P.w/2+P.vx*k));
+const ROCK=(A,c0,c1,r,k=0.8,ph=0,w=3,o={})=>A.carpet(Object.assign({w,rock:true,path:t=>({x:c0*T+(c1-c0)*T*(1-Math.cos(t*k+ph))/2,y:r*T+Math.sin(t*1.7+ph)*4})},o));
+const MOON=[
+{name:'الهبوط',hype:'حمّادي نزل فوق القمر... القفزة هنا طويلة بزاف',chest:[14,9],
+ map(F,S,a){MF(F);F('.',7,11,14,16);F('.',17,21,14,16);F('^',14,14,13,13);F('=',13,15,10,10);if(a>=1)F('h',24,24,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الكريستال كيطلع من الأرض':a===2?'شي حاجة طايحة من السما':null,
+ setup(A,a){
+  if(a===0)A.say('الجاذبية خفيفة: القفزة طويلة وبطيئة');
+  if(a>=1)A.zone(22,30,()=>A.pop(24,24));
+  if(a>=2)A.zone(18,30,()=>A.meteor(26*T+16,{warn:0.6}));
+ }},
+{name:'النيازك',hype:'السما كتطيّح الحجر... الخط الحمر هو فين غادي يطيح',chest:[20,9],
+ map(F,S,a){MF(F);F('.',12,15,14,16);F('=',19,21,10,10);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ولّاو كثار':a===2?'وكيحفرو الأرض':null,
+ setup(A,a){
+  if(a===0)A.say('الدايرة الحمرا = نيزك جاي');
+  A.every(a>=1?0.95:1.2,()=>A.meteor(AIMM(),{dig:a>=2}),0.8);
+ }},
+{name:'البوابة',hype:'الباب مسدود عليه... ولكن كاينة بوابة',chest:[13,4],
+ map(F,S,a){MF(F);F('#',21,21,6,13);F('#',21,29,5,5);F('=',13,18,5,5);F('^',15,15,4,4);if(a>=1)F('h',16,16,4,4);S('P',2,13);S('D',26,13)},
+ hint:a=>a===1?'الكريستال فوق':a===2?'النيازك':null,
+ setup(A,a){
+  if(a===0)A.say('دخل فالبوابة الزرقا');
+  A.portal(8,13,14,4);A.portal(17,4,25,13,{one:true});
+  if(a>=1)A.zone(14.6,30,()=>A.pop(16,16,'up'),p=>p.y<200);
+  A.every(a>=2?1.0:1.6,()=>A.meteor(AIMM()),1.0);
+ }},
+{name:'الثقب الأسود',hype:'تحت الحفرة كاين ثقب أسود... وكيجبد',chest:[13,8],
+ map(F,S,a){MF(F);F('.',9,18,14,16);F('=',13,14,9,9);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الثقب ولّا أقوى':a===2?'نيزك':null,
+ setup(A,a){
+  A.hole(14,16,{R:7,k:a>=1?210:160,ay:a>=1?1500:1100,core:16});
+  ROCK(A,10,15,11,0.9,0,2);
+  if(a>=2)A.zone(16,30,()=>A.meteor(22*T+16));
+ }},
+{name:'الصخور الطايرة',hype:'ما كاينش الأرض... غير الصخور الطايرة',chest:[15,5],
+ map(F,S,a){F('#',0,3,14,16);F('#',26,29,14,16);F('=',14,16,6,6);S('P',1,13);S('D',28,13)},
+ hint:a=>a===1?'صخرة كتهرس':a===2?'الحجر من السما':null,
+ setup(A,a){
+  ROCK(A,4,9,12,0.9,0,3);
+  const r2=A.carpet({w:2,rock:true,path:t=>({x:11*T,y:7*T+5*T*(1-Math.cos(t*0.8))/2})});
+  A.carpet({w:3,rock:true,path:t=>({x:18*T+3*T*Math.cos(t*0.7),y:9*T+3*T*Math.sin(t*0.7)})});
+  ROCK(A,21,24,11,1.0,1.5,2);
+  if(a>=1)r2.crumble=0.7;
+  if(a>=2)A.every(1.5,()=>A.meteor(AIMM()),1.2);
+ }},
+{name:'الصحن الطائر',hype:'صحن طائر... والضو ديالو كيرفعك',chest:[14,9],
+ map(F,S,a){MF(F);F('.',8,10,14,16);F('.',18,20,14,16);F('=',13,15,10,10);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'جوج صحون':a===2?'النيازك':null,
+ setup(A,a){
+  if(a===0)A.say('الضو الخضر كيرفعك للصحن: هرب منو');
+  A.ufo(5,24,4,{k:0.45,on:1.2,off:1.4});
+  if(a>=1)A.ufo(22,8,3,{k:0.6,ph:1.5,on:1.0,off:1.7,bph:0.7});
+  A.every(a>=2?1.1:1.9,()=>A.meteor(AIMM()),1.2);
+ }},
+{name:'البوابات المجنونة',hype:'الكريستال فكل بلاصة... غير البوابات كيدوزوك',chest:[2,9],
+ map(F,S,a){MF(F);F('^',6,23,13,13);F('=',9,12,7,7);F('#',24,29,10,13);F('=',1,3,10,10);F('h',27,27,9,9);if(a>=1)F('h',26,26,9,9);S('P',4,13);S('D',28,9)},
+ hint:a=>a===1?'الكريستال قدام البوابة':a===2?'الصحن':null,
+ setup(A,a){
+  A.portal(5,13,10,6,{one:true});A.portal(12,6,25,9,{one:true});
+  A.zone(25.2,30,()=>{A.pop(27,27);if(a>=1)A.pop(26,26)});
+  if(a>=2)A.ufo(14,26,3,{k:0.5,on:1.2,off:1.6});
+ }},
+{name:'جوج ثقوب',hype:'جوج ثقوب كيتجابدو... ونتا فالوسط',chest:[14,6],
+ map(F,S,a){MF(F);F('.',8,21,14,16);F('=',14,15,7,7);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الصخرة الثانية كتهرس':a===2?'الثقوب ولّاو أقوى':null,
+ setup(A,a){
+  const k=a>=2?190:150;
+  A.hole(10,4,{R:4.5,k,ay:1200,core:13});A.hole(19,4,{R:4.5,k,ay:1200,core:13});
+  ROCK(A,9,12,11,0.85,0,2);const r2=ROCK(A,16,19,11,0.85,Math.PI,2);
+  if(a>=1)r2.crumble=0.8;
+ }},
+{name:'مطر النيازك',hype:'مطر ديال النيازك... والأرض كتتهرس تحتك',chest:[24,10],
+ map(F,S,a){MF(F);F('=',23,25,11,11);F('^',12,13,13,13);F('^',20,20,13,13);S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'ولّاو أسرع':a===2?'جوج فمرة':null,
+ setup(A,a){
+  A.say('النيازك كيحفرو الأرض... جري!');
+  A.every(a>=1?0.6:0.7,()=>A.meteor(AIMM(1.0),{dig:true}),0.5);
+  if(a>=2)A.every(1.3,()=>A.meteor(AIMM(0.3),{dig:true,ang:0}),1.4);
+ }},
+{name:'المحطة',hype:'المحطة الفضائية... السقف فيه الكريستال، ما تقفزش بزاف',chest:[13,7],
+ map(F,S,a){MF(F);F('#',0,29,0,1);F('v',6,22,2,2);F('^',10,20,13,13);F('=',6,9,10,10);F('=',12,15,8,8);F('=',18,21,10,10);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الصحن':a===2?'الخشبة الوسطانية كتهرس':null,
+ setup(A,a){
+  if(a===0)A.say('قفزة صغيرة: السقف قريب');
+  if(a>=1)A.ufo(4,24,4,{k:0.5,on:1.1,off:1.6,lift:220});
+  if(a>=2)A.crumble(12,15,8,8,0.5);
+ }},
+{name:'الكسوف',hype:'الأرض غطّات الشمس... الظلام كامل',chest:[11,9],
+ map(F,S,a){MF(F);F('.',6,8,14,16);F('.',13,15,14,16);F('.',21,23,14,16);F('=',10,12,10,10);if(a>=1)F('h',18,18,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الكريستال مخبّع فالظلام':a===2?'الثقب':null,
+ setup(A,a){
+  A.dark(115,{col:'2,3,14'});
+  [7,14,22].forEach(c=>A.fly(c,12,{lr:60}));
+  A.hole(18,7,{R:4,k:140,ay:1100,core:12});
+  if(a>=1)A.zone(16.5,30,()=>A.pop(18,18));
+  if(a>=2)A.every(1.5,()=>A.meteor(AIMM()),1.2);
+ }},
+{name:'السقطة',hype:'الطريق للباب... كيدوز من الحفرة',chest:[12,10],
+ map(F,S,a){MF(F);F('.',8,12,14,16);F('=',11,13,11,11);F('#',17,23,6,6);F('^',14,29,13,13);S('P',2,13);S('D',22,5)},
+ hint:a=>a===1?'طيح فالحفرة، ماشي حداها':a===2?'الثقب':null,
+ setup(A,a){
+  if(a===0)A.say('طيح!');
+  A.portal(10,16,19,5,{one:true});
+  A.every(a>=1?1.1:1.6,()=>A.meteor(AIMM()),1.0);
+  if(a>=2)A.hole(24,3,{R:4,k:150,ay:1100,core:12});
+ }},
+{name:'الثقب كيتمشى',hype:'الثقب الأسود كيتمشى فوق راسك',chest:[15,10],
+ map(F,S,a){MF(F);F('.',9,11,14,16);F('.',19,21,14,16);F('=',14,16,11,11);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ولّا أسرع':a===2?'جوج':null,
+ setup(A,a){
+  const v=a>=1?0.68:0.58;A.every(1.8,()=>A.meteor(AIMM()),1.6);
+  A.hole(15,6,{R:5,k:170,ay:1300,core:14,path:t=>({x:15*T+16+10*T*Math.sin(t*v),y:6*T+Math.sin(t*1.3)*T})});
+  if(a>=2)A.hole(15,2,{R:4,k:120,ay:900,core:11,path:t=>({x:15*T+16-11*T*Math.sin(t*0.4+1),y:2*T})});
+ }},
+{name:'الأرض كتشوف',hype:'الأرض كتشوف فيك من الفوق... ما تحشمناش',chest:[14,6],
+ map(F,S,a){MF(F);F('.',7,22,14,16);F('=',13,15,7,7);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'النيازك ولّاو كثار':a===2?'الصخرة الثانية كتهرس':null,
+ setup(A,a){
+  ROCK(A,7,12,11,0.8,0,3);const r2=ROCK(A,15,19,9,0.8,Math.PI,3);
+  A.every(a>=1?1.0:1.3,()=>A.meteor(AIMM()),1.0);
+  if(a>=2)r2.crumble=0.8;
+ }},
+{name:'الصحون',hype:'جوج صحون... والضو ديالهم كيتلاقى',chest:[15,9],
+ map(F,S,a){MF(F);F('.',6,8,14,16);F('.',21,23,14,16);F('=',14,16,10,10);F('^',11,11,13,13);F('^',19,19,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'صحن ثالث':a===2?'النيازك':null,
+ setup(A,a){
+  A.ufo(3,15,4,{k:0.55,on:1.1,off:1.4});A.ufo(26,14,3,{k:0.5,ph:0.6,on:1.2,off:1.3,bph:0.8});
+  if(a>=1)A.ufo(10,22,2,{k:0.7,ph:2,on:0.9,off:1.6,bph:0.3});
+  if(a>=2)A.every(1.6,()=>A.meteor(AIMM()),1.2);
+ }},
+{name:'البوابة والثقب',hype:'البوابة كترميك حدا الثقب... هرب بزربة',chest:[25,9],
+ map(F,S,a){MF(F);F('#',10,10,4,13);F('=',24,26,10,10);F('^',20,22,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الثقب ولّا أقوى':a===2?'النيزك':null,
+ setup(A,a){
+  A.portal(8,13,13,13,{one:true});
+  A.hole(16,9,{R:5.5,k:a>=1?260:225,ay:1700,core:16});
+  A.zone(18,30,()=>A.meteor(26*T+16,{warn:a>=2?0.55:0.8}));
+ }},
+{name:'الحزام',hype:'حزام ديال الصخور كيدوز بالزربة',chest:[15,9],
+ map(F,S,a){MF(F);F('.',9,11,14,16);F('.',18,20,14,16);F('=',14,16,10,10);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ولّاو كثار':a===2?'من الجهتين':null,
+ setup(A,a){
+  A.every(a>=1?1.1:1.4,()=>A.roid(GROUND-20-(A.rand()<0.5?0:70),-(240+A.rand()*120),{r:16+A.rand()*8,wob:10}),0.6);
+  if(a>=2)A.every(1.9,()=>A.roid(6*T+A.rand()*3*T,260,{r:18,wob:20}),1.3);
+ }},
+{name:'المدار',hype:'الصخور كيدورو على الثقب... دور معاهم',chest:[19,2],
+ map(F,S,a){F('#',0,6,14,16);F('#',26,29,14,16);F('=',18,20,3,3);S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الثقب ولّا أقوى':a===2?'صخرة كتهرس':null,
+ setup(A,a){
+  const cx0=16*T,cy0=8*T,R=4*T,w=a>=1?0.6:0.5;
+  A.hole(15.5,7.5,{R:3.2,k:a>=1?140:110,ay:900,core:16});
+  for(let k=0;k<3;k++){const ph=k*2.094;const r=A.carpet({w:2,rock:true,path:t=>({x:cx0-T+R*Math.cos(t*w+ph),y:cy0+R*Math.sin(t*w+ph)})});if(a>=2&&k===2)r.crumble=0.8}
+  ROCK(A,7,10,12,0.9,0,2);ROCK(A,21,24,12,0.9,Math.PI,2);
+ }},
+{name:'آخر محطة',hype:'كلشي هنا... الصحن، الثقب، النيازك والبوابة',chest:[14,9],
+ map(F,S,a){MF(F);F('.',8,11,14,16);F('.',17,20,14,16);F('=',5,7,5,5);F('=',13,15,10,10);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الصحن':a===2?'النيازك كيحفرو':null,
+ setup(A,a){
+  A.portal(3,13,6,4);
+  A.hole(14,3,{R:4.5,k:150,ay:1200,core:13});
+  A.every(a>=2?1.0:1.4,()=>A.meteor(AIMM(),{dig:a>=2}),1.2);
+  if(a>=1)A.ufo(18,26,4,{k:0.6,on:1.0,off:1.5});
+ }},
+{name:'الثقب الكبير',hype:'الثقب الأسود الكبير كيبلع القمر... جري!',chest:[16,9],
+ map(F,S,a){MF(F);F('.',9,10,14,16);F('=',15,17,10,10);F('.',19,20,14,16);F('=',21,22,11,11);F('#',24,29,8,8);if(a>=1)F('h',26,26,13,13);S('P',4,13);S('D',27,13)},
+ hint:a=>a===1?'الباب كيهرب للفوق... والأرض فيها الكريستال':a===2?'النيازك':null,
+ setup(A,a){
+  A.roar('الثقب الأسود فاق!');
+  const v=a>=1?100:90;
+  A.hole(-2,10,{R:8,k:170,ay:1100,core:30,grow:6,max:110,path:t=>({x:-80+Math.max(0,t-0.8)*v,y:10*T})});
+  A.every(a>=2?0.95:1.3,()=>A.meteor(AIMM(),{dig:true}),1.3);
+  A.zone(23,30,()=>{A.doorTo(27,7,560);A.say('الباب هرب للفوق!');if(a>=1)A.pop(26,26)});
+ }},
+];
+
 const KB='<kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> ';
 const MODES={
  city:{key:'moontrap.v1',levels:CLASSIC,title:'مدينة تازة',theme:'city',flip:false,
@@ -2365,7 +2548,11 @@ const MODES={
  hammam:{key:'moontrap.hammam.v1',levels:HAMMAM,title:'حمّام الجن',theme:'hammam',flip:false,
   desc:'قالو ليه: الحمام فالليل ديال الجن. حمّادي ما تيقش ودخل. البخار كيعمي، الصابون البلدي كيزلق، السخانة كتطلع وغير الما البارد ديال البرمة كيبرّد، والقرين ديالو خرج من المرايا وكيتبعو خطوة بخطوة. وفالآخر... شمهروش، ملك الجنون، ساكن فالفرناتشي. فكل مرحلة صندوق ديال الكنز مخبّع: جمعهم كاملين وربح الطربوش الذهبي.',
   keys:KB+'للقفز · ما توقفش، القرين وراك · <kbd>R</kbd> للإعادة',
-  end:'غلبتي شمهروش!',endT:'حمّادي خرج من حمّام الجن حي. الحومة ما غاتصدقش.'}};
+  end:'غلبتي شمهروش!',endT:'حمّادي خرج من حمّام الجن حي. الحومة ما غاتصدقش.'},
+ moon:{key:'moontrap.moon.v1',levels:MOON,title:'القمر',theme:'moon',flip:false,rows:14.5,grav:0.45,jumpK:0.75,
+  desc:'حمّادي لبس الكاسك وطلع للقمر! الجاذبية خفيفة والقفزات طوال وبطيئة، ولكن الثقوب السودا كيجبدوك ليهم، النيازك كيطيحو وكيحفرو الأرض، الصحون الطايرة كيرفعوك بالضو ديالهم، والبوابات كيرميوك لبلاصة أخرى. والأرض كتشوف فيك من الفوق. فكل مرحلة صندوق ديال الكنز.',
+  keys:KB+'للقفز · القفزة طويلة، حسب مزيان · <kbd>R</kbd> للإعادة',
+  end:'هربتي من الثقب الأسود!',endT:'حمّادي أول مغربي كمّل القمر. الأرض كاملة كتصفق ليه.'}};
 let mode='city',M=MODES.city,LEVELS=CLASSIC,started=false;
 
 /* =============== STATE =============== */
@@ -2418,7 +2605,7 @@ function api(){
     else{s.h=Math.max(0,s.h-dt*140);if(s.h<=0){s.st=0;s.tm=0.7}}};
    s.box=()=>s.h<10?null:(s.down?{x:s.x-6,y:s.base+12,w:12,h:s.h+2}:{x:s.x-6,y:s.base-14-s.h,w:12,h:s.h+2});
    s.y=s.base;L.saws.push(s);return s},
-  carpet:o=>{const p=o.path(0);const b={x:p.x,y:p.y,w:o.w*T,h:12,c:-1,r:-1,grp:'k'+L.blocks.length,kind:'carpet',st:'static',vy:0,timer:0,crumble:null,ghost:false,vis:true,top:false,path:o.path,dx:0,dy:0,log:!!o.log};L.blocks.push(b);return b},
+  carpet:o=>{const p=o.path(0);const b={x:p.x,y:p.y,w:o.w*T,h:12,c:-1,r:-1,grp:'k'+L.blocks.length,kind:'carpet',st:'static',vy:0,timer:0,crumble:null,ghost:false,vis:true,top:false,path:o.path,dx:0,dy:0,log:!!o.log,rock:!!o.rock};L.blocks.push(b);return b},
   doorTo:(c,r,spd,fl)=>{L.door.tx=c*T;L.door.ty=r*T;L.door.spd=spd;if(fl!=null)L.door.flip=fl},
   fakeDoor:()=>{L.door.fake=true},
   hideDoor:()=>{L.door.vis=false},
@@ -2699,6 +2886,46 @@ function api(){
   cart:(c,r,dir,per=1.6,ph=0,o={})=>{const s={kind:'cart',x:c*T+16,y:(r+1)*T,r:0,t:0,rot:0,dir,tm:ph};
    s.upd=(s,dt)=>{s.tm-=dt;if(s.tm<=0){s.tm+=per;if(state==='play')api().orange(s.x+dir*20,s.y-40,dir,o.sp||170,{bounce:o.bounce||0.6})}};
    s.box=()=>null;L.saws.push(s);return s},
+  // ---- the Moon ----
+  // a black hole at (c,r): pulls Hammadi in within o.R tiles (sideways o.k px/s, up/down o.ay px/s2 at the centre), its core kills.
+  // o.path = it moves; o.grow = the core grows (px/s) and swallows the ground it reaches
+  hole:(c,r,o={})=>{const s={kind:'hole',x:c*T+16,y:r*T+16,r:0,t:0,rot:0,R:(o.R||5)*T,k:o.k||180,ay:o.ay||1300,core:o.core||14,ang:0};
+   s.upd=(s,dt)=>{s.ang+=dt*(2+60/(s.core+10));if(o.path){const p=o.path(s.t);s.x=p.x;s.y=p.y}
+    if(o.grow){s.core=Math.min(o.max||160,s.core+o.grow*dt);s.R=Math.max(s.R,s.core*3.2);
+     for(const b of L.blocks)if(b.st==='static'&&Math.hypot(b.x+b.w/2-s.x,b.y+b.h/2-s.y)<s.core*1.15){b.st='fall';b.vy=-60;burst(b.x+16,b.y+16,'#9a96a8',6,0.5)}}
+    if(Math.random()<dt*36){const a=Math.random()*6.3,d=s.core*2.6+Math.random()*s.core*2;parts.push({x:s.x+Math.cos(a)*d,y:s.y+Math.sin(a)*d*0.5,vx:-Math.cos(a)*d*1.6+Math.sin(a)*60,vy:-Math.sin(a)*d*0.8,l:0.5,col:Math.random()<0.5?'rgba(255,170,90,.8)':'rgba(190,140,255,.8)',sz:2,g:0})}
+    if(state!=='play')return;const dx=s.x-(P.x+P.w/2),dy=s.y-(P.y+P.h/2),d=Math.hypot(dx,dy)||1;
+    if(d<s.R){const u=1-d/s.R,f=u*u;L.push+=dx/d*s.k*f;P.vy+=dy/d*s.ay*f*dt}};
+   s.box=()=>({x:s.x-s.core*0.8,y:s.y-s.core*0.8,w:s.core*1.6,h:s.core*1.6});L.saws.push(s);sfx('hum');return s},
+  // a pair of portals at (c1,r1) and (c2,r2) (the centre of Hammadi's body goes through): he comes out of the other one,
+  // still moving. o.one = only the first one works
+  portal:(c1,r1,c2,r2,o={})=>{const s={kind:'portal',x:c1*T+16,y:r1*T+16,bx:c2*T+16,by:r2*T+16,r:0,t:0,rot:0,lock:null,one:!!o.one};
+   s.upd=(s,dt)=>{if(state!=='play')return;const px=P.x+P.w/2,py=P.y+P.h/2,inA=Math.abs(px-s.x)<14&&Math.abs(py-s.y)<22,inB=Math.abs(px-s.bx)<14&&Math.abs(py-s.by)<22;
+    if(s.lock==='A'&&!inA)s.lock=null;if(s.lock==='B'&&!inB)s.lock=null;
+    const go=(tx,ty,lk)=>{burst(px,py,'#7af0ff',16,0.45);P.x=tx-P.w/2;P.y=ty-P.h/2;P.on=false;P.gb=null;s.lock=lk;sfx('warp');burst(tx,ty,'#ffb060',16,0.45);shake=Math.max(shake,reduce?0:3)};
+    if(inA&&s.lock!=='A')go(s.bx,s.by,'B');else if(inB&&!s.one&&s.lock!=='B')go(s.x,s.y,'A')};
+   s.box=()=>null;L.saws.push(s);return s},
+  // a meteor aimed at the ground under x: a red mark shows where for o.warn s, then it comes down at an angle.
+  // o.dig = it smashes the column of ground it lands on
+  meteor:(tx,o={})=>{let gy=H+40;for(const b of L.blocks)if(solidB(b)&&b.kind!=='carpet'&&tx>=b.x&&tx<b.x+b.w&&b.y<gy&&b.y>40)gy=b.y;
+   const ang=o.ang!=null?o.ang:(rand()<0.5?-0.38:0.38),sp=o.sp||640,vx=Math.sin(ang)*sp,vy=Math.cos(ang)*sp,tt=(Math.min(gy,H)+60)/vy;
+   const s={kind:'meteor',x:tx-vx*tt,y:-60,tx,ty:Math.min(gy,H),vx,vy,st:0,tm:o.warn||0.75,r:13,t:0,rot:0};
+   s.upd=(s,dt)=>{if(s.st===0){s.tm-=dt;if(s.tm<=0){s.st=1;if(state==='play')sfx('meteor')}return}
+    s.x+=s.vx*dt;s.y+=s.vy*dt;s.rot+=dt*8;if(Math.random()<dt*70)parts.push({x:s.x+(Math.random()-0.5)*8,y:s.y+(Math.random()-0.5)*8,vx:-s.vx*0.15+(Math.random()-0.5)*40,vy:-s.vy*0.15,l:0.45,col:Math.random()<0.4?'#ffe08a':Math.random()<0.5?'#ff7a2a':'#c8322a',sz:2+(Math.random()*3|0),g:0});
+    if(s.y>H+20){s.dead=true;return}
+    for(const b of L.blocks)if(solidB(b)&&!(b.ghost&&!b.vis)&&hit({x:s.x-5,y:s.y-5,w:10,h:10},b)){s.dead=true;burst(s.x,s.y,'#ffb050',22,0.6);burst(s.x,s.y,'#8a8698',14,0.6);sfx('crash');shake=Math.max(shake,reduce?0:7);
+     if(o.dig&&b.c>=0){for(const q of L.blocks)if(q.c===b.c&&q.r>=b.r&&q.kind!=='beam'){q.st='fall';q.vy=-120}}break}};
+   s.box=()=>s.st?{x:s.x-10,y:s.y-10,w:20,h:20}:null;L.saws.push(s);return s},
+  // a flying saucer gliding between columns c0 and c1 at row r; its beam (on o.on s, off o.off s) lifts Hammadi up into it
+  ufo:(c0,c1,r,o={})=>{const s={kind:'ufo',x:c0*T+16,y:r*T,r:0,t:0,rot:0,beam:0,on:false,warn:false};const k=o.k||0.5,ph=o.ph||0,on=o.on||1.3,off=o.off||1.5;
+   s.upd=(s,dt)=>{s.x=c0*T+16+(c1-c0)*T*(1-Math.cos(s.t*k+ph))/2;s.y=r*T+Math.sin(s.t*2)*5;const cyc=on+off,u=((s.t+(o.bph||0))%cyc+cyc)%cyc,was=s.on;s.on=u<on;s.warn=!s.on&&u>cyc-0.45;
+    if(s.on&&!was&&state==='play')sfx('ufo');s.beam+=((s.on?1:0)-s.beam)*Math.min(1,dt*8);
+    if(state==='play'&&s.beam>0.5){const px=P.x+P.w/2;if(P.y>s.y&&Math.abs(px-s.x)<20+(P.y-s.y)*0.14){P.vy=Math.max(P.vy-2600*dt,-(o.lift||250));L.push+=(s.x-px)*1.6}}};
+   s.box=()=>({x:s.x-28,y:s.y-14,w:56,h:20});L.saws.push(s);return s},
+  // an asteroid tumbling across at height y (px), from the left (sp>0) or the right
+  roid:(y,sp,o={})=>{const r=o.r||18;const s={kind:'roid',x:sp>0?-r-20:W+r+20,y,r,t:0,rot:0,vx:sp,wob:o.wob||0,ph:rand()*6,seed:(rand()*1000)|0};
+   s.upd=(s,dt)=>{s.x+=s.vx*dt;s.y=y+Math.sin(s.t*2+s.ph)*s.wob;s.rot+=dt*s.vx/(s.r*2);if((s.vx>0&&s.x>W+s.r+30)||(s.vx<0&&s.x<-s.r-30))s.dead=true};
+   L.saws.push(s);return s},
   // ---- the hammam of the jinn ----
   // heat: rises by `base` per s everywhere (the steam), more in hot rooms; at 1 Hammadi faints. A basin of cold water cools him
   heat:(base=0.05)=>{L.heatOn=true;L.heatBase=base},
@@ -2852,7 +3079,7 @@ function stepPlayer(dt){
    sfx(top?'leap':'swim');for(let k=0;k<4;k++)parts.push({x:P.x+P.w/2+(Math.random()-0.5)*12,y:P.y+P.h,vx:(Math.random()-0.5)*40,vy:20+Math.random()*30,l:0.6,col:'rgba(225,248,255,.8)',sz:3,g:-0.12})}}
  else if(P.buf>0&&(P.on||P.coy>0||(P.sand&&P.vy>=0))){
   // flip mode: the jump button turns gravity over instead of jumping
-  if(M.flip){P.gd=-P.gd;P.vy=P.gd*160;sfx('flip')}else{P.vy=-JUMP*(P.sand?0.8:1);sfx(P.sand?'sand':'jump')}
+  if(M.flip){P.gd=-P.gd;P.vy=P.gd*160;sfx('flip')}else{P.vy=-JUMP*(M.jumpK||1)*(P.sand?0.8:1);sfx(P.sand?'sand':'jump')}
   P.on=false;P.coy=0;P.buf=0;P.sq=-0.6;P.air=0;
  }else if(P.buf>0&&M.jumps&&(P.air||0)<M.jumps-1){
   // desert: a second jump in the air
@@ -2863,7 +3090,7 @@ function stepPlayer(dt){
  if(wet){P.vy=Math.min(P.vy+520*dt,170);P.vy-=P.vy*Math.min(1,dt*0.9)}
  else if(M.fly){P.vy=Math.min(P.vy+1000*dt,420);if(P.y<4){P.y=4;if(P.vy<0)P.vy=0}}
  else{if(!M.flip&&!K.j&&P.vy<-280&&!P.lift)P.vy=-280;
-  P.vy=Math.max(P.lift?-1500:-MAXFALL,Math.min(P.vy+G*P.gd*dt,MAXFALL))}
+  const mf=MAXFALL*(M.grav?0.62:1);P.vy=Math.max(P.lift?-1500:-mf,Math.min(P.vy+G*(M.grav||1)*P.gd*dt,mf))}
 
  P.x+=(P.vx+L.wind*(P.on?0.75:1)+(wet?L.cur:0)+L.push)*dt;
  for(const b of L.blocks){
@@ -3081,8 +3308,8 @@ const KEYS_SNOW=[
  {top:'#56647f',bot:'#cfd6e0',far:'#9ca8bc',near:'#5d6b84',wall:'#7f899b'},
  {top:'#25285a',bot:'#f2aaa2',far:'#8c6c9c',near:'#3c3462',wall:'#8e7c94'}];
 function tod(i){const u=i/(LEVELS.length-1);const th=M.theme;
- const night=th==='hammam'?0.22+0.72*u:th==='sky'?0.03+0.85*u*u:th==='marrakech'?0.3+0.68*Math.min(1,u*1.5):th==='forest'?0.04+0.93*Math.pow(u,1.6):th==='tetouan'||th==='chaouen'||th==='hoceima'?0.05+0.85*u*u:th==='flip'?0.75+0.25*Math.sin(Math.PI*u):th==='desert'?(u<0.5?0.05+u*0.3:0.2+(u-0.5)*1.6):th==='snow'?0.05+0.5*u*u:u<0.5?u*2:1-(u-0.5)*2;
- const KS=th==='hammam'?KEYS_HAM:th==='sky'?KEYS_SKY:th==='marrakech'?KEYS_MAR:th==='forest'?KEYS_FOR:th==='hoceima'?KEYS_HOC:th==='chaouen'?KEYS_CHA:th==='tetouan'?KEYS_TET:th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
+ const night=th==='moon'?0.55+0.2*u:th==='hammam'?0.22+0.72*u:th==='sky'?0.03+0.85*u*u:th==='marrakech'?0.3+0.68*Math.min(1,u*1.5):th==='forest'?0.04+0.93*Math.pow(u,1.6):th==='tetouan'||th==='chaouen'||th==='hoceima'?0.05+0.85*u*u:th==='flip'?0.75+0.25*Math.sin(Math.PI*u):th==='desert'?(u<0.5?0.05+u*0.3:0.2+(u-0.5)*1.6):th==='snow'?0.05+0.5*u*u:u<0.5?u*2:1-(u-0.5)*2;
+ const KS=th==='moon'?KEYS_MOON:th==='hammam'?KEYS_HAM:th==='sky'?KEYS_SKY:th==='marrakech'?KEYS_MAR:th==='forest'?KEYS_FOR:th==='hoceima'?KEYS_HOC:th==='chaouen'?KEYS_CHA:th==='tetouan'?KEYS_TET:th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
  const [a,b,t]=u<0.5?[KS[0],KS[1],u*2]:[KS[1],KS[2],(u-0.5)*2];
  const o={u,night};for(const k in a)o[k]=mix(a[k],b[k],t);return o}
 
@@ -3090,6 +3317,7 @@ let bgCanvas=null,tiles=null;
 function makeBG(i){
  const d=tod(i);const[c,b]=mk(W,H);
  if(M.theme==='hammam')return hamBG(i,d,c,b);
+ if(M.theme==='moon')return moonBG(i,d,c,b);
  const g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,d.top);g.addColorStop(0.75,d.bot);g.addColorStop(1,d.bot);b.fillStyle=g;b.fillRect(0,0,W,H);
  let s=11+i;const r=()=>(s=(s*16807)%2147483647)/2147483647;
  const starA=Math.max(0,d.night*1.2-0.15);
@@ -3478,9 +3706,72 @@ function hamTiles(d,base){
   g.fillStyle='rgba(255,255,255,.85)';g.fillRect(5,1,4,1);g.fillRect(20,2,3,1);g.fillStyle='rgba(255,255,255,.6)';[[12,3],[26,4],[8,5]].forEach(([x,y])=>{g.fillRect(x,y,2,2)});return c})();
  return{wall:wall(false,false),wallTop:wall(true,false),crack:wall(false,true),crackTop:wall(true,true),beam,ice};
 }
+// the Moon: deep space with a blue nebula -> violet -> a red sky at the black hole
+const KEYS_MOON=[
+ {top:'#02030c',bot:'#101a3a',far:'#4a4a62',near:'#22202e',wall:'#8c8a98',glow:'#7ad0ff',neb:'#3a6aff'},
+ {top:'#05020e',bot:'#24123e',far:'#4a4260',near:'#221a30',wall:'#8a8496',glow:'#c08aff',neb:'#ff4aa8'},
+ {top:'#0a0206',bot:'#3a0e1a',far:'#4e3a46',near:'#26161c',wall:'#8e7e86',glow:'#ff8a5a',neb:'#ff3a2a'}];
+function moonBG(i,d,c,b){
+ let sd=71+i*13;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const hx=rgbToHex;
+ const g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,d.top);g.addColorStop(1,d.bot);b.fillStyle=g;b.fillRect(0,0,W,H);
+ b.save();b.globalCompositeOperation='lighter';
+ const neb=[d.glow,d.neb,'#2a3aa0'];
+ for(let k=0;k<16;k++){const x=r()*W,y=r()*H*0.75,rad=70+r()*230,col=neb[k%3];const gr=b.createRadialGradient(x,y,0,x,y,rad);gr.addColorStop(0,rgbaOf(col,0.09+r()*0.09));gr.addColorStop(1,rgbaOf(col,0));b.fillStyle=gr;b.fillRect(x-rad,y-rad,rad*2,rad*2)}
+ // the Milky Way: a band of dust and countless stars
+ for(let k=0;k<1400;k++){const u=r(),x=u*W,y=40+u*230+(r()-0.5)*(70+r()*60);b.fillStyle=`rgba(255,248,236,${0.03+r()*0.13})`;b.fillRect(x,y,1+(r()<0.1?1:0),1)}
+ b.restore();
+ for(let k=0;k<300;k++){const x=r()*W|0,y=r()*H*0.82|0,z=r();b.globalAlpha=0.3+r()*0.7;b.fillStyle=z<0.08?'#ffd0a0':z<0.16?'#a8ccff':'#ffffff';const sz=z>0.97?3:z>0.82?2:1;b.fillRect(x,y,sz,sz);
+  if(z>0.985){b.globalAlpha=0.45;b.fillRect(x-5,y+1,11,1);b.fillRect(x+1,y-5,1,11)}}b.globalAlpha=1;
+ // a ringed planet far away
+ {const px=120+((i*53)%160),py=70+((i*31)%50),pr=20;b.save();b.translate(px,py);b.rotate(-0.35);b.strokeStyle='rgba(230,200,150,.35)';b.lineWidth=3;b.beginPath();b.ellipse(0,0,pr*2,pr*0.55,0,Math.PI,0);b.stroke();
+  const pg=b.createLinearGradient(-pr,-pr,pr,pr);pg.addColorStop(0,'#e8c890');pg.addColorStop(1,'#6a4a3a');b.fillStyle=pg;b.beginPath();b.arc(0,0,pr,0,7);b.fill();
+  b.fillStyle='rgba(120,80,50,.4)';b.fillRect(-pr,-4,pr*2,3);b.fillRect(-pr,5,pr*2,2);b.beginPath();b.ellipse(0,0,pr*2,pr*0.55,0,0,Math.PI);b.stroke();b.restore()}
+ // the Earth rising across the levels: Morocco looks back at Hammadi
+ moonEarth(b,720-i*12,190-Math.min(i,10)*7,64);
+ const L1=mk(W,H),L2=mk(W,H),L3=mk(W,H);
+ const ridge=(g,base,amp,f,ph,col,rim)=>{g.fillStyle=col;g.beginPath();g.moveTo(-20,H);const pts=[];for(let x=-20;x<=W+20;x+=8){const y=base-amp*(0.5+0.5*Math.sin(x*f+ph))-amp*0.35*Math.abs(Math.sin(x*f*3.7+ph*2))-((x*7919)%13);pts.push([x,y]);g.lineTo(x,y)}g.lineTo(W+20,H);g.fill();
+  if(rim){g.fillStyle=rim;for(const [x,y] of pts)g.fillRect(x,y,8,2)}};
+ ridge(L1[1],405,110,0.006,i*0.7,mix(hx(d.far),hx(d.bot),0.4),rgbaOf(d.glow,0.35));
+ ridge(L2[1],438,70,0.011,i*1.3+2,hx(d.far),rgbaOf(d.glow,0.5));
+ // craters on the mid ridge, a lander with the Moroccan flag
+ {const g=L2[1];for(let k=0;k<6;k++){const x=60+k*160+(r()*60|0),y=420+(r()*14|0),w=30+r()*40;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x,y,w,w*0.22,0,0,7);g.fill();g.fillStyle=rgbaOf(d.glow,0.25);g.fillRect(x-w*0.6,y-w*0.22,w*1.2,1)}
+  const lx=560+(i*37)%200,ly=404;g.fillStyle='#c8c4b8';g.fillRect(lx-12,ly-18,24,12);g.fillStyle='#e0b040';g.fillRect(lx-10,ly-16,20,8);g.fillStyle='#9a968c';g.fillRect(lx-16,ly-6,3,8);g.fillRect(lx+13,ly-6,3,8);g.fillRect(lx-18,ly+1,7,2);g.fillRect(lx+11,ly+1,7,2);
+  g.fillStyle='#8a8478';g.fillRect(lx+26,ly-30,2,32);g.fillStyle='#c1272d';g.fillRect(lx+28,ly-30,18,12);g.fillStyle='#006233';g.fillRect(lx+35,ly-26,4,1);g.fillRect(lx+36,ly-27,2,4)}
+ {const g=L3[1];g.fillStyle=hx(d.near);g.fillRect(0,440,W,H);for(let x=0;x<W;x+=50+(r()*70|0)){const w=16+r()*30,h=10+r()*20;g.fillStyle=hx(d.near);g.beginPath();g.ellipse(x,444,w,h,0,Math.PI,0);g.fill();g.fillStyle=rgbaOf(d.glow,0.3);g.fillRect(x-w*0.5,444-h,w*0.6,1)}}
+ return{sky:c,layers:[[L1[0],0.2,0.35,405],[L2[0],0.4,0.55,438],[L3[0],0.65,0.8,458]]};
+}
+function moonEarth(b,x,y,er){
+ const at=b.createRadialGradient(x,y,er*0.9,x,y,er*1.45);at.addColorStop(0,'rgba(120,190,255,.45)');at.addColorStop(1,'rgba(120,190,255,0)');b.fillStyle=at;b.fillRect(x-er*1.5,y-er*1.5,er*3,er*3);
+ b.save();b.beginPath();b.arc(x,y,er,0,7);b.clip();
+ const oc=b.createRadialGradient(x-er*0.4,y-er*0.4,er*0.1,x,y,er);oc.addColorStop(0,'#3a8ae0');oc.addColorStop(1,'#0a2a6a');b.fillStyle=oc;b.fillRect(x-er,y-er,er*2,er*2);
+ // Africa with Morocco on its north-west corner, and Europe above
+ const land=(pts,col)=>{b.fillStyle=col;b.beginPath();pts.forEach(([u,v],k)=>{const px=x+u*er,py=y+v*er;k?b.lineTo(px,py):b.moveTo(px,py)});b.fill()};
+ land([[-0.35,-0.22],[0.15,-0.28],[0.4,-0.12],[0.45,0.15],[0.25,0.55],[0.1,0.85],[-0.05,0.6],[-0.2,0.25],[-0.5,0.12],[-0.55,-0.05]],'#c8a060');
+ land([[-0.35,-0.22],[-0.12,-0.3],[-0.08,-0.18],[-0.3,-0.08],[-0.5,-0.05]],'#d0603a');
+ land([[-0.3,-0.36],[0.1,-0.55],[0.5,-0.5],[0.45,-0.34],[0.05,-0.36]],'#5a9a4a');
+ land([[-0.05,0.0],[0.35,0.0],[0.38,0.3],[0.1,0.42],[-0.1,0.2]],'#4a8a3a');
+ b.fillStyle='rgba(255,255,255,.75)';for(let k=0;k<7;k++){b.beginPath();b.ellipse(x+(k*0.29-0.9)*er,y+(((k*37)%9)/9-0.5)*er*1.5,er*0.35,er*0.06,0.3,0,7);b.fill()}
+ const sh=b.createLinearGradient(x-er,y,x+er,y);sh.addColorStop(0,'rgba(0,0,20,0)');sh.addColorStop(0.55,'rgba(0,0,20,.1)');sh.addColorStop(1,'rgba(0,0,20,.85)');b.fillStyle=sh;b.fillRect(x-er,y-er,er*2,er*2);
+ b.restore()}
+function moonTiles(d,base){
+ const zf=1-d.night*0.25;
+ const wall=(top,cracked)=>{const[c,g]=mk(T,T);g.fillStyle=rgb(base);g.fillRect(0,0,T,T);
+  g.fillStyle=rgb(shadeA(base,1.1));[[3,5],[21,9],[12,19],[27,25],[6,27]].forEach(([x,y])=>g.fillRect(x,y,2,1));g.fillStyle=rgb(shadeA(base,0.82));[[9,7],[25,15],[4,18],[17,28]].forEach(([x,y])=>g.fillRect(x,y,2,2));
+  // a little crater
+  const cx0=(top?18:10),cy0=(top?20:14);g.fillStyle=rgb(shadeA(base,0.7));g.beginPath();g.ellipse(cx0,cy0,6,3.5,0,0,7);g.fill();g.fillStyle=rgb(shadeA(base,1.2));g.fillRect(cx0-5,cy0-4,9,1);
+  if(top){g.fillStyle=rgb(shadeA(base,1.28));g.fillRect(0,0,T,6);g.fillStyle=rgb(shadeA(base,1.1));g.fillRect(4,6,9,2);g.fillRect(20,6,7,1);g.fillStyle=rgbaOf(d.glow,0.55);g.fillRect(0,0,T,1);
+   g.fillStyle=rgb(shadeA(base,0.95));g.fillRect(7,2,3,1);g.fillRect(24,3,2,1)}
+  if(cracked){g.fillStyle=rgb(shadeA(base,0.4));[[8,12],[10,14],[12,16],[14,18],[16,16],[18,20],[20,22]].forEach(([x,y])=>g.fillRect(x,y,2,2))}
+  g.fillStyle=rgb(shadeA(base,0.75));g.fillRect(0,T-1,T,1);return c};
+ const beam=(()=>{const[c,g]=mk(T,T);g.fillStyle=rgb(shadeA(hex('#7a8296'),zf));g.fillRect(0,0,T,14);g.fillStyle=rgb(shadeA(hex('#aab2c4'),zf));g.fillRect(0,0,T,3);
+  g.fillStyle=rgb(shadeA(hex('#4a5062'),zf));g.fillRect(0,11,T,3);for(let k=0;k<T;k+=8){g.fillRect(k,3,2,8)}g.fillStyle=rgb(shadeA(hex('#4a5062'),zf));for(let k=0;k<4;k++)g.fillRect(k*8+2,3+((k%2)?5:2),5,2);
+  g.fillStyle='#f0c020';g.fillRect(0,12,4,2);g.fillRect(16,12,4,2);return c})();
+ return{wall:wall(false,false),wallTop:wall(true,false),crack:wall(false,true),crackTop:wall(true,true),beam,ice:beam};
+}
 function tileSet(i){
  const d=tod(i);const base=hex(d.wall.match(/\d+/g)?rgbToHex(d.wall):d.wall);
  if(M.theme==='hammam')return hamTiles(d,base);
+ if(M.theme==='moon')return moonTiles(d,base);
  if(M.theme==='desert'||M.theme==='snow')return themeTiles(d,base);
  if(M.theme==='tetouan')return tetTiles(d,base);
  if(M.theme==='chaouen')return chaTiles(d,base);
@@ -3541,7 +3832,7 @@ function drawBlock(b){
  let x=b.x,y=b.y;
  if(b.st==='shake'){x+=(Math.random()-0.5)*3;y+=(Math.random()-0.5)*2}
  x=Math.round(x);y=Math.round(y);
- if(b.kind==='carpet'){if(b.log)drawLog(x,y,b.w);else drawCarpet(x,y,b.w);return}
+ if(b.kind==='carpet'){if(b.rock)drawAsteroidPlat(b,x,y);else if(b.log)drawLog(x,y,b.w);else drawCarpet(x,y,b.w);return}
  if(b.kind==='trunk')return;
  if(b.kind==='liana'){drawLiana(b,x,y);return}
  if(b.kind==='camel'){drawCamel(b,x,y);return}
@@ -3618,6 +3909,10 @@ function drawCarpet(x,y,w){
 function drawSpike(s){
  if(s.off>=T)return;
  cx.save();cx.beginPath();cx.rect(s.x,s.y-2,T,T+4);cx.clip();
+ if(M.theme==='moon'){const dn=s.down,y=dn?s.y-s.off:s.y+s.off,yb=dn?y:y+T,sg=dn?1:-1;
+  const gl=cx.createRadialGradient(s.x+16,yb+sg*10,1,s.x+16,yb+sg*10,20);gl.addColorStop(0,'rgba(160,120,255,.35)');gl.addColorStop(1,'rgba(160,120,255,0)');cx.fillStyle=gl;cx.fillRect(s.x-4,Math.min(yb,yb+sg*26),40,26);
+  for(let k=0;k<3;k++){const x=s.x+3+k*9,h=k===1?26:18;cx.fillStyle=k===1?'#b070ff':'#7ad0ff';cx.beginPath();cx.moveTo(x,yb);cx.lineTo(x+4.5,yb+sg*h);cx.lineTo(x+9,yb);cx.fill();cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.moveTo(x+4.5,yb+sg*h);cx.lineTo(x+6,yb+sg*(h-10));cx.lineTo(x+4.5,yb+sg*(h-12));cx.fill()}
+  cx.restore();return}
  if(M.theme==='forest'){
   // a bramble: dark stems and sharp red-brown thorns
   const dn=s.down,y=dn?s.y-s.off:s.y+s.off,yb=dn?y:y+T,sg=dn?1:-1;
@@ -3633,6 +3928,11 @@ function drawSpike(s){
 function drawSaw(s){
  if(s.kind==='tajine'){drawTajine(s);return}
  if(s.steam){drawVent(s);return}
+ if(s.kind==='hole'){drawHole(s);return}
+ if(s.kind==='portal'){drawPortal(s);return}
+ if(s.kind==='meteor'){drawMeteor(s);return}
+ if(s.kind==='ufo'){drawUfo(s);return}
+ if(s.kind==='roid'){drawRoid(s);return}
  if(s.kind==='qarin'){drawQarin(s);return}
  if(s.kind==='jinn'){drawJinn(s);return}
  if(s.kind==='wisp'){drawWisp(s);return}
@@ -4320,6 +4620,58 @@ function drawSham(s){const z=s.z,a=s.em;cx.save();cx.translate(s.x,s.y);cx.scale
  cx.restore()}
 function drawJfire(s){const gl=cx.createRadialGradient(s.x,s.y,0,s.x,s.y,18);gl.addColorStop(0,'rgba(255,200,80,.8)');gl.addColorStop(1,'rgba(255,80,20,0)');cx.fillStyle=gl;cx.fillRect(s.x-18,s.y-18,36,36);
  cx.fillStyle='#ff6a1e';cx.beginPath();cx.arc(s.x,s.y,8,0,7);cx.fill();cx.fillStyle='#ffe08a';cx.beginPath();cx.arc(s.x-2,s.y-2,4,0,7);cx.fill()}
+/* ---- the Moon ---- */
+function drawHole(s){const c=s.core;
+ cx.save();cx.translate(s.x,s.y);
+ // the pull: a faint lens of bent starlight
+ const lg=cx.createRadialGradient(0,0,c,0,0,c*4.2);lg.addColorStop(0,'rgba(120,90,200,.28)');lg.addColorStop(0.5,'rgba(60,40,120,.12)');lg.addColorStop(1,'rgba(40,20,80,0)');cx.fillStyle=lg;cx.beginPath();cx.arc(0,0,c*4.2,0,7);cx.fill();
+ // the accretion disk, back half
+ const disk=(front)=>{for(let k=0;k<3;k++){const rr=c*(1.7+k*0.55);cx.save();cx.rotate(-0.25);cx.scale(1,0.32);cx.lineWidth=c*(0.42-k*0.1);
+   cx.strokeStyle=['rgba(255,214,140,.95)','rgba(255,140,70,.8)','rgba(190,110,255,.55)'][k];cx.beginPath();cx.arc(0,0,rr,front?0:Math.PI,front?Math.PI:Math.PI*2);cx.stroke();
+   cx.strokeStyle='rgba(255,255,230,.6)';cx.lineWidth=1.5;cx.setLineDash([c*0.5,c*0.7]);cx.lineDashOffset=-s.ang*c*(3-k);cx.beginPath();cx.arc(0,0,rr,front?0:Math.PI,front?Math.PI:Math.PI*2);cx.stroke();cx.setLineDash([]);cx.restore()}};
+ disk(false);
+ // the photon ring and the shadow
+ const pr=cx.createRadialGradient(0,0,c*0.85,0,0,c*1.35);pr.addColorStop(0,'rgba(255,240,200,0)');pr.addColorStop(0.35,'rgba(255,230,170,.95)');pr.addColorStop(1,'rgba(255,150,80,0)');cx.fillStyle=pr;cx.beginPath();cx.arc(0,0,c*1.35,0,7);cx.fill();
+ cx.fillStyle='#000';cx.beginPath();cx.arc(0,0,c,0,7);cx.fill();
+ disk(true);
+ cx.restore()}
+function drawPortal(s){for(const [x,y,a,b] of [[s.x,s.y,'122,240,255','40,120,255'],[s.bx,s.by,'255,176,96','255,80,40']]){if(s.one&&x===s.bx)continue;
+  cx.save();cx.translate(x,y);const g=cx.createRadialGradient(0,0,2,0,0,30);g.addColorStop(0,`rgba(${a},.55)`);g.addColorStop(1,`rgba(${b},0)`);cx.fillStyle=g;cx.fillRect(-30,-36,60,72);
+  cx.fillStyle=`rgba(${b},.35)`;cx.beginPath();cx.ellipse(0,0,10,22,0,0,7);cx.fill();
+  for(let k=0;k<3;k++){cx.strokeStyle=`rgba(${k?b:a},${0.9-k*0.25})`;cx.lineWidth=3-k*0.7;cx.beginPath();cx.ellipse(0,0,12+k*3,24+k*4,0,s.t*(2+k)+k,s.t*(2+k)+k+4.6);cx.stroke()}
+  for(let k=0;k<5;k++){const an=s.t*3+k*1.26,rr=(s.t*0.9+k*0.2)%1;cx.fillStyle=`rgba(${a},${1-rr})`;cx.fillRect(Math.cos(an)*14*(1-rr)|0,Math.sin(an)*26*(1-rr)|0,2,2)}
+  cx.restore()}}
+function drawMeteor(s){
+ if(s.st===0){const p=0.5+0.5*Math.sin(s.t*20),x=s.tx,y=s.ty;cx.strokeStyle=`rgba(255,70,50,${0.5+p*0.5})`;cx.lineWidth=2;cx.beginPath();cx.ellipse(x,y-2,14+p*4,5+p*1.5,0,0,7);cx.stroke();
+  cx.fillStyle=`rgba(255,70,50,${0.35+p*0.4})`;cx.fillRect(x-1,y-14,2,8);cx.fillRect(x-1,y-24,2,6);
+  cx.strokeStyle='rgba(255,120,80,.18)';cx.setLineDash([6,8]);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-s.vx*0.5,y-s.vy*0.5);cx.stroke();cx.setLineDash([]);return}
+ const g=cx.createRadialGradient(s.x,s.y,2,s.x,s.y,32);g.addColorStop(0,'rgba(255,200,90,.7)');g.addColorStop(1,'rgba(255,80,20,0)');cx.fillStyle=g;cx.fillRect(s.x-32,s.y-32,64,64);
+ cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);cx.fillStyle='#5a4a44';cx.beginPath();for(let k=0;k<9;k++){const a=k*0.698,rr=s.r*(0.8+((k*37)%5)*0.06);cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}cx.fill();
+ cx.fillStyle='#ff9a3a';cx.fillRect(-6,-5,5,4);cx.fillRect(2,2,6,3);cx.fillStyle='#3a2e2a';cx.beginPath();cx.arc(3,-4,3,0,7);cx.fill();cx.restore()}
+function drawUfo(s){const x=s.x,y=s.y;
+ if(s.beam>0.02){const bh=GROUND-y+10,gr=cx.createLinearGradient(0,y,0,y+bh);gr.addColorStop(0,`rgba(150,255,190,${0.55*s.beam})`);gr.addColorStop(1,`rgba(150,255,190,${0.08*s.beam})`);cx.fillStyle=gr;
+  cx.beginPath();cx.moveTo(x-14,y+4);cx.lineTo(x+14,y+4);cx.lineTo(x+20+bh*0.14,y+bh);cx.lineTo(x-20-bh*0.14,y+bh);cx.fill();
+  cx.fillStyle=`rgba(220,255,230,${0.6*s.beam})`;for(let k=0;k<8;k++){const u=((L.t*0.9+k/8)%1);cx.fillRect(x+Math.sin(k*2.3+L.t*3)*(8+u*bh*0.12)|0,y+bh*(1-u)|0,2,2)}}
+ cx.fillStyle='rgba(170,230,255,.75)';cx.beginPath();cx.ellipse(x,y-8,14,12,0,Math.PI,0);cx.fill();
+ cx.fillStyle='#6ad46a';cx.beginPath();cx.arc(x,y-9,5,0,7);cx.fill();cx.fillStyle='#101010';cx.fillRect(x-3,y-11,2,3);cx.fillRect(x+1,y-11,2,3);cx.fillStyle='#6ad46a';cx.fillRect(x-4,y-17,1,4);cx.fillRect(x+3,y-17,1,4);
+ cx.fillStyle='rgba(255,255,255,.6)';cx.fillRect(x-8,y-15,3,2);
+ cx.fillStyle='#8a92a8';cx.beginPath();cx.ellipse(x,y-2,30,8,0,0,7);cx.fill();cx.fillStyle='#c4cad8';cx.beginPath();cx.ellipse(x,y-4,30,5,0,Math.PI,0);cx.fill();
+ cx.fillStyle='#4a5064';cx.beginPath();cx.ellipse(x,y+3,16,4,0,0,7);cx.fill();
+ for(let k=0;k<6;k++){const on=((L.t*6|0)+k)%3===0;cx.fillStyle=s.warn?(on?'#ff5040':'#7a2020'):on?'#ffe060':'#8a7a3a';cx.fillRect(x-24+k*9,y-3,4,3)}}
+function drawRoid(s){cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);const r=s.r;
+ cx.fillStyle='#6a6474';cx.beginPath();for(let k=0;k<11;k++){const a=k*0.571,rr=r*(0.78+(((s.seed+k*29)%7)/7)*0.3);cx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}cx.fill();
+ cx.fillStyle='#8a8494';cx.beginPath();cx.arc(-r*0.25,-r*0.3,r*0.45,0,7);cx.fill();cx.fillStyle='#4a4454';cx.beginPath();cx.arc(r*0.3,r*0.2,r*0.22,0,7);cx.fill();cx.beginPath();cx.arc(-r*0.35,r*0.35,r*0.14,0,7);cx.fill();cx.restore()}
+// a floating rock (the Moon's moving platforms), with a little glow of whatever keeps it up
+function drawAsteroidPlat(b,x,y){const w=b.w;
+ const g=cx.createRadialGradient(x+w/2,y+18,2,x+w/2,y+18,w*0.7);g.addColorStop(0,'rgba(140,220,255,.28)');g.addColorStop(1,'rgba(140,220,255,0)');cx.fillStyle=g;cx.fillRect(x-10,y,w+20,40);
+ cx.fillStyle='#5e586a';cx.beginPath();cx.moveTo(x,y+2);cx.lineTo(x+w,y+2);cx.lineTo(x+w-6,y+12);cx.lineTo(x+w*0.65,y+22);cx.lineTo(x+w*0.3,y+20);cx.lineTo(x+5,y+11);cx.fill();
+ cx.fillStyle='#a4a0b0';cx.fillRect(x,y,w,4);cx.fillStyle='#c8e8ff';cx.fillRect(x+2,y,w-4,1);
+ cx.fillStyle='#44404e';cx.beginPath();cx.arc(x+w*0.35,y+10,3,0,7);cx.arc(x+w*0.7,y+8,2,0,7);cx.fill();
+ cx.fillStyle='rgba(160,230,255,.7)';cx.fillRect(x+w*0.48|0,y+18+Math.sin(L.t*6)*2|0,2,2)}
+// Hammadi's space helmet: a glass bubble over the fez
+function drawHelmet(x,y,inv){const hy=inv?y+20:y-24;cx.save();cx.strokeStyle='rgba(220,240,255,.75)';cx.lineWidth=1.5;cx.fillStyle='rgba(170,215,255,.14)';
+ cx.beginPath();cx.arc(x,hy,13,0,7);cx.fill();cx.stroke();cx.fillStyle='rgba(255,255,255,.7)';cx.fillRect(x-7,hy-8,3,2);cx.fillRect(x-9,hy-5,2,3);
+ cx.fillStyle='#8a92a8';cx.fillRect(x-9,hy+11,18,3);cx.restore()}
 function drawDoor(f){
  if(!f||!f.vis)return;
  const sc=1-f.pop*0.7;
@@ -4350,6 +4702,7 @@ function drawPlayer(){
  cx.save();cx.translate(x,y);cx.scale(P.face<0?-1:1,inv?-1:1);
  cx.drawImage(SPR[k],-sw/2,-sh-br,sw,sh+br);
  cx.restore();
+ if(M.theme==='moon')drawHelmet(x,y-br,inv);
 }
 let camX=0,camY=0,camFY=null,camSnap=true,motes=[],VW=W,VH=H,Z=1,DPR=1,vig=null;
 const VIEW_ROWS=10.5;
@@ -4384,7 +4737,9 @@ function render(){
  if(M.flip){const tv=cx.createLinearGradient(0,-40,0,CY+6);tv.addColorStop(0,'#07050c');tv.addColorStop(0.85,'#160e22');tv.addColorStop(1,'rgba(22,14,34,0)');cx.fillStyle=tv;cx.fillRect(-20,-60,W+40,CY+66)}
  const t=performance.now()/1000;
  const wd=L.wind||0;
- if(M.theme==='hammam'){for(const m of motes){const x=((m.x+Math.sin(t*0.6+m.ph)*18)%W+W)%W,y=((m.y-t*(10+m.s*1.6))%H+H)%H;cx.fillStyle='rgba(240,238,232,'+(0.08+0.07*Math.sin(t*1.3+m.ph))+')';const z=4+(m.s|0)%4;cx.fillRect(x|0,y|0,z,z)}}
+ if(M.theme==='moon'){for(const m of motes){const a=0.2+0.4*Math.abs(Math.sin(t*(0.6+m.s*0.05)+m.ph));cx.fillStyle='rgba(220,235,255,'+a+')';const z=m.s>15?2:1;cx.fillRect(((m.x+t*m.s*0.3)%W)|0,m.y|0,z,z)}
+  const u=(t*0.22)%1,n=Math.floor(t*0.22);if(u<0.14){const sx=(n*397)%W,sy=30+(n*131)%170,k=u/0.14;cx.strokeStyle='rgba(255,255,255,'+(0.85*(1-k))+')';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(sx+k*240,sy+k*90);cx.lineTo(sx+k*240-46,sy+k*90-18);cx.stroke()}}
+ else if(M.theme==='hammam'){for(const m of motes){const x=((m.x+Math.sin(t*0.6+m.ph)*18)%W+W)%W,y=((m.y-t*(10+m.s*1.6))%H+H)%H;cx.fillStyle='rgba(240,238,232,'+(0.08+0.07*Math.sin(t*1.3+m.ph))+')';const z=4+(m.s|0)%4;cx.fillRect(x|0,y|0,z,z)}}
  else if(M.theme==='snow'){for(const m of motes){const x=((m.x+t*(m.s*0.6+wd*0.9)+Math.sin(t+m.ph)*14)%W+W)%W,y=(m.y+t*(30+m.s*3))%H;cx.fillStyle='rgba(255,255,255,'+(0.55+0.3*Math.sin(m.ph))+')';const z=m.s>14?3:2;cx.fillRect(x|0,y|0,z,z)}}
  else for(const m of motes){const x=((m.x+t*(m.s+wd*1.4))%W+W)%W,y=m.y+Math.sin(t*0.8+m.ph)*10;cx.fillStyle=(M.theme==='forest'?'rgba(214,240,150,':M.theme==='chaouen'?'rgba(200,228,255,':M.theme==='hoceima'?'rgba(236,250,255,':'rgba(255,226,170,')+(0.18+0.18*Math.sin(t*1.7+m.ph))+')';cx.fillRect(x|0,y|0,2,2)}
  if(wd){const col=M.theme==='snow'?'rgba(240,248,255,.45)':'rgba(240,210,150,.4)';cx.fillStyle=col;for(let k=0;k<26;k++){const x=((k*263+t*wd*3.2)%(W+200)+W+200)%(W+200)-100,y=(k*97)%(GROUND+40)+30;cx.fillRect(x|0,y|0,22+(k%3)*10,1)}}
@@ -4485,7 +4840,7 @@ function fit(){
  DPR=Math.min(2,window.devicePixelRatio||1);
  cv.width=Math.round(cw*DPR);cv.height=Math.round(ch*DPR);
  // fill the whole screen, never show past the level's edges, keep about 10 rows in view so Hammadi reads big
- Z=Math.max(cw/W,ch/H,ch/((M.flip?12.5:VIEW_ROWS)*T));VW=cw/Z;VH=ch/Z;camSnap=true;
+ Z=Math.max(cw/W,ch/H,ch/((M.flip?12.5:M.rows||VIEW_ROWS)*T));VW=cw/Z;VH=ch/Z;camSnap=true;
  const vv=mk(cv.width,cv.height),g=vv[1];
  const r=g.createRadialGradient(cv.width/2,cv.height*0.55,Math.min(cv.width,cv.height)*0.35,cv.width/2,cv.height*0.55,Math.max(cv.width,cv.height)*0.75);
  r.addColorStop(0,'rgba(6,3,14,0)');r.addColorStop(1,'rgba(6,3,14,0.55)');g.fillStyle=r;g.fillRect(0,0,cv.width,cv.height);vig=vv[0];
@@ -4499,7 +4854,7 @@ function sfx(k){
  const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.connect(g);g.connect(ac.destination);
  const S={splash:['triangle',520,90,0.28,0.05],swim:['sine',260,480,0.14,0.035],leap:['triangle',300,900,0.18,0.05],fish:['square',980,520,0.1,0.03],gull:['sawtooth',1500,950,0.3,0.025],jet:['sawtooth',150,230,0.7,0.03],boing:['sine',200,720,0.22,0.07],wave:['sawtooth',80,160,0.7,0.03],meow:['triangle',620,900,0.28,0.05],baa:['sawtooth',330,260,0.4,0.035],grunt:['sawtooth',110,70,0.3,0.06],drip:['sine',1400,600,0.07,0.04],splat:['square',260,70,0.14,0.05],coo:['sine',700,420,0.18,0.05],jump2:['square',700,1250,0.1,0.035],wind:['triangle',140,70,0.6,0.025],whoosh:['sawtooth',180,900,0.3,0.03],sand:['triangle',110,60,0.18,0.04],throw:['triangle',520,240,0.14,0.04],shatter:['square',1900,700,0.12,0.025],jump:['square',520,880,0.09,0.04],flip:['triangle',260,820,0.16,0.06],fire:['sawtooth',140,50,0.3,0.035],hiss:['sawtooth',2400,1700,0.22,0.012],roll:['triangle',160,110,0.12,0.03],die:['sawtooth',300,60,0.35,0.07],win:['triangle',520,1320,0.4,0.07],bonk:['square',180,120,0.08,0.04],
   howl:['sine',380,780,0.9,0.05],buzz:['sawtooth',190,215,0.45,0.018],creak:['square',70,130,0.45,0.03],roar:['sawtooth',150,40,1.1,0.1],thunder:['sawtooth',70,28,1.0,0.09],
-  steam:['sawtooth',2200,600,0.35,0.018],chest:['triangle',660,1980,0.45,0.07],gulp:['sine',320,980,0.16,0.07],whisper:['sine',240,120,0.9,0.05],qarin:['sawtooth',120,50,0.8,0.07],jinn:['triangle',200,90,0.8,0.05],
+  warp:['sine',300,1500,0.25,0.06],meteor:['sawtooth',1100,120,0.75,0.04],ufo:['sine',520,780,0.6,0.04],hum:['sine',70,50,0.6,0.04],steam:['sawtooth',2200,600,0.35,0.018],chest:['triangle',660,1980,0.45,0.07],gulp:['sine',320,980,0.16,0.07],whisper:['sine',240,120,0.9,0.05],qarin:['sawtooth',120,50,0.8,0.07],jinn:['triangle',200,90,0.8,0.05],
   pop:['square',900,300,0.08,0.03],saw:['sawtooth',700,1200,0.16,0.02],crack:['square',140,90,0.05,0.02],rumble:['sawtooth',90,50,0.3,0.05],thud:['square',80,40,0.12,0.06],crash:['triangle',400,120,0.1,0.03]}[k];
  if(!S)return;o.type=S[0];o.frequency.setValueAtTime(S[1],n);o.frequency.exponentialRampToValueAtTime(S[2],n+S[3]);
  g.gain.setValueAtTime(S[4],n);g.gain.exponentialRampToValueAtTime(0.0001,n+S[3]);o.start(n);o.stop(n+S[3]+0.02);
@@ -4587,8 +4942,8 @@ window.__MT={get LEVELS(){return LEVELS},setMode,loadLevel,update,P,K,get attemp
 
 function start(data){
  try{const sm=localStorage.getItem('moontrap.mode');if(sm&&MODES[sm])setMode(sm)}catch(e){}
- const mh=(location.hash||'').match(/^#(lv|f|d|s|t|c|h|g|m|z|b)(\d+)(~.*)?$/);
- if(mh)setMode({lv:'city',f:'flip',d:'desert',s:'snow',t:'tetouan',c:'chaouen',h:'hoceima',g:'forest',m:'marrakech',z:'carpet',b:'hammam'}[mh[1]]);
+ const mh=(location.hash||'').match(/^#(lv|f|d|s|t|c|h|g|m|z|b|q)(\d+)(~.*)?$/);
+ if(mh)setMode({lv:'city',f:'flip',d:'desert',s:'snow',t:'tetouan',c:'chaouen',h:'hoceima',g:'forest',m:'marrakech',z:'carpet',b:'hammam',q:'moon'}[mh[1]]);
  buildSprites();bindInput();fit();started=true;
  tiles=tileSet(0);bgCanvas=makeBG(0);
  L=null;
@@ -4605,7 +4960,7 @@ function splash(){
  const s=$('splash');if(!s)return;
  setText('splashVer','الإصدار '+GAME_VERSION);
  // a deep link (#lvN) or a hot reload goes straight to the game
- if(/^#(lv|f|d|s|t|c|h|g|m|z|b)\d+(~.*)?$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
+ if(/^#(lv|f|d|s|t|c|h|g|m|z|b|q)\d+(~.*)?$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
  let gone=false;const out=()=>{if(gone)return;gone=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};
  // the app's WebView lets sound start on its own; a browser waits for the first tap, which then plays it
  startAudio();setTimeout(()=>{if(ac&&ac.state==='running')jingle()},60);
