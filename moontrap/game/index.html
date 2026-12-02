@@ -108,6 +108,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 .mode small{font-size:12px;color:var(--muted);font-weight:400}
 .mode.on{border-color:var(--accent);background:rgba(242,179,61,.13)}
 .mode.on b{color:var(--accent)}
+.mode i[hidden]{display:none}
 .mode i{position:absolute;top:-9px;inset-inline-start:-6px;background:var(--fez);color:#fff;font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px}
 @media (max-height:460px){#menuDesc,.keys{display:none}.screen{gap:9px}.screen h1{font-size:clamp(34px,13vh,60px)}}
 @media (pointer:coarse){.keys{display:none}}
@@ -150,7 +151,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
         <button class="mode" type="button" data-mode="tetouan"><b>تطوان</b><small>20 مرحلة · الحمامة البيضاء</small></button>
         <button class="mode" type="button" data-mode="chaouen"><b>شفشاون</b><small>20 مرحلة · المدينة الزرقا</small></button>
         <button class="mode" type="button" data-mode="hoceima"><b>الحسيمة</b><small>20 مرحلة · كتعوم فالبحر</small></button>
-        <button class="mode" type="button" data-mode="forest"><b>الغابة</b><small>25 مرحلة · الغول كيتسناك</small></button>
+        <button class="mode" type="button" data-mode="forest"><b>الغابة</b><small>25 مرحلة · الغول كيتسناك</small><i>جديد</i></button>
         <button class="mode" type="button" data-mode="marrakech"><b>مراكش</b><small>20 مرحلة · صعيبة من الأولى</small><i>جديد</i></button>
         <button class="mode" type="button" data-mode="flip"><b>المقلوب</b><small>30 مرحلة · كتقلب الجاذبية</small></button>
         <button class="mode" type="button" data-mode="desert"><b>الصحرا</b><small>25 مرحلة · جوج قفزات</small></button>
@@ -183,7 +184,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=14;
+const GAME_VERSION=15;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -3787,7 +3788,7 @@ function showMenu(){state='menu';
  setText('menuStats',`${M.title}: كملتي ${done} من ${LEVELS.length} · الموتات: ${prog.total} · الإصدار ${GAME_VERSION}`);
  setText('menuDesc',M.desc);
  setText('menuKeys',M.keys,true);
- document.querySelectorAll('.mode').forEach(b=>b.classList.toggle('on',b.dataset.mode===mode));
+ document.querySelectorAll('.mode').forEach(b=>{b.classList.toggle('on',b.dataset.mode===mode);const n=b.querySelector('i');if(n)n.hidden=isSeen(b.dataset.mode)});
  setText('playBtn',done?'كمّل':'العب');show('menuScr');
 }
 function pickMode(m){if(m===mode)return;setMode(m);loadLevel(Math.min(prog.unlocked,LEVELS.length-1));showMenu()}
@@ -3801,7 +3802,10 @@ function showLevels(){
   b.addEventListener('click',()=>startLevel(i));g.appendChild(b)});
  show('levelsScr');
 }
-function startLevel(i){startAudio();show(null);attempts[i]=0;loadLevel(i);intro(i)}
+function seenModes(){try{return JSON.parse(localStorage.getItem('moontrap.seen')||'[]')}catch(e){return[]}}
+function markSeen(m){const s=seenModes();if(!s.includes(m)){s.push(m);try{localStorage.setItem('moontrap.seen',JSON.stringify(s))}catch(e){}}}
+function isSeen(m){if(seenModes().includes(m))return true;try{return !!localStorage.getItem(MODES[m].key)}catch(e){return false}}
+function startLevel(i){startAudio();markSeen(mode);show(null);attempts[i]=0;loadLevel(i);intro(i)}
 // the big title card at the start of every level, with a drum roll
 const HYPE=['يلاه أ حمّادي!','زيد، راك قدها!','الحومة كاملة كتشوف فيك','ما تخافش، غير ردّ البال','هادي ديالك!','سير سير سير!'];
 let introT=0;
