@@ -287,7 +287,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=33;
+const GAME_VERSION=34;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -7780,23 +7780,29 @@ function bindInput(){
  // cur = the side the finger is on now: a thumb rolls a few px while pressing, so it only changes side once it is
  // well past the middle line (hysteresis), otherwise pressing right could flip to left by itself
  // the war: the right half is fire (inner ring) and jump (outer ring), a finger can slide from one to the other
- const sideOf=(x,kind,cur)=>{if(kind==='j'){if(!M.shoot)return'j';const a=$('pf').getBoundingClientRect(),b=$('pj').getBoundingClientRect(),mid=((a.left+a.right)/2+(b.left+b.right)/2)/2;
-   if(cur==='j')return x<mid-14?'f':'j';if(cur==='f')return x>mid+14?'j':'f';return x<mid?'f':'j'}const a=$('pl').getBoundingClientRect(),b=$('pr').getBoundingClientRect();
+ const sideOf=(x,kind,cur)=>{if(kind==='j'){if(!M.shoot)return'j';const a=$('pf').getBoundingClientRect(),b=$('pj').getBoundingClientRect(),fa=(a.left+a.right)/2,jb=(b.left+b.right)/2,mid=(fa+jb)/2;
+   if(cur==='j')return x<fa+10?'f':'j';if(cur==='f')return x>jb-10?'j':'f';return x<mid?'f':'j'}const a=$('pl').getBoundingClientRect(),b=$('pr').getBoundingClientRect();
   const ca=(a.left+a.right)/2,cb=(b.left+b.right)/2,mid=(ca+cb)/2,band=Math.max(26,(cb-ca)*0.42);
   if(cur==='r')return x<mid-band?'l':'r';if(cur==='l')return x>mid+band?'r':'l';return x<mid?'l':'r'};
  // one walk direction at a time: if two fingers sit on the walk side, the first one keeps the say (a stray touch never turns Hammadi round)
  const syncPads=()=>{let l=false,r=false,j=false,f=false,wn=-1,wk=null;for(const t of touches.values()){if(t.k==='l'||t.k==='r'){if(wn<0||t.n<wn){wn=t.n;wk=t.k}}else if(t.k==='f')f=true;else j=true}l=wk==='l';r=wk==='r';
   if(paused){K.l=K.r=K.j=K.f=false;return}if(j&&!K.j)K.jp=true;K.l=l;K.r=r;K.j=j;K.f=f;$('pl').classList.toggle('on',l);$('pr').classList.toggle('on',r);$('pj').classList.toggle('on',j);$('pf').classList.toggle('on',f)};
- padsEl.addEventListener('pointerdown',e=>{e.preventDefault();startAudio();const rc=padsEl.getBoundingClientRect();
+ const hasTE='ontouchstart' in window;
+ const fromTouches=list=>{const seen=new Set(),rc=padsEl.getBoundingClientRect();for(let q=0;q<list.length;q++){const tc=list[q],id='t'+tc.identifier;seen.add(id);let z=touches.get(id);
+   if(!z){const pr=$('pr').getBoundingClientRect(),split=Math.min(rc.left+rc.width*0.5,pr.right+Math.max(110,rc.width*0.14)),kind=tc.clientX>split?'j':'m';z={kind,k:sideOf(tc.clientX,kind),n:++padN};touches.set(id,z)}
+   else if(z.kind==='m'||M.shoot)z.k=sideOf(tc.clientX,z.kind,z.k)}
+  for(const id of [...touches.keys()])if(!seen.has(id))touches.delete(id);syncPads()};
+ for(const n of ['touchstart','touchmove','touchend','touchcancel'])padsEl.addEventListener(n,e=>{if(e.cancelable)e.preventDefault();if(n==='touchstart')startAudio();fromTouches(e.touches||[])},{passive:false});
+ padsEl.addEventListener('pointerdown',e=>{if(hasTE&&e.pointerType==='touch')return;e.preventDefault();startAudio();const rc=padsEl.getBoundingClientRect();
   // the first finger down means no other finger is on the screen: forget any touch whose release got lost
   if(e.isPrimary&&e.pointerType!=='touch')touches.clear();
   // the walk side is the part near the arrows only: a thumb going for jump or fire near the middle of the screen stays a jump/fire finger
   const pr=$('pr').getBoundingClientRect(),split=Math.min(rc.left+rc.width*0.5,pr.right+Math.max(110,rc.width*0.14));
   const kind=e.clientX>split?'j':'m';touches.set(e.pointerId,{kind,k:sideOf(e.clientX,kind),n:++padN});
   try{padsEl.setPointerCapture(e.pointerId)}catch(_){}syncPads()});
- padsEl.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(!t||(t.kind==='j'&&!M.shoot))return;const k=sideOf(e.clientX,t.kind,t.k);if(k!==t.k){t.k=k;syncPads()}});
+ padsEl.addEventListener('pointermove',e=>{if(hasTE&&e.pointerType==='touch')return;const t=touches.get(e.pointerId);if(!t||(t.kind==='j'&&!M.shoot))return;const k=sideOf(e.clientX,t.kind,t.k);if(k!==t.k){t.k=k;syncPads()}});
  clearPads=()=>{touches.clear();for(const id of ['pl','pr','pj','pf'])$(id).classList.remove('on')};
- ['pointerup','pointercancel','lostpointercapture'].forEach(n=>padsEl.addEventListener(n,e=>{if(touches.delete(e.pointerId))syncPads()}));
+ ['pointerup','pointercancel','lostpointercapture'].forEach(n=>padsEl.addEventListener(n,e=>{if(hasTE&&e.pointerType==='touch')return;if(touches.delete(e.pointerId))syncPads()}));
  // all fingers off the glass: nothing stays pressed
  addEventListener('touchend',e=>{if(e.touches&&e.touches.length===0&&touches.size){touches.clear();syncPads()}},{passive:true});
  addEventListener('touchcancel',e=>{if(e.touches&&e.touches.length===0&&touches.size){touches.clear();syncPads()}},{passive:true});
