@@ -204,7 +204,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       </div>
       <div class="modes wgrp" data-group="war" hidden>
         <button class="mode back" type="button"><b>↩ رجوع</b><small>السلاح والفلوس والحانوت</small></button>
-        <button class="mode" type="button" data-mode="war"><b>حرب حمّادي</b><small>80 مرحلة · القطار والبحر والسما</small><i hidden>جديد</i></button>
+        <button class="mode" type="button" data-mode="war"><b>حرب حمّادي</b><small>90 مرحلة · البحر والسما والثلج</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="surv"><b>البقاء</b><small>موجات ما كيساليوش</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="boss"><b>الرؤساء السريين</b><small>بالنجوم كيتحلّو</small><i hidden>جديد</i></button>
         <button class="mode shopb" type="button" id="shopBtn2"><b>الحانوت</b><small>سلاح وطرابش وصحاب</small></button>
@@ -287,7 +287,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=32;
+const GAME_VERSION=33;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -2908,7 +2908,7 @@ const KEYS_WAR=[
  {top:'#3a2448',bot:'#f07a3a',far:'#9a4a30',near:'#4a2418',wall:'#b07048'},
  {top:'#05060f',bot:'#2a1e2a',far:'#2a1c22',near:'#120a0c',wall:'#7a6252'}];
 function warBG(i,d,c,b){i=VI(i);
- const ch=Math.min(7,i/10|0);let sd=71+i*29;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const hx=rgbToHex,nt=d.night;
+ const ch=Math.min(8,i/10|0);let sd=71+i*29;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const hx=rgbToHex,nt=d.night;
  const g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,d.top);g.addColorStop(0.72,d.bot);g.addColorStop(1,d.bot);b.fillStyle=g;b.fillRect(0,0,W,H);
  for(let k=0;k<170*nt;k++){b.fillStyle=`rgba(255,244,220,${0.2+r()*0.6})`;b.fillRect(r()*W|0,r()*H*0.55|0,r()<0.9?1:2,1)}
  if(nt<0.6){const sa=1-nt/0.6,sx=720,sy=140+nt*300;b.globalAlpha=sa*0.25;b.fillStyle='#ffd585';b.beginPath();b.arc(sx,sy,96,0,7);b.fill();b.globalAlpha=sa;b.fillStyle='#fff0c0';b.beginPath();b.arc(sx,sy,40,0,7);b.fill();b.globalAlpha=1}
@@ -2918,13 +2918,13 @@ function warBG(i,d,c,b){i=VI(i);
  // the Atlas: snow on the peaks
  if(ch===1){b.fillStyle='rgba(244,248,255,'+(0.85-nt*0.45)+')';for(let x=0;x<=W;x+=3){const y=335-50*Math.sin(x*0.005+i)-24*Math.sin(x*0.017+2)-8*Math.sin(x*0.06);if(y<300)b.fillRect(x,y,3,Math.max(3,(300-y)*0.6))}}
  // searchlights over the general's base at night
- if(nt>0.5&&ch<6)for(let k=0;k<2;k++){const bx=200+k*520,a=-1.25+k*0.55+Math.sin(i*1.7+k)*0.25;b.save();b.globalAlpha=(nt-0.5)*0.5;
+ if(nt>0.5&&(ch<6||ch===8))for(let k=0;k<2;k++){const bx=200+k*520,a=-1.25+k*0.55+Math.sin(i*1.7+k)*0.25;b.save();b.globalAlpha=(nt-0.5)*0.5;
   const gr=b.createLinearGradient(bx,430,bx+Math.cos(a)*520,430+Math.sin(a)*520);gr.addColorStop(0,'rgba(255,250,210,.8)');gr.addColorStop(1,'rgba(255,250,210,0)');b.fillStyle=gr;
   b.beginPath();b.moveTo(bx,430);b.lineTo(bx+Math.cos(a-0.07)*620,430+Math.sin(a-0.07)*620);b.lineTo(bx+Math.cos(a+0.07)*620,430+Math.sin(a+0.07)*620);b.fill();b.restore()}
  const L1=mk(W,H),L2=mk(W,H),L3=mk(W,H);
  const fog=(q,base,a)=>{const f=q.createLinearGradient(0,base-90,0,base+10);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(1,d.bot.replace('rgb','rgba').replace(')',`,${a})`));q.fillStyle=f;q.fillRect(0,base-90,W,H-base+90)};
  // far: the line of a ruined kasbah, towers with broken crenellations
- if(ch!==7){const q=L1[1],col=mix(hx(d.far),hx(d.bot),0.4);let x=-10;q.fillStyle=col;
+ if(ch!==7&&ch!==8){const q=L1[1],col=mix(hx(d.far),hx(d.bot),0.4);let x=-10;q.fillStyle=col;
   while(x<W){const w=40+r()*70|0,h=30+r()*70|0;q.fillRect(x,405-h,w,H);for(let mx=x;mx<x+w-6;mx+=12)if(r()<0.7)q.fillRect(mx,405-h-7,7,7);x+=w+(r()*14|0)}
   for(const tx of [150+r()*80,620+r()*120]){q.fillRect(tx,250,44,160);for(let k=0;k<4;k++)if(k!==2)q.fillRect(tx-4+k*14,242,8,8);q.fillStyle=mix(hx(d.bot),hx(d.far),0.2);q.beginPath();q.arc(tx+30,262,12,0,7);q.fill();q.fillStyle=col}
   fog(q,405,0.35)}
@@ -2932,13 +2932,13 @@ function warBG(i,d,c,b){i=VI(i);
  {const q=L2[1];
   if(ch<6)for(let k=0;k<3;k++){const sx=110+k*330+r()*80,sy=430;for(let p=0;p<16;p++){const u=p/16;q.fillStyle=`rgba(46,40,40,${0.42-u*0.32})`;q.beginPath();q.arc(sx+Math.sin(u*4+k)*20+u*u*90,sy-u*300,10+u*34,0,7);q.fill()}
    const gl=q.createRadialGradient(sx,sy,0,sx,sy,44);gl.addColorStop(0,'rgba(255,150,60,'+(0.3+nt*0.5)+')');gl.addColorStop(1,'rgba(255,150,60,0)');q.fillStyle=gl;q.fillRect(sx-44,sy-44,88,88)}
-  if(ch===3)harbour(q,d,r,nt);else if(ch===4)medina(q,d,r,nt);else if(ch===5)trainMid(q,d,r,nt);else if(ch===6)seaMid(q,d,r,nt);else if(ch===7)skyMid(q,d,r,nt);else{let x=-20;while(x<W){const w=60+r()*90|0,h=50+r()*90|0;q.fillStyle=d.far;q.fillRect(x,438-h,w,H);
+  if(ch===3)harbour(q,d,r,nt);else if(ch===4)medina(q,d,r,nt);else if(ch===5)trainMid(q,d,r,nt);else if(ch===6)seaMid(q,d,r,nt);else if(ch===7)skyMid(q,d,r,nt);else if(ch===8)snowMid(q,d,r,nt);else{let x=-20;while(x<W){const w=60+r()*90|0,h=50+r()*90|0;q.fillStyle=d.far;q.fillRect(x,438-h,w,H);
    q.beginPath();q.moveTo(x,438-h);for(let p=0;p<=w;p+=8)q.lineTo(x+p,438-h-(r()*14|0));q.lineTo(x+w,438-h);q.fill();
    for(let wy=438-h+16;wy<426;wy+=26)for(let wx=x+8;wx<x+w-12;wx+=20)if(r()<0.4){const fire=r()<0.12+nt*0.2;q.fillStyle=fire?`rgba(255,${120+r()*80|0},40,${0.6+nt*0.4})`:'rgba(0,0,0,.35)';q.fillRect(wx,wy,8,11);q.beginPath();q.arc(wx+4,wy,4,Math.PI,0);q.fill()}
    x+=w+(r()*30|0)}}
   fog(q,438,0.3)}
  // near: the wreck of a tank, palms, barbed wire, sandbags
- {const q=L3[1],col=d.near,ty=458;q.fillStyle=col;q.strokeStyle=col;if(ch===4)nearMedina(q,ty,r,nt,d);else if(ch===5)trainNear(q,ty,r,d);else if(ch===6)seaNear(q,ty,r,d);else if(ch===7)skyNear(q,ty,r,d);else{
+ {const q=L3[1],col=d.near,ty=458;q.fillStyle=col;q.strokeStyle=col;if(ch===4)nearMedina(q,ty,r,nt,d);else if(ch===5)trainNear(q,ty,r,d);else if(ch===6)seaNear(q,ty,r,d);else if(ch===7)skyNear(q,ty,r,d);else if(ch===8)snowNear(q,ty,r,d);else{
   const tx=140+r()*480|0;q.fillRect(tx,ty-26,110,26);q.beginPath();q.moveTo(tx+8,ty-26);q.lineTo(tx+20,ty-38);q.lineTo(tx+90,ty-38);q.lineTo(tx+102,ty-26);q.fill();q.fillRect(tx+34,ty-54,44,18);
   q.save();q.translate(tx+66,ty-46);q.rotate(-0.4);q.fillRect(0,-3,70,6);q.restore();
   if(ch===3)nearHarbour(q,ty,r);
@@ -2949,9 +2949,9 @@ function warBG(i,d,c,b){i=VI(i);
   for(let k=0;k<4;k++){const sx=r()*(W-60)|0;for(let p=0;p<3;p++)for(let s=0;s<4-p;s++){q.beginPath();q.ellipse(sx+s*16+p*8,ty-6-p*10,9,6,0,0,7);q.fill()}}}}
  return{sky:c,layers:[[L1[0],0.2,0.35],[L2[0],0.4,0.55],[L3[0],0.65,0.8]]}}
 // rammed earth (pisé) of the kasbah with a row of sandbags on top; the beams are planks of ammo crates
-function warTiles(d,base,i){i=VI(i);const ZEL=i>=40&&i<50,TRN=i>=50&&i<60,UW=i>=60&&i<70,SKY=i>=70&&i<80;
+function warTiles(d,base,i){i=VI(i);const ZEL=i>=40&&i<50,TRN=i>=50&&i<60,UW=i>=60&&i<70,SKY=i>=70&&i<80,SNW=i>=80&&i<90;
  const zf=1-d.night*0.35;
- const wall=(top,cracked)=>{const[c,g]=mk(T,T);if(TRN)return trainTile(g,c,top,zf,base);if(UW)return uwTile(g,c,top,zf,base);if(SKY)return skyTile(g,c,top,zf);g.fillStyle=rgb(base);g.fillRect(0,0,T,T);
+ const wall=(top,cracked)=>{const[c,g]=mk(T,T);if(TRN)return trainTile(g,c,top,zf,base);if(UW)return uwTile(g,c,top,zf,base);if(SKY)return skyTile(g,c,top,zf);if(SNW)return snowTile(g,c,top,zf,base);g.fillStyle=rgb(base);g.fillRect(0,0,T,T);
   g.fillStyle=rgb(shadeA(base,0.86));g.fillRect(0,10,T,1);g.fillRect(0,21,T,1);
   g.fillStyle=rgb(shadeA(base,1.12));[[3,4],[17,7],[9,15],[25,13],[5,26],[20,24]].forEach(([x,y])=>g.fillRect(x,y,3,1));
   g.fillStyle=rgb(shadeA(base,0.7));[[12,3],[27,5],[6,17],[22,18],[14,28]].forEach(([x,y])=>g.fillRect(x,y,2,2));
@@ -2963,7 +2963,7 @@ function warTiles(d,base,i){i=VI(i);const ZEL=i>=40&&i<50,TRN=i>=50&&i<60,UW=i>=
  const beam=(()=>{const[c,g]=mk(T,T);
   g.fillStyle=rgb(shadeA(hex(ZEL?'#7a4a28':'#6a6a3a'),zf));g.fillRect(0,0,T,13);g.fillStyle=rgb(shadeA(hex(ZEL?'#a06a3a':'#8a8a4c'),zf));g.fillRect(0,0,T,3);g.fillStyle=rgb(shadeA(hex(ZEL?'#4a2a14':'#44442a'),zf));g.fillRect(0,11,T,2);g.fillRect(0,0,2,13);g.fillRect(30,0,2,13);
   g.fillStyle=rgb(shadeA(hex(ZEL?'#d8a868':'#e8d890'),zf));g.fillRect(10,5,12,1);g.fillRect(10,8,8,1);return c})();
- return{wall:wall(false,false),wallTop:wall(true,false),crack:wall(false,true),crackTop:wall(true,true),beam,ice:beam}}
+ return{wall:wall(false,false),wallTop:wall(true,false),crack:wall(false,true),crackTop:wall(true,true),beam,ice:SNW?iceTile(zf):beam}}
 
 // ---------- the fight ----------
 const pcx=()=>P.x+P.w/2,pcy=()=>P.y+P.h/2;
@@ -3002,7 +3002,9 @@ function warApi(){return{
  armor:(c,r,o={})=>foe('armor',c,r,o),
  diver:(c,r,o={})=>foe('diver',c,r,o),shark:(c,r,o={})=>foe('shark',c,r,o),sub:(c,r,o={})=>foe('sub',c,r,o),gsub:(c,r,o={})=>foe('gsub',c,r,o),
  mine:(c,r,o={})=>{const f=foe('mine',c,r,o);f.cnt=false;return f},jelly:(c,r,o={})=>{const f=foe('jelly',c,r,o);f.cnt=false;return f},vent:(c,r)=>{L.vents.push({x:c*T+16,y:r*T,t:rand()*2})},
- jet:(c,r,o={})=>foe('jet',c,r,o),balloon:(c,r,o={})=>{const f=foe('balloon',c,r,o);f.cnt=false;return f},flak:(c,r,o={})=>foe('flak',c,r,o),zep:(c,r,o={})=>foe('zep',c,r,o),
+ jet:(c,r,o={})=>foe('jet',c,r,o),
+ skier:(c,r,o={})=>foe('skier',c,r,o),guard:(c,r,o={})=>foe('guard',c,r,o),yeti:(c,r,o={})=>foe('yeti',c,r,o),
+ cam:(c,r,o={})=>{const f=foe('cam',c,r,o);f.cnt=false;f.ca=0;return f},spot:(c,r,o={})=>{const f=foe('spot',c,r,o);f.cnt=false;f.ca=Math.PI/2;return f},balloon:(c,r,o={})=>{const f=foe('balloon',c,r,o);f.cnt=false;return f},flak:(c,r,o={})=>foe('flak',c,r,o),zep:(c,r,o={})=>foe('zep',c,r,o),
  boss:(c,r,o={})=>foe('boss',c,r,o),
  wcrate:(c,r)=>foe('crate',c,r,{}),
  barrel:(c,r)=>foe('barrel',c,r,{}),
@@ -3337,7 +3339,7 @@ function drawWar(){const w=L.war;if(!w)return;drawWater();drawTrain();drawGold()
   else if(b.id==='rocket'){cx.fillStyle='#5e6e34';cx.fillRect(-10,-3,14,6);cx.fillStyle='#c0302a';cx.fillRect(4,-2,4,4);cx.fillStyle='#ffd070';cx.fillRect(-15,-2,5,4)}
   else{cx.fillStyle='rgba(255,230,140,.4)';cx.fillRect(-9,-2,11,4);cx.fillStyle='#fff6c8';cx.fillRect(-5,-1,7,2)}
   cx.restore()}
- drawTunnel();drawFX(w);drawDeep();
+ drawSnow();drawTunnel();drawCones();drawFX(w);drawDeep();
  cx.font='bold 13px Tajawal,sans-serif';cx.textAlign='center';
  for(const p of w.pops){cx.globalAlpha=Math.max(0,1-p.t/0.8);cx.fillStyle='#1d1420';cx.fillText(p.txt,p.x+1,p.y-p.t*40+1);cx.fillStyle='#ffd85a';cx.fillText(p.txt,p.x,p.y-p.t*40)}cx.globalAlpha=1;
  if(w.inv>0&&!w.veh&&state==='play'){cx.strokeStyle=`rgba(154,240,255,${0.3+0.3*Math.sin(L.t*20)})`;cx.lineWidth=2;cx.beginPath();cx.arc(P.x+P.w/2,P.y+P.h/2,24,0,7);cx.stroke()}
@@ -3488,6 +3490,7 @@ function farLand(b,d,i,ch){const hx=rgbToHex,col=mix(hx(d.bot),hx(d.far),0.4);
  if(ch===5){trainFar(b,d,i);return}
  if(ch===6){seaFar(b,d,i);return}
  if(ch===7){skyFar(b,d,i);return}
+ if(ch===8){snowFar(b,d,i);return}
  if(ch===2){for(let k=0;k<2;k++){b.fillStyle=k?mix(hx(d.bot),hx(d.far),0.65):col;b.beginPath();b.moveTo(0,H);
    for(let x=0;x<=W;x+=4)b.lineTo(x,(k?380:350)-Math.abs(Math.sin(x*0.004*(k?1.6:1)+i+k*2))*(k?50:70)-10*Math.sin(x*0.013+k));b.lineTo(W,H);b.fill()}
   return}
@@ -4142,6 +4145,94 @@ const KILLX={
  flak:f=>{f.dead=true;L.war.kills++;onKill(f);coins(f.x,f.y-14,f.val);boom(f.x,f.y-14,50,false)}};
 
 const US=n=>({...WS(n),sea:1,uw:1,noveh:1,o2:28}),SK=n=>({...WS(n),veh:'wing',parX:20}),SKF=F=>F('#',0,29,14,16);
+
+// =============== v33: chapter 9, the snow (levels 81-90), with stealth levels: guards, cameras and searchlights ===============
+const KEYS_WAR9=[
+ {top:'#6aa8e0',bot:'#eef4fa',far:'#b8c8dc',near:'#5a6a84',wall:'#8a94a8'},
+ {top:'#5a6488',bot:'#f0b8b0',far:'#9a90ac',near:'#3c3a58',wall:'#7a7a90'},
+ {top:'#070a1c',bot:'#26304e',far:'#283450',near:'#0c1020',wall:'#4a5064'}];
+const SNOWS={shirt:'#e8ecf2',sh2:'#c8d0dc',pants:'#d8dee8',boot:'#3a3a44',helm:'#f0f2f6',helm2:'#c0c8d4',skin:'#d9a066',belt:'#5a6270'};
+const GUARD={shirt:'#3a4658',sh2:'#2a3444',pants:'#2e3848',boot:'#1a1a20',helm:'#2a2e3a',helm2:'#1a1e28',skin:'#d9a066',belt:'#1a1a20'};
+Object.assign(FOE,{skier:{w:22,h:30,hp:3,val:10},guard:{w:16,h:32,hp:2,val:9},cam:{w:22,h:14,hp:2,val:4},spot:{w:30,h:64,hp:6,val:8},yeti:{w:130,h:130,hp:300,val:800}});
+Object.assign(DYING,{yeti:2.6});
+Object.assign(BOSSN,{yeti:'اليتي ديال بوكرش'});
+Object.assign(BOSSDIE,{yeti:'اليتي طاح فالثلج... وبوكرش هرب على رجليه'});
+Object.assign(CRUSH,{guard:1,skier:1});
+// ---------- stealth: is Hammadi inside a cone of light, with nothing in between? ----------
+function coneSees(x,y,a,rng,half){if(state!=='play')return false;const dx=pcx()-x,dy=pcy()-y,d=Math.hypot(dx,dy);if(d>rng)return false;
+ const da=Math.atan2(Math.sin(Math.atan2(dy,dx)-a),Math.cos(Math.atan2(dy,dx)-a));if(Math.abs(da)>half)return false;
+ for(let k=1;k<10;k++)if(wallAt(x+dx*k/10,y+dy*k/10))return false;return true}
+function raiseAlarm(){const w=L.war;if(!w||w.alarm)return;w.alarm=1;w.al=0;RUN.seen=1;toast('🚨 شافوك! الإنذار!',1800);sfx('ufo');shake=Math.max(shake,reduce?0:5);
+ for(const f of L.saws)if(f.type==='guard'&&!f.dead){f.alert=1;f.st='walk';f.cd=0.4}
+ const g=[];for(let c=2;c<28;c++)if(wallAt(c*T+16,14*T+16)&&!wallAt(c*T+16,13*T+16))g.push(c);
+ for(let k=0;k<2&&g.length;k++){const c=g[rand()*g.length|0];foe('rifle',c,14,{para:1,x0:Math.max(1,c-4),x1:Math.min(28,c+4)})}}
+function coneOf(s){if(s.type==='guard')return s.alert||s.dead||s.dying?null:{x:s.x+s.face*8,y:s.y-22,a:(s.face>0?0:Math.PI)+Math.sin(s.t*2)*0.06,r:5.5*T,h:0.32};
+ if(s.type==='cam')return s.dead?null:{x:s.x,y:s.y+4,a:s.ca,r:6*T,h:0.26};
+ if(s.type==='spot')return s.dead?null:{x:s.x,y:s.y-60,a:s.ca,r:11*T,h:0.11};return null}
+Object.assign(FOE_UPD,{
+ guard(s,dt){if(s.alert){FOE_UPD.rifle(s,dt);return}s.mv=0;if(arrive(s,dt))return;
+  if(s.st==='look'){s.tm-=dt;if(s.tm<=0){s.st='walk';s.face=-s.face}}
+  else{s.x+=s.face*34*dt;s.mv=1;if(s.x<s.x0){s.x=s.x0;s.st='look';s.tm=1.3}if(s.x>s.x1){s.x=s.x1;s.st='look';s.tm=1.3}}
+  const c=coneOf(s);if(c&&coneSees(c.x,c.y,c.a,c.r,c.h))raiseAlarm()},
+ cam(s,dt){const base=s.o.dir>0?0.5:Math.PI-0.5;s.ca=base+Math.sin(s.t*0.7+(s.o.ph||0))*0.55;const c=coneOf(s);if(c&&coneSees(c.x,c.y,c.a,c.r,c.h))raiseAlarm()},
+ spot(s,dt){s.ca=Math.PI/2+Math.sin(s.t*0.55+(s.o.ph||0))*(s.o.sw||0.95);const c=coneOf(s);if(c&&coneSees(c.x,c.y,c.a,c.r,c.h))raiseAlarm()},
+ skier(s,dt){s.mv=2;
+  if(s.st==='enter'||s.st==='walk'){s.st='wait';s.tm=s.o.delay||0.6;s.x=s.face>0?-40:W+40}
+  if(s.st==='wait'){s.tm-=dt;if(s.tm<=0){s.st='ski';sfx('whoosh')}return}
+  s.x+=s.face*(s.o.sp||250)*dt;s.cd-=dt;if(Math.random()<dt*30)parts.push({x:s.x-s.face*10,y:s.y-2,vx:-s.face*60,vy:-40-Math.random()*40,l:0.4,col:'rgba(250,252,255,.9)',sz:3,g:0.4});
+  if(state==='play'&&s.cd<=0&&(pcx()-s.x)*s.face>30&&Math.abs(pcx()-s.x)<360){ebullet(s.x+s.face*12,s.y-20,pcx(),pcy(),330);s.cd=0.8*ez()}
+  if(s.face>0?s.x>W+40:s.x<-40){s.face=-s.face;s.st='wait';s.tm=1.4+rand()}},
+ // BOUKRECH'S YETI: ice boulders, a stamp that brings the icicles down, a charge, skiers on call
+ yeti(s,dt){if(s.dying){vehDie(s,dt);return}const ph2=s.hp<s.max*0.5;s.cd-=dt;if(s.fl>0)s.fl-=dt;
+  if(s.st==='charge'){s.x+=s.face*(ph2?330:270)*dt;s.mv=2;if(Math.random()<dt*20)dust(s.x-s.face*40,s.y,3);if(s.x<s.x0||s.x>s.x1){s.x=Math.max(s.x0,Math.min(s.x1,s.x));s.st='walk';s.cd=1*ez();shake=Math.max(shake,reduce?0:8);sfx('thud')}return}
+  if(s.st==='jump'){s.vy+=1500*dt;s.y+=s.vy*dt;if(s.y>=s.gy){s.y=s.gy;s.st='walk';shake=reduce?0:14;sfx('thud');boom(s.x,s.y-4,70,true);
+    for(let k=0;k<(ph2?6:4);k++){const x=40+rand()*(W-80);mark(x,surfY(x,0),0.7+k*0.12)}s.cd=1.2*ez()}return}
+  s.mv=0;if(s.cd>0||state!=='play'){towardP(s);return}const seq=['throw','stomp','throw','charge','call'],a=seq[(s.seq=(s.seq||0)+1)%seq.length];towardP(s);
+  if(a==='throw'){for(let k=0;k<(ph2?3:2);k++)L.timers.push({t:k*0.45,fn:()=>{if(s.dying||s.dead)return;s.fl=0.15;lob(s.x+s.face*40,s.y-120,pcx()+(rand()-0.5)*60,surfY(pcx(),P.y),1.0,52);sfx('grunt')}});s.cd=1.6*ez()}
+  else if(a==='stomp'){s.st='jump';s.vy=-720;sfx('roar')}
+  else if(a==='charge'){s.st='charge';sfx('roar')}
+  else{const live=L.saws.filter(f=>f.kind==='foe'&&f.cnt&&!f.dying&&!f.dead&&f!==s).length;if(live<3){foe('skier',0,14,{from:1,delay:0.3});if(ph2)foe('skier',0,14,{from:-1,delay:1})}s.cd=1*ez()}}});
+Object.assign(HURT2,{skier:s=>s.st==='ski'?{x:s.x-10,y:s.y-26,w:20,h:24}:null,guard:()=>null,cam:()=>null,spot:()=>null,yeti:s=>({x:s.x-55,y:s.y-120,w:110,h:120})});
+Object.assign(KILLX,{
+ cam:f=>{f.dead=true;spark(f.x,f.y,'#9af0ff',10);sfx('glass');coins(f.x,f.y,f.val)},
+ spot:f=>{f.dead=true;boom(f.x,f.y-50,40,false);coins(f.x,f.y-30,f.val)}});
+// a guard hit without being killed calls the alarm
+const HURTF0=hurtFoe;hurtFoe=function(f,d){HURTF0(f,d);if(f.type==='guard'&&f.hp>0&&!f.dead)raiseAlarm()};
+Object.assign(DRAW2,{
+ guard(s,x,y){cx.save();cx.translate(x,y);cx.scale(s.face,1);if(s.air)drawChute();Object.assign(SOLD,GUARD);drawMan(s,'rifle');Object.assign(SOLD,SOLD0);
+  WR('#ffe8a0',8,-24,4,3);if(!s.alert&&s.st==='look'){cx.fillStyle='#ffe27a';cx.font='bold 12px sans-serif';cx.fillText('?',-2,-40)}if(s.alert){cx.fillStyle='#ff4a3a';cx.font='bold 13px sans-serif';cx.fillText('!',-2,-40)}cx.restore()},
+ cam(s,x,y){WR('#3a3a40',x-3,y-8,6,8);cx.save();cx.translate(x,y+4);cx.rotate(s.ca);WR('#5a5e6a',-6,-6,18,12);WR('#2a2a30',12,-4,4,8);cx.fillStyle=((s.t*3)|0)%2?'#ff3a2a':'#6a1a14';cx.fillRect(-4,-4,3,3);cx.restore()},
+ spot(s,x,y){WR('#4a4a52',x-3,y-60,6,60);WR('#3a3a40',x-14,y-4,28,4);for(let k=0;k<3;k++){WR('#4a4a52',x-12+k*8,y-56+k*18,3,16)}cx.save();cx.translate(x,y-60);cx.rotate(s.ca-Math.PI/2);WR('#6a6e7a',-10,-6,20,14);WR('#fff8d0',-8,6,16,3);cx.restore();if(s.hp<s.max)hpBar(x,y-74,30,s.hp/s.max)},
+ skier(s,x,y){cx.save();cx.translate(x,y);cx.scale(s.face,1);const P0=Object.assign({},SOLD);Object.assign(SOLD,SNOWS);drawMan(Object.assign({},s,{mv:0}),'rifle');Object.assign(SOLD,P0);
+  WR('#c0302a',-16,-2,34,3);WR('#c0302a',16,-5,3,3);WR('#3a3a44',-8,-26,2,24);WR('#3a3a44',10,-26,2,24);cx.restore();if(s.hp<s.max)hpBar(x,y-40,24,s.hp/s.max)},
+ yeti(s,x,y){cx.save();cx.translate(x,y);cx.scale(s.face,1);const st=s.mv?Math.sin(s.t*(s.st==='charge'?14:6)):0,R=WR;
+  for(const [lx,ph] of [[-30,1],[18,-1]]){R('#d8e0ea',lx+Math.round(st*6*ph),-36,26,36);R('#a8b4c4',lx+Math.round(st*6*ph),-6,28,6)}
+  cx.fillStyle=WC('#eef2f8');cx.beginPath();cx.ellipse(0,-76,58,52,0,0,7);cx.fill();cx.fillStyle=WC('#d0d8e4');cx.beginPath();cx.ellipse(-10,-60,36,28,0,0,7);cx.fill();
+  for(let k=0;k<9;k++){cx.fillStyle=WC('#ffffff');cx.beginPath();cx.arc(-50+k*12,-120+Math.abs(k-4)*3,9,0,7);cx.fill()}
+  R('#7aa0c8',20,-112,34,30);R('#5a80a8',20,-90,34,6);R('#1d1420',30,-106,6,6);R('#1d1420',44,-106,6,6);R('#ff3a2a',32,-104,2,2);R('#ff3a2a',46,-104,2,2);R('#f0f0f0',30,-90,4,6);R('#f0f0f0',44,-90,4,6);
+  R('#5a6270',-36,-128,72,8);R('#c0302a',-30,-126,60,3);R('#3a3a44',-4,-140,8,14);
+  const arm=s.fl>0?-50:Math.round(st*8);R('#e0e6ee',36,-80+arm,26,16);R('#c8d0dc',56,-80+arm,10,18);R('#e0e6ee',-62,-78-arm*0.5,24,16);
+  if(s.fl>0){cx.fillStyle='#bfe8ff';cx.beginPath();cx.arc(70,-130,16,0,7);cx.fill()}cx.restore()}});
+const SOLD0=Object.assign({},SOLD);
+// ---------- the look: the cones of light, the snow falling, the alarm ----------
+function drawCones(){for(const s of L.saws){if(s.kind!=='foe')continue;const c=coneOf(s);if(!c)continue;
+ const g=cx.createRadialGradient(c.x,c.y,4,c.x,c.y,c.r);g.addColorStop(0,'rgba(255,240,170,.42)');g.addColorStop(1,'rgba(255,240,170,0)');cx.fillStyle=g;
+ cx.beginPath();cx.moveTo(c.x,c.y);cx.arc(c.x,c.y,c.r,c.a-c.h,c.a+c.h);cx.closePath();cx.fill()}
+ const w=L.war;if(w&&w.alarm&&state==='play'){w.al=(w.al||0)+1/60;cx.fillStyle=`rgba(255,30,20,${0.08+0.07*Math.sin(L.t*9)})`;cx.fillRect(-40,-40,W+80,H+80)}}
+function drawSnow(){const v=VI(L.i);if(v<80||v>=90)return;const n=LEVELS[L.i].storm?220:90,wd=(L.wind||0)*1.4;
+ cx.fillStyle='rgba(255,255,255,.85)';for(let k=0;k<n;k++){const sp=40+(k%7)*12,x=((k*173+L.t*(wd+Math.sin(k)*10))%(W+40)+W+40)%(W+40)-20,y=((k*97+L.t*sp)%(H+20))-10;cx.fillRect(x|0,y|0,k%3?2:3,k%3?2:3)}}
+function snowTile(g,c,top,zf,base){g.fillStyle=rgb(base);g.fillRect(0,0,T,T);g.fillStyle=rgb(shadeA(base,0.8));[[4,8],[18,14],[10,24],[26,26]].forEach(([x,y])=>g.fillRect(x,y,4,3));g.fillStyle=rgb(shadeA(base,1.15));[[12,6],[24,18],[3,20]].forEach(([x,y])=>g.fillRect(x,y,3,2));
+ if(top){g.fillStyle=`rgb(${245*zf|0},${248*zf|0},${252*zf|0})`;g.fillRect(0,0,T,7);for(const [x,h] of [[3,4],[11,2],[19,5],[27,3]])g.fillRect(x,7,3,h);g.fillStyle=`rgb(${210*zf|0},${222*zf|0},${238*zf|0})`;g.fillRect(0,6,T,1)}return c}
+function iceTile(zf){const[c,g]=mk(T,T);g.fillStyle=`rgb(${170*zf|0},${214*zf|0},${240*zf|0})`;g.fillRect(0,0,T,T);g.fillStyle=`rgb(${210*zf|0},${238*zf|0},${252*zf|0})`;g.fillRect(0,0,T,4);g.fillRect(4,8,10,2);g.fillRect(18,18,8,2);g.fillStyle=`rgb(${120*zf|0},${170*zf|0},${210*zf|0})`;g.fillRect(0,T-3,T,3);return c}
+function snowFar(b,d,i){const hx=rgbToHex;for(let k=0;k<2;k++){const base=k?380:330;b.fillStyle=k?MX(d.bot,d.far,0.7):MX(d.bot,d.far,0.4);b.beginPath();b.moveTo(0,H);
+  for(let x=0;x<=W;x+=8)b.lineTo(x,base-80*Math.abs(Math.sin(x*0.006+i+k))-30*Math.sin(x*0.021+k));b.lineTo(W,H);b.fill();
+  b.fillStyle=`rgba(250,252,255,${0.85-d.night*0.4})`;for(let x=0;x<=W;x+=4){const y=base-80*Math.abs(Math.sin(x*0.006+i+k))-30*Math.sin(x*0.021+k);if(y<base-50)b.fillRect(x,y,4,Math.max(4,(base-50-y)*0.5))}}}
+function pine(q,x,y,s,col,snow){q.fillStyle=col;q.fillRect(x-2*s,y-12*s,4*s,12*s);for(let n=0;n<4;n++){const w=(20-n*4)*s,yy=y-10*s-n*12*s;q.fillStyle=col;q.beginPath();q.moveTo(x-w,yy);q.lineTo(x+w,yy);q.lineTo(x,yy-18*s);q.fill();q.fillStyle=snow;q.fillRect(x-w*0.6,yy-3*s,w*1.2,2*s)}}
+function snowMid(q,d,r,nt){for(let k=0;k<14;k++)pine(q,r()*W,440+r()*20,1+r()*0.8,MX(d.far,'#2a4a3a',0.35),'rgba(250,252,255,.8)');
+ const bx=200+r()*500|0;q.fillStyle=MX(d.far,d.near,0.3);q.fillRect(bx,380,160,60);q.fillRect(bx+20,350,40,30);q.fillStyle='rgba(250,252,255,.9)';q.fillRect(bx-4,376,168,6);q.fillRect(bx+16,346,48,5);
+ for(let k=0;k<5;k++){q.fillStyle=nt>0.5?'rgba(255,220,140,.8)':'rgba(40,50,70,.6)';q.fillRect(bx+14+k*28,396,10,10)}}
+function snowNear(q,ty,r,d){for(let k=0;k<6;k++)pine(q,r()*W,ty+8,1.6+r()*0.8,d.near,'rgba(240,246,252,.85)');q.fillStyle=d.near;for(let x=10;x<W;x+=60){q.fillRect(x,ty-26,4,26)}q.fillRect(0,ty-22,W,2);q.fillRect(0,ty-12,W,2)}
+
 // ---------- the levels ----------
 const WG=F=>F('#',0,29,14,16);
 const WS=n=>({stages:n,cp:true,floor:st=>`الساحة ${st+1} من ${n}`,say:st=>st===n-1?'الساحة الأخيرة... شد مزيان':'الساحة '+(st+1)+' من '+n});
@@ -4675,6 +4766,69 @@ const WAR=[
   if(st===0){A.jet(0,5,{from:1});A.jet(0,10,{from:-1,delay:2});A.balloon(16,8)}
   else if(st===1){A.heli(22,5,{hp:40});A.flak(11,10);A.drone(20,6);A.hostage(20,7)}
   else{if(a===0)A.say('الزيبلين! القنابل، المدافع والدرونات... ما توقفش');A.zep(20,7)}}}
+,
+{name:'الثلج',...WS(2),hype:'بوكرش طاح بالمظلّة فالجبل ديال الثلج... وعندو تما قاعدة سرية',
+ map(F,S,a,st){WG(F);if(st===0)F('#',12,14,12,13);else{F('#',8,9,11,13);F('#',19,21,10,10)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'مول السكي كيجي بالزربة: نقز عليه ولا ضربو من بعيد':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('الثلج! والعسكر ديال بوكرش لابسين البيض باش ما يبانوش');A.soldier(20,14,{x0:16,x1:26});A.skier(0,14,{from:1,delay:2});A.wcrate(6,14)}
+  else{A.skier(0,14,{from:-1,delay:1});A.soldier(20,10,{x0:19,x1:21});A.grenadier(25,14,{x0:23,x1:27});A.hostage(15,14)}}},
+{name:'الجليد كيزلق',...WS(2),hype:'الأرض جليد... اللي ما حكمش راسو كيزلق',
+ map(F,S,a,st){WG(F);if(st===0){F('i',8,20,14,14);F('#',22,23,12,13)}else{F('i',4,12,14,14);F('i',18,26,14,14);F('#',14,15,11,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'فوق الجليد: حبس من بكري':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('الجليد كيزلق! حبس من بكري');A.moto(25,14,{x0:6,x1:27});A.soldier(23,12,{x0:22,x1:23})}
+  else{A.knife(10,14,{x0:4,x1:12});A.moto(24,14,{x0:17,x1:27});A.soldier(15,11,{x0:14,x1:15});A.hostage(27,14)}}},
+{name:'التخفّي',...WS(2),stealth:1,dark:0.55,hype:'القاعدة ديال بوكرش... العساسة كيدورو بالضو. ما يشوفوكش',
+ map(F,S,a,st){WG(F);if(st===0){F('#',10,11,12,13);F('#',19,20,12,13)}else{F('#',7,8,12,13);F('#',15,16,11,13);F('#',23,24,12,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'ضرب العساس من اللور، ولا بقا بعيد على الضو ديالو':a===2?'إلا شافك كيعيّط على العسكر... وكتخسر النجمة':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('التخفّي! إلا دخلتي فالضو ديال العساس كيعيّط. جي من اللور');A.guard(15,14,{x0:13,x1:18});A.guard(25,14,{x0:22,x1:27})}
+  else{A.guard(12,14,{x0:10,x1:14});A.guard(20,14,{x0:18,x1:22});A.guard(27,14,{x0:26,x1:28});A.hostage(19,14)}}},
+{name:'العاصفة الثلجية',...WS(2),storm:1,wind:-55,hype:'العاصفة الثلجية... ما كتشوف والو قدامك',
+ map(F,S,a,st){WG(F);if(st===1){F('#',10,12,11,11);F('#',20,22,11,11)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الريح كتدفعك للور: زيد للقدام':null,
+ setup(A,a,st){A.war();L.wind=-55;
+  if(st===0){if(a===0)A.say('العاصفة! الريح كتدفعك والثلج كيغطّي كلشي');A.skier(0,14,{from:1});A.skier(0,14,{from:-1,delay:3});A.soldier(22,14,{x0:18,x1:27})}
+  else{A.sniper(21,11);A.grenadier(11,11,{x0:10,x1:12});A.skier(0,14,{from:1,delay:2});A.hostage(26,14)}}},
+{name:'القاعدة السرية',...WS(2),stealth:1,dark:0.62,hype:'الكاميرات كتشوف كلشي... ضربها قبل ما تشوفك',
+ map(F,S,a,st){WG(F);F('#',0,29,0,1);if(st===0){F('#',13,14,11,13)}else{F('#',9,10,11,13);F('#',20,21,2,7)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الكاميرا كتهرّس بجوج رصاصات':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('الكاميرات! ضربهم وهوما ما شايفينكش');A.cam(8,2,{dir:1});A.cam(22,2,{dir:-1,ph:1});A.guard(20,14,{x0:17,x1:26})}
+  else{A.cam(5,2,{dir:1});A.cam(25,2,{dir:-1,ph:2});A.guard(15,14,{x0:12,x1:18});A.guard(25,14,{x0:23,x1:27});A.hostage(17,14)}}},
+{name:'كهف الجليد',...WS(2),hype:'الكهف ديال الجليد... والقرون ديالو كيطيحو',
+ map(F,S,a,st){WG(F);F('#',0,29,0,2);if(st===0){for(const c of [7,11,16,21,25])S('I',c,3);F('i',9,18,14,14)}else{for(const c of [6,9,14,18,23])S('I',c,3);F('#',12,13,11,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'القرون ديال الجليد كيطيحو ملي تدوز تحتهم':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('كهف الجليد! شوف الفوق');A.soldier(19,14,{x0:15,x1:24});A.knife(24,14,{x0:21,x1:27})}
+  else{A.grenadier(12,10,{x0:12,x1:13});A.soldier(22,14,{x0:18,x1:27});A.knife(8,14,{x0:5,x1:10});A.hostage(26,14)}}},
+{name:'الكاشفات',...WS(2),stealth:1,dark:0.68,hype:'الكاشفات كتدور فالليل... تخبّى فالظلام',
+ map(F,S,a,st){WG(F);if(st===0){F('#',8,9,12,13);F('#',20,21,12,13)}else{F('#',11,12,12,13);F('#',18,19,11,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الكاشف كيدور: تسنّى حتى يبعد عاد دوز':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('الكاشفات! تسنّى الضو يبعد عاد دوز');A.spot(14,14,{sw:0.9});A.guard(24,14,{x0:22,x1:27})}
+  else{A.spot(9,14,{sw:0.8});A.spot(22,14,{sw:0.95,ph:2});A.guard(15,14,{x0:13,x1:17});A.guard(26,14,{x0:24,x1:28});A.hostage(15,14)}}},
+{name:'الليل فالثلج',...WS(2),hype:'الليل فالجبل... والقناصة مخبّيين فالثلج',
+ map(F,S,a,st){WG(F);if(st===0){F('#',15,17,11,11);F('#',23,26,10,10)}else{F('#',8,10,10,10);F('#',20,22,11,11)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'القناص: الخط الحمر كيبان قبل ما يضرب':null,
+ setup(A,a,st){A.war();
+  if(st===0){A.sniper(25,10);A.skier(0,14,{from:1,delay:1});A.soldier(16,11,{x0:15,x1:17})}
+  else{A.sniper(9,10);A.sniper(21,11);A.skier(0,14,{from:-1,delay:2});A.dog(24,14,{x0:18,x1:27});A.hostage(27,14)}}},
+{name:'المخزن ديال بوكرش',...WS(3),stealth:1,dark:0.65,hype:'المخزن فين خبّا بوكرش السلاح... العساسة والكاميرات والكاشفات',
+ map(F,S,a,st){WG(F);if(st<2)F('#',0,29,0,1);if(st===0){F('#',10,11,11,13);F('#',20,21,11,13)}else if(st===1){F('#',14,15,11,13)}else{F('#',8,9,12,13);F('#',18,19,12,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'ضرب الكاميرا قبل العساس':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('المخزن! إلا ما شافك حتى واحد كتربح النجمة');A.cam(15,2,{dir:-1});A.guard(16,14,{x0:13,x1:18});A.guard(25,14,{x0:23,x1:27})}
+  else if(st===1){A.cam(6,2,{dir:1});A.cam(24,2,{dir:-1,ph:1});A.guard(9,14,{x0:6,x1:12});A.guard(22,14,{x0:18,x1:26});A.hostage(26,14)}
+  else{A.spot(13,14,{sw:0.9});A.spot(23,14,{sw:0.8,ph:1.5});A.guard(16,14,{x0:14,x1:17});A.guard(27,14,{x0:25,x1:28})}}},
+{name:'اليتي',...WS(3),hype:'بوكرش درّب اليتي ديال الجبل... وهادي هي المعركة الأخيرة',
+ map(F,S,a,st){WG(F);if(st===0)F('#',13,14,12,13);else if(st===1){F('#',9,10,11,13);F('#',19,20,11,13)}S('P',2,13);S('D',st===2?2:28,13)},
+ hint:a=>a===1?'ملي كينقز اليتي كيطيّح الجليد: شوف الدواير الحمرين':a===2?'ملي كيجري عليك: نقز فوقو':null,
+ setup(A,a,st){A.war();
+  if(st===0){A.skier(0,14,{from:1,delay:1});A.soldier(20,14,{x0:16,x1:26});A.wcrate(6,14)}
+  else if(st===1){A.sniper(19,11);A.skier(0,14,{from:-1,delay:2});A.moto(25,14,{x0:12,x1:27});A.hostage(14,14)}
+  else{if(a===0)A.say('اليتي! الحجر ديال الجليد، النقزة والجرية... ما توقفش');A.yeti(23,14,{x0:4,x1:26})}}}
 ];
 
 // ---------- the dirham run: after every level of the war, Hammadi drives his jeep down a road of 3 lanes and picks up the money ----------
@@ -4682,7 +4836,7 @@ const WAR=[
 let RACE=null,raceWon=false;
 const RV=3,RROW=0.34;
 function startRace(i){const d=tod(i),v=VI(i),big=v%10===9||!!M.secret;
- RACE={i,d,big,bt:2.5,hx:1,hl:1,booms:[],ch:Math.min(4,v/10|0),t:-1.6,T:big?26:16,dist:0,sp:1.1,lane:1,lx:1,hop:0,inv:0,got:0,objs:[],next:0.9,rows:0,snake:1,done:0,pl:!!K.l,pr:!!K.r,sh:0,pops:[],hf:0};
+ RACE={i,d,big,bt:2.5,hx:1,hl:1,booms:[],ch:[0,1,2,3,4,3,3,0,1][Math.min(8,v/10|0)],t:-1.6,T:big?26:16,dist:0,sp:1.1,lane:1,lx:1,hop:0,inv:0,got:0,objs:[],next:0.9,rows:0,snake:1,done:0,pl:!!K.l,pr:!!K.r,sh:0,pops:[],hf:0};
  state='race';K.f=false;K.jp=false;toast(big?'الجولة الكبيرة! الدراهم مضاعفة، والهليكوبتر كتطيّح القنابل: هرب من الدايرة الحمرا':'جولة الفلوس! ⬅ ➡ بدّل الطريق، ونقز فوق الحواجز',2600);sfx('stairs')}
 function raceRow(R,at){R.rows++;const n=R.rows;
  if(n%5===0){const free=R.snake,others=[0,1,2].filter(l=>l!==free),k=Math.random()<0.45?2:1;
@@ -4776,7 +4930,7 @@ function chapStars(c){const s=mode==='war'?(prog.stars||{}):warStars();let n=0;f
 const starTxt=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 function clockTick(){if(!L||!L.war)return;const cs=$('clockStat');if(!cs)return;if(cs.firstChild&&cs.firstChild.nodeType===3)cs.firstChild.textContent=M.surv?'الموجة':'الوقت';
  if(M.surv){cs.hidden=false;setText('clock',String(L.war.wave||0));return}
- if(mode!=='war'){cs.hidden=true;return}cs.hidden=false;const t=RUN.tt||0,p=parOf(L.i),f=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0');
+ if(mode!=='war'){cs.hidden=true;return}cs.hidden=false;if(LEVELS[L.i].stealth){if(cs.firstChild&&cs.firstChild.nodeType===3)cs.firstChild.textContent='التخفّي';setText('clock',RUN.seen?'شافوك':'ما شافوكش');return}if(cs.firstChild&&cs.firstChild.nodeType===3)cs.firstChild.textContent='الوقت';const t=RUN.tt||0,p=parOf(L.i),f=s=>(s/60|0)+':'+String(s%60|0).padStart(2,'0');
  setText('clock',f(t)+' / '+f(p));const b=$('clock');if(b&&b.classList)b.classList.toggle('late',t>p)}
 // ---------- daily missions: three a day, the same for everyone on that date ----------
 const DLY_POOL=[
@@ -4918,7 +5072,7 @@ function survEnd(){const w=L.war,n=Math.max(0,(w.wave||1)-1),paid=w.cash;if(paid
  setText('endTitle','وصلتي للموجة '+(w.wave||0));
  setText('endText',`حمّادي صبر <b>${n}</b> موجات كاملين${paid?` وجمع <b>${paid}</b> درهم زايدين`:''}. أحسن نتيجة ديالك: <b>${best}</b> موجات. عاود باش تفوت راسك!`,true);show('endScr')}
 // ---------- secret bosses: every chapter's boss comes back stronger, for whoever got all 30 stars of that chapter ----------
-const SECRET_NAMES=['الجنرال بوكرش رجع','الدبابة الكبيرة رجعات','الشينوك رجعات','البابور رجع','السيّاف رجع','القطار المدرّع رجع','الغواصة الكبيرة رجعات','الزيبلين رجع','الثلج: الرئيس رجع'];
+const SECRET_NAMES=['الجنرال بوكرش رجع','الدبابة الكبيرة رجعات','الشينوك رجعات','البابور رجع','السيّاف رجع','القطار المدرّع رجع','الغواصة الكبيرة رجعات','الزيبلين رجع','اليتي رجع','الثلج: الرئيس رجع'];
 function secretDef(c){const b=WAR[c*10+9];if(!b)return null;const last=(b.stages||1)-1;
  return{...b,name:SECRET_NAMES[c]||('الرئيس السري '+(c+1)),vi:c*10+9,stages:1,cp:true,gun:b.gun,noveh:b.noveh,tun:b.tun,tunL:b.tunL,fly:b.fly,sea:b.sea,ch:c,
   hype:'رجع أقوى من قبل... وما عندوش الرحمة',
@@ -4932,9 +5086,9 @@ function drawGold(){for(const f of L.saws){if(!f.gold||f.dead)continue;const bb=
  const g=cx.createRadialGradient(x,y,r*0.3,x,y,r);g.addColorStop(0,'rgba(255,210,80,0)');g.addColorStop(0.7,`rgba(255,200,60,${0.18+0.1*Math.sin(L.t*6)})`);g.addColorStop(1,'rgba(255,200,60,0)');cx.fillStyle=g;cx.fillRect(x-r,y-r,r*2,r*2)}}
 function warWin(i){if(M.surv)return;dly('win');if(attempts[i]===0)dly('clean');
  if(M.secret&&prog.best[i]==null){cashAdd(600);setTimeout(()=>toast('جايزة الرئيس السري: +600 درهم',2200),1600)}
- if(mode!=='war')return;const tt=RUN.tt||0,n=1+(attempts[i]===0?1:0)+(tt<=parOf(i)?1:0);prog.stars=prog.stars||{};const old=prog.stars[i]||0;
+ if(mode!=='war')return;const tt=RUN.tt||0,n=1+(attempts[i]===0?1:0)+(LEVELS[i].stealth?(RUN.seen?0:1):(tt<=parOf(i)?1:0));prog.stars=prog.stars||{};const old=prog.stars[i]||0;
  if(n>old){prog.stars[i]=n;dly('star',n-old)}
- setTimeout(()=>toast(starTxt(n)+(n===3?' · ثلاث نجوم! نايضة':n===2?(attempts[i]?' · جوج نجوم (متّي مرة)':' · جوج نجوم (فات الوقت)'):' · نجمة وحدة'),1900),250);
+ setTimeout(()=>toast(starTxt(n)+(n===3?' · ثلاث نجوم! نايضة':n===2?(attempts[i]?' · جوج نجوم (متّي مرة)':LEVELS[i].stealth?' · جوج نجوم (شافوك)':' · جوج نجوم (فات الوقت)'):' · نجمة وحدة'),1900),250);
  const c=VI(i)/10|0;if(n>old&&chapStars(c)>=30&&!(prog.sec&&prog.sec[c])){prog.sec=prog.sec||{};prog.sec[c]=1;setTimeout(()=>toast('🔓 30 نجمة فالفصل! تحلّ ليك رئيس سري فـ«الرؤساء السريين»',3200),2400)}}
 // the big run (the last level of a chapter): a helicopter over the road drops bombs on the lanes
 function raceBig(R,dt){if(!R.big)return;R.hx+=((R.hl==null?1:R.hl)-R.hx)*Math.min(1,dt*3);
@@ -4994,9 +5148,9 @@ const MODES={
   keys:KB+'للقفز · الوقت كيجري، ما توقفش · <kbd>R</kbd> للإعادة',
   end:'نجيتي من الزلزال والبركان!',endT:'حمّادي خرج من تحت الردم ومن فوق اللافا حي. الحومة كاملة كتسنى فيه تحت.'},
  war:{key:'moontrap.war.v1',levels:WAR,title:'حرب حمّادي',theme:'war',flip:false,rows:17,shoot:true,
-  desc:'الجنرال بوكرش وعسكرو هجمو على الدوار! حمّادي هز السلاح: ضرب العسكر والدبابات والهليكوبتر، فك الرهائن وجمع الفلوس اللي كيطيحو. بالفلوس شري سلاح جديد وطرابش من الحانوت، والطربوش كيبان فجميع العوالم. كل ساحة نقّيتيها كتولي نقطة رجوع. ومن بعد الدوار... بوكرش هرب للجبل، للصحرا، للمرسى، للمدينة القديمة عند الملثّمين، وللقطار المدرّع، ومن بعد تحت البحر بالغطّاسة، وفالأخير للسما بالطيارة. وفالحانوت كاين السكين والبرق والشعّالة، وحتى الجيب والدبابة باش تركبهم.',
+  desc:'الجنرال بوكرش وعسكرو هجمو على الدوار! حمّادي هز السلاح: ضرب العسكر والدبابات والهليكوبتر، فك الرهائن وجمع الفلوس اللي كيطيحو. بالفلوس شري سلاح جديد وطرابش من الحانوت، والطربوش كيبان فجميع العوالم. كل ساحة نقّيتيها كتولي نقطة رجوع. ومن بعد الدوار... بوكرش هرب للجبل، للصحرا، للمرسى، للمدينة القديمة عند الملثّمين، وللقطار المدرّع، ومن بعد تحت البحر بالغطّاسة، وللسما بالطيارة، وفالأخير للجبل ديال الثلج فين خاصك تتخفّى من العساسة. وفالحانوت كاين السكين والبرق والشعّالة، وحتى الجيب والدبابة باش تركبهم.',
   keys:KB+'للقفز · <kbd>X</kbd> ولا <kbd>J</kbd> للضرب · <kbd>R</kbd> للإعادة',
-  end:'ربحتي الحرب!',endT:'الزيبلين طاح من السما، وبوكرش تشدّ بالمظلّة وهو كيبكي. الدوار والجبل والصحرا والمرسى والمدينة القديمة والسكة والبحر والسما تحرّرو، وحمّادي ولّا بطل الحرب. سير للحانوت وشري طربوش يليق بيك.'},
+  end:'ربحتي الحرب!',endT:'اليتي طاح فالثلج، وبوكرش تشدّ وهو كيزلق على الجليد. الدوار والجبل والصحرا والمرسى والمدينة القديمة والسكة والبحر والسما والثلج تحرّرو، وحمّادي ولّا بطل الحرب. سير للحانوت وشري طربوش يليق بيك.'},
  surv:{key:'moontrap.surv.v1',levels:SURV,title:'البقاء',theme:'war',flip:false,rows:17,shoot:true,surv:true,
   desc:'العسكر جايين موجة من بعد موجة، وكل موجة كتكون أصعب من اللي قبلها. موتة وحدة وسالات. كل موجة كتساليها كتعطيك فلوس، وكل خمسة كتجي معاها هليكوبتر ولا دبابة. شحال تقدر تصبر؟',
   keys:KB+'للقفز · <kbd>X</kbd> ولا <kbd>J</kbd> للضرب',end:'',endT:''},
@@ -5823,7 +5977,7 @@ const KEYS_SNOW=[
  {top:'#25285a',bot:'#f2aaa2',far:'#8c6c9c',near:'#3c3462',wall:'#8e7c94'}];
 function tod(i){if(M.theme==='war')i=VI(i);const u=M.theme==='war'?(i%10)/9:i/(LEVELS.length-1);const th=M.theme;
  const night=th==='war'?0.04+0.9*u*u:th==='quake'?0.04+0.92*u*u:th==='moon'?0.55+0.2*u:th==='hammam'?0.22+0.72*u:th==='sky'?0.03+0.85*u*u:th==='marrakech'?0.3+0.68*Math.min(1,u*1.5):th==='forest'?0.04+0.93*Math.pow(u,1.6):th==='tetouan'||th==='chaouen'||th==='hoceima'?0.05+0.85*u*u:th==='flip'?0.75+0.25*Math.sin(Math.PI*u):th==='desert'?(u<0.5?0.05+u*0.3:0.2+(u-0.5)*1.6):th==='snow'?0.05+0.5*u*u:u<0.5?u*2:1-(u-0.5)*2;
- const KS=th==='war'?[KEYS_WAR,KEYS_WAR2,KEYS_WAR3,KEYS_WAR4,KEYS_WAR5,KEYS_WAR6,KEYS_WAR7,KEYS_WAR8][Math.min(7,i/10|0)]:th==='quake'?KEYS_QK:th==='moon'?KEYS_MOON:th==='hammam'?KEYS_HAM:th==='sky'?KEYS_SKY:th==='marrakech'?KEYS_MAR:th==='forest'?KEYS_FOR:th==='hoceima'?KEYS_HOC:th==='chaouen'?KEYS_CHA:th==='tetouan'?KEYS_TET:th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
+ const KS=th==='war'?[KEYS_WAR,KEYS_WAR2,KEYS_WAR3,KEYS_WAR4,KEYS_WAR5,KEYS_WAR6,KEYS_WAR7,KEYS_WAR8,KEYS_WAR9][Math.min(8,i/10|0)]:th==='quake'?KEYS_QK:th==='moon'?KEYS_MOON:th==='hammam'?KEYS_HAM:th==='sky'?KEYS_SKY:th==='marrakech'?KEYS_MAR:th==='forest'?KEYS_FOR:th==='hoceima'?KEYS_HOC:th==='chaouen'?KEYS_CHA:th==='tetouan'?KEYS_TET:th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
  const [a,b,t]=u<0.5?[KS[0],KS[1],u*2]:[KS[1],KS[2],(u-0.5)*2];
  const o={u,night};for(const k in a)o[k]=mix(a[k],b[k],t);return o}
 
