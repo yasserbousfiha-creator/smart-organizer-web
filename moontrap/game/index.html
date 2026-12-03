@@ -291,7 +291,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=37;
+const GAME_VERSION=38;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -5040,11 +5040,11 @@ const SONGS=[
 function musSong(){if(!L)return null;const v=VI(L.i),ch=Math.min(SONGS.length-1,v/10|0);return{ch,s:SONGS[ch],boss:v%10===9||M.secret,race:state==='race'}}
 function musNoise(){if(!MUS.nz){const b=ac.createBuffer(1,ac.sampleRate*0.3|0,ac.sampleRate),c=b.getChannelData(0);for(let k=0;k<c.length;k++)c[k]=Math.random()*2-1;MUS.nz=b}return MUS.nz}
 function musNote(t,f,len,type,vol,dest){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.connect(g);g.connect(dest);g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+len);o.start(t);o.stop(t+len+0.03)}
-function musHit(t,k,dest){if(k==='D'){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(48,t+0.22);o.connect(g);g.connect(dest);g.gain.setValueAtTime(0.5,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);o.start(t);o.stop(t+0.27);return}
- const n=ac.createBufferSource();n.buffer=musNoise();const f=ac.createBiquadFilter();f.type=k==='q'?'highpass':'bandpass';f.frequency.value=k==='q'?6000:k==='k'?1800:3200;const g=ac.createGain();g.gain.setValueAtTime(k==='q'?0.16:k==='k'?0.12:0.2,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(k==='q'?0.04:0.07));n.connect(f);f.connect(g);g.connect(dest);n.start(t,Math.random()*0.2);n.stop(t+0.09)
+function musHit(t,k,dest){if(k==='D'){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(75,t+0.2);o.connect(g);g.connect(dest);g.gain.setValueAtTime(0.38,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);o.start(t);o.stop(t+0.27);return}
+ const n=ac.createBufferSource();n.buffer=musNoise();const f=ac.createBiquadFilter();f.type=k==='q'?'highpass':'bandpass';f.frequency.value=k==='q'?6000:k==='k'?1800:3200;const g=ac.createGain();g.gain.setValueAtTime(k==='q'?0.12:k==='k'?0.1:0.14,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(k==='q'?0.04:0.07));n.connect(f);f.connect(g);g.connect(dest);n.start(t,Math.random()*0.2);n.stop(t+0.09)
  if(k==='q')musHit(t+0.045,'Q',dest)}
 function musTick(){if(!ac||!MUS.on||!L||!M.shoot||paused||(state!=='play'&&state!=='dead'&&state!=='race'&&state!=='win')){MUS.nt=0;return}
- const m=musSong();if(!m)return;const s=m.s,bpm=s.bpm*(m.boss?1.08:1)*(m.race?1.12:1),dt=60/bpm/4,now=ac.currentTime;if(!MUS.out){MUS.out=ac.createGain();MUS.out.gain.value=0.11;MUS.out.connect(ac.destination)}
+ const m=musSong();if(!m)return;const s=m.s,bpm=s.bpm*(m.boss?1.08:1)*(m.race?1.12:1),dt=60/bpm/4,now=ac.currentTime;if(!MUS.out){MUS.out=ac.createGain();MUS.out.gain.value=0.4;MUS.out.connect(ac.destination)}
  const id=m.ch*100+(m.boss?1:0);if(MUS.id!==id){MUS.id=id;MUS.step=0;MUS.nt=0}
  if(MUS.nt<now)MUS.nt=now+0.05;
  while(MUS.nt<now+0.25){const st=MUS.step%16,bar=(MUS.step/16|0)%4,t=MUS.nt,dest=MUS.out;
@@ -5052,9 +5052,9 @@ function musTick(){if(!ac||!MUS.on||!L||!M.shoot||paused||(state!=='play'&&state
   // seeded tune for the chapter: 4 bars, the last one comes home
   let sd=(m.ch*977+bar*131+st*17+7)%2147483647;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;r();r();
   const deg=k=>{const n=s.sc.length,o=Math.floor(k/n);return s.root*Math.pow(2,(s.sc[((k%n)+n)%n]+12*o)/12)};
-  if(st%4===0){const b=[0,0,3,4][bar]+(st===8&&r()<0.5?2:0);musNote(t,deg(b)/2,dt*(s.gn?1.6:3.2),s.gn?'sawtooth':'triangle',s.gn?0.12:0.22,dest)}
-  if(s.gn&&st%4===2)musNote(t,deg([0,0,3,4][bar])/2,dt*0.9,'sawtooth',0.08,dest);
-  if(r()<(st%2===0?0.62:0.3)){const k=bar===3&&st>=12?[4,2,1,0][st-12]:(r()*s.sc.length*1.5|0)+(m.boss?1:0);musNote(t,deg(k)*2,dt*(s.lead==='sine'?3:1.6),s.lead,s.lead==='square'||s.lead==='sawtooth'?0.035:0.07,dest)}
+  if(st%4===0){const b=[0,0,3,4][bar]+(st===8&&r()<0.5?2:0);musNote(t,deg(b),dt*(s.gn?1.6:3.2),s.gn?'sawtooth':'triangle',s.gn?0.07:0.16,dest)}
+  if(s.gn&&st%4===2)musNote(t,deg([0,0,3,4][bar]),dt*0.9,'sawtooth',0.05,dest);
+  if(r()<(st%2===0?0.62:0.3)){const k=bar===3&&st>=12?[4,2,1,0][st-12]:(r()*s.sc.length*1.5|0)+(m.boss?1:0);musNote(t,deg(k)*2,dt*(s.lead==='sine'?3:1.6),s.lead,s.lead==='square'||s.lead==='sawtooth'?0.05:0.1,dest)}
   MUS.step++;MUS.nt+=dt}}
 function musToggle(){MUS.on=!MUS.on;wset('moontrap.music',MUS.on?'1':'0');const b=$('pMusic');if(b)b.textContent=MUS.on?'🎵 الموسيقى: شاعلة':'🔇 الموسيقى: طافية'}
 // ---------- survival: waves that never end ----------
@@ -5183,6 +5183,8 @@ function drawArmOn(q,id,lit){const a=ARMS.find(x=>x.id===id);if(!a||!a.hits)retu
 const DG37=drawGun;drawGun=function(){const w=L.war;if(w){armFill();drawArmOn(cx,curArm().id,w.arm>0)}DG37()};
 
 // ---------- v37: the music can stay on gnawa (the Sahara song) all the time ----------
+// v38: the music was too quiet to hear on a phone; anyone who had switched it off gets it back once
+{if(wget('moontrap.mus38',null)==null){wset('moontrap.mus38','1');if(wget('moontrap.music','1')==='0')wset('moontrap.music','1')}}
 {const m=wget('moontrap.music','1');MUS.on=m!=='0';MUS.gn=m==='g'}
 function musLabel(){return !MUS.on?'🔇 الموسيقى: طافية':MUS.gn?'🪘 الموسيقى: كناوا ديما':'🎵 الموسيقى: حسب الفصل'}
 const MSONG37=musSong;musSong=function(){const m=MSONG37();if(m&&MUS.gn){m.ch=2;m.s=SONGS[2]}return m};
@@ -7901,6 +7903,8 @@ function bindInput(){
  // all fingers off the glass: nothing stays pressed
  addEventListener('touchend',e=>{if(e.touches&&e.touches.length===0&&touches.size){touches.clear();syncPads()}},{passive:true});
  addEventListener('touchcancel',e=>{if(e.touches&&e.touches.length===0&&touches.size){touches.clear();syncPads()}},{passive:true});
+ // sound may only start on a real tap (touchend / click count, touchstart does not): wake it on every one
+ addEventListener('touchend',()=>startAudio(),{passive:true});addEventListener('click',()=>startAudio());
  padsEl.addEventListener('contextmenu',e=>e.preventDefault());
  $('playBtn').addEventListener('click',()=>{if(M.secret){showLevels();return}startLevel(Math.min(prog.unlocked,LEVELS.length-1))});
  $('pMusic').addEventListener('click',()=>musToggle());$('pMusic').textContent=musLabel();$('dailyBtn').addEventListener('click',showDaily);$('dailyBack').addEventListener('click',showMenu);
