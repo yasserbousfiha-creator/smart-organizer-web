@@ -204,7 +204,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       </div>
       <div class="modes wgrp" data-group="war" hidden>
         <button class="mode back" type="button"><b>↩ رجوع</b><small>السلاح والفلوس والحانوت</small></button>
-        <button class="mode" type="button" data-mode="war"><b>حرب حمّادي</b><small>60 مرحلة · السلاح والدبابة والقطار</small><i hidden>جديد</i></button>
+        <button class="mode" type="button" data-mode="war"><b>حرب حمّادي</b><small>80 مرحلة · القطار والبحر والسما</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="surv"><b>البقاء</b><small>موجات ما كيساليوش</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="boss"><b>الرؤساء السريين</b><small>بالنجوم كيتحلّو</small><i hidden>جديد</i></button>
         <button class="mode shopb" type="button" id="shopBtn2"><b>الحانوت</b><small>سلاح وطرابش وصحاب</small></button>
@@ -287,7 +287,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=31;
+const GAME_VERSION=32;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -2908,7 +2908,7 @@ const KEYS_WAR=[
  {top:'#3a2448',bot:'#f07a3a',far:'#9a4a30',near:'#4a2418',wall:'#b07048'},
  {top:'#05060f',bot:'#2a1e2a',far:'#2a1c22',near:'#120a0c',wall:'#7a6252'}];
 function warBG(i,d,c,b){i=VI(i);
- const ch=Math.min(5,i/10|0);let sd=71+i*29;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const hx=rgbToHex,nt=d.night;
+ const ch=Math.min(7,i/10|0);let sd=71+i*29;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const hx=rgbToHex,nt=d.night;
  const g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,d.top);g.addColorStop(0.72,d.bot);g.addColorStop(1,d.bot);b.fillStyle=g;b.fillRect(0,0,W,H);
  for(let k=0;k<170*nt;k++){b.fillStyle=`rgba(255,244,220,${0.2+r()*0.6})`;b.fillRect(r()*W|0,r()*H*0.55|0,r()<0.9?1:2,1)}
  if(nt<0.6){const sa=1-nt/0.6,sx=720,sy=140+nt*300;b.globalAlpha=sa*0.25;b.fillStyle='#ffd585';b.beginPath();b.arc(sx,sy,96,0,7);b.fill();b.globalAlpha=sa;b.fillStyle='#fff0c0';b.beginPath();b.arc(sx,sy,40,0,7);b.fill();b.globalAlpha=1}
@@ -2918,27 +2918,27 @@ function warBG(i,d,c,b){i=VI(i);
  // the Atlas: snow on the peaks
  if(ch===1){b.fillStyle='rgba(244,248,255,'+(0.85-nt*0.45)+')';for(let x=0;x<=W;x+=3){const y=335-50*Math.sin(x*0.005+i)-24*Math.sin(x*0.017+2)-8*Math.sin(x*0.06);if(y<300)b.fillRect(x,y,3,Math.max(3,(300-y)*0.6))}}
  // searchlights over the general's base at night
- if(nt>0.5)for(let k=0;k<2;k++){const bx=200+k*520,a=-1.25+k*0.55+Math.sin(i*1.7+k)*0.25;b.save();b.globalAlpha=(nt-0.5)*0.5;
+ if(nt>0.5&&ch<6)for(let k=0;k<2;k++){const bx=200+k*520,a=-1.25+k*0.55+Math.sin(i*1.7+k)*0.25;b.save();b.globalAlpha=(nt-0.5)*0.5;
   const gr=b.createLinearGradient(bx,430,bx+Math.cos(a)*520,430+Math.sin(a)*520);gr.addColorStop(0,'rgba(255,250,210,.8)');gr.addColorStop(1,'rgba(255,250,210,0)');b.fillStyle=gr;
   b.beginPath();b.moveTo(bx,430);b.lineTo(bx+Math.cos(a-0.07)*620,430+Math.sin(a-0.07)*620);b.lineTo(bx+Math.cos(a+0.07)*620,430+Math.sin(a+0.07)*620);b.fill();b.restore()}
  const L1=mk(W,H),L2=mk(W,H),L3=mk(W,H);
  const fog=(q,base,a)=>{const f=q.createLinearGradient(0,base-90,0,base+10);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(1,d.bot.replace('rgb','rgba').replace(')',`,${a})`));q.fillStyle=f;q.fillRect(0,base-90,W,H-base+90)};
  // far: the line of a ruined kasbah, towers with broken crenellations
- {const q=L1[1],col=mix(hx(d.far),hx(d.bot),0.4);let x=-10;q.fillStyle=col;
+ if(ch!==7){const q=L1[1],col=mix(hx(d.far),hx(d.bot),0.4);let x=-10;q.fillStyle=col;
   while(x<W){const w=40+r()*70|0,h=30+r()*70|0;q.fillRect(x,405-h,w,H);for(let mx=x;mx<x+w-6;mx+=12)if(r()<0.7)q.fillRect(mx,405-h-7,7,7);x+=w+(r()*14|0)}
   for(const tx of [150+r()*80,620+r()*120]){q.fillRect(tx,250,44,160);for(let k=0;k<4;k++)if(k!==2)q.fillRect(tx-4+k*14,242,8,8);q.fillStyle=mix(hx(d.bot),hx(d.far),0.2);q.beginPath();q.arc(tx+30,262,12,0,7);q.fill();q.fillStyle=col}
   fog(q,405,0.35)}
  // mid: smoke from the fighting, walls with burning windows
  {const q=L2[1];
-  for(let k=0;k<3;k++){const sx=110+k*330+r()*80,sy=430;for(let p=0;p<16;p++){const u=p/16;q.fillStyle=`rgba(46,40,40,${0.42-u*0.32})`;q.beginPath();q.arc(sx+Math.sin(u*4+k)*20+u*u*90,sy-u*300,10+u*34,0,7);q.fill()}
+  if(ch<6)for(let k=0;k<3;k++){const sx=110+k*330+r()*80,sy=430;for(let p=0;p<16;p++){const u=p/16;q.fillStyle=`rgba(46,40,40,${0.42-u*0.32})`;q.beginPath();q.arc(sx+Math.sin(u*4+k)*20+u*u*90,sy-u*300,10+u*34,0,7);q.fill()}
    const gl=q.createRadialGradient(sx,sy,0,sx,sy,44);gl.addColorStop(0,'rgba(255,150,60,'+(0.3+nt*0.5)+')');gl.addColorStop(1,'rgba(255,150,60,0)');q.fillStyle=gl;q.fillRect(sx-44,sy-44,88,88)}
-  if(ch===3)harbour(q,d,r,nt);else if(ch===4)medina(q,d,r,nt);else if(ch===5)trainMid(q,d,r,nt);else{let x=-20;while(x<W){const w=60+r()*90|0,h=50+r()*90|0;q.fillStyle=d.far;q.fillRect(x,438-h,w,H);
+  if(ch===3)harbour(q,d,r,nt);else if(ch===4)medina(q,d,r,nt);else if(ch===5)trainMid(q,d,r,nt);else if(ch===6)seaMid(q,d,r,nt);else if(ch===7)skyMid(q,d,r,nt);else{let x=-20;while(x<W){const w=60+r()*90|0,h=50+r()*90|0;q.fillStyle=d.far;q.fillRect(x,438-h,w,H);
    q.beginPath();q.moveTo(x,438-h);for(let p=0;p<=w;p+=8)q.lineTo(x+p,438-h-(r()*14|0));q.lineTo(x+w,438-h);q.fill();
    for(let wy=438-h+16;wy<426;wy+=26)for(let wx=x+8;wx<x+w-12;wx+=20)if(r()<0.4){const fire=r()<0.12+nt*0.2;q.fillStyle=fire?`rgba(255,${120+r()*80|0},40,${0.6+nt*0.4})`:'rgba(0,0,0,.35)';q.fillRect(wx,wy,8,11);q.beginPath();q.arc(wx+4,wy,4,Math.PI,0);q.fill()}
    x+=w+(r()*30|0)}}
   fog(q,438,0.3)}
  // near: the wreck of a tank, palms, barbed wire, sandbags
- {const q=L3[1],col=d.near,ty=458;q.fillStyle=col;q.strokeStyle=col;if(ch===4)nearMedina(q,ty,r,nt,d);else if(ch===5)trainNear(q,ty,r,d);else{
+ {const q=L3[1],col=d.near,ty=458;q.fillStyle=col;q.strokeStyle=col;if(ch===4)nearMedina(q,ty,r,nt,d);else if(ch===5)trainNear(q,ty,r,d);else if(ch===6)seaNear(q,ty,r,d);else if(ch===7)skyNear(q,ty,r,d);else{
   const tx=140+r()*480|0;q.fillRect(tx,ty-26,110,26);q.beginPath();q.moveTo(tx+8,ty-26);q.lineTo(tx+20,ty-38);q.lineTo(tx+90,ty-38);q.lineTo(tx+102,ty-26);q.fill();q.fillRect(tx+34,ty-54,44,18);
   q.save();q.translate(tx+66,ty-46);q.rotate(-0.4);q.fillRect(0,-3,70,6);q.restore();
   if(ch===3)nearHarbour(q,ty,r);
@@ -2949,9 +2949,9 @@ function warBG(i,d,c,b){i=VI(i);
   for(let k=0;k<4;k++){const sx=r()*(W-60)|0;for(let p=0;p<3;p++)for(let s=0;s<4-p;s++){q.beginPath();q.ellipse(sx+s*16+p*8,ty-6-p*10,9,6,0,0,7);q.fill()}}}}
  return{sky:c,layers:[[L1[0],0.2,0.35],[L2[0],0.4,0.55],[L3[0],0.65,0.8]]}}
 // rammed earth (pisé) of the kasbah with a row of sandbags on top; the beams are planks of ammo crates
-function warTiles(d,base,i){i=VI(i);const ZEL=i>=40&&i<50,TRN=i>=50&&i<60;
+function warTiles(d,base,i){i=VI(i);const ZEL=i>=40&&i<50,TRN=i>=50&&i<60,UW=i>=60&&i<70,SKY=i>=70&&i<80;
  const zf=1-d.night*0.35;
- const wall=(top,cracked)=>{const[c,g]=mk(T,T);if(TRN)return trainTile(g,c,top,zf,base);g.fillStyle=rgb(base);g.fillRect(0,0,T,T);
+ const wall=(top,cracked)=>{const[c,g]=mk(T,T);if(TRN)return trainTile(g,c,top,zf,base);if(UW)return uwTile(g,c,top,zf,base);if(SKY)return skyTile(g,c,top,zf);g.fillStyle=rgb(base);g.fillRect(0,0,T,T);
   g.fillStyle=rgb(shadeA(base,0.86));g.fillRect(0,10,T,1);g.fillRect(0,21,T,1);
   g.fillStyle=rgb(shadeA(base,1.12));[[3,4],[17,7],[9,15],[25,13],[5,26],[20,24]].forEach(([x,y])=>g.fillRect(x,y,3,1));
   g.fillStyle=rgb(shadeA(base,0.7));[[12,3],[27,5],[6,17],[22,18],[14,28]].forEach(([x,y])=>g.fillRect(x,y,2,2));
@@ -2970,7 +2970,7 @@ const pcx=()=>P.x+P.w/2,pcy=()=>P.y+P.h/2;
 function warInit(){
  L.war={pb:[],coins:[],pops:[],pend:0,open:false,cash:0,cd:0,flash:0,inv:0,hs:0,kills:0,gun:LEVELS[L.i]&&LEVELS[L.i].gun?WEAPONS.find(g=>g.id===LEVELS[L.i].gun):curGun(),veh:LEVELS[L.i]&&LEVELS[L.i].noveh?null:vehNew(),pet:null,ck:0,shield:owned('amulet')?1:0,mag:owned('magnet')?260:70,
   ez:attempts[L.i]>=6?1.35:attempts[L.i]>=3?1.15:1};
- L.train=VI(L.i)>=50&&VI(L.i)<60?1:0;L.war.pet=petNew();clockTick();
+ L.train=VI(L.i)>=50&&VI(L.i)<60?1:0;{const dl=LEVELS[L.i]||{};L.uw=dl.uw?1:0;L.o2=dl.o2||28;L.vents=[];L.fly=dl.veh==='wing'?1:0;L.scroll=L.fly;L.dk=dl.dark||0}L.war.pet=petNew();clockTick();
  if(L.door)L.door.vis=false;
 }
 function warApi(){return{
@@ -3000,6 +3000,9 @@ function warApi(){return{
  sayaf:(c,r,o={})=>foe('sayaf',c,r,o),
  bazooka:(c,r,o={})=>foe('bazooka',c,r,o),
  armor:(c,r,o={})=>foe('armor',c,r,o),
+ diver:(c,r,o={})=>foe('diver',c,r,o),shark:(c,r,o={})=>foe('shark',c,r,o),sub:(c,r,o={})=>foe('sub',c,r,o),gsub:(c,r,o={})=>foe('gsub',c,r,o),
+ mine:(c,r,o={})=>{const f=foe('mine',c,r,o);f.cnt=false;return f},jelly:(c,r,o={})=>{const f=foe('jelly',c,r,o);f.cnt=false;return f},vent:(c,r)=>{L.vents.push({x:c*T+16,y:r*T,t:rand()*2})},
+ jet:(c,r,o={})=>foe('jet',c,r,o),balloon:(c,r,o={})=>{const f=foe('balloon',c,r,o);f.cnt=false;return f},flak:(c,r,o={})=>foe('flak',c,r,o),zep:(c,r,o={})=>foe('zep',c,r,o),
  boss:(c,r,o={})=>foe('boss',c,r,o),
  wcrate:(c,r)=>foe('crate',c,r,{}),
  barrel:(c,r)=>foe('barrel',c,r,{}),
@@ -3129,7 +3132,7 @@ function boom(x,y,rad,hurt,dmg=0){
 function spark(x,y,col,n){for(let k=0;k<n;k++)parts.push({x,y,vx:(Math.random()-0.5)*200,vy:(Math.random()-0.7)*200,l:0.18+Math.random()*0.15,col,sz:2,g:0.3})}
 function hurtFoe(f,d){if(f.dying||f.dead||f.type==='hostage'||f.air&&f.type==='heli')return;f.hp-=d;f.hf=0.07;
  if(f.hp<=0)killFoe(f);else if(L.war.hs<=0){sfx('hit');L.war.hs=0.05}}
-function killFoe(f){const w=L.war;f.hp=0;
+function killFoe(f){const w=L.war;f.hp=0;if(KILLX[f.type]){KILLX[f.type](f);return}
  if(f.type==='missile'){f.dead=true;boom(f.x,f.y-5,30,false);return}
  if(f.type==='drone'){f.dead=true;w.kills++;onKill(f);coins(f.x,f.y-6,f.val);boom(f.x,f.y-6,26,false);return}
  if(f.type==='barrel'){f.dead=true;boom(f.x,f.y-14,74,true,6);return}
@@ -3141,7 +3144,7 @@ function killFoe(f){const w=L.war;f.hp=0;
  c.upd=(c,dt)=>{c.vy+=1500*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=dt*7*Math.sign(c.vx);if(c.t>2)c.dead=true};c.box=()=>null;L.saws.push(c);
  burst(f.x,f.y-16,'#efe2c4',8,0.4);sfx('grunt')}
 function vehDie(s,dt){s.dying-=dt;s.bt-=dt;
- if(s.type==='heli'||s.type==='chinook'||s.type==='plane'){s.vy=(s.vy||0)+700*dt;s.y+=s.vy*dt;s.rot+=dt*4;s.x+=s.face*50*dt;const w=wallAt(s.x,s.y+22);if(w||s.y>H){s.dying=0;s.y=w?w.y-10:s.y}}
+ if(s.type==='heli'||s.type==='chinook'||s.type==='plane'||s.type==='jet'||s.type==='zep'){s.vy=(s.vy||0)+700*dt;s.y+=s.vy*dt;s.rot+=dt*4;s.x+=s.face*50*dt;const w=wallAt(s.x,s.y+22);if(w||s.y>H){s.dying=0;s.y=w?w.y-10:s.y}}
  if(s.bt<=0){s.bt=BOSSN[s.type]?0.12:0.16;const bb=fbody(s);boom(bb.x+Math.random()*bb.w,bb.y+Math.random()*bb.h,22+Math.random()*22,false)}
  if(s.dying<=0){s.dead=true;s.dying=0;const big=!!BOSSN[s.type];boom(s.x,s.y-(s.type==='heli'||s.type==='chinook'?0:s.type==='ship'?90:s.h/2),big?140:s.type==='jeep'||s.type==='moto'?70:90,false);coins(s.x,s.y-30,s.val);L.war.kills++;onKill(s);
   if(big){toast(s.o&&s.o.bd||BOSSDIE[s.type],2200);shake=reduce?0:20}}}
@@ -3156,7 +3159,7 @@ function shotSnd(id){if(!ac)return;try{const t=ac.currentTime,len=id==='shot'?0.
 
 // the nearest enemy in front of Hammadi, within reach: the gun turns to it (up to about 65 degrees)
 function aimAt(mx,my){let best=null,bd=1e9;
- for(const f of L.saws){if(f.kind!=='foe'||(!f.cnt&&f.type!=='missile')||f.dying||f.dead)continue;const bb=fbody(f),tx=bb.x+bb.w/2,ty=f.type==='rifle'||f.type==='gren'||f.type==='knife'||f.type==='sniper'||f.type==='shield'||f.type==='flamer'||f.type==='frog'||f.type==='ninja'||f.type==='axe'?f.y-18:f.type==='dog'?f.y-9:f.type==='mortar'?f.y-14:f.type==='boat'?f.y-38:bb.y+bb.h*0.45;
+ for(const f of L.saws){if(f.kind!=='foe'||(!f.cnt&&f.type!=='missile'&&!AIM_EXTRA[f.type])||f.dying||f.dead)continue;const bb=fbody(f),tx=bb.x+bb.w/2,ty=f.type==='rifle'||f.type==='gren'||f.type==='knife'||f.type==='sniper'||f.type==='shield'||f.type==='flamer'||f.type==='frog'||f.type==='ninja'||f.type==='axe'?f.y-18:f.type==='dog'?f.y-9:f.type==='mortar'?f.y-14:f.type==='boat'?f.y-38:bb.y+bb.h*0.45;
   const dx=tx-mx,dy=ty-my;if(dx*P.face<-6)continue;const d=Math.hypot(dx,dy);if(d>640||Math.abs(Math.atan2(dy,Math.abs(dx)))>(f.type==='plane'||f.type==='drone'||f.type==='chinook'?1.4:1.15))continue;if(d<bd){bd=d;best={x:tx+(f.vx||0)*d/800,y:ty}}}
  return best}
 function fire(g,ox,oy){const w=L.war,mx=ox!=null?ox:P.x+P.w/2+P.face*4,my=oy!=null?oy:P.y+14;
@@ -3174,7 +3177,7 @@ function fire(g,ox,oy){const w=L.war,mx=ox!=null?ox:P.x+P.w/2+P.face*4,my=oy!=nu
  if(g.id==='rocket'){P.vx-=P.face*120;for(let k=0;k<6;k++)parts.push({x:mx-P.face*30,y:my-6,vx:-P.face*(80+Math.random()*120),vy:(Math.random()-0.5)*60,l:0.4,col:'rgba(200,190,180,.7)',sz:4,g:-0.05})}}
 function stepWar(dt){const w=L.war;if(!w)return;const play=state==='play';
  w.cd-=dt;w.flash=Math.max(0,w.flash-dt);if(w.kt>0)w.kt-=dt;if(w.slash){w.slash.t+=dt;if(w.slash.t>0.15)w.slash=null}if(w.bolt){w.bolt.t+=dt;if(w.bolt.t>0.14)w.bolt=null}w.inv=Math.max(0,w.inv-dt);w.hs-=dt;
- vehStep(dt);stepTrain(dt);petStep(dt);survStep(dt);if(play){RUN.tt=(RUN.tt||0)+dt;w.ck-=dt;if(w.ck<=0){w.ck=0.25;clockTick()}}
+ vehStep(dt);stepTrain(dt);petStep(dt);survStep(dt);uwStep(dt);if(play){RUN.tt=(RUN.tt||0)+dt;w.ck-=dt;if(w.ck<=0){w.ck=0.25;clockTick()}}
  if(play&&K.f){if(w.veh)vehFire(w);else if(w.cd<=0){fire(w.gun);w.cd=w.gun.cd}}
  for(const f of L.saws)if(f.hf>0)f.hf-=dt;
  // Hammadi's bullets
@@ -3203,7 +3206,7 @@ function stepWar(dt){const w=L.war;if(!w)return;const play=state==='play';
   if(L.door){L.door.vis=true;L.door.pop=1}sfx('stairs');toast(L.st<L.ns-1?'نقّيتي الساحة! سير للباب':'ربحتي المعركة! سير للباب',1600);if(L.st>=L.ns-1&&!SLOW)SLOW=0.9}}
 // the amulet takes one hit; just after it Hammadi blinks and nothing touches him
 function warShield(){const w=L&&L.war;if(!w||P.y>H-10)return false;if(w.inv>0)return true;
- if(w.veh){vehHit();return true}
+ if(w.veh){if(w.veh.id==='wing'&&w.veh.hp<=1){w.veh=null;boom(pcx(),P.y+10,90,false);toast('الطيارة طاحت!',1200);return false}vehHit();return true}
  if(w.shield>0){w.shield=0;w.inv=1.8;sfx('chest');burst(P.x+P.w/2,P.y+P.h/2,'#9af0ff',24,0.6);toast('الحرز حماك! ردّ البال دابا',1500);return true}return false}
 // the door: what the screen gave goes in the purse; the first win of a level gives a prize on top
 function warBank(){const w=L&&L.war;if(!w)return;let n=w.cash,bonus=0;w.cash=0;
@@ -3334,7 +3337,7 @@ function drawWar(){const w=L.war;if(!w)return;drawWater();drawTrain();drawGold()
   else if(b.id==='rocket'){cx.fillStyle='#5e6e34';cx.fillRect(-10,-3,14,6);cx.fillStyle='#c0302a';cx.fillRect(4,-2,4,4);cx.fillStyle='#ffd070';cx.fillRect(-15,-2,5,4)}
   else{cx.fillStyle='rgba(255,230,140,.4)';cx.fillRect(-9,-2,11,4);cx.fillStyle='#fff6c8';cx.fillRect(-5,-1,7,2)}
   cx.restore()}
- drawTunnel();drawFX(w);
+ drawTunnel();drawFX(w);drawDeep();
  cx.font='bold 13px Tajawal,sans-serif';cx.textAlign='center';
  for(const p of w.pops){cx.globalAlpha=Math.max(0,1-p.t/0.8);cx.fillStyle='#1d1420';cx.fillText(p.txt,p.x+1,p.y-p.t*40+1);cx.fillStyle='#ffd85a';cx.fillText(p.txt,p.x,p.y-p.t*40)}cx.globalAlpha=1;
  if(w.inv>0&&!w.veh&&state==='play'){cx.strokeStyle=`rgba(154,240,255,${0.3+0.3*Math.sin(L.t*20)})`;cx.lineWidth=2;cx.beginPath();cx.arc(P.x+P.w/2,P.y+P.h/2,24,0,7);cx.stroke()}
@@ -3432,7 +3435,7 @@ const VEHS=[
 function curVeh(){const id=wget('moontrap.veh','feet');return VEHS.find(v=>v.id===id&&owned(id))||VEHS[0]}
 const VG={mg:{id:'mg',cd:0.08,dmg:1.1,sp:900,n:1,spr:0.05,life:0.8},
  can:{id:'can',snd:'rocket',cd:0.8,dmg:8,sp:620,n:1,spr:0,life:1.3,boom:70}};
-function vehNew(){const v=curVeh();return v.id==='feet'?null:{id:v.id,hp:v.hp,max:v.hp,sp:v.sp,hf:0,cd2:0,fl2:0,tr:0}}
+function vehNew(){const fv=LEVELS[L.i]&&LEVELS[L.i].veh;if(fv==='wing')return{id:'wing',hp:4,max:4,sp:1.25,hf:0,cd2:0,fl2:0,tr:0};const v=curVeh();return v.id==='feet'?null:{id:v.id,hp:v.hp,max:v.hp,sp:v.sp,hf:0,cd2:0,fl2:0,tr:0}}
 const CRUSH={rifle:1,gren:1,knife:1,sniper:1,mortar:1,shield:1,flamer:1,frog:1,crate:1};
 function vehStep(dt){const w=L.war,v=w.veh;if(!v)return;v.hf=Math.max(0,v.hf-dt);v.cd2-=dt;v.fl2=Math.max(0,v.fl2-dt);v.tr+=P.vx*dt;
  if(state!=='play')return;
@@ -3483,6 +3486,8 @@ const KEYS_WAR4=[
 function farLand(b,d,i,ch){const hx=rgbToHex,col=mix(hx(d.bot),hx(d.far),0.4);
  if(ch===4){fesHills(b,d,i);return}
  if(ch===5){trainFar(b,d,i);return}
+ if(ch===6){seaFar(b,d,i);return}
+ if(ch===7){skyFar(b,d,i);return}
  if(ch===2){for(let k=0;k<2;k++){b.fillStyle=k?mix(hx(d.bot),hx(d.far),0.65):col;b.beginPath();b.moveTo(0,H);
    for(let x=0;x<=W;x+=4)b.lineTo(x,(k?380:350)-Math.abs(Math.sin(x*0.004*(k?1.6:1)+i+k*2))*(k?50:70)-10*Math.sin(x*0.013+k));b.lineTo(W,H);b.fill()}
   return}
@@ -3953,6 +3958,190 @@ function drawTunnel(){if(!L.dk)return;cx.save();cx.globalAlpha=L.dk*0.82;const g
 
 // the train: wagons on rows 12..16, with gaps between them
 const TG=(F,gaps)=>{F('#',0,29,12,16);for(const [a,b] of gaps)F('.',a,b,12,16)};
+
+// =============== v32: chapter 7 under the sea (levels 61-70) and chapter 8 in the sky (levels 71-80) ===============
+const KEYS_WAR7=[
+ {top:'#3aa0d8',bot:'#0a3a6a',far:'#1e6a9a',near:'#0a2a4a',wall:'#8a7a5a',sea:'#2a90c0',deep:'#0a2a50'},
+ {top:'#2a6a9a',bot:'#06203e',far:'#164a72',near:'#061a30',wall:'#6a5a4a',sea:'#1a6a9a',deep:'#061a38'},
+ {top:'#0e2448',bot:'#02060e',far:'#0a1a34',near:'#020812',wall:'#4a4448',sea:'#0a2a4a',deep:'#02060e'}];
+const KEYS_WAR8=[
+ {top:'#3a8ae0',bot:'#d8ecff',far:'#a8c4e0',near:'#6a8aaa',wall:'#9a8a6a'},
+ {top:'#4a3a7a',bot:'#ffb070',far:'#c08a8a',near:'#5a4a6a',wall:'#8a6a5a'},
+ {top:'#050a1c',bot:'#23294c',far:'#1a2240',near:'#0a0e1e',wall:'#4a4450'}];
+const DIVR={shirt:'#1a1d24',sh2:'#101216',pants:'#1a1d24',boot:'#2a6a8a',helm:'#1a1d24',helm2:'#101216',skin:'#c88a58',belt:'#f0c02c'};
+Object.assign(FOE,{diver:{w:30,h:14,hp:3,val:8},shark:{w:64,h:24,hp:7,val:14},mine:{w:20,h:20,hp:1,val:3},jelly:{w:18,h:22,hp:2,val:3},sub:{w:110,h:40,hp:28,val:40},torp:{w:22,h:8,hp:1,val:1},gsub:{w:300,h:120,hp:220,val:700},
+ jet:{w:70,h:22,hp:6,val:18},balloon:{w:34,h:60,hp:4,val:6},flak:{w:40,h:30,hp:12,val:18},zep:{w:420,h:120,hp:320,val:800}});
+Object.assign(DYING,{sub:1.2,gsub:3.2,jet:0.8,zep:3.4});
+Object.assign(BOSSN,{gsub:'الغواصة الكبيرة ديال بوكرش',zep:'الزيبلين ديال بوكرش'});
+Object.assign(BOSSDIE,{gsub:'الغواصة الكبيرة غرقات! البحر تنقّى من عسكر بوكرش',zep:'الزيبلين تشعل وطاح! السما ولات صافية'});
+const SWIM={diver:1,shark:1,jelly:1,sub:1,torp:1,mine:1};
+// a swimmer goes where it wants but not through rock
+function swimTo(s,tx,ty,sp,dt){const dx=tx-s.x,dy=ty-s.y,d=Math.hypot(dx,dy)||1,v=Math.min(sp,d*3);const nx=s.x+dx/d*v*dt,ny=s.y+dy/d*v*dt;
+ if(!wallAt(nx+Math.sign(dx)*s.w/2,s.y-s.h/2))s.x=Math.max(20,Math.min(W-20,nx));if(!wallAt(s.x,ny-(dy<0?s.h:0))&&ny>s.h+34)s.y=Math.min(H-8,ny);s.mv=v>8?1:0}
+function torpAt(x,y,dir){const m=foe('torp',0,0,{});m.x=x;m.y=y;m.cnt=false;m.face=dir;m.vx=dir*210;m.vy=0;sfx('whoosh');return m}
+Object.assign(FOE_UPD,{
+ diver(s,dt){if(s.st==='enter'){s.x+=s.face*120*dt;s.mv=1;if(s.face>0?s.x>=s.x0:s.x<=s.x1)s.st='swim';return}s.cd-=dt;if(s.hy==null){s.hy=s.y;s.ph=rand()*6}
+  const side=pcx()>s.x?-1:1,tx=Math.max(s.x0,Math.min(s.x1,pcx()+side*5.5*T)),ty=state==='play'?Math.max(s.hy-3*T,Math.min(s.hy+3*T,pcy()+10)):s.hy;swimTo(s,tx,ty+Math.sin(s.t*2+s.ph)*10,70,dt);towardP(s);
+  if(s.cd<=0&&sees(s,15,6)){{const b=ebullet(s.x+s.face*14,s.y-8,pcx(),pcy(),230,{wide:1});b.harp=1}s.cd=(2.2+rand())*ez();s.fl=0.12}if(s.fl>0)s.fl-=dt},
+ shark(s,dt){if(s.hy==null){s.hy=s.y;s.cd=1}s.cd-=dt;
+  if(s.st==='charge'){s.tm-=dt;swimTo(s,s.tx,s.ty,300,dt);if(s.tm<=0||Math.hypot(s.tx-s.x,s.ty-s.y)<10){s.st='walk';s.cd=1.3*ez()}return}
+  const dx=pcx()-s.x;if(state==='play'&&s.cd<=0&&Math.abs(dx)<8*T&&Math.abs(pcy()-s.y)<3.5*T){s.st='charge';s.tm=1.3;s.face=dx>0?1:-1;s.tx=pcx()+s.face*60;s.ty=Math.max(s.h+40,Math.min(H-20,pcy()+12));sfx('grunt');return}
+  s.x+=s.face*60*dt;s.mv=1;if(s.x<s.x0||wallAt(s.x-s.w/2,s.y-12)){s.face=1}if(s.x>s.x1||wallAt(s.x+s.w/2,s.y-12)){s.face=-1}s.y+=(s.hy+Math.sin(s.t*1.4)*8-s.y)*Math.min(1,dt*2)},
+ mine(s,dt){if(s.hy==null){s.hy=s.y;s.fy=surfY(s.x,s.y)}s.y=s.hy+Math.sin(s.t*1.6+s.x)*4;
+  if(s.arm!=null){s.arm-=dt;if(s.arm<=0){s.dead=true;boom(s.x,s.y-10,64,true)}return}
+  if(state==='play'&&Math.hypot(pcx()-s.x,pcy()-(s.y-10))<58){s.arm=0.55;sfx('tick')}},
+ jelly(s,dt){if(s.hy==null){s.hy=s.y;s.ph=rand()*6}const u=s.t*1.1+s.ph;s.y=s.hy+Math.sin(u)*1.6*T;s.x+=Math.cos(u*0.7)*14*dt},
+ sub(s,dt){if(s.dying){vehDie(s,dt);return}if(s.hy==null){s.hy=s.y}s.cd-=dt;s.x+=s.face*45*dt;if(s.x<s.x0){s.x=s.x0;s.face=1}if(s.x>s.x1){s.x=s.x1;s.face=-1}s.y=s.hy+Math.sin(s.t*0.9)*6;
+  if(s.cd<=0&&sees(s,22,6)){towardP(s);torpAt(s.x+s.face*58,s.y-16,s.face);s.cd=(3+rand())*ez();s.fl=0.15}if(s.fl>0)s.fl-=dt},
+ torp(s,dt){s.tl=(s.tl||0)+dt;if(s.tl<2.5&&state==='play')s.vy+=Math.sign(pcy()-s.y)*90*dt;s.vy=Math.max(-70,Math.min(70,s.vy));s.vx+=s.face*60*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.rot=Math.atan2(s.vy,s.vx);
+  if(Math.random()<dt*30)parts.push({x:s.x-s.face*12,y:s.y-4,vx:(Math.random()-0.5)*20,vy:-30,l:0.7,col:'rgba(225,248,255,.7)',sz:2,g:-0.1});
+  if(wallAt(s.x+s.face*10,s.y-4)||s.x<-60||s.x>W+60||s.tl>7){s.dead=true;boom(s.x,s.y-4,40,true)}},
+ // BOUKRECH'S BIG SUBMARINE: torpedoes at three depths, a field of mines, divers out of the hatch, the deck gun
+ gsub(s,dt){if(s.dying){vehDie(s,dt);return}const ph2=s.hp<s.max*0.5;if(s.hy==null){s.hy=s.y;s.x=W+200;s.st='in'}
+  if(s.st==='in'){s.x-=150*dt;if(s.x<W-170)s.st='fight';return}
+  s.y=s.hy+Math.sin(s.t*0.7)*16;s.cd-=dt;if(s.fl>0)s.fl-=dt;
+  if(s.q&&s.q.length){s.qt-=dt;if(s.qt<=0){s.q.shift()();s.qt=s.qd}return}
+  if(s.cd>0||state!=='play')return;const seq=['torp','gun','mines','torp','divers','gun'],a=seq[(s.seq=(s.seq||0)+1)%seq.length];s.q=[];
+  if(a==='torp'){const ys=ph2?[-100,-60,-20,-80]:[-90,-50,-10];for(const dy of ys)s.q.push(()=>{torpAt(s.x-150,s.y+dy,-1);s.fl=0.12});s.qd=0.4;s.qt=0.3}
+  else if(a==='gun'){for(let k=0;k<(ph2?7:5);k++)s.q.push(()=>{ebullet(s.x-60,s.y-120,pcx(),pcy(),300);s.fl=0.08});s.qd=0.3;s.qt=0.4;sfx('hum')}
+  else if(a==='mines'){for(let k=0;k<(ph2?4:3);k++)s.q.push(()=>{const m=foe('mine',0,0,{});m.cnt=false;m.x=80+rand()*(s.x-260);m.y=H-40;m.rise=s.y-60-rand()*200});s.qd=0.35;s.qt=0.3;sfx('creak')}
+  else s.q.push(()=>{const live=L.saws.filter(f=>f.kind==='foe'&&f.cnt&&!f.dying&&!f.dead&&f!==s).length;if(live<3){const d1=foe('diver',0,0,{from:-1,x0:2*T,x1:14*T});d1.x=s.x-140;d1.y=s.y-70;d1.st='swim';d1.x0=60;d1.x1=W-320;if(ph2){const d2=foe('shark',0,0,{});d2.x=s.x-160;d2.y=s.y-20;d2.x0=60;d2.x1=W-320}}});
+  s.cd=(ph2?1.1:1.5)*ez()},
+ // the fighter jet: comes in fast from a side, fires a burst at Hammadi, goes out, comes back
+ jet(s,dt){if(s.dying){vehDie(s,dt);return}
+  if(s.st==='enter'||s.st==='walk'){s.st='wait';s.tm=s.o.delay||0.8;s.x=s.face>0?-120:W+120;s.hy=s.y}
+  if(s.st==='wait'){s.tm-=dt;if(s.tm<=0){s.st='fly';s.hy=Math.max(60,Math.min(H-120,state==='play'?pcy()-40+rand()*80:s.hy));sfx('jet')}return}
+  s.vx=s.face*(s.o.sp||330);s.x+=s.vx*dt;s.y+=(s.hy+Math.sin(s.t*3)*10-s.y)*Math.min(1,dt*2);s.cd-=dt;
+  if(state==='play'&&s.cd<=0&&(pcx()-s.x)*s.face>40&&Math.abs(pcx()-s.x)<420){s.cd=0.9*ez();for(let k=0;k<3;k++)L.timers.push({t:k*0.1,fn:()=>{if(!s.dying&&!s.dead)ebullet(s.x+s.face*36,s.y-8,s.x+s.face*900,s.y-8+(pcy()-s.y)*0.4,420)}})}
+  if(s.face>0?s.x>W+120:s.x<-120){s.face=-s.face;s.st='wait';s.tm=1.6+rand()}},
+ balloon(s,dt){if(s.hy==null){s.hy=s.y;s.ph=rand()*6}s.y=s.hy+Math.sin(s.t*0.9+s.ph)*14;s.x+=Math.sin(s.t*0.5+s.ph)*10*dt},
+ flak(s,dt){s.cd-=dt;towardP(s);if(s.cd<=0&&sees(s,20,14)){const a=Math.atan2(pcy()-(s.y-24),pcx()-s.x);const b=ebullet(s.x+Math.cos(a)*22,s.y-24+Math.sin(a)*22,pcx(),pcy(),360,{wide:1});b.flak=1;b.fuse=Math.hypot(pcx()-s.x,pcy()-s.y)/360;const u0=b.upd;b.upd=(b,dt)=>{u0(b,dt);b.ft=(b.ft||0)+dt;if(!b.dead&&b.ft>b.fuse){b.dead=true;boom(b.x,b.y,46,true)}};s.cd=(1.8+rand()*0.6)*ez();s.fl=0.12;sfx('cannon')}if(s.fl>0)s.fl-=dt},
+ // BOUKRECH'S ZEPPELIN: bombs from the gondola, two gun turrets, drones out of the hangar, jets on call
+ zep(s,dt){if(s.dying){vehDie(s,dt);return}const ph2=s.hp<s.max*0.5;if(s.hy==null){s.hy=s.y;s.x=W+200;s.st='in';s.tx=W*0.6}
+  if(s.st==='in'){s.x-=120*dt;if(s.x<W*0.62)s.st='fight';return}
+  if(Math.abs(s.tx-s.x)<4)s.tx=W*0.35+rand()*W*0.35;s.x+=Math.sign(s.tx-s.x)*Math.min(Math.abs(s.tx-s.x),(ph2?60:40)*dt);s.y=s.hy+Math.sin(s.t*0.8)*10;s.cd-=dt;if(s.fl>0)s.fl-=dt;
+  if(s.q&&s.q.length){s.qt-=dt;if(s.qt<=0){s.q.shift()();s.qt=s.qd}return}
+  if(s.cd>0||state!=='play')return;const seq=['bombs','guns','drones','bombs','guns','jets'],a=seq[(s.seq=(s.seq||0)+1)%seq.length];s.q=[];
+  if(a==='bombs'){for(let k=0;k<(ph2?7:5);k++)s.q.push(()=>{drop(s.x-80+k*30,s.y+10,(rand()-0.5)*60)});s.qd=0.22;s.qt=0.3;sfx('whoosh')}
+  else if(a==='guns'){for(let k=0;k<(ph2?8:6);k++)s.q.push(()=>{const gx=s.x+(k%2?-150:150);ebullet(gx,s.y-10,pcx(),pcy(),330);s.fl=0.06});s.qd=0.25;s.qt=0.4;sfx('hum')}
+  else if(a==='drones')s.q.push(()=>{const live=L.saws.filter(f=>f.kind==='foe'&&f.cnt&&!f.dying&&!f.dead&&f!==s).length;if(live<3)for(let k=0;k<(ph2?3:2);k++){const d=foe('drone',0,0,{});d.x=s.x-40+k*40;d.y=s.y+30;d.hy=s.y+60+k*30}});
+  else s.q.push(()=>{const j=foe('jet',0,0,{from:-1,delay:0.3});j.y=pcy();j.face=1});
+  s.cd=(ph2?1.2:1.6)*ez()}});
+// a rising mine (from the big sub) goes up to its depth
+const MINE0=FOE_UPD.mine;FOE_UPD.mine=function(s,dt){if(s.rise!=null){s.y-=60*dt;if(s.y<=s.rise){s.hy=s.y;s.rise=null}return}MINE0(s,dt)};
+Object.assign(HURT2,{shark:s=>({x:s.x-28,y:s.y-20,w:56,h:16}),jelly:s=>({x:s.x-8,y:s.y-20,w:16,h:18}),torp:s=>({x:s.x-9,y:s.y-8,w:18,h:8}),diver:()=>null,mine:s=>({x:s.x-9,y:s.y-19,w:18,h:18}),
+ sub:s=>({x:s.x-52,y:s.y-34,w:104,h:30}),gsub:s=>({x:s.x-145,y:s.y-100,w:290,h:96}),balloon:s=>({x:s.x-8,y:s.y-12,w:16,h:12}),jet:s=>({x:s.x-30,y:s.y-16,w:60,h:12}),zep:s=>({x:s.x-200,y:s.y-110,w:400,h:110}),flak:()=>null});
+// what the shots can hit: torpedoes and mines too
+const AIM_EXTRA={torp:1,mine:1};
+// ---------- drawing ----------
+Object.assign(DRAW2,{
+ diver(s,x,y){cx.save();cx.translate(x,y-8);cx.scale(s.face,1);const k=Math.sin(s.t*12)*3;
+  WR('#1a1d24',-14,-4,22,8);WR('#2a2e38',-12,-4,18,2);WR('#f0c02c',-12,-9,12,5);WR('#c8a020',-12,-9,12,1);WR('#1a1d24',-18+(k>0?0:1),-3,5,3);WR('#2a6a8a',-24,-4+Math.round(k),7,3);WR('#2a6a8a',-24,0-Math.round(k),7,3);
+  WR('#c88a58',8,-5,6,6);WR('#9ad0e8',10,-6,5,4);WR('#1a1d24',8,-7,7,2);WR('#3a3a44',6,1,12,2);if(s.fl>0)WR('#ffe27a',18,0,3,2);cx.restore();if(s.hp<s.max)hpBar(x,y-24,24,s.hp/s.max)},
+ shark(s,x,y){cx.save();cx.translate(x,y-12);cx.scale(s.face,1);const tw=Math.sin(s.t*(s.st==='charge'?16:7))*4;
+  cx.fillStyle=WC('#6a7a8a');cx.beginPath();cx.ellipse(0,0,30,9,0,0,7);cx.fill();cx.fillStyle=WC('#d8e0e8');cx.beginPath();cx.ellipse(4,4,22,4,0,0,7);cx.fill();
+  cx.fillStyle=WC('#5a6a7a');cx.beginPath();cx.moveTo(-4,-8);cx.lineTo(4,-20);cx.lineTo(10,-8);cx.fill();cx.beginPath();cx.moveTo(-28,0);cx.lineTo(-42,-10+tw);cx.lineTo(-38,0);cx.lineTo(-42,10+tw);cx.fill();
+  cx.beginPath();cx.moveTo(4,6);cx.lineTo(-2,14);cx.lineTo(10,6);cx.fill();WR('#1d1420',20,-3,3,3);
+  if(s.st==='charge'){WR('#7a1a20',18,2,10,3);cx.fillStyle='#ffffff';for(let k=0;k<4;k++)cx.fillRect(19+k*2,2,1,2)}else WR('#3a4450',20,3,8,1);cx.restore();if(s.hp<s.max)hpBar(x,y-34,40,s.hp/s.max)},
+ mine(s,x,y){const fy=s.fy||H;cx.strokeStyle='rgba(60,60,60,.7)';cx.lineWidth=1;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x,fy);cx.stroke();
+  cx.fillStyle=WC('#3a3a40');cx.beginPath();cx.arc(x,y-10,9,0,7);cx.fill();cx.fillStyle=WC('#2a2a2e');for(let k=0;k<8;k++){const a=k*Math.PI/4;cx.fillRect(x+Math.cos(a)*11-1.5,y-10+Math.sin(a)*11-1.5,3,3)}
+  cx.fillStyle=s.arm!=null&&((s.t*16)|0)%2?'#ff3a2a':'#7a2a20';cx.fillRect(x-2,y-12,4,4)},
+ jelly(s,x,y){const p=Math.sin(s.t*4)*2;cx.globalAlpha=0.8;cx.fillStyle=WC('#e070c0');cx.beginPath();cx.ellipse(x,y-14,9+p,7-p*0.5,0,Math.PI,0);cx.fill();cx.fillStyle='rgba(255,180,230,.6)';cx.fillRect(x-7,y-14,14,2);
+  cx.strokeStyle='rgba(240,140,210,.7)';cx.lineWidth=1.5;for(let k=-2;k<=2;k++){cx.beginPath();cx.moveTo(x+k*3,y-13);cx.quadraticCurveTo(x+k*3+Math.sin(s.t*5+k)*3,y-6,x+k*3,y+2);cx.stroke()}cx.globalAlpha=1},
+ sub(s,x,y){cx.save();cx.translate(x,y-18);cx.scale(s.face,1);cx.fillStyle=WC('#4a5a3a');cx.beginPath();cx.ellipse(0,0,54,16,0,0,7);cx.fill();WR('#3a4a2c',-48,4,96,4);
+  WR('#4a5a3a',-12,-26,26,12);WR('#3a4a2c',-12,-26,26,2);WR('#2a2a2e',4,-36,3,10);WR('#9ad0e8',-6,-22,5,4);WR('#9ad0e8',4,-22,5,4);for(let k=-30;k<30;k+=14)WR('#9ad0e8',k,-4,4,4);
+  const pr=Math.abs(Math.sin(s.t*20))*8;WR('#2a2a2e',-58,-pr,3,pr*2);if(s.fl>0){cx.fillStyle='rgba(225,248,255,.8)';cx.beginPath();cx.arc(58,2,6,0,7);cx.fill()}
+  if(s.dying){cx.fillStyle='rgba(225,248,255,.6)';cx.beginPath();cx.arc(-20+Math.random()*40,-20,5,0,7);cx.fill()}cx.restore();if(s.hp<s.max&&!s.dying)hpBar(x,y-50,70,s.hp/s.max)},
+ torp(s,x,y){cx.save();cx.translate(x,y-4);cx.rotate(s.rot||0);WR('#5a5a62',-11,-3,20,6);WR('#c0302a',8,-3,4,6);WR('#3a3a40',-14,-5,3,10);cx.restore()},
+ gsub(s,x,y){cx.save();cx.translate(x,y-60);cx.scale(-1,1);const R=WR;
+  cx.fillStyle=WC('#3a4a3a');cx.beginPath();cx.ellipse(0,0,150,44,0,0,7);cx.fill();cx.fillStyle=WC('#2a3a2c');cx.beginPath();cx.ellipse(0,18,146,22,0,0,Math.PI);cx.fill();
+  R('#f0c02c',-140,-6,280,4);R('#1d1420',-140,-2,280,2);R('#3a4a3a',-30,-80,80,40);R('#2a3a2c',-30,-80,80,4);R('#c0302a',-20,-70,60,8);
+  for(let k=-110;k<120;k+=26){R('#9ad0e8',k,8,8,8);R('#f0f8ff',k+1,9,3,3)}R('#2a2a2e',30,-104,4,26);R('#2a2a2e',30,-104,16,4);
+  R('#4a4a52',-70,-58,26,14);R('#2a2a2e',-90,-54,24,5);if(s.fl>0){cx.fillStyle='#fff0a0';cx.beginPath();cx.arc(-94,-52,6,0,7);cx.fill()}
+  for(let k=0;k<3;k++)R('#2a2a30',140,-24+k*18,14,10);if(s.fl>0){cx.fillStyle='rgba(225,248,255,.8)';cx.beginPath();cx.arc(156,-20,7,0,7);cx.fill()}
+  const pr=Math.abs(Math.sin(s.t*14))*16;R('#2a2a2e',-156,-pr,4,pr*2);
+  if(s.dying){cx.fillStyle='rgba(225,248,255,.6)';for(let k=0;k<3;k++){cx.beginPath();cx.arc(-100+Math.random()*200,-40-Math.random()*40,6,0,7);cx.fill()}}cx.restore()},
+ jet(s,x,y){cx.save();cx.translate(x,y-10);cx.rotate(s.rot||0);cx.scale(s.face,1);
+  cx.fillStyle=WC('#6a7480');cx.beginPath();cx.moveTo(36,0);cx.lineTo(18,-6);cx.lineTo(-30,-6);cx.lineTo(-34,4);cx.lineTo(20,5);cx.fill();WR('#4a5460',-30,-1,50,3);
+  cx.fillStyle=WC('#8ad0f0');cx.beginPath();cx.ellipse(12,-7,10,4,0,Math.PI,0);cx.fill();cx.fillStyle=WC('#4a5460');cx.beginPath();cx.moveTo(-6,0);cx.lineTo(-20,14);cx.lineTo(-12,14);cx.lineTo(6,2);cx.fill();
+  cx.beginPath();cx.moveTo(-24,-6);cx.lineTo(-34,-20);cx.lineTo(-28,-20);cx.lineTo(-16,-6);cx.fill();WR('#c0302a',-30,-16,6,4);
+  if(s.st==='fly'){cx.fillStyle='rgba(255,180,80,.85)';cx.beginPath();cx.ellipse(-38,0,7+Math.random()*4,3,0,0,7);cx.fill()}cx.restore();if(s.hp<s.max&&!s.dying)hpBar(x,y-30,40,s.hp/s.max)},
+ balloon(s,x,y){cx.strokeStyle='rgba(60,60,60,.8)';cx.lineWidth=1;cx.beginPath();cx.moveTo(x,y-34);cx.lineTo(x,y-14);cx.stroke();
+  cx.fillStyle=WC('#8a8a7a');cx.beginPath();cx.ellipse(x,y-46,16,13,0,0,7);cx.fill();cx.fillStyle=WC('#a8a898');cx.beginPath();cx.ellipse(x-4,y-50,7,5,0,0,7);cx.fill();WR('#6a6a5a',x-16,y-47,32,2);
+  cx.fillStyle=WC('#3a3a40');cx.beginPath();cx.arc(x,y-7,7,0,7);cx.fill();cx.fillStyle=WC('#2a2a2e');for(let k=0;k<6;k++){const a=k*Math.PI/3;cx.fillRect(x+Math.cos(a)*9-1,y-7+Math.sin(a)*9-1,3,3)}if(s.hp<s.max)hpBar(x,y-64,26,s.hp/s.max)},
+ flak(s,x,y){WR('#4a4a40',x-20,y-12,40,12);WR('#5a5a4e',x-16,y-20,32,9);const a=Math.atan2(pcy()-(y-24),pcx()-x);cx.save();cx.translate(x,y-22);cx.rotate(a);WR('#3a3a34',0,-3,28,6);WR('#2a2a26',24,-4,6,8);if(s.fl>0){cx.fillStyle='#fff0a0';cx.beginPath();cx.arc(32,0,5,0,7);cx.fill()}cx.restore();if(s.hp<s.max)hpBar(x,y-40,36,s.hp/s.max)},
+ zep(s,x,y){cx.save();cx.translate(x,y-60);const R=WR;
+  const g=cx.createLinearGradient(0,-60,0,40);g.addColorStop(0,WC('#a8a090'));g.addColorStop(1,WC('#6a6458'));cx.fillStyle=g;cx.beginPath();cx.ellipse(0,-10,205,52,0,0,7);cx.fill();
+  cx.strokeStyle='rgba(60,56,48,.5)';cx.lineWidth=2;for(let k=-160;k<=160;k+=40){cx.beginPath();cx.moveTo(k,-60+Math.abs(k)*0.06);cx.lineTo(k,40-Math.abs(k)*0.06);cx.stroke()}
+  R('#c0302a',-120,-22,240,8);R('#1d1420',-120,-14,240,3);cx.fillStyle=WC('#6a6458');for(const sy of [-1,1]){cx.beginPath();cx.moveTo(180,-10);cx.lineTo(214,-10+sy*44);cx.lineTo(222,-10+sy*44);cx.lineTo(206,-10);cx.fill()}
+  R('#4a4a52',-60,38,120,24);R('#3a3a40',-60,58,120,4);for(let k=-50;k<50;k+=18)R('#ffe8a0',k,44,8,7);
+  for(const gx of [-150,150]){R('#3a3a40',gx-10,26,20,10);R('#2a2a2e',gx+(pcx()>x+gx?6:-22),28,16,4)}if(s.fl>0){cx.fillStyle='#fff0a0';cx.beginPath();cx.arc(-150,30,7,0,7);cx.fill();cx.beginPath();cx.arc(150,30,7,0,7);cx.fill()}
+  const pr=Math.abs(Math.sin(s.t*16))*20;R('#2a2a2e',222,-10-pr,3,pr*2);if(s.dying){cx.fillStyle='rgba(255,140,40,.8)';for(let k=0;k<4;k++){cx.beginPath();cx.arc(-150+Math.random()*300,-30+Math.random()*40,10+Math.random()*10,0,7);cx.fill()}}
+  cx.restore()}});
+// the harpoon and the flak shell look different from a bullet
+const DRAWWT0=drawWarThing;drawWarThing=function(s){
+ if(s.kind==='ebul'&&s.harp){cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);cx.fillStyle='#c8ccd8';cx.fillRect(-12,-1,18,2);cx.fillStyle='#e8ecf4';cx.beginPath();cx.moveTo(10,0);cx.lineTo(4,-4);cx.lineTo(4,4);cx.fill();cx.restore();return}
+ if(s.kind==='ebul'&&s.flak){cx.fillStyle='#3a3a34';cx.beginPath();cx.arc(s.x,s.y,5,0,7);cx.fill();cx.fillStyle='#ff9a3a';cx.fillRect(s.x-1,s.y-1,2,2);return}
+ return DRAWWT0(s)};
+// ---------- oxygen under the sea: vents on the floor breathe out big bubbles; one refills a good part of the air ----------
+function uwStep(dt){if(!L.uw)return;const w=L.war;w.bub=w.bub||[];
+ for(const v of (L.vents||[])){v.t-=dt;if(v.t<=0){v.t=2.6+rand()*1.4;w.bub.push({x:v.x,y:v.y-6,r:9,t:0,ph:rand()*6})}}
+ for(const b of w.bub){b.t+=dt;b.y-=42*dt;b.x+=Math.sin(b.t*3+b.ph)*18*dt;if(state==='play'&&Math.hypot(pcx()-b.x,pcy()-b.y)<b.r+12){b.got=1;L.breath=Math.min(1,L.breath+0.5);sfx('gulp');for(let k=0;k<6;k++)parts.push({x:b.x,y:b.y,vx:(Math.random()-0.5)*80,vy:-40-Math.random()*40,l:0.5,col:'rgba(225,248,255,.8)',sz:2,g:-0.1})}
+  if(b.y<L.sea+8||wallAt(b.x,b.y-b.r))b.got=1}
+ w.bub=w.bub.filter(b=>!b.got)}
+function drawDeep(){if(!L.uw)return;const w=L.war;
+ for(const v of (L.vents||[])){cx.fillStyle='#4a4440';cx.fillRect(v.x-10,v.y-6,20,6);cx.fillStyle='#2a2624';cx.fillRect(v.x-5,v.y-8,10,3)}
+ for(const b of (w.bub||[])){cx.strokeStyle='rgba(230,250,255,.9)';cx.lineWidth=2;cx.beginPath();cx.arc(b.x,b.y,b.r,0,7);cx.stroke();cx.fillStyle='rgba(200,240,255,.25)';cx.fill();cx.fillStyle='#ffffff';cx.fillRect(b.x-4,b.y-5,3,3);
+  cx.font='bold 9px sans-serif';cx.textAlign='center';cx.fillStyle='rgba(255,255,255,.85)';cx.fillText('O₂',b.x,b.y+4)}
+ // light from above and a blue veil
+ cx.save();cx.globalAlpha=0.07*(1-L.night*0.7);cx.fillStyle='#ffffff';for(let k=0;k<5;k++){const x=((k*230+L.t*14)%(W+300))-150;cx.beginPath();cx.moveTo(x,0);cx.lineTo(x+60,0);cx.lineTo(x-40,H);cx.lineTo(x-120,H);cx.fill()}cx.restore();
+ cx.fillStyle=`rgba(10,60,110,${0.16+L.night*0.15})`;cx.fillRect(-40,-40,W+80,H+80)}
+// ---------- the sky: Hammadi's little plane ----------
+const VEHT_WING={id:'wing',hp:4,sp:1.25};
+Object.assign(VEHHW,{wing:30});Object.assign(VEHTOP,{wing:40});
+VEHDRAW.wing=function(q,R,head,tr,o){const pr=Math.abs(Math.sin(performance.now()/22))*14;
+ R('#c0302a',-26,-22,46,10);R('#e04a3a',-24,-22,40,3);R('#8a1a20',-26,-14,46,2);R('#f0ece0',18,-22,6,10);R('#2a2a2e',24,-18-pr/2,2,pr+2);
+ R('#c0302a',-34,-30,8,10);R('#8a1a20',-34,-22,10,3);R('#1f7a5a',-8,-26,22,3);R('#1f7a5a',-8,-8,22,3);R('#4a3a2a',-2,-23,2,15);R('#4a3a2a',10,-23,2,15);
+ R('#2a2a2e',-4,-8,3,6);R('#2a2a2e',8,-8,3,6);R('#1d1a18',-6,-3,6,4);R('#1d1a18',7,-3,6,4);
+ if(SPR.idle)q.drawImage(SPR.idle,0,0,12,9,-14,-40,18,14);R('#c8a060',-16,-28,10,3);
+ if(o.fl){q.fillStyle='#fff0a0';q.beginPath();q.arc(30,-14,5,0,7);q.fill()}if(o.fl2){q.fillStyle='#ffb03a';q.beginPath();q.arc(-2,-6,6,0,7);q.fill()}};
+const VF20=vehFire2;vehFire2=function(w){const v=w.veh;if(v.id==='wing'){const f=P.face,bot=P.y+P.h;if(w.cd<=0){fire(VG.mg,pcx()+f*30,bot-16);w.cd=VG.mg.cd}if(v.cd2<=0){fire(VG.rk,pcx()+f*6,bot-4);v.cd2=1.1;v.fl2=0.1}return true}return VF20(w)};
+// clouds in the sky levels: soft, and you can stand on them
+function skyTile(g,c,top,zf){g.fillStyle=`rgb(${236*zf|0},${242*zf|0},${250*zf|0})`;g.fillRect(0,0,T,T);g.fillStyle=`rgb(${206*zf|0},${218*zf|0},${236*zf|0})`;g.fillRect(0,24,T,8);g.fillRect(4,16,6,4);g.fillRect(20,10,8,4);
+ if(top){g.fillStyle=`rgb(${250*zf|0},${252*zf|0},${255*zf|0})`;for(let x=0;x<T;x+=8){g.beginPath();g.arc(x+4,4,6,0,7);g.fill()}}return c}
+function uwTile(g,c,top,zf,base){g.fillStyle=rgb(base);g.fillRect(0,0,T,T);g.fillStyle=rgb(shadeA(base,0.78));[[3,6],[17,12],[9,22],[24,26],[27,4]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,3,0,7);g.fill()});
+ g.fillStyle=rgb(shadeA(base,1.15));[[8,10],[22,18],[4,28]].forEach(([x,y])=>g.fillRect(x,y,3,2));
+ if(top){const cols=['#e0607a','#f0a040','#c070d0','#40c0a0'];g.fillStyle=rgb(shadeA(hex('#d8c890'),zf));g.fillRect(0,0,T,5);for(let k=0;k<3;k++){g.fillStyle=rgb(shadeA(hex(cols[(k+((base[0]|0)%3))%4]),zf));g.fillRect(4+k*10,-0,3,5);g.fillRect(2+k*10,1,7,2)}}return c}
+// ---------- backgrounds ----------
+function seaFar(b,d,i){const hx=rgbToHex;const g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,d.top);g.addColorStop(1,d.bot);b.fillStyle=g;b.fillRect(0,0,W,H);
+ b.globalAlpha=0.5;b.fillStyle='#ffffff';for(let k=0;k<40;k++){const x=(k*137+i*29)%W,y=(k*71)%H;b.fillRect(x,y,2,2)}b.globalAlpha=1;
+ b.fillStyle=MX(d.bot,d.far,0.5);b.beginPath();b.moveTo(0,H);for(let x=0;x<=W;x+=16)b.lineTo(x,360+40*Math.sin(x*0.008+i)+20*Math.sin(x*0.03));b.lineTo(W,H);b.fill()}
+function seaMid(q,d,r,nt){const sx=200+r()*400|0;q.fillStyle=MX(d.far,d.bot,0.2);
+ // a sunken ship lying on its side
+ q.save();q.translate(sx,440);q.rotate(-0.18);q.fillRect(-160,-60,320,60);q.beginPath();q.moveTo(160,-60);q.lineTo(210,-60);q.lineTo(160,0);q.fill();q.fillRect(-60,-130,10,70);q.fillRect(40,-110,8,50);for(let k=-140;k<140;k+=30){q.fillStyle=MX(d.bot,d.far,0.3);q.beginPath();q.arc(k,-30,6,0,7);q.fill()}q.restore();
+ for(let k=0;k<9;k++){const x=r()*W|0,h=60+r()*120|0;q.strokeStyle=MX(d.far,'#2a6a4a',0.4);q.lineWidth=4;q.beginPath();q.moveTo(x,470);for(let y=0;y<h;y+=10)q.lineTo(x+Math.sin(y*0.08+k)*8,470-y);q.stroke()}
+ for(let k=0;k<4;k++){const y=150+r()*200|0,x0=r()*W|0;q.fillStyle=MX(d.far,'#f0c040',0.35);for(let f=0;f<7;f++)q.fillRect(x0+f*12+(f%2)*4,y+(f%3)*6,8,3)}}
+function seaNear(q,ty,r,d){q.fillStyle=d.near;for(let k=0;k<5;k++){const x=r()*W|0,w=50+r()*90|0,h=30+r()*60|0;q.beginPath();q.moveTo(x-w,ty+20);q.quadraticCurveTo(x,ty-h,x+w,ty+20);q.fill()}
+ const cols=['#c04a6a','#e08a3a','#8a4ac0'];for(let k=0;k<8;k++){const x=r()*W|0;q.fillStyle=MX(d.near,cols[k%3],0.45);for(let b=0;b<4;b++){q.fillRect(x+b*6-9,ty-20-b*7+(b%2)*8,4,26+b*4)}}
+ // an anchor in the sand
+ const ax=100+r()*700|0;q.fillStyle=d.near;q.fillRect(ax-3,ty-70,6,70);q.fillRect(ax-18,ty-62,36,5);q.beginPath();q.arc(ax,ty-76,8,0,7);q.fill();q.fillRect(ax-26,ty-8,52,6)}
+function skyFar(b,d,i){
+ b.fillStyle=MX(d.bot,d.far,0.6);b.beginPath();b.moveTo(0,H);for(let x=0;x<=W;x+=12)b.lineTo(x,470-60*Math.abs(Math.sin(x*0.004+i))-26*Math.sin(x*0.02));b.lineTo(W,H);b.fill()}
+function cloud(q,x,y,s,col){q.fillStyle=col;for(const [dx,dy,r] of [[0,0,22],[22,-10,26],[48,0,20],[24,8,22],[-18,6,14],[64,8,12]]){q.beginPath();q.arc(x+dx*s,y+dy*s,r*s,0,7);q.fill()}}
+function skyMid(q,d,r,nt){for(let k=0;k<8;k++)cloud(q,r()*W,120+r()*300,0.8+r()*1.2,`rgba(255,255,255,${0.35-nt*0.2})`)}
+function skyNear(q,ty,r,d){for(let k=0;k<5;k++)cloud(q,r()*W,ty+10+r()*40,1.6+r(),MX(d.bot,'#ffffff',0.5))}
+
+// what is left when these go down
+const KILLX={
+ mine:f=>{f.dead=true;boom(f.x,f.y-10,64,true)},
+ torp:f=>{f.dead=true;boom(f.x,f.y-4,34,false)},
+ balloon:f=>{f.dead=true;boom(f.x,f.y-8,56,true);coins(f.x,f.y-20,f.val)},
+ jelly:f=>{f.dead=true;burst(f.x,f.y-14,'#f0a0d8',10,0.5);coins(f.x,f.y-14,f.val)},
+ diver:f=>{f.dead=true;L.war.kills++;onKill(f);coins(f.x,f.y-10,f.val);burst(f.x,f.y-8,'rgba(225,248,255,.9)',12,0.6);sfx('grunt')},
+ shark:f=>{f.dead=true;L.war.kills++;onKill(f);coins(f.x,f.y-12,f.val);burst(f.x,f.y-12,'#c04040',14,0.6);sfx('grunt')},
+ flak:f=>{f.dead=true;L.war.kills++;onKill(f);coins(f.x,f.y-14,f.val);boom(f.x,f.y-14,50,false)}};
+
+const US=n=>({...WS(n),sea:1,uw:1,noveh:1,o2:28}),SK=n=>({...WS(n),veh:'wing',parX:20}),SKF=F=>F('#',0,29,14,16);
 // ---------- the levels ----------
 const WG=F=>F('#',0,29,14,16);
 const WS=n=>({stages:n,cp:true,floor:st=>`الساحة ${st+1} من ${n}`,say:st=>st===n-1?'الساحة الأخيرة... شد مزيان':'الساحة '+(st+1)+' من '+n});
@@ -4361,6 +4550,131 @@ const WAR=[
   if(st===0){A.bazooka(14,12,{x0:12,x1:17});A.soldier(25,12,{x0:22,x1:27});A.later(3,()=>A.moto(29,12,{from:1,x0:21,x1:27}));A.wcrate(4,12)}
   else if(st===1){A.heli(22,6,{hp:40});A.grenadier(20,10,{x0:20,x1:21});A.bazooka(9,12,{x0:3,x1:11});A.hostage(25,12)}
   else{if(a===0)A.say('القطار المدرّع! الرشاشات، القذائف والصواريخ... بقا تحرّك');A.armor(24,12)}}}
+,
+{name:'تحت البحر',...US(2),hype:'بوكرش هرب للبحر... وحمّادي لبس الغطّاسة وتبعو للعمق',
+ map(F,S,a,st){WG(F);if(st===0){F('#',9,11,12,13);F('#',20,21,11,13)}else{F('#',6,8,11,13);F('#',16,17,8,9);F('#',23,25,12,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'ضغط على القفز باش تعوم للفوق':a===2?'الفقاعات الكبار فيهم الأوكسجين: شدّهم':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('تحت الما! ضغط على القفز باش تعوم، والفقاعات الكبار فيهم الأوكسجين');A.vent(5,14);A.vent(16,14);A.diver(17,9,{x0:12,x1:27});A.jelly(13,8);A.wcrate(25,14)}
+  else{A.vent(12,14);A.vent(26,14);A.diver(12,6,{x0:8,x1:20});A.diver(24,10,{x0:18,x1:27});A.jelly(19,11);A.hostage(27,14)}}},
+{name:'القروش',...US(2),hype:'القروش ديال بوكرش... مدرّبين يعضّو',
+ map(F,S,a,st){WG(F);if(st===0)F('#',13,15,12,13);else{F('#',8,9,10,13);F('#',19,20,10,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'القرش كيحبس شوية قبل ما يهجم: تحرّك':null,
+ setup(A,a,st){A.war();A.vent(4,14);A.vent(22,14);
+  if(st===0){if(a===0)A.say('القرش! ملي كيوقف وكيشوف فيك... راه غادي يهجم');A.shark(20,8,{x0:12,x1:27});A.diver(25,11,{x0:18,x1:27})}
+  else{A.shark(14,6,{x0:4,x1:26});A.shark(25,11,{x0:22,x1:27});A.diver(15,12,{x0:11,x1:18});A.hostage(14,14)}}},
+{name:'الألغام',...US(2),hype:'البحر عامر بالألغام... ضرب من بعيد',
+ map(F,S,a,st){WG(F);if(st===1){F('#',11,12,12,13);F('#',21,22,12,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'اللغم كيفرقع ملي تقرّب ليه: ضربو من بعيد':null,
+ setup(A,a,st){A.war();A.vent(3,14);A.vent(18,14);
+  if(st===0){A.mine(9,9);A.mine(13,12);A.mine(17,7);A.mine(21,11);A.diver(24,8,{x0:16,x1:27});A.diver(26,12,{x0:20,x1:27})}
+  else{A.mine(7,7);A.mine(10,11);A.mine(16,8);A.mine(25,9);A.shark(18,11,{x0:13,x1:26});A.diver(23,6,{x0:15,x1:27});A.hostage(26,14)}}},
+{name:'الكهف',...US(2),o2:20,hype:'كهف تحت البحر... ما كاينش فين تتنفّس من الفوق',
+ map(F,S,a,st){WG(F);F('#',0,29,0,1);if(st===0){F('#',7,8,2,5);F('#',17,18,2,6);F('#',12,14,11,13)}else{F('#',10,11,2,7);F('#',20,21,9,13);F('#',24,25,2,4)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'فالكهف الأوكسجين غير فالفقاعات':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('الكهف! ما كاينش الهوا من الفوق... الأوكسجين غير فالفقاعات');A.vent(4,14);A.vent(15,14);A.vent(24,14);A.shark(22,8,{x0:19,x1:27});A.diver(12,6,{x0:9,x1:16})}
+  else{A.vent(6,14);A.vent(16,14);A.vent(27,14);A.diver(15,5,{x0:12,x1:19});A.diver(26,8,{x0:22,x1:28});A.jelly(17,10);A.hostage(25,14)}}},
+{name:'الغواصة الصغيرة',...US(2),hype:'غواصة ديال العدو كتحرس الطريق',
+ map(F,S,a,st){WG(F);if(st===0)F('#',9,10,12,13);else F('#',14,15,11,13);S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الطوربيد كيتبعك شوية: ضربو ولا بدّل العلو':null,
+ setup(A,a,st){A.war();A.vent(5,14);A.vent(20,14);
+  if(st===0){if(a===0)A.say('غواصة! الطوربيد ديالها كيتبعك... ضربو قبل ما يوصل');A.sub(22,10,{x0:17,x1:26});A.diver(14,7,{x0:12,x1:20})}
+  else{A.sub(21,7,{x0:16,x1:26});A.shark(20,12,{x0:17,x1:27});A.mine(9,8);A.hostage(26,14)}}},
+{name:'الميدوزا',...US(2),hype:'الميدوزا كتطلع وكتهبط... ما تقيسهاش',
+ map(F,S,a,st){WG(F);if(st===1){F('#',9,10,10,13);F('#',19,20,10,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الميدوزا كتضرك: دوز من الجنب ولا ضربها':null,
+ setup(A,a,st){A.war();A.vent(4,14);A.vent(15,14);
+  if(st===0){A.jelly(8,8);A.jelly(12,11);A.jelly(16,7);A.jelly(20,10);A.diver(25,9,{x0:19,x1:27});A.diver(23,5,{x0:16,x1:27})}
+  else{A.jelly(7,9);A.jelly(14,7);A.jelly(17,12);A.jelly(24,8);A.shark(24,12,{x0:21,x1:27});A.diver(14,10,{x0:12,x1:17});A.hostage(15,14)}}},
+{name:'السفينة الغارقة',...US(3),hype:'السفينة الغارقة... العسكر مخبّيين فيها السلاح',
+ map(F,S,a,st){WG(F);if(st===0){F('#',8,23,6,6);F('#',8,8,7,10);F('#',23,23,7,10)}else if(st===1){F('#',5,24,4,4);F('#',5,24,9,9);F('.',13,15,9,9)}else{F('#',10,11,10,13);F('#',18,19,7,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'المدفع فالسفينة كيضرب ثلاثة: تخبّى موراها':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('السفينة الغارقة! العسكر داخلها');A.vent(4,14);A.vent(26,14);A.frog(15,14,{x0:10,x1:21});A.diver(16,4,{x0:10,x1:22});A.wcrate(12,14)}
+  else if(st===1){A.vent(3,14);A.vent(17,14);A.turret(20,9,{turn:1});A.diver(10,7,{x0:7,x1:20});A.frog(22,14,{x0:17,x1:27});A.hostage(14,14)}
+  else{A.vent(6,14);A.vent(25,14);A.sub(24,8,{x0:22,x1:26});A.shark(14,9,{x0:12,x1:17});A.mine(22,12)}}},
+{name:'الظلام فالعمق',...US(2),dark:0.72,hype:'كلما هبطتي... كلما ظلام',
+ map(F,S,a,st){WG(F);if(st===0)F('#',12,14,11,13);else{F('#',8,9,11,13);F('#',20,21,9,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'فالظلام شوف الضو ديالهم':null,
+ setup(A,a,st){A.war();A.vent(5,14);A.vent(18,14);
+  if(st===0){if(a===0)A.say('العمق مظلم... ردّ البال');A.shark(21,9,{x0:15,x1:27});A.mine(10,8);A.diver(25,6,{x0:18,x1:27})}
+  else{A.shark(14,6,{x0:10,x1:19});A.shark(25,11,{x0:22,x1:27});A.jelly(16,11);A.diver(12,8,{x0:10,x1:18});A.hostage(25,14)}}},
+{name:'جوج غواصات',...US(2),hype:'جوج غواصات... والطوربيدات من جوج جهات',
+ map(F,S,a,st){WG(F);if(st===0)F('#',13,16,12,13);else{F('#',7,8,10,13);F('#',14,16,6,6)}S('P',14,11);S('D',st===0?2:28,13)},
+ hint:a=>a===1?'بقا فالوسط وضرب للجهتين':null,
+ setup(A,a,st){A.war();A.vent(10,14);A.vent(20,14);
+  if(st===0){A.sub(5,8,{x0:3,x1:9,face:1});A.sub(25,10,{x0:21,x1:26});A.diver(14,5,{x0:8,x1:22})}
+  else{A.sub(24,9,{x0:20,x1:26});A.sub(4,6,{x0:2,x1:7,face:1});A.shark(18,11,{x0:10,x1:26});A.mine(11,9);A.hostage(25,14)}}},
+{name:'الغواصة الكبيرة',...US(3),hype:'الغواصة الكبيرة ديال بوكرش... قلعة تحت البحر',
+ map(F,S,a,st){WG(F);if(st===0)F('#',12,13,11,13);else if(st===1){F('#',9,10,10,13);F('#',19,20,10,13)}S('P',2,13);S('D',st===2?2:28,13)},
+ hint:a=>a===1?'الطوربيدات جايين فثلاثة ديال العلوات: لقى الفراغ':a===2?'الألغام كيطلعو من التحت: ضربهم':null,
+ setup(A,a,st){A.war();
+  if(st===0){A.vent(5,14);A.vent(22,14);A.diver(18,6,{x0:12,x1:27});A.shark(22,11,{x0:15,x1:27});A.wcrate(7,14)}
+  else if(st===1){A.vent(4,14);A.vent(15,14);A.sub(24,9,{x0:21,x1:26});A.diver(14,6,{x0:11,x1:18});A.mine(17,12);A.hostage(26,14)}
+  else{if(a===0)A.say('الغواصة الكبيرة! الطوربيدات، الألغام والغطّاسة... ما توقفش');A.vent(3,14);A.vent(9,14);A.vent(15,14);A.gsub(24,13)}}},
+{name:'الطيارة ديال حمّادي',...SK(2),hype:'بوكرش ركب الزيبلين وهرب للسما... حمّادي ركب الطيارة ديالو',
+ map(F,S,a,st){SKF(F);if(st===1){F('#',10,13,9,9);F('#',20,23,6,6)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'شد القفز باش تطلع، طلقو باش تهبط':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('الطيارة! شد القفز باش تطلع، وطلقو باش تهبط');A.drone(18,5);A.drone(24,8);A.later(3,()=>A.jet(0,6,{from:1}))}
+  else{A.jet(0,4,{from:1});A.drone(12,8);A.flak(22,6);A.hostage(11,9)}}},
+{name:'المطاردة',...SK(2),hype:'الطيارات ديال العدو جايين من اللور',
+ map(F,S,a,st){SKF(F);if(st===0)F('#',14,16,10,10);else{F('#',6,8,8,8);F('#',22,24,11,11)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الطيارة كترجع: بقا ماشي فالخط ديالها':null,
+ setup(A,a,st){A.war();
+  if(st===0){A.jet(0,5,{from:1});A.jet(0,9,{from:-1,delay:2});A.balloon(20,8)}
+  else{A.jet(0,4,{from:1});A.jet(0,10,{from:-1,delay:1.5});A.flak(23,11);A.drone(8,5);A.hostage(7,8)}}},
+{name:'البالونات',...SK(2),hype:'البالونات فيهم الألغام... والمدافع تحتهم',
+ map(F,S,a,st){SKF(F);if(st===0){F('#',9,11,11,11);F('#',19,22,8,8)}else{F('#',12,15,10,10);F('#',24,26,7,7)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'البالون كيفرقع على اللي حداه: ضربو من بعيد':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('البالونات فيهم الألغام! ما تقيسهمش');A.balloon(8,7);A.balloon(14,9);A.balloon(17,5);A.balloon(25,10);A.flak(20,8);A.flak(10,11)}
+  else{A.balloon(9,6);A.balloon(18,8);A.balloon(22,12);A.flak(13,10);A.flak(25,7);A.jet(0,5,{from:1,delay:3});A.hostage(14,10)}}},
+{name:'فوق السحاب',...SK(2),hype:'الهليكوبترات كيحرسو السحاب',
+ map(F,S,a,st){SKF(F);if(st===1){F('#',7,9,9,9);F('#',18,20,11,11)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الهليكوبتر: بقا فوقها، ما تبقاش تحتها':null,
+ setup(A,a,st){A.war();
+  if(st===0){A.heli(22,7,{hp:35});A.drone(12,5)}
+  else{A.heli(20,5,{hp:40});A.drone(6,4);A.later(4,()=>A.drone(0,6,{from:-1,x0:3,x1:12}));A.flak(19,11);A.hostage(8,9)}}},
+{name:'السرب',...SK(3),hype:'سرب كامل ديال الطيارات... حمّادي بوحدو',
+ map(F,S,a,st){SKF(F);if(st===1)F('#',13,16,9,9);S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'ضرب الطيارة ملي كترجع، كتبطّا':null,
+ setup(A,a,st){A.war();
+  if(st===0){A.jet(0,4,{from:1});A.jet(0,8,{from:1,delay:2.5})}
+  else if(st===1){A.jet(0,5,{from:-1});A.jet(0,10,{from:1,delay:1.5});A.drone(20,6);A.hostage(14,9)}
+  else{A.jet(0,4,{from:1});A.jet(0,8,{from:-1,delay:1});A.jet(0,11,{from:1,delay:3});A.balloon(15,7)}}},
+{name:'المدفعية فالسحاب',...SK(2),hype:'المدافع فوق الجزر ديال السحاب',
+ map(F,S,a,st){SKF(F);if(st===0){F('#',8,11,10,10);F('#',18,21,7,7);F('#',24,27,11,11)}else{F('#',5,8,8,8);F('#',14,17,11,11);F('#',22,25,6,6)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'القذيفة كتفرقع فالهوا: ما تبقاش واقف':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('المدفعية! القذيفة ديالها كتفرقع فالهوا حداك');A.flak(9,10);A.flak(19,7);A.flak(26,11);A.plane(0,3,{from:-1})}
+  else{A.flak(6,8);A.flak(16,11);A.flak(23,6);A.jet(0,9,{from:1,delay:2});A.hostage(15,11)}}},
+{name:'العاصفة',...SK(2),wind:-70,hype:'العاصفة كتدفع الطيارة... والعدو ما حبسش',
+ map(F,S,a,st){SKF(F);if(st===1){F('#',11,13,9,9);F('#',20,22,12,12)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الريح كتدفعك للور: زيد للقدام':null,
+ setup(A,a,st){A.war();L.wind=LEVELS[L.i].wind||0;
+  if(st===0){if(a===0)A.say('العاصفة! الريح كتدفعك');A.jet(0,6,{from:1});A.drone(20,9);A.balloon(14,6)}
+  else{A.heli(22,6,{hp:35});A.jet(0,10,{from:-1,delay:2});A.balloon(9,5);A.hostage(12,9)}}},
+{name:'الليل فالسما',...SK(2),hype:'الليل فالسما... كتشوف غير الضو ديال الطيارات',
+ map(F,S,a,st){SKF(F);if(st===1){F('#',8,10,10,10);F('#',18,21,7,7)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'فالليل: الدرون كيضوّي حمر قبل ما يطيح':null,
+ setup(A,a,st){A.war();
+  if(st===0){A.jet(0,5,{from:1});A.jet(0,10,{from:-1,delay:2});A.drone(16,7)}
+  else{A.drone(10,5);A.drone(22,9);A.flak(19,7);A.jet(0,4,{from:1,delay:3});A.hostage(9,10)}}},
+{name:'الشينوك فالسما',...SK(2),hype:'الشينوك ديال العدو... كتطيّح العسكر فوق السحاب',
+ map(F,S,a,st){SKF(F);if(st===0){F('#',9,12,10,10);F('#',19,22,10,10)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'ضرب الشينوك من الجنب':null,
+ setup(A,a,st){A.war();
+  if(st===0){A.jet(0,6,{from:1});A.flak(10,10);A.flak(20,10);A.balloon(15,6)}
+  else{if(a===0)A.say('الشينوك! ضربها من الجنب وبعّد من القنابل');A.chinook(22,4,{hp:150,bn:'الشينوك'})}}},
+{name:'الزيبلين',...SK(3),hype:'الزيبلين ديال بوكرش... آخر معركة فالسما',
+ map(F,S,a,st){SKF(F);if(st===1){F('#',10,13,10,10);F('#',19,22,7,7)}S('P',2,13);S('D',st===2?2:28,13)},
+ hint:a=>a===1?'المدافع ديال الزيبلين فالجناب: بقا تحتو ولا فوقو':a===2?'الدرونات كيخرجو منو: ضربهم بسرعة':null,
+ setup(A,a,st){A.war();
+  if(st===0){A.jet(0,5,{from:1});A.jet(0,10,{from:-1,delay:2});A.balloon(16,8)}
+  else if(st===1){A.heli(22,5,{hp:40});A.flak(11,10);A.drone(20,6);A.hostage(20,7)}
+  else{if(a===0)A.say('الزيبلين! القنابل، المدافع والدرونات... ما توقفش');A.zep(20,7)}}}
 ];
 
 // ---------- the dirham run: after every level of the war, Hammadi drives his jeep down a road of 3 lanes and picks up the money ----------
@@ -4509,7 +4823,7 @@ const PETS=[
  {id:'cat',name:'المشّ',desc:'كيتخبّى وكيخربش العدو، وكيجيب ليك الفلوس',price:450},
  {id:'drone',name:'الدرون الصغير',desc:'كيطير فوق راسك وكيضرب بالرصاص بوحدو',price:1000}];
 function curPet(){const id=wget('moontrap.pet','none');return PETS.find(p=>p.id===id&&owned(id))||PETS[0]}
-const AIRT={heli:1,plane:1,drone:1,chinook:1,missile:1};
+const AIRT={heli:1,plane:1,drone:1,chinook:1,missile:1,jet:1,balloon:1,zep:1};
 function petTarget(x,y,rng,ground){let best=null,bd=rng;for(const f of L.saws){if(f.kind!=='foe'||!f.cnt||f.dead||f.dying||f.type==='hostage'||f.air)continue;if(ground&&AIRT[f.type])continue;
  const bb=fbody(f),d=Math.hypot(bb.x+bb.w/2-x,bb.y+bb.h/2-y);if(ground&&(f.y-y>4.5*T||y-f.y>2.6*T))continue;if(d<bd){bd=d;best=f}}return best}
 function petNew(){const p=curPet();if(p.id==='none')return null;return{id:p.id,x:pcx()-P.face*24,y:P.y+P.h,vy:0,face:P.face,t:0,cd:0,tg:null,on:false,bite:0}}
@@ -4604,9 +4918,9 @@ function survEnd(){const w=L.war,n=Math.max(0,(w.wave||1)-1),paid=w.cash;if(paid
  setText('endTitle','وصلتي للموجة '+(w.wave||0));
  setText('endText',`حمّادي صبر <b>${n}</b> موجات كاملين${paid?` وجمع <b>${paid}</b> درهم زايدين`:''}. أحسن نتيجة ديالك: <b>${best}</b> موجات. عاود باش تفوت راسك!`,true);show('endScr')}
 // ---------- secret bosses: every chapter's boss comes back stronger, for whoever got all 30 stars of that chapter ----------
-const SECRET_NAMES=['الجنرال بوكرش رجع','الدبابة الكبيرة رجعات','الشينوك رجعات','البابور رجع','السيّاف رجع','القطار المدرّع رجع','البحر: الرئيس رجع','السما: الرئيس رجع','الثلج: الرئيس رجع'];
+const SECRET_NAMES=['الجنرال بوكرش رجع','الدبابة الكبيرة رجعات','الشينوك رجعات','البابور رجع','السيّاف رجع','القطار المدرّع رجع','الغواصة الكبيرة رجعات','الزيبلين رجع','الثلج: الرئيس رجع'];
 function secretDef(c){const b=WAR[c*10+9];if(!b)return null;const last=(b.stages||1)-1;
- return{name:SECRET_NAMES[c]||('الرئيس السري '+(c+1)),vi:c*10+9,stages:1,cp:true,gun:b.gun,noveh:b.noveh,tun:b.tun,tunL:b.tunL,fly:b.fly,sea:b.sea,ch:c,
+ return{...b,name:SECRET_NAMES[c]||('الرئيس السري '+(c+1)),vi:c*10+9,stages:1,cp:true,gun:b.gun,noveh:b.noveh,tun:b.tun,tunL:b.tunL,fly:b.fly,sea:b.sea,ch:c,
   hype:'رجع أقوى من قبل... وما عندوش الرحمة',
   map(F,S,a){b.map(F,S,a,last)},hint:a=>a===1?'نفس الرئيس، ولكن أزرب وأقوى: ردّ البال':null,
   setup(A,a){const A2=Object.assign({},A);A2.war=()=>{A.war();L.war.ez=Math.min(L.war.ez,1)*0.8};
@@ -4680,9 +4994,9 @@ const MODES={
   keys:KB+'للقفز · الوقت كيجري، ما توقفش · <kbd>R</kbd> للإعادة',
   end:'نجيتي من الزلزال والبركان!',endT:'حمّادي خرج من تحت الردم ومن فوق اللافا حي. الحومة كاملة كتسنى فيه تحت.'},
  war:{key:'moontrap.war.v1',levels:WAR,title:'حرب حمّادي',theme:'war',flip:false,rows:17,shoot:true,
-  desc:'الجنرال بوكرش وعسكرو هجمو على الدوار! حمّادي هز السلاح: ضرب العسكر والدبابات والهليكوبتر، فك الرهائن وجمع الفلوس اللي كيطيحو. بالفلوس شري سلاح جديد وطرابش من الحانوت، والطربوش كيبان فجميع العوالم. كل ساحة نقّيتيها كتولي نقطة رجوع. ومن بعد الدوار... بوكرش هرب للجبل، للصحرا، للمرسى، للمدينة القديمة عند الملثّمين، وفالأخير للقطار المدرّع. وفالحانوت كاين السكين والبرق والشعّالة، وحتى الجيب والدبابة باش تركبهم.',
+  desc:'الجنرال بوكرش وعسكرو هجمو على الدوار! حمّادي هز السلاح: ضرب العسكر والدبابات والهليكوبتر، فك الرهائن وجمع الفلوس اللي كيطيحو. بالفلوس شري سلاح جديد وطرابش من الحانوت، والطربوش كيبان فجميع العوالم. كل ساحة نقّيتيها كتولي نقطة رجوع. ومن بعد الدوار... بوكرش هرب للجبل، للصحرا، للمرسى، للمدينة القديمة عند الملثّمين، وللقطار المدرّع، ومن بعد تحت البحر بالغطّاسة، وفالأخير للسما بالطيارة. وفالحانوت كاين السكين والبرق والشعّالة، وحتى الجيب والدبابة باش تركبهم.',
   keys:KB+'للقفز · <kbd>X</kbd> ولا <kbd>J</kbd> للضرب · <kbd>R</kbd> للإعادة',
-  end:'ربحتي الحرب!',endT:'القطار المدرّع تفرتك، وبوكرش طاح فالتبن وتشدّ للمرة الأخيرة. الدوار والجبل والصحرا والمرسى والمدينة القديمة والسكة تحرّرو، وحمّادي ولّا بطل الحرب. سير للحانوت وشري طربوش يليق بيك.'},
+  end:'ربحتي الحرب!',endT:'الزيبلين طاح من السما، وبوكرش تشدّ بالمظلّة وهو كيبكي. الدوار والجبل والصحرا والمرسى والمدينة القديمة والسكة والبحر والسما تحرّرو، وحمّادي ولّا بطل الحرب. سير للحانوت وشري طربوش يليق بيك.'},
  surv:{key:'moontrap.surv.v1',levels:SURV,title:'البقاء',theme:'war',flip:false,rows:17,shoot:true,surv:true,
   desc:'العسكر جايين موجة من بعد موجة، وكل موجة كتكون أصعب من اللي قبلها. موتة وحدة وسالات. كل موجة كتساليها كتعطيك فلوس، وكل خمسة كتجي معاها هليكوبتر ولا دبابة. شحال تقدر تصبر؟',
   keys:KB+'للقفز · <kbd>X</kbd> ولا <kbd>J</kbd> للضرب',end:'',endT:''},
@@ -5260,7 +5574,7 @@ function stepPlayer(dt){
  if(K.jp){P.buf=0.12;K.jp=false}
  P.buf-=dt;P.coy-=dt;P.stk-=dt;
  // the flying carpet: hold jump to rise, let go to sink slowly
- if(M.fly){P.buf=0;if(K.j){P.vy=Math.max(-340,P.vy-2300*dt);P.on=false;P.gb=null;if(Math.random()<dt*25)parts.push({x:P.x+P.w/2+(Math.random()-0.5)*30,y:P.y+P.h+6,vx:(Math.random()-0.5)*40,vy:80+Math.random()*60,l:0.4,col:'rgba(255,214,140,.7)',sz:2,g:0})}}
+ if(M.fly||L.fly){P.buf=0;if(K.j){P.vy=Math.max(-340,P.vy-2300*dt);P.on=false;P.gb=null;if(Math.random()<dt*25)parts.push({x:P.x+P.w/2+(Math.random()-0.5)*30,y:P.y+P.h+6,vx:(Math.random()-0.5)*40,vy:80+Math.random()*60,l:0.4,col:'rgba(255,214,140,.7)',sz:2,g:0})}}
  else if(wet){if(P.buf>0&&P.stk<=0){const top=P.y<sy+6;P.vy=top?-660:Math.max(-470,Math.min(P.vy,60)-320);P.buf=0;P.stk=top?0.3:0.2;P.on=false;P.sq=-0.4;P.air=0;
    sfx(top?'leap':'swim');for(let k=0;k<4;k++)parts.push({x:P.x+P.w/2+(Math.random()-0.5)*12,y:P.y+P.h,vx:(Math.random()-0.5)*40,vy:20+Math.random()*30,l:0.6,col:'rgba(225,248,255,.8)',sz:3,g:-0.12})}}
  else if(P.buf>0&&(P.on||P.coy>0||(P.sand&&P.vy>=0))){
@@ -5274,7 +5588,7 @@ function stepPlayer(dt){
  }
  if(P.vy>=0)P.lift=false;
  if(wet){P.vy=Math.min(P.vy+520*dt,170);P.vy-=P.vy*Math.min(1,dt*0.9)}
- else if(M.fly){P.vy=Math.min(P.vy+1000*dt,420);if(P.y<4){P.y=4;if(P.vy<0)P.vy=0}}
+ else if(M.fly||L.fly){P.vy=Math.min(P.vy+1000*dt,420);if(P.y<4){P.y=4;if(P.vy<0)P.vy=0}}
  else{if(!M.flip&&!K.j&&P.vy<-280&&!P.lift)P.vy=-280;
   const mf=MAXFALL*(M.grav?0.62:1);P.vy=Math.max(P.lift?-1500:-mf,Math.min(P.vy+G*(M.grav||1)*P.gd*dt,mf))}
 
@@ -5316,9 +5630,9 @@ function stepPlayer(dt){
   if(P.sand){if(P.vy>36)P.vy=36;P.air=0;if(Math.random()<0.15)parts.push({x:P.x+Math.random()*P.w,y:P.sand.top,vx:(Math.random()-0.5)*40,vy:-40,l:0.4,col:'#e8c07a',sz:3,g:0.3});
    if(P.y>P.sand.top+4&&state==='play')die()}}
  // breath: about 7 s under water, it comes back fast at the top
- if(sy!=null&&state==='play'){const under=P.y>seaAt(P.x+P.w/2)+5;L.breath=under?L.breath-dt/7:Math.min(1,L.breath+dt*1.6);
+ if(sy!=null&&state==='play'){const under=P.y>seaAt(P.x+P.w/2)+5;L.breath=under?L.breath-dt/(L.uw?L.o2:7):Math.min(1,L.breath+dt*1.6);
   if(under&&Math.random()<dt*4)parts.push({x:P.x+P.w/2+P.face*6,y:P.y+4,vx:(Math.random()-0.5)*20,vy:-30,l:0.9,col:'rgba(225,248,255,.75)',sz:2+(Math.random()*2|0),g:-0.1});
-  if(L.breath<=0){die();toast('غرق! طلع للفوق تتنفّس',1500);return}}
+  if(L.breath<=0){die();toast(L.uw?'سالا الأوكسجين! شد الفقاعات O₂':'غرق! طلع للفوق تتنفّس',1500);return}}
  const feetY=P.gd>0?P.y+P.h:P.y;
  if(P.on&&!wasOn&&prevVy*P.gd>300){P.sq=Math.min(1,Math.abs(prevVy)/900);dust(P.x+P.w/2,feetY,7)}
  P.dustT=(P.dustT||0)-dt;if(P.on&&Math.abs(P.vx)>150&&P.dustT<0){P.dustT=0.09;dust(P.x+P.w/2-P.face*6,feetY,1)}
@@ -5509,7 +5823,7 @@ const KEYS_SNOW=[
  {top:'#25285a',bot:'#f2aaa2',far:'#8c6c9c',near:'#3c3462',wall:'#8e7c94'}];
 function tod(i){if(M.theme==='war')i=VI(i);const u=M.theme==='war'?(i%10)/9:i/(LEVELS.length-1);const th=M.theme;
  const night=th==='war'?0.04+0.9*u*u:th==='quake'?0.04+0.92*u*u:th==='moon'?0.55+0.2*u:th==='hammam'?0.22+0.72*u:th==='sky'?0.03+0.85*u*u:th==='marrakech'?0.3+0.68*Math.min(1,u*1.5):th==='forest'?0.04+0.93*Math.pow(u,1.6):th==='tetouan'||th==='chaouen'||th==='hoceima'?0.05+0.85*u*u:th==='flip'?0.75+0.25*Math.sin(Math.PI*u):th==='desert'?(u<0.5?0.05+u*0.3:0.2+(u-0.5)*1.6):th==='snow'?0.05+0.5*u*u:u<0.5?u*2:1-(u-0.5)*2;
- const KS=th==='war'?[KEYS_WAR,KEYS_WAR2,KEYS_WAR3,KEYS_WAR4,KEYS_WAR5,KEYS_WAR6][Math.min(5,i/10|0)]:th==='quake'?KEYS_QK:th==='moon'?KEYS_MOON:th==='hammam'?KEYS_HAM:th==='sky'?KEYS_SKY:th==='marrakech'?KEYS_MAR:th==='forest'?KEYS_FOR:th==='hoceima'?KEYS_HOC:th==='chaouen'?KEYS_CHA:th==='tetouan'?KEYS_TET:th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
+ const KS=th==='war'?[KEYS_WAR,KEYS_WAR2,KEYS_WAR3,KEYS_WAR4,KEYS_WAR5,KEYS_WAR6,KEYS_WAR7,KEYS_WAR8][Math.min(7,i/10|0)]:th==='quake'?KEYS_QK:th==='moon'?KEYS_MOON:th==='hammam'?KEYS_HAM:th==='sky'?KEYS_SKY:th==='marrakech'?KEYS_MAR:th==='forest'?KEYS_FOR:th==='hoceima'?KEYS_HOC:th==='chaouen'?KEYS_CHA:th==='tetouan'?KEYS_TET:th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
  const [a,b,t]=u<0.5?[KS[0],KS[1],u*2]:[KS[1],KS[2],(u-0.5)*2];
  const o={u,night};for(const k in a)o[k]=mix(a[k],b[k],t);return o}
 
@@ -7097,9 +7411,9 @@ function render(){
  cx.setTransform(k,0,0,k,-cX*k,-cY*k);
  // parallax: a layer drawn at (cX*p) drifts slower than the level; at rest height it sits on its own baseline
  const restY=H-VH;
- for(const L3 of bgCanvas.layers){const by=Math.round((cY-restY)*L3[2]);if(L.train){const ox=-((L.t*(160+L3[1]*900))%W);cx.drawImage(L3[0],Math.round(cX*L3[1]+ox),by);cx.drawImage(L3[0],Math.round(cX*L3[1]+ox+W),by)}else cx.drawImage(L3[0],Math.round(cX*L3[1]),by)}
+ for(const L3 of bgCanvas.layers){const by=Math.round((cY-restY)*L3[2]);if(L.train||L.scroll){const ox=-((L.t*(160+L3[1]*900))%W);cx.drawImage(L3[0],Math.round(cX*L3[1]+ox),by);cx.drawImage(L3[0],Math.round(cX*L3[1]+ox+W),by)}else cx.drawImage(L3[0],Math.round(cX*L3[1]),by)}
  const ab=cx.createLinearGradient(0,GROUND-6,0,H);ab.addColorStop(0,'rgba(22,14,34,0)');ab.addColorStop(0.15,'#160e22');ab.addColorStop(1,'#07050c');
- if(L.sea!=null)drawBackSea();else if(M.theme!=='quake'){cx.fillStyle=ab;cx.fillRect(-20,GROUND-6,W+40,H-GROUND+60)}
+ if(L.sea!=null){if(!L.uw)drawBackSea()}else if(M.theme!=='quake'&&!L.fly){cx.fillStyle=ab;cx.fillRect(-20,GROUND-6,W+40,H-GROUND+60)}
  if(M.flip){const tv=cx.createLinearGradient(0,-40,0,CY+6);tv.addColorStop(0,'#07050c');tv.addColorStop(0.85,'#160e22');tv.addColorStop(1,'rgba(22,14,34,0)');cx.fillStyle=tv;cx.fillRect(-20,-60,W+40,CY+66)}
  const t=performance.now()/1000;
  const wd=L.wind||0;
@@ -7121,7 +7435,7 @@ function render(){
  drawPlayer();
  if(L.war)drawWar();
  if(L.heatOn)drawHeat();
- if(L.sea!=null){drawSeaFront();drawBreath()}
+ if(L.sea!=null){if(!L.uw)drawSeaFront();drawBreath()}
  if(L.sand.length)drawSand();
  for(const p of parts){cx.globalAlpha=Math.max(0,Math.min(1,p.l*2));cx.fillStyle=p.col;cx.fillRect(p.x|0,p.y|0,p.sz,p.sz)}
  cx.globalAlpha=1;
@@ -7314,15 +7628,17 @@ function bindInput(){
  // the war: the right half is fire (inner ring) and jump (outer ring), a finger can slide from one to the other
  const sideOf=(x,kind,cur)=>{if(kind==='j'){if(!M.shoot)return'j';const a=$('pf').getBoundingClientRect(),b=$('pj').getBoundingClientRect(),mid=((a.left+a.right)/2+(b.left+b.right)/2)/2;
    if(cur==='j')return x<mid-14?'f':'j';if(cur==='f')return x>mid+14?'j':'f';return x<mid?'f':'j'}const a=$('pl').getBoundingClientRect(),b=$('pr').getBoundingClientRect();
-  const ca=(a.left+a.right)/2,cb=(b.left+b.right)/2,mid=(ca+cb)/2,band=Math.max(24,(cb-ca)*0.45);
+  const ca=(a.left+a.right)/2,cb=(b.left+b.right)/2,mid=(ca+cb)/2,band=Math.max(26,(cb-ca)*0.42);
   if(cur==='r')return x<mid-band?'l':'r';if(cur==='l')return x>mid+band?'r':'l';return x<mid?'l':'r'};
- // one walk direction at a time: if two fingers sit on the walk side, the newest one wins (never left and right together)
- const syncPads=()=>{let l=false,r=false,j=false,f=false,wn=-1,wk=null;for(const t of touches.values()){if(t.k==='l'||t.k==='r'){if(t.n>wn){wn=t.n;wk=t.k}}else if(t.k==='f')f=true;else j=true}l=wk==='l';r=wk==='r';
+ // one walk direction at a time: if two fingers sit on the walk side, the first one keeps the say (a stray touch never turns Hammadi round)
+ const syncPads=()=>{let l=false,r=false,j=false,f=false,wn=-1,wk=null;for(const t of touches.values()){if(t.k==='l'||t.k==='r'){if(wn<0||t.n<wn){wn=t.n;wk=t.k}}else if(t.k==='f')f=true;else j=true}l=wk==='l';r=wk==='r';
   if(paused){K.l=K.r=K.j=K.f=false;return}if(j&&!K.j)K.jp=true;K.l=l;K.r=r;K.j=j;K.f=f;$('pl').classList.toggle('on',l);$('pr').classList.toggle('on',r);$('pj').classList.toggle('on',j);$('pf').classList.toggle('on',f)};
  padsEl.addEventListener('pointerdown',e=>{e.preventDefault();startAudio();const rc=padsEl.getBoundingClientRect();
   // the first finger down means no other finger is on the screen: forget any touch whose release got lost
-  if(e.isPrimary)touches.clear();
-  const kind=e.clientX>rc.left+rc.width*0.5?'j':'m';touches.set(e.pointerId,{kind,k:sideOf(e.clientX,kind),n:++padN});
+  if(e.isPrimary&&e.pointerType!=='touch')touches.clear();
+  // the walk side is the part near the arrows only: a thumb going for jump or fire near the middle of the screen stays a jump/fire finger
+  const pr=$('pr').getBoundingClientRect(),split=Math.min(rc.left+rc.width*0.5,pr.right+Math.max(110,rc.width*0.14));
+  const kind=e.clientX>split?'j':'m';touches.set(e.pointerId,{kind,k:sideOf(e.clientX,kind),n:++padN});
   try{padsEl.setPointerCapture(e.pointerId)}catch(_){}syncPads()});
  padsEl.addEventListener('pointermove',e=>{const t=touches.get(e.pointerId);if(!t||(t.kind==='j'&&!M.shoot))return;const k=sideOf(e.clientX,t.kind,t.k);if(k!==t.k){t.k=k;syncPads()}});
  clearPads=()=>{touches.clear();for(const id of ['pl','pr','pj','pf'])$(id).classList.remove('on')};
@@ -7367,7 +7683,7 @@ window.GAME_VERSION=GAME_VERSION;
 let last=0,acc=0;
 function frame(now){const d=Math.min(0.05,(now-last)/1000);last=now;acc+=d*(SLOW>0?0.33:1);SLOW=Math.max(0,SLOW-d);const st=1/120;if(paused)acc=0;while(acc>=st){update(st);acc-=st}if(L)updCam(d);render();try{musTick()}catch(e){}requestAnimationFrame(frame)}
 
-window.__MT={dly:(k,v)=>dly(k,v),dlyGet:()=>dlyGet(),survEnd:()=>survEnd(),openBox:()=>openBox(),VI:i=>VI(i),get SECRET(){return SECRET},get MUS(){return MUS},musTick:()=>musTick(),get prog(){return prog},warWin:i=>warWin(i),showDaily:()=>showDaily(),showLevels:()=>showLevels(),get state(){return state},set state(v){state=v},startRace:i=>startRace(i),get RACE(){return RACE},shopAll:()=>{for(const t of ['gun','hat','veh','xtra']){shopTab=t;renderShop()}return WEAPONS.map(w=>w.id+':'+w.price).join(' ')},get LEVELS(){return LEVELS},setMode,loadLevel,update,render,updCam,P,K,get attempts(){return attempts},get L(){return L},get state(){return state},set state(v){state=v}};
+window.__MT={bindInput:()=>bindInput(),dly:(k,v)=>dly(k,v),dlyGet:()=>dlyGet(),survEnd:()=>survEnd(),openBox:()=>openBox(),VI:i=>VI(i),get SECRET(){return SECRET},get MUS(){return MUS},musTick:()=>musTick(),get prog(){return prog},warWin:i=>warWin(i),showDaily:()=>showDaily(),showLevels:()=>showLevels(),get state(){return state},set state(v){state=v},startRace:i=>startRace(i),get RACE(){return RACE},shopAll:()=>{for(const t of ['gun','hat','veh','xtra']){shopTab=t;renderShop()}return WEAPONS.map(w=>w.id+':'+w.price).join(' ')},get LEVELS(){return LEVELS},setMode,loadLevel,update,render,updCam,P,K,get attempts(){return attempts},get L(){return L},get state(){return state},set state(v){state=v}};
 
 function start(data){
  try{const sm=localStorage.getItem('moontrap.mode');if(sm&&MODES[sm])setMode(sm)}catch(e){}
