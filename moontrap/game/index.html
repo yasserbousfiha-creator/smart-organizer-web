@@ -258,7 +258,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <div class="row">
         <button class="cta" id="resumeBtn" type="button">كمّل</button>
         <button class="sec" id="pRestart" type="button">عاود المرحلة</button>
-        <button class="sec" id="pMusic" type="button">🎵 الموسيقى</button>
+        
         <button class="sec" id="pMenu" type="button">القائمة</button>
       </div>
     </div>
@@ -291,7 +291,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=38;
+const GAME_VERSION=39;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -2913,7 +2913,7 @@ const KEYS_WAR=[
  {top:'#3a2448',bot:'#f07a3a',far:'#9a4a30',near:'#4a2418',wall:'#b07048'},
  {top:'#05060f',bot:'#2a1e2a',far:'#2a1c22',near:'#120a0c',wall:'#7a6252'}];
 function warBG(i,d,c,b){i=VI(i);
- const ch=Math.min(8,i/10|0);let sd=71+i*29;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const hx=rgbToHex,nt=d.night;
+ const ch=Math.min(9,i/10|0);let sd=71+i*29;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;const hx=rgbToHex,nt=d.night;
  const g=b.createLinearGradient(0,0,0,H);g.addColorStop(0,d.top);g.addColorStop(0.72,d.bot);g.addColorStop(1,d.bot);b.fillStyle=g;b.fillRect(0,0,W,H);
  for(let k=0;k<170*nt;k++){b.fillStyle=`rgba(255,244,220,${0.2+r()*0.6})`;b.fillRect(r()*W|0,r()*H*0.55|0,r()<0.9?1:2,1)}
  if(nt<0.6){const sa=1-nt/0.6,sx=720,sy=140+nt*300;b.globalAlpha=sa*0.25;b.fillStyle='#ffd585';b.beginPath();b.arc(sx,sy,96,0,7);b.fill();b.globalAlpha=sa;b.fillStyle='#fff0c0';b.beginPath();b.arc(sx,sy,40,0,7);b.fill();b.globalAlpha=1}
@@ -2929,7 +2929,7 @@ function warBG(i,d,c,b){i=VI(i);
  const L1=mk(W,H),L2=mk(W,H),L3=mk(W,H);
  const fog=(q,base,a)=>{const f=q.createLinearGradient(0,base-90,0,base+10);f.addColorStop(0,'rgba(0,0,0,0)');f.addColorStop(1,d.bot.replace('rgb','rgba').replace(')',`,${a})`));q.fillStyle=f;q.fillRect(0,base-90,W,H-base+90)};
  // far: the line of a ruined kasbah, towers with broken crenellations
- if(ch!==7&&ch!==8){const q=L1[1],col=mix(hx(d.far),hx(d.bot),0.4);let x=-10;q.fillStyle=col;
+ if(ch!==7&&ch!==8&&ch!==9){const q=L1[1],col=mix(hx(d.far),hx(d.bot),0.4);let x=-10;q.fillStyle=col;
   while(x<W){const w=40+r()*70|0,h=30+r()*70|0;q.fillRect(x,405-h,w,H);for(let mx=x;mx<x+w-6;mx+=12)if(r()<0.7)q.fillRect(mx,405-h-7,7,7);x+=w+(r()*14|0)}
   for(const tx of [150+r()*80,620+r()*120]){q.fillRect(tx,250,44,160);for(let k=0;k<4;k++)if(k!==2)q.fillRect(tx-4+k*14,242,8,8);q.fillStyle=mix(hx(d.bot),hx(d.far),0.2);q.beginPath();q.arc(tx+30,262,12,0,7);q.fill();q.fillStyle=col}
   fog(q,405,0.35)}
@@ -2937,13 +2937,13 @@ function warBG(i,d,c,b){i=VI(i);
  {const q=L2[1];
   if(ch<6)for(let k=0;k<3;k++){const sx=110+k*330+r()*80,sy=430;for(let p=0;p<16;p++){const u=p/16;q.fillStyle=`rgba(46,40,40,${0.42-u*0.32})`;q.beginPath();q.arc(sx+Math.sin(u*4+k)*20+u*u*90,sy-u*300,10+u*34,0,7);q.fill()}
    const gl=q.createRadialGradient(sx,sy,0,sx,sy,44);gl.addColorStop(0,'rgba(255,150,60,'+(0.3+nt*0.5)+')');gl.addColorStop(1,'rgba(255,150,60,0)');q.fillStyle=gl;q.fillRect(sx-44,sy-44,88,88)}
-  if(ch===3)harbour(q,d,r,nt);else if(ch===4)medina(q,d,r,nt);else if(ch===5)trainMid(q,d,r,nt);else if(ch===6)seaMid(q,d,r,nt);else if(ch===7)skyMid(q,d,r,nt);else if(ch===8)snowMid(q,d,r,nt);else{let x=-20;while(x<W){const w=60+r()*90|0,h=50+r()*90|0;q.fillStyle=d.far;q.fillRect(x,438-h,w,H);
+  if(ch===3)harbour(q,d,r,nt);else if(ch===4)medina(q,d,r,nt);else if(ch===5)trainMid(q,d,r,nt);else if(ch===6)seaMid(q,d,r,nt);else if(ch===7)skyMid(q,d,r,nt);else if(ch===8)snowMid(q,d,r,nt);else if(ch===9)volMid(q,d,r,nt);else{let x=-20;while(x<W){const w=60+r()*90|0,h=50+r()*90|0;q.fillStyle=d.far;q.fillRect(x,438-h,w,H);
    q.beginPath();q.moveTo(x,438-h);for(let p=0;p<=w;p+=8)q.lineTo(x+p,438-h-(r()*14|0));q.lineTo(x+w,438-h);q.fill();
    for(let wy=438-h+16;wy<426;wy+=26)for(let wx=x+8;wx<x+w-12;wx+=20)if(r()<0.4){const fire=r()<0.12+nt*0.2;q.fillStyle=fire?`rgba(255,${120+r()*80|0},40,${0.6+nt*0.4})`:'rgba(0,0,0,.35)';q.fillRect(wx,wy,8,11);q.beginPath();q.arc(wx+4,wy,4,Math.PI,0);q.fill()}
    x+=w+(r()*30|0)}}
   fog(q,438,0.3)}
  // near: the wreck of a tank, palms, barbed wire, sandbags
- {const q=L3[1],col=d.near,ty=458;q.fillStyle=col;q.strokeStyle=col;if(ch===4)nearMedina(q,ty,r,nt,d);else if(ch===5)trainNear(q,ty,r,d);else if(ch===6)seaNear(q,ty,r,d);else if(ch===7)skyNear(q,ty,r,d);else if(ch===8)snowNear(q,ty,r,d);else{
+ {const q=L3[1],col=d.near,ty=458;q.fillStyle=col;q.strokeStyle=col;if(ch===4)nearMedina(q,ty,r,nt,d);else if(ch===5)trainNear(q,ty,r,d);else if(ch===6)seaNear(q,ty,r,d);else if(ch===7)skyNear(q,ty,r,d);else if(ch===8)snowNear(q,ty,r,d);else if(ch===9)volNear(q,ty,r,d);else{
   const tx=140+r()*480|0;q.fillRect(tx,ty-26,110,26);q.beginPath();q.moveTo(tx+8,ty-26);q.lineTo(tx+20,ty-38);q.lineTo(tx+90,ty-38);q.lineTo(tx+102,ty-26);q.fill();q.fillRect(tx+34,ty-54,44,18);
   q.save();q.translate(tx+66,ty-46);q.rotate(-0.4);q.fillRect(0,-3,70,6);q.restore();
   if(ch===3)nearHarbour(q,ty,r);
@@ -2954,9 +2954,9 @@ function warBG(i,d,c,b){i=VI(i);
   for(let k=0;k<4;k++){const sx=r()*(W-60)|0;for(let p=0;p<3;p++)for(let s=0;s<4-p;s++){q.beginPath();q.ellipse(sx+s*16+p*8,ty-6-p*10,9,6,0,0,7);q.fill()}}}}
  return{sky:c,layers:[[L1[0],0.2,0.35],[L2[0],0.4,0.55],[L3[0],0.65,0.8]]}}
 // rammed earth (pisé) of the kasbah with a row of sandbags on top; the beams are planks of ammo crates
-function warTiles(d,base,i){i=VI(i);const ZEL=i>=40&&i<50,TRN=i>=50&&i<60,UW=i>=60&&i<70,SKY=i>=70&&i<80,SNW=i>=80&&i<90;
+function warTiles(d,base,i){i=VI(i);const ZEL=i>=40&&i<50,TRN=i>=50&&i<60,UW=i>=60&&i<70,SKY=i>=70&&i<80,SNW=i>=80&&i<90,VOL=i>=90&&i<100;
  const zf=1-d.night*0.35;
- const wall=(top,cracked)=>{const[c,g]=mk(T,T);if(TRN)return trainTile(g,c,top,zf,base);if(UW)return uwTile(g,c,top,zf,base);if(SKY)return skyTile(g,c,top,zf);if(SNW)return snowTile(g,c,top,zf,base);g.fillStyle=rgb(base);g.fillRect(0,0,T,T);
+ const wall=(top,cracked)=>{const[c,g]=mk(T,T);if(TRN)return trainTile(g,c,top,zf,base);if(UW)return uwTile(g,c,top,zf,base);if(SKY)return skyTile(g,c,top,zf);if(SNW)return snowTile(g,c,top,zf,base);if(VOL)return volTile(g,c,top,zf,base,cracked);g.fillStyle=rgb(base);g.fillRect(0,0,T,T);
   g.fillStyle=rgb(shadeA(base,0.86));g.fillRect(0,10,T,1);g.fillRect(0,21,T,1);
   g.fillStyle=rgb(shadeA(base,1.12));[[3,4],[17,7],[9,15],[25,13],[5,26],[20,24]].forEach(([x,y])=>g.fillRect(x,y,3,1));
   g.fillStyle=rgb(shadeA(base,0.7));[[12,3],[27,5],[6,17],[22,18],[14,28]].forEach(([x,y])=>g.fillRect(x,y,2,2));
@@ -3496,6 +3496,7 @@ function farLand(b,d,i,ch){const hx=rgbToHex,col=mix(hx(d.bot),hx(d.far),0.4);
  if(ch===6){seaFar(b,d,i);return}
  if(ch===7){skyFar(b,d,i);return}
  if(ch===8){snowFar(b,d,i);return}
+ if(ch===9){volFar(b,d,i);return}
  if(ch===2){for(let k=0;k<2;k++){b.fillStyle=k?mix(hx(d.bot),hx(d.far),0.65):col;b.beginPath();b.moveTo(0,H);
    for(let x=0;x<=W;x+=4)b.lineTo(x,(k?380:350)-Math.abs(Math.sin(x*0.004*(k?1.6:1)+i+k*2))*(k?50:70)-10*Math.sin(x*0.013+k));b.lineTo(W,H);b.fill()}
   return}
@@ -4238,6 +4239,102 @@ function snowMid(q,d,r,nt){for(let k=0;k<14;k++)pine(q,r()*W,440+r()*20,1+r()*0.
  for(let k=0;k<5;k++){q.fillStyle=nt>0.5?'rgba(255,220,140,.8)':'rgba(40,50,70,.6)';q.fillRect(bx+14+k*28,396,10,10)}}
 function snowNear(q,ty,r,d){for(let k=0;k<6;k++)pine(q,r()*W,ty+8,1.6+r()*0.8,d.near,'rgba(240,246,252,.85)');q.fillStyle=d.near;for(let x=10;x<W;x+=60){q.fillRect(x,ty-26,4,26)}q.fillRect(0,ty-22,W,2);q.fillRect(0,ty-12,W,2)}
 
+// ---------- chapter 10: the volcano. Boukrech's last hideout is inside a burning mountain ----------
+const KEYS_WAR10=[
+ {top:'#6a2e2a',bot:'#f09a5a',far:'#7a4034',near:'#2a1410',wall:'#5e4a46'},
+ {top:'#2e1020',bot:'#e8582a',far:'#4e2428',near:'#1a0a0c',wall:'#4e3c3c'},
+ {top:'#0c0408',bot:'#621e10',far:'#2e1216',near:'#0c0406',wall:'#3e302e'}];
+// the mountain far away: a cone with a glowing crater, lava running down and a plume of ash
+function volFar(b,d,i){b.fillStyle=MX(d.bot,d.far,0.55);b.beginPath();b.moveTo(0,H);for(let x=0;x<=W;x+=8)b.lineTo(x,392-26*Math.abs(Math.sin(x*0.009+i))-10*Math.sin(x*0.03));b.lineTo(W,H);b.fill();
+ const cx0=420+(i*37%160);b.fillStyle=MX(d.bot,d.far,0.8);b.beginPath();b.moveTo(cx0-420,H);b.lineTo(cx0-70,236);b.lineTo(cx0+70,236);b.lineTo(cx0+420,H);b.fill();
+ const g=b.createRadialGradient(cx0,236,4,cx0,236,120);g.addColorStop(0,'rgba(255,200,80,.95)');g.addColorStop(0.35,'rgba(255,110,30,.5)');g.addColorStop(1,'rgba(255,80,20,0)');b.fillStyle=g;b.fillRect(cx0-120,116,240,240);
+ b.strokeStyle='rgba(255,130,40,.85)';b.lineWidth=3;for(const [dx,k] of [[-30,-1],[18,1],[44,1.6]]){b.beginPath();b.moveTo(cx0+dx*0.5,240);for(let y=240;y<H;y+=12)b.lineTo(cx0+dx+k*(y-240)*0.55+Math.sin(y*0.05+dx)*6,y);b.stroke()}
+ for(let p=0;p<14;p++){const u=p/14;b.fillStyle=`rgba(${40+u*20|0},${30+u*14|0},${30+u*14|0},${0.55-u*0.35})`;b.beginPath();b.arc(cx0+Math.sin(u*5+i)*30+u*u*160,226-u*230,16+u*60,0,7);b.fill()}
+ b.fillStyle='rgba(255,120,40,.18)';b.beginPath();b.arc(cx0,210,40,0,7);b.fill()}
+// mid: black rock spires, pools of lava, a broken fortress of Boukrech
+function volMid(q,d,r,nt){let x=-20;while(x<W){const w=40+r()*80|0,h=40+r()*110|0;q.fillStyle=d.far;q.beginPath();q.moveTo(x,440);q.lineTo(x+w*0.3,440-h);q.lineTo(x+w*0.55,440-h*0.7);q.lineTo(x+w*0.75,440-h*0.85);q.lineTo(x+w,440);q.fill();x+=w+(r()*20|0)}
+ for(let k=0;k<3;k++){const px=r()*(W-120)|0,g=q.createRadialGradient(px+60,440,4,px+60,440,90);g.addColorStop(0,'rgba(255,150,50,.55)');g.addColorStop(1,'rgba(255,90,30,0)');q.fillStyle=g;q.fillRect(px-30,350,180,100);q.fillStyle='#ff8a2a';q.fillRect(px+20,432,80,6);q.fillStyle='#ffd060';q.fillRect(px+34,433,40,2)}
+ const bx=120+r()*560|0;q.fillStyle=MX(d.far,d.near,0.4);q.fillRect(bx,340,150,100);for(let mx=bx;mx<bx+150;mx+=16)q.fillRect(mx,332,9,9);q.fillRect(bx+56,300,38,40);
+ q.fillStyle=`rgba(255,${120+nt*60|0},40,${0.5+nt*0.4})`;for(let k=0;k<4;k++)q.fillRect(bx+14+k*34,370,9,12)}
+// near: dead trees, rocks with glowing cracks
+function volNear(q,ty,r,d){q.fillStyle=d.near;q.strokeStyle=d.near;
+ for(let k=0;k<4;k++){const px=40+k*250+(r()*90|0),h=60+r()*40|0;q.fillRect(px,ty-h,6,h);q.lineWidth=3;for(const [a,l,y] of [[-0.9,30,0.35],[0.8,26,0.55],[-0.6,20,0.75]]){q.beginPath();q.moveTo(px+3,ty-h*y);q.lineTo(px+3+Math.sin(a)*l,ty-h*y-Math.cos(a)*l);q.stroke()}}
+ for(let k=0;k<6;k++){const sx=r()*(W-60)|0,w=30+r()*40|0;q.fillStyle=d.near;q.beginPath();q.moveTo(sx,ty);q.lineTo(sx+w*0.2,ty-18-r()*10);q.lineTo(sx+w*0.7,ty-22);q.lineTo(sx+w,ty);q.fill();q.fillStyle='rgba(255,120,40,.7)';q.fillRect(sx+w*0.3|0,ty-9,w*0.3|0,2)}}
+// basalt with glowing cracks; the top is a crust of cooled lava
+function volTile(g,c,top,zf,base,cracked){if(cracked)base=shadeA(base,1.35);g.fillStyle=rgb(base);g.fillRect(0,0,T,T);g.fillStyle=rgb(shadeA(base,0.75));[[2,6,9,3],[16,12,12,3],[6,22,10,3],[22,26,8,2]].forEach(([x,y,w,h])=>g.fillRect(x,y,w,h));
+ g.fillStyle=rgb(shadeA(base,1.2));[[12,4],[26,9],[4,16],[18,20]].forEach(([x,y])=>g.fillRect(x,y,3,2));
+ const glow=`rgba(255,${130*zf+30|0},40,${0.55*zf+0.25})`;g.fillStyle=glow;let x=6,y=top?12:3;for(let k=0;k<9;k++){g.fillRect(x,y,2,2);x+=2;y+=(k%3===1?2:1)}g.fillRect(20,18,2,6);g.fillRect(22,23,4,2);
+ if(top){g.fillStyle=rgb(shadeA(base,0.55));g.fillRect(0,0,T,6);g.fillStyle=rgb(shadeA(base,0.9));for(const [px,w] of [[1,8],[12,6],[21,9]])g.fillRect(px,1,w,3);g.fillStyle=`rgba(255,${150*zf+40|0},50,.8)`;g.fillRect(0,6,T,1)}
+ if(cracked){g.fillStyle='rgba(20,10,8,.9)';let x=3,y=top?8:2;for(let k=0;k<14;k++){g.fillRect(x,y,3,2);x+=2;y+=(k%2?3:1)*(k%4===3?-1:1)}g.fillRect(16,4,2,24);g.fillStyle='rgba(255,170,60,.9)';g.fillRect(17,10,1,12)}return c}
+// ash and embers in the air
+const DS10=drawSnow;drawSnow=function(){DS10();for(const s of L.saws)if(s.kind==='portal'&&s.locked){cx.strokeStyle='rgba(255,70,50,.9)';cx.lineWidth=3;cx.beginPath();cx.arc(s.x,s.y,20,0,7);cx.moveTo(s.x-13,s.y-13);cx.lineTo(s.x+13,s.y+13);cx.stroke()}const v=VI(L.i);if(v<90||v>=100)return;const t=L.t;
+ for(let k=0;k<70;k++){const x=((k*197+t*(8+k%5*3))%(W+40))-20,y=H-((k*89+t*(26+k%7*6))%(H+40));const em=k%4===0;cx.fillStyle=em?`rgba(255,${150+k%3*40},60,${0.5+0.4*Math.sin(t*3+k)})`:'rgba(70,60,60,.45)';cx.fillRect(x|0,y|0,em?2:3,em?2:2)}};
+// ---- the volcano's enemies ----
+Object.assign(FOE,{rockm:{w:28,h:42,hp:9,val:14},fbat:{w:26,h:16,hp:2,val:7},magma:{w:120,h:140,hp:340,val:900}});
+Object.assign(DYING,{magma:2.6});
+Object.assign(BOSSN,{magma:'الغول ديال اللافا'});
+Object.assign(BOSSDIE,{magma:'الغول ديال اللافا بَرد وتهرّس... وبوكرش تشدّ! الحرب سالات'});
+// a wave of fire running along the floor (jump over it)
+function fwave(x,gy,dir,sp){const s={war:true,kind:'fwave',x,y:gy,r:0,t:0,rot:0,dir,sp};
+ s.upd=(s,dt)=>{s.x+=s.dir*s.sp*dt;if(s.x<-40||s.x>W+40||wallAt(s.x+s.dir*12,s.y-12)||!wallAt(s.x,s.y+4))s.dead=true;if(Math.random()<dt*40)parts.push({x:s.x+(Math.random()-0.5)*16,y:s.y-8,vx:-s.dir*30,vy:-60-Math.random()*60,l:0.5,col:Math.random()<0.5?'#ffcf4a':'#ff6a20',sz:3,g:-0.1})};
+ s.box=()=>({x:s.x-9,y:s.y-24,w:18,h:24});L.saws.push(s);return s}
+const DWT10=drawWarThing;drawWarThing=function(s){if(s.kind==='fwave'){const x=s.x,y=s.y,t=s.t;for(let k=0;k<3;k++){const h=18+k*4+Math.sin(t*20+k)*4;cx.fillStyle=k===0?'#c8300c':k===1?'#ff7a1a':'#ffd040';cx.beginPath();cx.moveTo(x-12+k*4,y);cx.quadraticCurveTo(x-s.dir*4,y-h*1.4,x+12-k*4,y);cx.fill()}return}DWT10(s)};
+Object.assign(FOE_UPD,{
+ // a man of black rock: walks slowly and throws lumps of lava
+ rockm(s,dt){s.mv=0;if(arrive(s,dt))return;s.cd-=dt;if(s.fl>0)s.fl-=dt;
+  if(s.st==='walk'){patrol(s,dt,26);if(state==='play'&&s.cd<=0&&Math.abs(pcx()-s.x)<15*T&&Math.abs(pcy()-s.y)<7*T){s.st='throw';s.tm=0.6;towardP(s)}}
+  else{towardP(s);s.tm-=dt;if(s.tm<=0){s.fl=0.15;lob(s.x+s.face*14,s.y-44,pcx()+(rand()-0.5)*40,surfY(pcx(),P.y),0.95,40);sfx('grunt');s.st='walk';s.cd=(2.6+rand())*ez()}}},
+ // a bat of fire: hovers, then dives at Hammadi and flies back up
+ fbat(s,dt){if(s.hy==null){s.hy=s.y;s.ph=rand()*6;s.st='fly';s.cd=1.4+rand()*1.6}
+  if(s.st==='fly'){s.x+=Math.sin(s.t*1.3+s.ph)*110*dt;s.x=Math.max(s.x0,Math.min(s.x1,s.x));s.y=s.hy+Math.sin(s.t*4+s.ph)*10;s.face=pcx()>s.x?1:-1;s.cd-=dt;
+   if(state==='play'&&s.cd<=0&&Math.abs(pcx()-s.x)<10*T&&pcy()>s.y-20){s.st='dive';const a=Math.atan2(pcy()-s.y+8,pcx()-s.x);s.vx=Math.cos(a)*310;s.vy=Math.sin(a)*310;s.tm=1.1;sfx('whoosh')}}
+  else if(s.st==='dive'){s.x+=s.vx*dt;s.y+=s.vy*dt;s.tm-=dt;s.face=s.vx>0?1:-1;if(s.tm<=0||wallAt(s.x,s.y)||s.y>H-8){s.st='back'}}
+  else{s.y+=(s.hy-s.y)*Math.min(1,dt*2.2);s.x+=(Math.max(s.x0,Math.min(s.x1,s.x))-s.x)*Math.min(1,dt*2);if(Math.abs(s.y-s.hy)<6){s.st='fly';s.cd=(2+rand()*1.5)*ez()}}},
+ // THE LAVA OGRE: lumps of lava, a stamp that sends waves of fire along the floor, a rain of fire, bats on call
+ magma(s,dt){if(s.dying){vehDie(s,dt);return}const ph2=s.hp<s.max*0.5;s.cd-=dt;if(s.fl>0)s.fl-=dt;
+  if(s.st==='jump'){s.vy+=1500*dt;s.y+=s.vy*dt;if(s.y>=s.gy){s.y=s.gy;s.st='walk';shake=reduce?0:14;sfx('thud');boom(s.x,s.y-4,60,true);
+    fwave(s.x-70,s.gy,-1,ph2?360:300);fwave(s.x+70,s.gy,1,ph2?360:300);if(ph2)L.timers.push({t:0.7,fn:()=>{if(s.dying||s.dead)return;fwave(s.x-70,s.gy,-1,300);fwave(s.x+70,s.gy,1,300)}});s.cd=1.3*ez()}return}
+  if(s.cd>0||state!=='play'){towardP(s);const ad=Math.abs(pcx()-s.x);s.mv=0;if(ad>380||ad<220){s.x+=s.face*(ad>380?1:-0.8)*(ph2?60:40)*dt;s.mv=1}s.x=Math.max(s.x0,Math.min(s.x1,s.x));return}
+  const seq=['throw','slam','rain','throw','slam','call'],a=seq[(s.seq=(s.seq||0)+1)%seq.length];towardP(s);s.mv=0;
+  if(a==='throw'){for(let k=0;k<(ph2?4:3);k++)L.timers.push({t:k*0.4,fn:()=>{if(s.dying||s.dead)return;s.fl=0.15;lob(s.x+s.face*50,s.y-130,pcx()+(rand()-0.5)*80,surfY(pcx(),P.y),1.0,50);sfx('grunt')}});s.cd=1.8*ez()}
+  else if(a==='slam'){s.st='jump';s.vy=-650;sfx('roar')}
+  else if(a==='rain'){for(let k=0;k<(ph2?6:4);k++)L.timers.push({t:k*0.35,fn:()=>{if(s.dying||s.dead||state!=='play')return;api().meteor(Math.max(30,Math.min(W-30,pcx()+(rand()-0.5)*300)),{warn:0.8})}});sfx('roar');s.cd=2.2*ez()}
+  else{const live=L.saws.filter(f=>f.kind==='foe'&&f.cnt&&!f.dying&&!f.dead&&f!==s).length;if(live<3){for(const dx of ph2?[-1,1]:[1]){const b=foe('fbat',0,0,{x0:2,x1:27});b.x=s.x+dx*40;b.y=s.y-150;b.hy=Math.max(120,s.y-220)}}s.cd=1.2*ez()}}});
+Object.assign(HURT2,{rockm:s=>({x:s.x-10,y:s.y-36,w:20,h:32}),fbat:s=>({x:s.x-10,y:s.y-14,w:20,h:12}),magma:s=>({x:s.x-48,y:s.y-128,w:96,h:128})});
+Object.assign(DRAW2,{
+ rockm(s,x,y){cx.save();cx.translate(x,y);cx.scale(s.face,1);const st=s.mv?Math.sin(s.t*5):0,R=WR,gl=WC(`rgba(255,${140+Math.sin(s.t*4)*40|0},40,.95)`);
+  R('#2e2826',-12+Math.round(st*3),-14,10,14);R('#2e2826',3-Math.round(st*3),-14,10,14);R('#3e3634',-14,-38,28,26);R('#4e4644',-12,-38,24,5);R('#3e3634',-10,-50,20,13);
+  cx.fillStyle=gl;cx.fillRect(-8,-30,2,10);cx.fillRect(-6,-22,6,2);cx.fillRect(4,-34,2,8);cx.fillRect(2,-46,6,3);cx.fillRect(-4,-46,3,3);
+  const arm=s.st==='throw'?-14:Math.round(st*4);R('#3e3634',10,-36+arm,10,16);R('#3e3634',-20,-34,8,16);if(s.st==='throw'||s.fl>0){cx.fillStyle='#ff8a2a';cx.beginPath();cx.arc(16,-40+arm,7,0,7);cx.fill();cx.fillStyle='#ffd060';cx.beginPath();cx.arc(16,-40+arm,3,0,7);cx.fill()}
+  cx.restore();if(s.hp<s.max)hpBar(x,y-58,26,s.hp/s.max)},
+ fbat(s,x,y){cx.save();cx.translate(x,y-8);cx.scale(s.face,1);const fl=Math.sin(s.t*(s.st==='dive'?30:18))*8;
+  cx.fillStyle=WC('#3a1414');cx.beginPath();cx.moveTo(-4,0);cx.lineTo(-20,-6-fl);cx.lineTo(-14,2);cx.lineTo(-24,4-fl*0.4);cx.lineTo(-4,4);cx.fill();cx.beginPath();cx.moveTo(4,0);cx.lineTo(20,-6-fl);cx.lineTo(14,2);cx.lineTo(24,4-fl*0.4);cx.lineTo(4,4);cx.fill();
+  WR('#5a1a14',-6,-5,12,10);WR('#ff7a1a',-4,-3,8,6);WR('#ffd040',1,-3,3,2);WR('#ffd040',-3,-3,2,2);cx.restore();
+  if(Math.random()<0.3)parts.push({x:x+(Math.random()-0.5)*8,y:y-6,vx:0,vy:20,l:0.35,col:'#ff8a2a',sz:2,g:0})},
+ magma(s,x,y){cx.save();cx.translate(x,y);cx.scale(s.face,1);const st=s.mv?Math.sin(s.t*6):0,R=WR,pulse=0.6+0.4*Math.sin(s.t*3);
+  for(const [lx,ph] of [[-34,1],[14,-1]]){R('#2a2220',lx+Math.round(st*6*ph),-40,26,40);R('#1a1412',lx+Math.round(st*6*ph),-6,30,6)}
+  cx.fillStyle=WC('#3a302c');cx.beginPath();cx.ellipse(0,-80,56,50,0,0,7);cx.fill();cx.fillStyle=WC('#2a2220');cx.beginPath();cx.ellipse(-8,-64,34,26,0,0,7);cx.fill();
+  cx.strokeStyle=WC(`rgba(255,${120+pulse*80|0},40,${0.7+pulse*0.3})`);cx.lineWidth=3;for(const pts of [[[-30,-110],[-14,-92],[-22,-70],[-6,-52]],[[20,-104],[8,-84],[22,-66]],[[-44,-80],[-30,-74],[-36,-58]]]){cx.beginPath();cx.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))cx.lineTo(p[0],p[1]);cx.stroke()}
+  R('#3a302c',14,-138,40,34);R('#2a2220',14,-112,40,8);cx.fillStyle=WC('#ffd040');cx.fillRect(26,-130,8,6);cx.fillRect(42,-130,8,6);cx.fillStyle=WC('#ff6a1a');cx.fillRect(28,-116,20,4);
+  for(let k=0;k<5;k++){cx.fillStyle=WC(k%2?'#ff7a1a':'#ffcf4a');cx.beginPath();cx.moveTo(14+k*8,-138);cx.lineTo(18+k*8,-150-((k*7+((s.t*10)|0))%3)*4);cx.lineTo(22+k*8,-138);cx.fill()}
+  const arm=s.fl>0?-50:Math.round(st*8);R('#3a302c',40,-90+arm,28,18);R('#2a2220',62,-90+arm,12,20);R('#3a302c',-70,-86-arm*0.5,26,18);
+  if(s.fl>0){cx.fillStyle='#ff8a2a';cx.beginPath();cx.arc(72,-140,16,0,7);cx.fill();cx.fillStyle='#ffd060';cx.beginPath();cx.arc(72,-140,8,0,7);cx.fill()}cx.restore()}});
+// the lava swallows the enemies too (the door does not wait for the drowned)
+const UW10=uwStep;uwStep=function(dt){UW10(dt);if(!L.lava||!L.war||state!=='play')return;for(const f of L.saws)if(f.kind==='foe'&&!f.dead&&!f.dying&&f.type!=='fbat'&&f.type!=='hostage'&&f.type!=='crate'&&f.type!=='barrel'&&f.y>L.lava.y+6){burst(f.x,f.y-10,'#ff8a2a',14,0.5);killFoe(f)}};
+// level tools: a rain of fire stones around Hammadi, every `per` s
+const WA10=warApi;warApi=function(){return Object.assign(WA10(),{
+ rockm:(c,r,o={})=>foe('rockm',c,r,o),fbat:(c,r,o={})=>foe('fbat',c,r,Object.assign({x0:c-5,x1:c+5},o)),magma:(c,r,o={})=>foe('magma',c,r,o),
+ // an escape: the door is open from the start, the enemies are only in the way
+ escape:()=>{for(const f of L.saws)if(f.kind==='foe')f.cnt=false;L.war.open=true;if(L.door){L.door.vis=true;L.door.pop=1}},
+ // a portal that only works once the enemies in its room (tiles x0..x1, y0..y1) are dead
+ gate:(c1,r1,c2,r2,ar)=>{const s=api().portal(c1,r1,c2,r2),up=s.upd;let told=0;
+  s.upd=(s,dt)=>{s.locked=L.saws.some(f=>f.kind==='foe'&&f.cnt&&!f.dead&&!f.dying&&f.x>=ar.x0*T&&f.x<=(ar.x1+1)*T&&f.y>=ar.y0*T&&f.y<=(ar.y1+1)*T);
+   if(s.locked){if(state==='play'&&!told&&Math.abs(P.x+P.w/2-s.x)<40&&Math.abs(P.y+P.h/2-s.y)<40){told=1;toast('البوابة مسدودة: قتل العسكر اللي هنا عاد كتخدم',1600);sfx('bonk')}return}up(s,dt)};return s},
+ rain:(per,o={})=>{const s={kind:'trem',x:-99,y:-99,r:0,t:0,rot:0,n:o.first||1.5};
+  s.upd=(s,dt)=>{if(state!=='play')return;s.n-=dt;if(s.n<=0){s.n=per*(0.7+rand()*0.6);api().meteor(Math.max(30,Math.min(W-30,pcx()+P.vx*0.5+(rand()-0.5)*(o.spread||260))),{warn:o.warn||0.9})}};
+  s.box=()=>null;L.saws.push(s);return s}})};
+const VS=n=>({...WS(n)});
+
 // ---------- the levels ----------
 const WG=F=>F('#',0,29,14,16);
 const WS=n=>({stages:n,cp:true,floor:st=>`الساحة ${st+1} من ${n}`,say:st=>st===n-1?'الساحة الأخيرة... شد مزيان':'الساحة '+(st+1)+' من '+n});
@@ -4834,6 +4931,72 @@ const WAR=[
   if(st===0){A.skier(0,14,{from:1,delay:1});A.soldier(20,14,{x0:16,x1:26});A.wcrate(6,14)}
   else if(st===1){A.sniper(19,11);A.skier(0,14,{from:-1,delay:2});A.moto(25,14,{x0:12,x1:27});A.hostage(14,14)}
   else{if(a===0)A.say('اليتي! الحجر ديال الجليد، النقزة والجرية... ما توقفش');A.yeti(23,14,{x0:4,x1:26})}}}
+,{name:'باب البركان',...WS(2),hype:'بوكرش هرب للبركان... آخر مخبأ عندو. الأرض كتغلي',
+ map(F,S,a,st){WG(F);if(st===0){F('#',10,11,12,13);F('#',20,22,11,13)}else{F('#',8,10,11,11);F('#',18,20,10,10)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الشقوق ديال اللافا: تسنّى حتى تطفا عاد دوز':a===2?'رجل الحجر كيرمي اللافا: بقا كتحرّك':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('البركان! ردّ البال للشقوق اللي كتخرج منهم اللافا');A.lavajet(7,13,false,0.8,1.6,0);A.lavajet(16,13,false,0.8,1.6,1.1);A.soldier(14,14,{x0:12,x1:18});A.grenadier(25,14,{x0:23,x1:27});A.wcrate(5,14)}
+  else{if(a===0)A.say('رجل الحجر! كيتحمّل بزّاف وكيرمي اللافا');A.rockm(23,14,{x0:19,x1:26});A.lavajet(14,13,false,0.9,1.5,0.4);A.soldier(9,11,{x0:8,x1:10});A.soldier(19,10,{x0:18,x1:20});A.hostage(27,14)}}},
+{name:'مطر النار',...WS(2),hype:'البركان كيرمي الحجر ديال النار من السما... شوف الدواير الحمرين',
+ map(F,S,a,st){WG(F);if(st===0){F('#',12,13,12,13);F('#',22,24,10,10)}else{F('#',6,8,11,11);F('#',20,22,11,11)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'الحجر كيطيح فين كتبان العلامة: ما توقفش فبلاصة وحدة':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('مطر النار! العلامة الحمرا = فين غادي تطيح الحجرة');A.rain(2.3);A.soldier(18,14,{x0:15,x1:21});A.sniper(23,10);A.knife(8,14,{x0:5,x1:10})}
+  else{A.rain(1.8);A.rockm(15,14,{x0:11,x1:18});A.fbat(21,8,{x0:16,x1:27});A.soldier(7,11,{x0:6,x1:8});A.grenadier(26,14,{x0:24,x1:28});A.hostage(21,11)}}},
+{name:'اللافا طالعة',...WS(2),hype:'اللافا كتطلع من التحت! طلع للفوق قبل ما توصلك',
+ map(F,S,a,st){WG(F);if(st===0){F('#',5,10,11,11);F('#',13,18,8,8);F('#',21,26,5,5);F('#',13,19,2,2);S('P',2,13);S('D',16,1)}
+  else{F('#',19,24,11,11);F('#',11,16,8,8);F('#',3,8,5,5);F('#',10,16,2,2);S('P',27,13);S('D',13,1)}},
+ hint:a=>a===1?'الباب محلول من الأول: ما تحبسش تضرب، طلع ديما':null,
+ setup(A,a,st){A.war();A.lava(H+30,30/(a>=3?1.3:1),{wait:1.5,top:3*T+6});
+  if(st===0){if(a===0)A.say('اللافا طالعة! الباب محلول الفوق: طلع من طبقة لطبقة قبل ما توصلك');A.soldier(8,11,{x0:5,x1:10});A.soldier(16,8,{x0:13,x1:18});A.grenadier(24,5,{x0:21,x1:26})}
+  else{A.knife(21,11,{x0:19,x1:24});A.soldier(13,8,{x0:11,x1:16});A.fbat(6,3,{x0:3,x1:12});A.grenadier(5,5,{x0:3,x1:8})}A.escape()}},
+{name:'القنطرة',...WS(2),hype:'القنطرة فوق اللافا قديمة... كتطيح من تحت رجليك',
+ map(F,S,a,st){F('#',0,29,16,16);if(st===0){F('#',0,7,14,16);F('#',22,29,14,16);F('C',8,21,14,14);F('#',14,15,14,16)}
+  else{F('#',0,5,14,16);F('#',12,17,14,16);F('#',24,29,14,16);F('C',6,11,14,14);F('C',18,23,14,14)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'القنطرة كتطيح: ما توقفش فوقها، وقف غير فوق الحجر':null,
+ setup(A,a,st){A.war();A.lava(15*T,0);
+  if(st===0){if(a===0)A.say('القنطرة كتطيح! جري وما توقفش حتى توصل للحجر');A.soldier(25,14,{x0:23,x1:28});A.fbat(15,9,{x0:9,x1:20});A.grenadier(5,14,{x0:2,x1:6})}
+  else{A.rockm(15,14,{x0:13,x1:16});A.fbat(9,9,{x0:5,x1:14});A.fbat(21,9,{x0:17,x1:26});A.soldier(27,14,{x0:25,x1:28});A.hostage(13,14)}}},
+{name:'الزلزال',...WS(2),hype:'البركان غادي يتفرقع... الأرض كتزلزل والسقف كيطيح',
+ map(F,S,a,st){WG(F);F('#',0,29,0,1);if(st===0){F('#',9,10,12,13);F('#',19,20,12,13)}else{F('#',13,15,11,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'ملي كتزلزل، الحجر كيطيح من السقف: شوف الغبرة':a===2?'العدّاد: قتل العسكر وخرج قبل ما يطيح الكهف':null,
+ setup(A,a,st){A.war();A.tremor(5,1.6,{debris:3});
+  if(st===0){if(a===0)A.say('الزلزال! الأرض كتدفعك والسقف كيطيح');A.soldier(15,14,{x0:12,x1:17});A.rockm(25,14,{x0:22,x1:27});A.grenadier(19,12,{x0:19,x1:20})}
+  else{if(a===0)A.say('الكهف غادي يطيح! عندك 50 ثانية');A.collapse(50,{say:'الكهف طاح!'});A.rockm(9,14,{x0:6,x1:12});A.soldier(14,11,{x0:13,x1:15});A.rockm(24,14,{x0:18,x1:27});A.fbat(20,6,{x0:16,x1:26});A.hostage(27,14)}}},
+{name:'النفق ديال النار',...WS(2),dark:0.7,hype:'نفق ضيّق تحت البركان... واللافا كتقطّر من السقف',
+ map(F,S,a,st){WG(F);F('#',0,29,0,8);if(st===0){F('#',12,13,13,13)}else{F('#',8,9,13,13);F('#',20,21,13,13)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'اللافا اللي كتطيح من السقف: الضو الحمر كيبان قبل':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('النفق! اللافا كتطيح من الفوق والخفافيش ديال النار');for(const [c,ph] of [[7,0],[16,0.8],[22,1.6]])A.lavajet(c,9,true,0.8,1.6,ph,150);A.fbat(18,11,{x0:12,x1:26});A.soldier(24,14,{x0:20,x1:27});A.knife(10,14,{x0:6,x1:14})}
+  else{for(const [c,ph] of [[6,0],[12,0.6],[17,1.2],[24,1.8]])A.lavajet(c,9,true,0.8,1.5,ph,150);A.rockm(15,14,{x0:11,x1:18});A.fbat(10,11,{x0:4,x1:16});A.fbat(24,11,{x0:18,x1:27});A.dog(26,14,{x0:22,x1:28});A.hostage(4,14)}}},
+{name:'البوابات',...WS(2),hype:'بوكرش دار البوابات فالبركان... كتدّيك من بيت لبيت',
+ map(F,S,a,st){WG(F);if(st===0){F('#',9,9,0,13);F('#',19,19,0,13)}else{F('#',0,29,6,6)}S('P',2,13);S('D',st===0?28:27,st===0?13:5)},
+ hint:a=>a===1?'دخل فالبوابة الزرقا: كتخرجك فالجهة الخرى، وتقدر ترجع منها':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('البوابات! دخل فيها باش تدوز للبيت الجاي');A.gate(7,13,11,13,{x0:0,x1:8,y0:0,y1:16});A.gate(17,13,21,13,{x0:10,x1:18,y0:0,y1:16});A.soldier(5,14,{x0:3,x1:7});A.grenadier(14,14,{x0:12,x1:16});A.knife(16,14,{x0:13,x1:17});A.soldier(23,14,{x0:21,x1:28});A.grenadier(27,14,{x0:25,x1:28})}
+  else{A.gate(26,13,3,5,{x0:0,x1:29,y0:7,y1:16});A.rockm(14,14,{x0:8,x1:20});A.fbat(20,10,{x0:12,x1:27});A.soldier(12,6,{x0:6,x1:16});A.grenadier(20,6,{x0:18,x1:24});A.knife(8,6,{x0:5,x1:11});A.hostage(24,6)}}},
+{name:'الهروب الكبير',...WS(2),hype:'اللافا طالعة والسما كتطيّح النار... الهروب!',
+ map(F,S,a,st){WG(F);if(st===0){F('#',10,15,11,11);F('#',18,23,8,8);F('#',10,15,5,5);F('#',18,23,2,2);S('P',2,13);S('D',21,1)}
+  else{F('#',14,19,11,11);F('#',6,11,8,8);F('#',14,19,5,5);F('#',6,11,2,2);S('P',27,13);S('D',8,1)}},
+ hint:a=>a===1?'طلع ديما، والحجر ديال النار: شوف العلامة الحمرا':null,
+ setup(A,a,st){A.war();A.lava(H+30,(st?32:30)/(a>=3?1.3:1),{wait:1.5,top:3*T+6});A.rain(st?2.2:2.6,{first:3});
+  if(st===0){if(a===0)A.say('الهروب! اللافا من التحت والنار من الفوق');A.soldier(13,11,{x0:10,x1:15});A.grenadier(20,8,{x0:18,x1:23});A.soldier(12,5,{x0:10,x1:15})}
+  else{A.knife(17,11,{x0:14,x1:19});A.soldier(9,8,{x0:6,x1:11});A.fbat(16,3,{x0:12,x1:22});A.grenadier(17,5,{x0:14,x1:19})}A.escape()}},
+{name:'قلب البركان',...WS(3),hype:'قلب البركان... جزر ديال الحجر فبحر ديال اللافا',
+ map(F,S,a,st){if(st===1){F('#',0,29,16,16);F('#',0,6,14,16);F('#',10,13,13,16);F('#',17,20,14,16);F('#',24,29,14,16);S('P',2,13);S('D',28,13);return}
+  WG(F);if(st===0){F('#',11,12,12,13);F('#',21,23,11,11)}else{F('#',8,10,11,11);F('#',19,21,11,11)}S('P',2,13);S('D',28,13)},
+ hint:a=>a===1?'نقز من جزيرة لجزيرة، وضرب الخفافيش قبل ما يجيو':null,
+ setup(A,a,st){A.war();
+  if(st===0){if(a===0)A.say('قلب البركان... آخر حاجة قبل بوكرش');A.lavajet(8,13,false,0.8,1.4,0);A.lavajet(17,13,false,0.8,1.4,0.7);A.rockm(14,14,{x0:13,x1:19});A.rockm(26,14,{x0:24,x1:28});A.fbat(20,8,{x0:14,x1:27})}
+  else if(st===1){A.lava(15*T,0);A.soldier(12,13,{x0:10,x1:13});A.grenadier(19,14,{x0:17,x1:20});A.fbat(15,9,{x0:8,x1:22});A.rockm(27,14,{x0:25,x1:28});A.hostage(4,14)}
+  else{A.tremor(6,1.4);A.rain(2.6);A.tank(22,14,{x0:14,x1:26});A.soldier(9,11,{x0:8,x1:10});A.sniper(20,11);A.wcrate(4,14)}}},
+{name:'الغول ديال اللافا',...WS(3),hype:'بوكرش فاق الغول ديال اللافا اللي ساكن فالبركان... هادي هي المعركة الأخيرة',
+ map(F,S,a,st){WG(F);if(st===0)F('#',13,14,12,13);else if(st===1){F('#',9,10,11,13);F('#',19,20,11,13)}else{F('#',5,7,11,11);F('#',22,24,11,11)}S('P',2,13);S('D',st===2?2:28,13)},
+ hint:a=>a===1?'ملي كيضرب الأرض كتخرج موجة ديال النار: نقز فوقها':a===2?'الحجر ديال النار: شوف الدواير الحمرين وتحرّك':null,
+ setup(A,a,st){A.war();
+  if(st===0){A.lavajet(8,13,false,0.8,1.5,0);A.soldier(18,14,{x0:15,x1:22});A.grenadier(25,14,{x0:23,x1:27});A.rockm(12,14,{x0:10,x1:12});A.wcrate(5,14)}
+  else if(st===1){A.rain(2.4);A.rockm(14,14,{x0:11,x1:17});A.sniper(20,11);A.fbat(24,8,{x0:16,x1:27});A.hostage(25,14)}
+  else{if(a===0)A.say('الغول ديال اللافا! الحجر، الموجات ديال النار والمطر... ما توقفش');A.magma(23,14,{x0:12,x1:26})}}}
 ];
 
 // ---------- the dirham run: after every level of the war, Hammadi drives his jeep down a road of 3 lanes and picks up the money ----------
@@ -4841,7 +5004,7 @@ const WAR=[
 let RACE=null,raceWon=false;
 const RV=3,RROW=0.34;
 function startRace(i){const d=tod(i),v=VI(i),big=v%10===9||!!M.secret;
- RACE={i,d,big,bt:2.5,hx:1,hl:1,booms:[],ch:[0,1,2,3,4,3,3,0,1][Math.min(8,v/10|0)],t:-1.6,T:big?26:16,dist:0,sp:1.1,lane:1,lx:1,hop:0,inv:0,got:0,objs:[],next:0.9,rows:0,snake:1,done:0,pl:!!K.l,pr:!!K.r,sh:0,pops:[],hf:0};
+ RACE={i,d,big,bt:2.5,hx:1,hl:1,booms:[],ch:[0,1,2,3,4,3,3,0,1,2][Math.min(9,v/10|0)],t:-1.6,T:big?26:16,dist:0,sp:1.1,lane:1,lx:1,hop:0,inv:0,got:0,objs:[],next:0.9,rows:0,snake:1,done:0,pl:!!K.l,pr:!!K.r,sh:0,pops:[],hf:0};
  state='race';K.f=false;K.jp=false;toast(big?'الجولة الكبيرة! الدراهم مضاعفة، والهليكوبتر كتطيّح القنابل: هرب من الدايرة الحمرا':'جولة الفلوس! ⬅ ➡ بدّل الطريق، ونقز فوق الحواجز',2600);sfx('stairs')}
 function raceRow(R,at){R.rows++;const n=R.rows;
  if(n%5===0){const free=R.snake,others=[0,1,2].filter(l=>l!==free),k=Math.random()<0.45?2:1;
@@ -5043,7 +5206,7 @@ function musNote(t,f,len,type,vol,dest){const o=ac.createOscillator(),g=ac.creat
 function musHit(t,k,dest){if(k==='D'){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(200,t);o.frequency.exponentialRampToValueAtTime(75,t+0.2);o.connect(g);g.connect(dest);g.gain.setValueAtTime(0.38,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);o.start(t);o.stop(t+0.27);return}
  const n=ac.createBufferSource();n.buffer=musNoise();const f=ac.createBiquadFilter();f.type=k==='q'?'highpass':'bandpass';f.frequency.value=k==='q'?6000:k==='k'?1800:3200;const g=ac.createGain();g.gain.setValueAtTime(k==='q'?0.12:k==='k'?0.1:0.14,t);g.gain.exponentialRampToValueAtTime(0.0001,t+(k==='q'?0.04:0.07));n.connect(f);f.connect(g);g.connect(dest);n.start(t,Math.random()*0.2);n.stop(t+0.09)
  if(k==='q')musHit(t+0.045,'Q',dest)}
-function musTick(){if(!ac||!MUS.on||!L||!M.shoot||paused||(state!=='play'&&state!=='dead'&&state!=='race'&&state!=='win')){MUS.nt=0;return}
+function musTick(){return;if(!ac||!MUS.on||!L||!M.shoot||paused||(state!=='play'&&state!=='dead'&&state!=='race'&&state!=='win')){MUS.nt=0;return}
  const m=musSong();if(!m)return;const s=m.s,bpm=s.bpm*(m.boss?1.08:1)*(m.race?1.12:1),dt=60/bpm/4,now=ac.currentTime;if(!MUS.out){MUS.out=ac.createGain();MUS.out.gain.value=0.4;MUS.out.connect(ac.destination)}
  const id=m.ch*100+(m.boss?1:0);if(MUS.id!==id){MUS.id=id;MUS.step=0;MUS.nt=0}
  if(MUS.nt<now)MUS.nt=now+0.05;
@@ -5077,7 +5240,7 @@ function survEnd(){const w=L.war,n=Math.max(0,(w.wave||1)-1),paid=w.cash;if(paid
  setText('endTitle','وصلتي للموجة '+(w.wave||0));
  setText('endText',`حمّادي صبر <b>${n}</b> موجات كاملين${paid?` وجمع <b>${paid}</b> درهم زايدين`:''}. أحسن نتيجة ديالك: <b>${best}</b> موجات. عاود باش تفوت راسك!`,true);show('endScr')}
 // ---------- secret bosses: every chapter's boss comes back stronger, for whoever got all 30 stars of that chapter ----------
-const SECRET_NAMES=['الجنرال بوكرش رجع','الدبابة الكبيرة رجعات','الشينوك رجعات','البابور رجع','السيّاف رجع','القطار المدرّع رجع','الغواصة الكبيرة رجعات','الزيبلين رجع','اليتي رجع','الثلج: الرئيس رجع'];
+const SECRET_NAMES=['الجنرال بوكرش رجع','الدبابة الكبيرة رجعات','الشينوك رجعات','البابور رجع','السيّاف رجع','القطار المدرّع رجع','الغواصة الكبيرة رجعات','الزيبلين رجع','اليتي رجع','الغول ديال اللافا رجع'];
 function secretDef(c){const b=WAR[c*10+9];if(!b)return null;const last=(b.stages||1)-1;
  return{...b,name:SECRET_NAMES[c]||('الرئيس السري '+(c+1)),vi:c*10+9,stages:1,cp:true,gun:b.gun,noveh:b.noveh,tun:b.tun,tunL:b.tunL,fly:b.fly,sea:b.sea,ch:c,
   hype:'رجع أقوى من قبل... وما عندوش الرحمة',
@@ -6064,7 +6227,7 @@ const KEYS_SNOW=[
  {top:'#25285a',bot:'#f2aaa2',far:'#8c6c9c',near:'#3c3462',wall:'#8e7c94'}];
 function tod(i){if(M.theme==='war')i=VI(i);const u=M.theme==='war'?(i%10)/9:i/(LEVELS.length-1);const th=M.theme;
  const night=th==='war'?0.04+0.9*u*u:th==='quake'?0.04+0.92*u*u:th==='moon'?0.55+0.2*u:th==='hammam'?0.22+0.72*u:th==='sky'?0.03+0.85*u*u:th==='marrakech'?0.3+0.68*Math.min(1,u*1.5):th==='forest'?0.04+0.93*Math.pow(u,1.6):th==='tetouan'||th==='chaouen'||th==='hoceima'?0.05+0.85*u*u:th==='flip'?0.75+0.25*Math.sin(Math.PI*u):th==='desert'?(u<0.5?0.05+u*0.3:0.2+(u-0.5)*1.6):th==='snow'?0.05+0.5*u*u:u<0.5?u*2:1-(u-0.5)*2;
- const KS=th==='war'?[KEYS_WAR,KEYS_WAR2,KEYS_WAR3,KEYS_WAR4,KEYS_WAR5,KEYS_WAR6,KEYS_WAR7,KEYS_WAR8,KEYS_WAR9][Math.min(8,i/10|0)]:th==='quake'?KEYS_QK:th==='moon'?KEYS_MOON:th==='hammam'?KEYS_HAM:th==='sky'?KEYS_SKY:th==='marrakech'?KEYS_MAR:th==='forest'?KEYS_FOR:th==='hoceima'?KEYS_HOC:th==='chaouen'?KEYS_CHA:th==='tetouan'?KEYS_TET:th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
+ const KS=th==='war'?[KEYS_WAR,KEYS_WAR2,KEYS_WAR3,KEYS_WAR4,KEYS_WAR5,KEYS_WAR6,KEYS_WAR7,KEYS_WAR8,KEYS_WAR9,KEYS_WAR10][Math.min(9,i/10|0)]:th==='quake'?KEYS_QK:th==='moon'?KEYS_MOON:th==='hammam'?KEYS_HAM:th==='sky'?KEYS_SKY:th==='marrakech'?KEYS_MAR:th==='forest'?KEYS_FOR:th==='hoceima'?KEYS_HOC:th==='chaouen'?KEYS_CHA:th==='tetouan'?KEYS_TET:th==='flip'?KEYS_FLIP:th==='desert'?KEYS_DESERT:th==='snow'?KEYS_SNOW:KEYS;
  const [a,b,t]=u<0.5?[KS[0],KS[1],u*2]:[KS[1],KS[2],(u-0.5)*2];
  const o={u,night};for(const k in a)o[k]=mix(a[k],b[k],t);return o}
 
@@ -7817,7 +7980,7 @@ function sfx(k){
 }
 // splash jingle: oud-like plucks up the Hijaz scale on D, darbuka dum/tak, a chime for the crescent and a pop for the byline
 let jingled=false;
-function jingle(){
+function jingle(){return;
  if(jingled||!ac)return;jingled=true;
  try{
  const t0=ac.currentTime+0.05,out=ac.createGain();out.gain.value=0.55;
@@ -7907,7 +8070,7 @@ function bindInput(){
  addEventListener('touchend',()=>startAudio(),{passive:true});addEventListener('click',()=>startAudio());
  padsEl.addEventListener('contextmenu',e=>e.preventDefault());
  $('playBtn').addEventListener('click',()=>{if(M.secret){showLevels();return}startLevel(Math.min(prog.unlocked,LEVELS.length-1))});
- $('pMusic').addEventListener('click',()=>musToggle());$('pMusic').textContent=musLabel();$('dailyBtn').addEventListener('click',showDaily);$('dailyBack').addEventListener('click',showMenu);
+ $('dailyBtn').addEventListener('click',showDaily);$('dailyBack').addEventListener('click',showMenu);
  $('levelsBtn').addEventListener('click',showLevels);
  $('shopBtn').addEventListener('click',openShop);$('shopBtn2').addEventListener('click',openShop);$('shopBack').addEventListener('click',showMenu);
  document.querySelectorAll('#shopTabs button').forEach(b=>b.addEventListener('click',()=>{shopTab=b.dataset.tab;renderShop()}));
@@ -7940,7 +8103,7 @@ window.GAME_VERSION=GAME_VERSION;
 
 /* =============== LOOP =============== */
 let last=0,acc=0;
-function frame(now){const d=Math.min(0.05,(now-last)/1000);last=now;acc+=d*(SLOW>0?0.33:1);SLOW=Math.max(0,SLOW-d);const st=1/120;if(paused)acc=0;while(acc>=st){update(st);acc-=st}if(L)updCam(d);render();try{musTick()}catch(e){}requestAnimationFrame(frame)}
+function frame(now){const d=Math.min(0.05,(now-last)/1000);last=now;acc+=d*(SLOW>0?0.33:1);SLOW=Math.max(0,SLOW-d);const st=1/120;if(paused)acc=0;while(acc>=st){update(st);acc-=st}if(L)updCam(d);render();requestAnimationFrame(frame)}
 
 window.__MT={bindInput:()=>bindInput(),dly:(k,v)=>dly(k,v),dlyGet:()=>dlyGet(),survEnd:()=>survEnd(),openBox:()=>openBox(),VI:i=>VI(i),get SECRET(){return SECRET},get MUS(){return MUS},musTick:()=>musTick(),get prog(){return prog},warWin:i=>warWin(i),showDaily:()=>showDaily(),showLevels:()=>showLevels(),get state(){return state},set state(v){state=v},startRace:i=>startRace(i),get RACE(){return RACE},warShield:()=>warShield(),musToggle:()=>musToggle(),musSong:()=>musSong(),get VEHS(){return VEHS},shopAll:()=>{for(const t of ['gun','hat','veh','arm','pet','xtra']){shopTab=t;renderShop()}return WEAPONS.map(w=>w.id+':'+w.price).join(' ')},get LEVELS(){return LEVELS},setMode,loadLevel,update,render,updCam,P,K,get attempts(){return attempts},get L(){return L},get state(){return state},set state(v){state=v}};
 
