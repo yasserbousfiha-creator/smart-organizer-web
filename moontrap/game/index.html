@@ -291,7 +291,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=35;
+const GAME_VERSION=36;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -7792,10 +7792,20 @@ function bindInput(){
  const syncPads=()=>{let l=false,r=false,j=false,f=false,wn=-1,wk=null;for(const t of touches.values()){if(t.k==='l'||t.k==='r'){if(wn<0||t.n<wn){wn=t.n;wk=t.k}}else if(t.k==='f')f=true;else j=true}l=wk==='l';r=wk==='r';
   if(paused){K.l=K.r=K.j=K.f=false;return}if(j&&!K.j)K.jp=true;K.l=l;K.r=r;K.j=j;K.f=f;$('pl').classList.toggle('on',l);$('pr').classList.toggle('on',r);$('pj').classList.toggle('on',j);$('pf').classList.toggle('on',f)};
  const hasTE='ontouchstart' in window;
- const fromTouches=list=>{const seen=new Set(),rc=padsEl.getBoundingClientRect();for(let q=0;q<list.length;q++){const tc=list[q],id='t'+tc.identifier;seen.add(id);let z=touches.get(id);
-   if(!z){const pr=$('pr').getBoundingClientRect(),split=Math.min(rc.left+rc.width*0.5,pr.right+Math.max(110,rc.width*0.14)),kind=tc.clientX>split?'j':'m';z={kind,k:sideOf(tc.clientX,kind),n:++padN};touches.set(id,z)}
-   else if(z.kind==='m'||M.shoot)z.k=sideOf(tc.clientX,z.kind,z.k)}
-  for(const id of [...touches.keys()])if(!seen.has(id))touches.delete(id);syncPads()};
+ // every touch event rebuilds the pads from where the fingers are NOW, never from finger ids: inside the app's
+ // WebView the ids of two fingers can get swapped when a second one lands, which made the arrow finger read as
+ // a jump finger (Hammadi jumped by himself) or flip to the other arrow (he turned round by himself)
+ let wK=null,wX=null,rK=null;
+ const fromTouches=list=>{const rc=padsEl.getBoundingClientRect(),pr=$('pr').getBoundingClientRect(),split=Math.min(rc.left+rc.width*0.5,pr.right+Math.max(110,rc.width*0.14)),walk=[],right=[];
+  for(let q=0;q<list.length;q++){const x=list[q].clientX;(x>split?right:walk).push(x)}
+  touches.clear();
+  // the walk side: the finger nearest to where the walking finger was keeps the say (a second thumb there changes nothing)
+  if(walk.length){const x=wX==null?walk[0]:walk.reduce((a,b)=>Math.abs(b-wX)<Math.abs(a-wX)?b:a);wK=sideOf(x,'m',wK);wX=x;touches.set('w',{kind:'m',k:wK,n:0})}else{wK=wX=null}
+  // the right side: one finger keeps its button until it is well past the other one; two fingers there = fire (inner) and jump (outer)
+  if(right.length===1){rK=sideOf(right[0],'j',rK);touches.set('r',{kind:'j',k:rK,n:1})}
+  else if(right.length>1){right.sort((a,b)=>a-b);rK=null;touches.set('r0',{kind:'j',k:M.shoot?'f':'j',n:1});touches.set('r1',{kind:'j',k:'j',n:2})}
+  else rK=null;
+  syncPads()};
  for(const n of ['touchstart','touchmove','touchend','touchcancel'])padsEl.addEventListener(n,e=>{if(e.cancelable)e.preventDefault();if(n==='touchstart')startAudio();fromTouches(e.touches||[])},{passive:false});
  padsEl.addEventListener('pointerdown',e=>{if(hasTE&&e.pointerType==='touch')return;e.preventDefault();startAudio();const rc=padsEl.getBoundingClientRect();
   // the first finger down means no other finger is on the screen: forget any touch whose release got lost
@@ -7805,7 +7815,7 @@ function bindInput(){
   const kind=e.clientX>split?'j':'m';touches.set(e.pointerId,{kind,k:sideOf(e.clientX,kind),n:++padN});
   try{padsEl.setPointerCapture(e.pointerId)}catch(_){}syncPads()});
  padsEl.addEventListener('pointermove',e=>{if(hasTE&&e.pointerType==='touch')return;const t=touches.get(e.pointerId);if(!t||(t.kind==='j'&&!M.shoot))return;const k=sideOf(e.clientX,t.kind,t.k);if(k!==t.k){t.k=k;syncPads()}});
- clearPads=()=>{touches.clear();for(const id of ['pl','pr','pj','pf'])$(id).classList.remove('on')};
+ clearPads=()=>{touches.clear();wK=wX=rK=null;for(const id of ['pl','pr','pj','pf'])$(id).classList.remove('on')};
  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>padsEl.addEventListener(n,e=>{if(hasTE&&e.pointerType==='touch')return;if(touches.delete(e.pointerId))syncPads()}));
  // all fingers off the glass: nothing stays pressed
  addEventListener('touchend',e=>{if(e.touches&&e.touches.length===0&&touches.size){touches.clear();syncPads()}},{passive:true});
