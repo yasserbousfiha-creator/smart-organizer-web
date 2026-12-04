@@ -304,6 +304,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
         <button class="mode" type="button" data-mode="chaouen"><b>شفشاون</b><small>20 مرحلة · المدينة الزرقا</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="hoceima"><b>الحسيمة</b><small>20 مرحلة · كتعوم فالبحر</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="marrakech"><b>مراكش</b><small>20 مرحلة · صعيبة من الأولى</small><i>جديد</i></button>
+        <button class="mode" type="button" data-mode="casa"><b>كازا</b><small>20 مرحلة · الطرام والطاكسيات</small><i>جديد</i></button>
       </div>
       <div class="modes wgrp" data-group="tab" hidden>
         <button class="mode" type="button" data-mode="desert"><b>الصحرا</b><small>25 مرحلة · جوج قفزات</small><i hidden>جديد</i></button>
@@ -372,7 +373,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=44;
+const GAME_VERSION=45;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -5835,6 +5836,389 @@ const MODES={
  boss:{key:'moontrap.boss.v1',levels:SECRET,title:'الرؤساء السريين',theme:'war',flip:false,rows:17,shoot:true,secret:true,
   desc:'كل رئيس طيّحتيه فالحرب رجع وهو أقوى وأزرب، ولونو ذهبي. باش تحلّ الرئيس ديال شي فصل، خاصك تجمع النجوم كاملين ديال داك الفصل (30 نجمة): نجمة ملي تسالي، نجمة ملي ما تموتش، ونجمة ملي تسالي فالوقت.',
   keys:KB+'للقفز · <kbd>X</kbd> ولا <kbd>J</kbd> للضرب',end:'',endT:''}};
+
+// =============== v45: ten new vehicles, ten new weapons, ten new pets (all in the shop), and Casablanca, the sixth city ===============
+// ---- vehicles: each one has its look (VEHDRAW) and its guns (vehFire2) ----
+VEHS.push(
+ {id:'bike',name:'البشكليط',desc:'رخيص وخفيف، والفردي فاليد وانت راكب. كيتحمّل 2 ضربات',price:250,hp:2,sp:1.35},
+ {id:'donkey',name:'الحمار ديال الدوار',desc:'صبّار وما كيخاف من والو، وفوقو رشاش. كيتحمّل 3 ضربات',price:350,hp:3,sp:1.0},
+ {id:'taxi',name:'الطاكسي الصغير',desc:'الطاكسي الحمر ديال كازا: زربان وكيطحن العسكر. 4 ضربات',price:800,hp:4,sp:1.4},
+ {id:'tuk',name:'التريبورتور',desc:'الموطور بالصندوق، والخماسية فاليد. كيتحمّل 5 ضربات',price:1000,hp:5,sp:1.1},
+ {id:'buggy',name:'البوغي ديال الرملة',desc:'كينقّز فالرملة وفيه جوج رشاشات. 5 ضربات',price:1300,hp:5,sp:1.55},
+ {id:'tractor',name:'التراكتور',desc:'تقيل وبطيء، ولكن المدفع ديالو كيهرّس. كيتحمّل 7 ضربات',price:1700,hp:7,sp:0.8},
+ {id:'hover',name:'السكوتر الطاير',desc:'كيطير شوية فوق الأرض وكيضرب باللايزر. 3 ضربات',price:2000,hp:3,sp:1.75},
+ {id:'bus',name:'الطوبيس',desc:'طويل بزاف: جوج رشاشات من القدّام. كيتحمّل 10 ضربات',price:2800,hp:10,sp:0.75},
+ {id:'apc',name:'المدرّعة',desc:'رشاش، وصاروخ كل شوية. كيتحمّل 9 ضربات',price:3600,hp:9,sp:0.95},
+ {id:'ltank',name:'دبابة اللايزر',desc:'لايزر ما كيحبسو والو، ومدفع البلازما. كيتحمّل 12 ضربة',price:5000,hp:12,sp:0.9});
+VEHS.sort((a,b)=>a.price-b.price);
+Object.assign(VEHHW,{bike:20,donkey:24,taxi:30,tuk:30,buggy:30,tractor:32,hover:26,bus:44,apc:38,ltank:36});
+Object.assign(VEHTOP,{bike:58,donkey:62,taxi:44,tuk:56,buggy:52,tractor:58,hover:54,bus:56,apc:54,ltank:52});
+Object.assign(VBOOM,{bike:'البشكليط تهرّس',donkey:'الحمار هرب',taxi:'الطاكسي تفرتك',tuk:'التريبورتور تفرتك',buggy:'البوغي تفرتك',tractor:'التراكتور تفرتك',hover:'السكوتر طاح',bus:'الطوبيس تفرتك',apc:'المدرّعة تفرتكات',ltank:'دبابة اللايزر تفرتكات'});
+VG.pis={id:'pistol',cd:0.24,dmg:1,sp:780,n:1,spr:0,life:0.9};
+VG.las={id:'laser',cd:0.15,dmg:1.5,sp:1400,n:1,spr:0,life:0.7,pierce:true};
+VG.pl={id:'plasma',cd:1.2,dmg:7,sp:760,n:1,spr:0,life:1.4,boom:72};
+// a wheel at (wx,wy) of radius r that turns with tr
+const WH45=(q,o,wx,wy,r,tr,hub)=>{q.fillStyle=o.hf?'#fff':'#1d1a18';q.beginPath();q.arc(wx,wy,r,0,7);q.fill();q.fillStyle=o.hf?'#fff':(hub||'#8a8270');q.beginPath();q.arc(wx,wy,r*0.4,0,7);q.fill();
+ const a=tr*1.4/r;q.fillStyle='#3a3a32';q.fillRect(wx-1+Math.round(Math.cos(a)*r*0.65),wy-1+Math.round(Math.sin(a)*r*0.65),2,2)};
+const FL45=(q,x,y,r,col)=>{q.fillStyle=col||'#fff0a0';q.beginPath();q.arc(x,y,r,0,7);q.fill()};
+Object.assign(VEHDRAW,{
+ bike(q,R,head,tr,o){for(const wx of [-15,15]){q.strokeStyle=o.hf?'#fff':'#1d1a18';q.lineWidth=2.5;q.beginPath();q.arc(wx,-9,8,0,7);q.stroke();const a=tr*0.18;q.strokeStyle='#8a8270';q.lineWidth=1;q.beginPath();q.moveTo(wx-Math.cos(a)*7,-9-Math.sin(a)*7);q.lineTo(wx+Math.cos(a)*7,-9+Math.sin(a)*7);q.stroke()}
+  q.strokeStyle=o.hf?'#fff':'#1f7a5a';q.lineWidth=3;q.beginPath();q.moveTo(-15,-9);q.lineTo(-3,-22);q.lineTo(11,-22);q.lineTo(15,-9);q.moveTo(-3,-22);q.lineTo(2,-9);q.lineTo(11,-22);q.moveTo(11,-22);q.lineTo(9,-30);q.stroke();
+  R('#2a2a2e',-7,-27,9,3);R('#2a2a2e',6,-32,8,2);rider(q,-13,-52);R('#3a3a44',4,-37,11,3);R('#5a3a22',6,-34,3,3);if(o.fl)FL45(q,18,-36,4)},
+ donkey(q,R,head,tr,o){const l=Math.round(Math.sin(tr*0.12)*4);
+  for(const [lx,d] of [[-14,l],[-8,-l],[9,-l],[15,l]]){R('#7a7480',lx-2+d*0.4,-20,4,11);R('#6a6470',lx-2+d,-10,4,8);R('#2a2420',lx-2+d,-3,5,3)}
+  q.fillStyle=o.hf?'#fff':'#8e8894';q.beginPath();q.ellipse(0,-25,20,9,0,0,7);q.fill();q.beginPath();q.moveTo(14,-29);q.lineTo(22,-42);q.lineTo(28,-40);q.lineTo(22,-26);q.fill();
+  R('#8e8894',22,-46,12,8);R('#d8d4dc',30,-42,5,4);R('#1d1420',27,-44,2,2);R('#6a6470',21,-54,3,9);R('#6a6470',25,-55,3,10);R('#4a4450',-21,-27,3,10);
+  R('#c0302a',-14,-34,20,10);R('#f2c040',-14,-34,20,2);R('#1f7a5a',-14,-27,20,2);R('#2b5d9c',-17,-30,4,10);R('#2b5d9c',4,-30,4,10);
+  rider(q,-13,-58);R('#3a3a44',2,-44,16,3);if(o.fl)FL45(q,21,-43,5)},
+ taxi(q,R,head,tr,o){for(const wx of [-17,17])WH45(q,o,wx,-7,7,tr);
+  q.fillStyle=o.hf?'#fff':'#c8282c';q.beginPath();q.moveTo(-28,-9);q.lineTo(-28,-21);q.lineTo(-16,-22);q.lineTo(-10,-33);q.lineTo(12,-33);q.lineTo(19,-22);q.lineTo(28,-20);q.lineTo(29,-9);q.fill();
+  R('#9ad0e8',-8,-31,9,8);R('#9ad0e8',3,-31,8,8);if(SPR.idle)q.drawImage(SPR.idle,0,0,12,8,0,-35,13,9);
+  R('#8e1a1f',-28,-12,57,2);R('#f2c040',-12,-37,10,4);R('#1d1420',-10,-36,6,2);R('#ffe8a0',26,-18,3,3);R('#ff5a4a',-28,-18,2,3);R('#e8e8e8',-30,-10,4,2);R('#e8e8e8',27,-10,4,2);
+  R('#3a3a44',12,-29,12,3);if(o.fl)FL45(q,27,-28,4)},
+ tuk(q,R,head,tr,o){WH45(q,o,-22,-7,7,tr);WH45(q,o,20,-7,7,tr);
+  R('#2b5d9c',-34,-34,30,22);R('#3a70c4',-34,-34,30,3);R('#1e4e9a',-34,-14,30,3);R('#f2b33d',-31,-28,24,2);R('#5a5a64',-6,-16,30,4);
+  R('#c0302a',8,-26,10,10);R('#2a2a2e',16,-34,3,18);R('#3a3a40',14,-36,8,2);R('#ffe8a0',22,-24,3,3);
+  rider(q,-4,-50);R('#7a4a24',2,-37,6,3);R('#3a3a44',8,-39,14,2);R('#3a3a44',8,-36,14,2);if(o.fl)FL45(q,24,-37,6)},
+ buggy(q,R,head,tr,o){for(const wx of [-19,19])WH45(q,o,wx,-10,10,tr,'#c8a060');
+  R('#e07a1a',-26,-22,52,8);R('#f09a3a',-26,-22,52,2);R('#a0500a',-22,-15,44,3);
+  q.strokeStyle=o.hf?'#fff':'#2a2a2e';q.lineWidth=2;q.beginPath();q.moveTo(-18,-22);q.lineTo(-12,-46);q.lineTo(10,-46);q.lineTo(18,-22);q.moveTo(-12,-46);q.lineTo(-2,-22);q.stroke();
+  rider(q,-12,-48);R('#2a2a2e',4,-36,18,3);R('#2a2a2e',4,-31,18,3);R('#ffe8a0',24,-20,3,3);if(o.fl){FL45(q,24,-35,4);FL45(q,24,-30,4)}},
+ tractor(q,R,head,tr,o){WH45(q,o,-14,-14,14,tr,'#e0b030');WH45(q,o,22,-8,8,tr,'#e0b030');
+  R('#2a8a3a',-6,-30,34,14);R('#3aa04a',-6,-30,34,3);R('#1e6a2a',-26,-34,20,8);R('#2a2a2e',22,-44,3,14);R('#5a5a5a',21,-46,5,2);
+  R('#2a2a2e',-22,-30,12,3);rider(q,-24,-54);R('#3a3a44',-8,-40,14,3);
+  R('#5a5a64',6,-38,24,5);R('#3a3a44',28,-39,5,7);if(o.fl)FL45(q,8,-39,4);if(o.fl2){FL45(q,38,-36,9);FL45(q,36,-36,5,'#ffb03a')}},
+ hover(q,R,head,tr,o){const b=Math.round(Math.sin(performance.now()/180)*2);q.save();q.translate(0,b);
+  const gl=q.createRadialGradient(0,-4,2,0,-4,26);gl.addColorStop(0,'rgba(120,220,255,.7)');gl.addColorStop(1,'rgba(120,220,255,0)');q.fillStyle=gl;q.fillRect(-28,-16,56,20);
+  q.fillStyle=o.hf?'#fff':'#e8eef4';q.beginPath();q.moveTo(-26,-14);q.lineTo(-20,-24);q.lineTo(18,-26);q.lineTo(30,-18);q.lineTo(22,-12);q.closePath();q.fill();
+  R('#3a86e0',-18,-20,36,3);R('#7af0ff',-20,-12,10,2);R('#7af0ff',10,-12,10,2);R('#2a2a30',14,-34,3,10);R('#9ad0e8',16,-36,6,4);
+  rider(q,-12,-50);R('#d8e0ec',4,-36,14,4);R('#7af0ff',16,-35,4,2);if(o.fl)FL45(q,22,-34,4,'#bff8ff');q.restore()},
+ bus(q,R,head,tr,o){for(const wx of [-30,28])WH45(q,o,wx,-8,8,tr);
+  R('#f2f0ea',-46,-48,92,38);R('#2b5d9c',-46,-22,92,5);R('#c8282c',-46,-17,92,2);R('#d8d4c8',-46,-12,92,3);
+  for(let x=-42;x<30;x+=13){R('#2a3448',x,-44,10,14);R('#4a6488',x+1,-43,3,12)}
+  R('#2a3448',33,-44,11,18);if(SPR.idle)q.drawImage(SPR.idle,0,0,12,8,32,-44,14,10);R('#1d1420',30,-52,16,5);R('#f2c040',31,-51,14,3);
+  R('#ffe8a0',43,-16,3,4);R('#ff5a4a',-46,-16,2,4);R('#3a3a44',40,-37,10,3);R('#3a3a44',40,-27,10,3);if(o.fl){FL45(q,52,-36,4);FL45(q,52,-26,4)}},
+ apc(q,R,head,tr,o){for(const wx of [-24,0,24])WH45(q,o,wx,-8,8,tr);
+  q.fillStyle=o.hf?'#fff':'#a08a5a';q.beginPath();q.moveTo(-36,-12);q.lineTo(-34,-34);q.lineTo(20,-34);q.lineTo(36,-20);q.lineTo(36,-12);q.fill();
+  R('#bca474',-34,-34,54,3);R('#7a6a40',-36,-14,72,3);R('#8a7448',-24,-28,8,5);R('#8a7448',-4,-26,10,5);R('#3a3a32',22,-28,8,4);
+  R('#8a7448',-14,-44,22,10);R('#a08a5a',-14,-44,22,3);if(SPR.idle)q.drawImage(SPR.idle,0,0,12,5,-8,-50,14,6);
+  R('#2a2a2e',6,-41,24,3);R('#5e6e34',-30,-46,14,7);R('#c0302a',-18,-45,4,5);if(o.fl)FL45(q,32,-40,4);if(o.fl2)FL45(q,-32,-42,9,'rgba(235,230,220,.85)')},
+ ltank(q,R,head,tr,o){q.fillStyle=o.hf?'#fff':'#20242c';q.beginPath();q.arc(-28,-7,7,Math.PI/2,Math.PI*1.5);q.lineTo(28,-14);q.arc(28,-7,7,-Math.PI/2,Math.PI/2);q.closePath();q.fill();
+  for(let k=-24;k<=24;k+=12){q.fillStyle=o.hf?'#fff':'#5a6478';q.beginPath();q.arc(k,-7,4,0,7);q.fill()}
+  for(let k=-30+((Math.round(tr)%6+6)%6);k<30;k+=6)R('#7af0ff',k,-15,2,1);
+  q.fillStyle=o.hf?'#fff':'#3a4458';q.beginPath();q.moveTo(-34,-14);q.lineTo(-28,-28);q.lineTo(26,-28);q.lineTo(36,-14);q.fill();
+  R('#7af0ff',-26,-22,48,2);R('#4a5670',-26,-28,52,2);R('#4a5670',-14,-42,30,14);R('#5a6884',-14,-42,30,3);if(SPR.idle)q.drawImage(SPR.idle,0,0,12,5,-8,-48,14,6);
+  R('#d8e0ec',14,-38,30,4);R('#7af0ff',40,-38,4,4);
+  q.fillStyle=`rgba(200,122,255,${0.6+0.4*Math.sin(performance.now()/120)})`;q.beginPath();q.arc(-20,-36,5,0,7);q.fill();
+  if(o.fl)FL45(q,47,-36,5,'#bff8ff');if(o.fl2)FL45(q,-20,-36,10,'#e0c0ff')}});
+const VF45=vehFire2;vehFire2=function(w){const v=w.veh,f=P.face,bot=P.y+P.h,x=pcx();
+ const g1=(g,dx,dy,k=1)=>{if(w.cd<=0){fire(g,x+f*dx,bot-dy);w.cd=g.cd*k}};
+ switch(v.id){
+  case 'bike':g1(VG.pis,18,36);return true;
+  case 'donkey':g1(VG.mg,20,43,1.4);return true;
+  case 'taxi':g1(VG.mg,26,28);return true;
+  case 'tuk':if(w.cd<=0){fire(VG.bar,x+f*24,bot-37);w.cd=VG.bar.cd;sfx('cannon')}return true;
+  case 'buggy':if(w.cd<=0){fire(VG.mg,x+f*24,bot-35);fire(VG.mg,x+f*24,bot-30);w.cd=VG.mg.cd*1.1}return true;
+  case 'tractor':g1(VG.mg,8,39,1.2);if(v.cd2<=0){fire(VG.can,x+f*36,bot-36);v.cd2=1.1;v.fl2=0.1;sfx('cannon');P.vx-=f*60}return true;
+  case 'hover':g1(VG.las,22,34);return true;
+  case 'bus':if(w.cd<=0){fire(VG.mg,x+f*48,bot-36);fire(VG.mg,x+f*48,bot-26);w.cd=VG.mg.cd*1.15}return true;
+  case 'apc':g1(VG.mg,32,40);if(v.cd2<=0){fire(VG.rk,x+f*10,bot-46);v.cd2=1.3;v.fl2=0.15;sfx('rocket')}return true;
+  case 'ltank':g1(VG.las,46,36,0.8);if(v.cd2<=0){fire(VG.pl,x+f*10,bot-36);v.cd2=1.2;v.fl2=0.12;sfx('cannon');shake=Math.max(shake,reduce?0:3)}return true}
+ return VF45(w)};
+// the big ones are drawn smaller in the shop so they fit their card
+const VBIG45={bus:0.8,apc:0.9,ltank:0.85,tractor:0.95};
+const IP45=itemPic;itemPic=function(it,tab){
+ if(tab==='veh'&&VBIG45[it.id]){const[c,g]=mk(90,60);c.className='pic veh';g.translate(44,58);g.scale(VBIG45[it.id],VBIG45[it.id]);drawPV(g,it.id,0,{});return c}
+ if(tab==='pet'&&PETDRAW[it.id]){const[c,g]=mk(60,40);c.className='pic veh';const big=it.id==='lion',k=big?1.45:2;g.scale(k,k);drawPetAt(g,it.id,big?20:15,PETFLY[it.id]?12:(big?26:19),1,0.2,{});return c}
+ return IP45(it,tab)};
+
+// ---- weapons ----
+addGun({id:'sling',name:'الجبّاد',desc:'المقلاع ديال الدراري: حجرة وحدة، ولكن رخيص بزاف',price:80,cd:0.42,dmg:1.3,sp:620,n:1,spr:0,life:0.8,col:'#a08060',snd:'throw'});
+addGun({id:'magnum',name:'الماڭنوم',desc:'فردي تقيل: بطيء، ولكن الرصاصة كتضرب بحال تلاتة',price:260,cd:0.48,dmg:2.8,sp:1050,n:1,spr:0,life:0.8,col:'#fff0b0'});
+addGun({id:'uzi',name:'الأوزي',desc:'صغير وكيرشّ بزربة كبيرة، غير ما كيضربش بزاف',price:450,cd:0.06,dmg:0.65,sp:840,n:1,spr:0.11,life:0.6,col:'#ffd04a',snd:'mg'});
+addGun({id:'dbl',name:'الجوجية',desc:'جوج قراطس فمرة وحدة: سبعة دالكرتوشات من قريب',price:620,cd:0.8,dmg:1.5,sp:740,n:7,spr:0.16,life:0.32,col:'#ffb04a',snd:'shot'});
+addGun({id:'bow',name:'القوس',desc:'النشّابة كتدوز من جوج عسكر، وما كديرش الصداع',price:780,cd:0.65,dmg:3.4,sp:880,n:1,spr:0,life:0.9,pierce:true,pn:2,col:'#e8d8b0',snd:'throw'});
+addGun({id:'nail',name:'مسدس المسامر',desc:'ديال الشانطي: المسامر كيدوزو من جوج',price:1000,cd:0.12,dmg:1.1,sp:900,n:1,spr:0.03,life:0.7,pierce:true,pn:2,col:'#c8ccd4'});
+addGun({id:'minigun',name:'الميني ڭان',desc:'ستة ديال الجعاب كيدورو: الرصاص بحال الشتا',price:1900,cd:0.035,dmg:0.75,sp:900,n:1,spr:0.07,life:0.7,col:'#ffd04a',snd:'mg'});
+addGun({id:'plasma',name:'البلازما',desc:'كورة موف ديال الطاقة كتفرقع فاللي قيساتو',price:2100,cd:0.4,dmg:3,sp:720,n:1,spr:0,life:1.2,boom:44,col:'#c87aff'});
+addGun({id:'rail',name:'الريلڭان',desc:'شعاع مغناطيسي كيخترق كلشي وكيضرب بحال الصاعقة',price:2800,cd:1.1,dmg:8,sp:1500,n:1,spr:0,life:0.7,pierce:true,col:'#7af0ff',snd:'laser'});
+addGun({id:'cluster',name:'العنقودية',desc:'قنبلة كبيرة كتلوحها فوق الحيوط، والتفركيعة ديالها كبيرة بزاف',price:3200,cd:1.0,dmg:5,sp:0,n:1,spr:0,life:2.4,boom:95,arc:1,col:'#8a3a2a',snd:'rocket'});
+Object.assign(NOCAS,{sling:1,bow:1,nail:1,plasma:1,rail:1,cluster:1});
+Object.assign(GUNDRAW,{
+ sling(p){p('#8a5a2a',9,-16,2,6);p('#8a5a2a',7,-22,2,6);p('#8a5a2a',12,-22,2,6);p('#c0302a',8,-21,6,1);if(!(L.war.cd>0.25))p('#8a8a90',10,-24,2,2);return[14,-21]},
+ magnum(p){p('#5a3a22',6,-15,4,5);p('#9aa0aa',6,-19,15,4);p('#6a6e78',10,-18,4,3);p('#c8ccd4',7,-19,14,1);return[21,-17]},
+ uzi(p){p('#2a2a30',4,-19,12,5);p('#2a2a30',8,-14,3,6);p('#3a3a44',16,-18,4,2);return[20,-17]},
+ dbl(p){p('#7a4a24',-2,-17,9,4);p('#3a3a44',7,-19,18,2);p('#3a3a44',7,-16,18,2);return[25,-17]},
+ bow(p){p('#8a5a2a',13,-27,2,4);p('#8a5a2a',15,-23,2,12);p('#8a5a2a',13,-11,2,4);p('#e8e8e8',12,-26,1,16);if(!(L.war.cd>0.3)){p('#c8b890',3,-18,13,1);p('#c0302a',2,-19,2,3)}return[17,-18]},
+ nail(p){p('#f2b33d',2,-21,13,7);p('#c8901c',2,-15,13,1);p('#2a2a30',15,-19,5,3);p('#2a2a30',6,-14,3,5);return[20,-18]},
+ minigun(p){p('#3a3a44',-4,-23,12,11);p('#5a3a22',-6,-14,4,5);const r=((L.t*30)|0)%2;p('#5a5a64',8,-22,17,2);p(r?'#2a2a30':'#4a4a54',8,-19,17,2);p('#5a5a64',8,-16,17,2);p('#2a2a30',24,-22,2,8);return[26,-18]},
+ plasma(p){p('#5a3a8a',2,-21,14,8);p('#c87aff',6,-19,6,4);p('#e0c0ff',16,-20,4,6);p('#2a2a30',6,-13,3,4);return[21,-17]},
+ rail(p){p('#3a3a50',-4,-20,10,6);p('#d8e0ec',6,-21,22,3);p('#d8e0ec',6,-16,22,3);p('#7af0ff',8,-18,20,2);p('#5a3a22',2,-14,3,4);return[29,-17]},
+ cluster(p){p('#5a3a22',-2,-15,5,4);p('#6a3a2a',2,-22,20,10);p('#8a4a3a',6,-24,10,13);p('#2a2a30',22,-20,4,6);p('#f2c040',8,-21,2,8);return[27,-17]}});
+Object.assign(GUNPIC,{
+ sling(p){p(4,1,2,6,'#8a5a2a');p(10,1,2,6,'#8a5a2a');p(5,6,6,2,'#8a5a2a');p(7,8,2,4,'#8a5a2a');p(5,2,6,1,'#c0302a');p(16,4,3,3,'#8a8a90')},
+ magnum(p){p(4,6,5,6,'#5a3a22');p(4,2,22,4,'#9aa0aa');p(10,3,5,4,'#6a6e78');p(5,2,21,1,'#c8ccd4')},
+ uzi(p){p(6,2,16,6,'#2a2a30');p(11,8,4,4,'#2a2a30');p(22,3,5,2,'#3a3a44')},
+ dbl(p){p(0,5,9,5,'#7a4a24');p(9,3,20,2,'#3a3a44');p(9,6,20,2,'#3a3a44')},
+ bow(p){p(20,0,2,3,'#8a5a2a');p(22,2,2,8,'#8a5a2a');p(20,9,2,3,'#8a5a2a');p(19,1,1,10,'#e8e8e8');p(2,5,22,1,'#c8b890');p(0,4,3,3,'#c0302a');p(24,4,3,3,'#d8dce4')},
+ nail(p){p(4,1,16,8,'#f2b33d');p(4,8,16,1,'#c8901c');p(20,3,6,3,'#2a2a30');p(8,9,4,3,'#2a2a30')},
+ minigun(p){p(0,1,9,10,'#3a3a44');p(9,2,19,2,'#5a5a64');p(9,5,19,2,'#4a4a54');p(9,8,19,2,'#5a5a64');p(27,1,2,10,'#2a2a30')},
+ plasma(p){p(3,2,16,8,'#5a3a8a');p(7,4,7,4,'#c87aff');p(19,3,5,6,'#e0c0ff');p(7,9,3,3,'#2a2a30')},
+ rail(p){p(0,3,9,6,'#3a3a50');p(9,2,20,3,'#d8e0ec');p(9,7,20,3,'#d8e0ec');p(11,5,18,2,'#7af0ff')},
+ cluster(p){p(0,5,5,4,'#5a3a22');p(5,2,18,8,'#6a3a2a');p(9,1,8,11,'#8a4a3a');p(23,3,5,6,'#2a2a30');p(11,2,2,9,'#f2c040')}});
+const DPB45=drawPB;drawPB=function(b){
+ if(b.id==='sling'){cx.fillStyle='#8a8a90';cx.beginPath();cx.arc(0,0,3.5,0,7);cx.fill();cx.fillStyle='#b0b0b8';cx.fillRect(-1,-2,2,1);return true}
+ if(b.id==='bow'){cx.fillStyle='#c8b890';cx.fillRect(-14,-1,18,2);cx.fillStyle='#d8dce4';cx.beginPath();cx.moveTo(4,-3);cx.lineTo(9,0);cx.lineTo(4,3);cx.fill();cx.fillStyle='#c0302a';cx.fillRect(-15,-3,4,2);cx.fillRect(-15,1,4,2);return true}
+ if(b.id==='nail'){cx.fillStyle='#c8ccd4';cx.fillRect(-6,-1,10,2);cx.fillStyle='#e8eaf0';cx.fillRect(-7,-2,2,4);return true}
+ if(b.id==='plasma'){cx.fillStyle='rgba(200,122,255,.35)';cx.beginPath();cx.arc(0,0,10,0,7);cx.fill();cx.fillStyle='#c87aff';cx.beginPath();cx.arc(0,0,6,0,7);cx.fill();cx.fillStyle='#f4e8ff';cx.beginPath();cx.arc(1,-1,2.5,0,7);cx.fill();return true}
+ if(b.id==='rail'){cx.fillStyle='rgba(122,240,255,.3)';cx.fillRect(-80,-3,84,6);cx.fillStyle='#e8ffff';cx.fillRect(-60,-1,64,2);return true}
+ if(b.id==='cluster'){cx.rotate(b.t*8);cx.fillStyle='#6a3a2a';cx.beginPath();cx.arc(0,0,7,0,7);cx.fill();cx.fillStyle='#f2c040';cx.fillRect(-7,-1,14,2);cx.fillStyle='#ff5a2a';cx.fillRect(-1,-9,2,3);return true}
+ return DPB45(b)};
+
+// ---- pets: each new one moves like an old one (PETBASE) with its own look and its own bite (PETK) ----
+PETS.push(
+ {id:'chick',name:'الفلّوس',desc:'صغير وضعيف، ولكن كيجيب ليك الفلوس وكينقب العسكر',price:150},
+ {id:'hedgehog',name:'القنفود',desc:'كيتكوّر وكيتدحرج على العسكر بالشوك ديالو',price:300},
+ {id:'stork',name:'اللقلاق',desc:'كيطير وكيجيب ليك الفلوس من بعيد، وكينقب بالمنقار الطويل',price:400},
+ {id:'goatkid',name:'الجدي',desc:'كينطح العسكر بالقرينات ديالو',price:500},
+ {id:'fennec',name:'الفنك',desc:'ثعلب الصحرا بالودنين الكبار: زربان وكيعضّ',price:700},
+ {id:'owl',name:'البومة',desc:'كتجيب ليك الفلوس وكتخربش العدو',price:800},
+ {id:'macaque',name:'زعطوط الأطلس',desc:'القرد ديال إفران: كيقفز على العسكر وكيخربشهم',price:900},
+ {id:'bee',name:'النحلة',desc:'نحلة كبيرة كتطير فوق راسك وكترمي الشوكة على العسكر',price:1100},
+ {id:'falcon',name:'الصقر',desc:'كيطيح على العسكر من السما وكيضرب جوج مرات قد الببّغاء',price:1500},
+ {id:'lion',name:'السبع الأطلسي',desc:'كيعضّ قوي بزاف وما كيخاف من حتى حاجة',price:2400});
+PETS.sort((a,b)=>a.price-b.price);
+const PETBASE={chick:'cat',hedgehog:'cat',stork:'parrot',goatkid:'dog',fennec:'dog',owl:'parrot',macaque:'cat',bee:'drone',falcon:'parrot',lion:'dog'};
+const PETK={chick:0.6,hedgehog:1.1,stork:1,goatkid:1.2,fennec:1.1,owl:1.2,macaque:1.3,bee:1,falcon:2,lion:2.2};
+const PETFLY={stork:1,owl:1,bee:1,falcon:1};
+const PN45=petNew;petNew=function(){const p=PN45();if(p&&PETBASE[p.id]){p.skin=p.id;p.k=PETK[p.id]||1;p.id=PETBASE[p.id]}return p};
+const PS45=petStep;petStep=function(dt){const p=L.war&&L.war.pet;if(!p||!p.k||p.k===1)return PS45(dt);const HF=hurtFoe;hurtFoe=(f,d)=>HF(f,d*p.k);try{PS45(dt)}finally{hurtFoe=HF}};
+drawPet=function(){const p=L.war&&L.war.pet;if(!p)return;drawPetAt(cx,p.skin||p.id,p.x,p.y,p.face,p.t,{mv:p.mv,bite:p.bite>0,fl:p.fl>0})};
+// feet at (0,0) for the ones that walk; the ones that fly are drawn around (0,0)
+const PETDRAW={
+ chick(q,R,t,o){const h=o.mv?(Math.abs(Math.sin(t*20))*2|0):0;R('#f2d040',-5,-9-h,10,8);R('#f8e070',-4,-9-h,6,3);R('#f2d040',2,-13-h,6,6);R('#1d1420',5,-11-h,1,1);R('#f08a30',8,-10-h,3,2);R('#f08a30',-3,-1,1,2);R('#f08a30',1,-1,1,2);R('#e0b020',-7,-7-h,3,3);if(o.bite)R('#f08a30',10,-9-h,3,1)},
+ hedgehog(q,R,t,o){if(o.mv){q.save();q.translate(0,-7);q.rotate(t*18);q.fillStyle='#4a3424';q.beginPath();q.arc(0,0,7,0,7);q.fill();q.fillStyle='#2a1a10';for(let k=0;k<8;k++){const a=k*Math.PI/4;q.fillRect(Math.cos(a)*7-1,Math.sin(a)*7-1,3,3)}q.restore();return}
+  R('#6a4a32',-8,-9,15,7);for(let k=0;k<5;k++)R('#3a2a1e',-8+k*3,-12-(k%2),2,4);R('#c8a080',6,-7,5,4);R('#1d1420',9,-6,1,1);R('#1d1420',11,-5,1,1);R('#3a2a1e',-5,-2,2,2);R('#3a2a1e',3,-2,2,2)},
+ stork(q,R,t,o){const fl=Math.sin(t*14)>0;R('#f4f2ec',-7,-6,12,7);R('#1d1420',-9,-5,4,4);R('#f4f2ec',4,-11,3,6);R('#f4f2ec',5,-13,4,3);R('#1d1420',7,-12,1,1);R('#e05a2a',9,-12,7,2);R('#e05a2a',-2,1,1,6);R('#e05a2a',1,1,1,6);
+  if(fl){R('#1d1420',-8,-13,10,4);R('#f4f2ec',-6,-11,8,2)}else R('#1d1420',-10,-3,12,3);if(o.bite)R('#e05a2a',16,-12,3,2)},
+ goatkid(q,R,t,o){const l=o.mv?Math.round(Math.sin(t*22)*3):0;R('#e8e0d0',-9,-12,16,7);R('#d0c8b8',-9,-7,16,2);R('#a89880',-7+l,-5,2,5);R('#a89880',-3-l,-5,2,5);R('#a89880',2+l,-5,2,5);R('#a89880',5-l,-5,2,5);
+  R('#e8e0d0',6,-17,7,7);R('#8a7a60',7,-20,2,3);R('#8a7a60',10,-20,2,3);R('#1d1420',10,-15,1,1);R('#f0b0a0',12,-12,2,1);R('#5a4a3a',4,-15,2,3);R('#e8e0d0',-11,-13,3,3);if(o.bite)R('#ffffff',14,-17,3,1)},
+ fennec(q,R,t,o){const l=o.mv?Math.round(Math.sin(t*24)*3):0;R('#e8c08a',-8,-10,14,6);R('#f4dcb0',-7,-7,12,2);R('#c89a60',-6+l,-5,2,5);R('#c89a60',-2-l,-5,2,5);R('#c89a60',2+l,-5,2,5);R('#c89a60',5-l,-5,2,5);
+  R('#e8c08a',6,-15,7,6);R('#e8c08a',6,-22,3,7);R('#f0a0a0',7,-21,1,5);R('#e8c08a',10,-22,3,7);R('#f0a0a0',11,-21,1,5);R('#1d1420',10,-13,1,1);R('#1d1420',13,-11,2,1);R('#e8c08a',-14,-12,6,4);R('#f8f0e0',-15,-12,2,3);if(o.bite)R('#f0ece0',12,-9,3,1)},
+ owl(q,R,t,o){const fl=Math.sin(t*12)>0;R('#8a6a48',-6,-12,12,13);R('#c8a878',-4,-8,8,8);R('#f2c040',-4,-11,3,3);R('#f2c040',2,-11,3,3);R('#1d1420',-3,-10,1,1);R('#1d1420',3,-10,1,1);R('#e08a30',0,-8,1,2);R('#6a4a30',-6,-14,2,2);R('#6a4a30',4,-14,2,2);
+  if(fl){R('#6a4a30',-11,-11,5,6);R('#6a4a30',6,-11,5,6)}else{R('#6a4a30',-8,-7,2,7);R('#6a4a30',6,-7,2,7)}if(o.bite)R('#d8d0c0',7,-2,4,2)},
+ macaque(q,R,t,o){const l=o.mv?Math.round(Math.sin(t*22)*3):0;R('#8a7a6a',-7,-12,12,8);R('#9a8a7a',-6,-12,9,2);R('#6a5a4a',-6+l,-5,2,5);R('#6a5a4a',2-l,-5,2,5);
+  R('#8a7a6a',4,-19,9,8);R('#e0b8a0',7,-17,5,5);R('#1d1420',9,-16,1,1);R('#1d1420',11,-16,1,1);R('#c08a7a',9,-13,2,1);if(o.bite)R('#8a7a6a',12,-12,6,2);else R('#8a7a6a',3,-8,2,5)},
+ bee(q,R,t,o){const fl=((t*40)|0)%2;R('#f2c040',-7,-4,13,8);R('#1d1420',-4,-4,2,8);R('#1d1420',0,-4,2,8);R('#f2c040',5,-5,5,6);R('#1d1420',7,-4,1,1);R('#1d1420',-9,-1,2,2);R('#3a3a40',8,-7,1,3);
+  q.fillStyle='rgba(220,240,255,.7)';q.fillRect(-4,-9-(fl?2:0),5,5);q.fillRect(1,-9-(fl?0:2),5,5);if(o.fl)R('#fff0a0',-11,0,3,2)},
+ falcon(q,R,t,o){const fl=Math.sin(t*16)>0;R('#6a5a4a',-8,-5,13,7);R('#e8dcc8',-2,-3,6,4);R('#6a5a4a',3,-10,6,6);R('#e8dcc8',6,-7,3,3);R('#1d1420',6,-9,1,1);R('#f2c040',9,-8,3,2);R('#1d1420',11,-7,1,1);R('#4a3a2a',-12,-3,5,3);
+  if(fl){R('#4a3a2a',-8,-14,11,8);R('#6a5a4a',-6,-14,8,3)}else R('#4a3a2a',-10,-2,13,4);if(o.bite)R('#f2c040',12,-6,3,3)},
+ lion(q,R,t,o){const l=o.mv?Math.round(Math.sin(t*20)*3):0;R('#c8964a',-12,-16,22,9);R('#d8a85a',-11,-16,18,3);R('#b07e3a',-10+l,-7,4,7);R('#b07e3a',-4-l,-7,4,7);R('#b07e3a',4+l,-7,4,7);R('#b07e3a',8-l,-7,4,7);
+  R('#6a3a1a',6,-25,12,14);R('#7a4a22',5,-23,2,10);R('#d8a85a',11,-21,8,8);R('#1d1420',15,-19,1,1);R('#3a2010',18,-16,2,2);if(o.bite)R('#8a1a1f',14,-15,5,2);else R('#f0ece0',14,-14,4,1);R('#c8964a',-17,-17,5,2);R('#6a3a1a',-19,-19,3,4)}};
+const DPA45=drawPetAt;drawPetAt=function(q,id,x,y,face,t,o={}){const f=PETDRAW[id];if(!f)return DPA45(q,id,x,y,face,t,o);
+ q.save();q.translate(Math.round(x),Math.round(y));q.scale(face,1);f(q,(c,a,b,w,h)=>{q.fillStyle=c;q.fillRect(a,b,w,h)},t,o);q.restore()};
+
+// ---- the tram and the red taxi: a bell (or a horn) and a sign at the edge, then they cross the whole floor ----
+// TRAM: 220 px long, 48 high: stand on a platform two tiles high and it passes under you. TAXI: low, jump over it
+const API45=api;api=function(){const A=API45();
+ A.tram=(r,dir,sp=520,o={})=>{const taxi=!!o.taxi,len=taxi?62:220,s={kind:'tram',x:dir>0?-len/2-30:W+len/2+30,y:(r+1)*T,r:0,t:0,rot:0,dir,len,taxi,warn:o.warn!=null?o.warn:(taxi?0.55:1.0),wt:0};
+  if(state==='play')sfx(taxi?'honk':'ding');
+  s.upd=(s,dt)=>{if(s.wt<s.warn){s.wt+=dt;if(!taxi&&!s.d2&&s.wt>=s.warn*0.5){s.d2=1;if(state==='play')sfx('ding')}return}s.x+=s.dir*sp*dt;if(s.dir>0?s.x-s.len/2>W+40:s.x+s.len/2<-40)s.dead=true};
+  s.box=()=>s.wt<s.warn?null:taxi?{x:s.x-s.len/2+4,y:s.y-24,w:s.len-8,h:22}:{x:s.x-s.len/2+4,y:s.y-50,w:s.len-8,h:48};
+  L.saws.push(s);return s};
+ return A};
+function drawTram(s){const y=s.y,f=s.dir;
+ if(s.wt<s.warn){const ex=f>0?26:W-26,on=((s.wt*8)|0)%2;cx.fillStyle=on?'#ffd040':'#c8282c';cx.beginPath();cx.moveTo(ex,y-78);cx.lineTo(ex+16,y-50);cx.lineTo(ex-16,y-50);cx.closePath();cx.fill();
+  cx.fillStyle='#1a1a22';cx.fillRect(ex-2,y-71,4,12);cx.fillRect(ex-2,y-56,4,3);cx.fillStyle='rgba(255,220,120,.45)';cx.fillRect(f>0?0:W-8,y-(s.taxi?30:60),8,s.taxi?30:60);return}
+ cx.save();cx.translate(Math.round(s.x),y);cx.scale(f,1);const R=(c,x,yy,w,h)=>{cx.fillStyle=c;cx.fillRect(x,yy,w,h)},l=s.len/2;
+ if(s.taxi){for(const wx of [-l+12,l-12]){cx.fillStyle='#1d1a18';cx.beginPath();cx.arc(wx,-7,7,0,7);cx.fill();cx.fillStyle='#8a8270';cx.beginPath();cx.arc(wx,-7,3,0,7);cx.fill()}
+  cx.fillStyle='#c8282c';cx.beginPath();cx.moveTo(-l,-9);cx.lineTo(-l,-20);cx.lineTo(-l+12,-21);cx.lineTo(-l+18,-30);cx.lineTo(l-16,-30);cx.lineTo(l-9,-20);cx.lineTo(l,-18);cx.lineTo(l,-9);cx.fill();
+  R('#9ad0e8',-l+20,-28,10,7);R('#9ad0e8',-l+32,-28,10,7);R('#8e1a1f',-l,-12,s.len,2);R('#f2c040',-6,-34,12,4);R('#ffe8a0',l-3,-17,3,3);R('#ff5a4a',-l,-17,2,3);
+  cx.fillStyle='rgba(255,255,255,.35)';for(let k=0;k<3;k++)cx.fillRect(-l-16-k*7,-24+k*6,11,1)}
+ else{R('#3a3a40',-l+6,-8,s.len-12,4);for(const wx of [-l+22,-l+40,l-40,l-22]){cx.fillStyle='#1d1a18';cx.beginPath();cx.arc(wx,-5,5,0,7);cx.fill()}
+  cx.fillStyle='#eef0f2';cx.beginPath();cx.moveTo(-l,-10);cx.lineTo(-l,-50);cx.lineTo(l-14,-52);cx.quadraticCurveTo(l+2,-48,l,-10);cx.closePath();cx.fill();
+  R('#2a3448',-l+8,-44,s.len-28,15);for(let x=-l+30;x<l-20;x+=28)R('#eef0f2',x,-44,3,15);R('#3a5a8a',l-18,-46,14,22);
+  R('#c8282c',-l,-26,s.len,3);R('#f2b33d',-l,-23,s.len,2);R('#1f7a5a',-l,-21,s.len,2);R('#b8bcc4',-l,-12,s.len,2);
+  for(let x=-l+46;x<l-30;x+=60){R('#2a3448',x,-28,12,17);R('#5a6a88',x+6,-28,1,17)}
+  cx.strokeStyle='#2a2a30';cx.lineWidth=2;cx.beginPath();cx.moveTo(-10,-52);cx.lineTo(4,-64);cx.lineTo(-6,-72);cx.stroke();R('#2a2a30',-16,-74,22,2);
+  R('#fff6c8',l-4,-18,4,4);cx.fillStyle='rgba(255,240,180,.22)';cx.beginPath();cx.moveTo(l,-17);cx.lineTo(l+70,-32);cx.lineTo(l+70,0);cx.fill()}
+ cx.restore()}
+const DS45=drawSaw;drawSaw=function(s){if(s.kind==='tram'){drawTram(s);return}return DS45(s)};
+
+/* =============== CASA: Casablanca, from the station to the corniche (20 levels, two chapters) =============== */
+// the tram comes again and again: TR(A,period,first,both) = one every `period` s, from the right (or from both sides)
+const TR=(A,per,first,both,sp=530)=>{let k=0;A.every(per,()=>A.tram(13,both&&(k++%2)?1:-1,sp),first)};
+const TAXI=(A,per,first,sp=620,dir=-1)=>A.every(per,()=>A.tram(13,dir,sp,{taxi:true}),first);
+const CASA=[
+{name:'الوصول لكازا',hype:'مرحبا فكازا! المدينة كبيرة، والزحام أكبر',
+ map(F,S,a){FL(F);F('.',9,10,14,16);F('.',17,18,14,16);if(a>=1)F('h',21,21,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الشوك مورا الحفرة':a===2?'الطاكسي!':null,
+ setup(A,a){
+  if(a>=1)A.zone(19.5,30,()=>A.pop(21,21));
+  if(a>=2)A.zone(12,30,()=>A.tram(13,-1,600,{taxi:true}));
+ }},
+{name:'الطرامواي',hype:'سمعتي الجرس؟ الطرام جاي... طلع للرصيف',
+ map(F,S,a){FL(F);F('#',7,9,12,13);F('#',17,19,12,13);if(a>=2)F('h',18,18,11,11);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'دابا جاي من الجهتين':a===2?'الرصيف الثاني فيه شوكة':null,
+ setup(A,a){
+  A.say('الطرام! طلع للرصيف');TR(A,a>=1?4.6:5.2,1.2,a>=1);
+  if(a>=2)A.zone(15,30,()=>A.pop(18,18));
+ }},
+{name:'الطاكسيات الحمرين',hype:'الطاكسي الصغير ما كيوقف لحد... نقز عليه',
+ map(F,S,a){FL(F);F('.',14,15,14,16);if(a>=2)F('h',22,22,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'واحد جاي من اللور':a===2?'شوكة قبل الباب':null,
+ setup(A,a){
+  TAXI(A,a>=1?1.7:2.0,0.8);
+  if(a>=1)A.zone(16,30,()=>A.tram(13,1,660,{taxi:true,warn:0.6}));
+  if(a>=2)A.zone(20,30,()=>A.pop(22,22));
+ }},
+{name:'ساحة محمد الخامس',hype:'الحمام ديال الساحة كثير... والسقايات كيرشّو',
+ map(F,S){FL(F);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الما ولّا كيطلع بزربة':a===2?'الحمام كثر':null,
+ setup(A,a){
+  for(let k=0;k<4;k++)A.fountain(7+k*5,13,0.9,a>=1?1.1:1.3,k*0.45);
+  A.every(a>=2?1.7:2.3,()=>A.dove(1000,140+((L.t*37|0)%50),-170),1);
+ }},
+{name:'المدينة القديمة',hype:'الدروب ضيقين، المشاش مخبّعين، والمحابق فوق السطوح',
+ map(F,S,a){FL(F);F('#',11,12,12,13);F('.',18,19,14,16);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'مشّ ثاني':a===2?'المحابق كيطيحو بزربة':null,
+ setup(A,a){
+  A.cat(8,13);if(a>=1)A.cat(16,13,{trig:2.5});
+  A.every(a>=2?1.1:1.5,()=>A.flowerpot(P.x+P.w/2+P.vx*0.6),1.2);
+ }},
+{name:'درب غلف',hype:'سوق التلفازات والبارابولات... والكراطن طايحين من الفوق',
+ map(F,S){FL(F);F('.',10,13,14,16);F('=',10,13,11,11);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الكراطن كيطيحو بزربة':a===2?'الخشبة كتهرس':null,
+ setup(A,a){
+  A.every(a>=1?1.1:1.4,()=>A.crate(Math.max(40,Math.min(W-40,P.x+P.w/2+P.vx*0.6))),0.9);
+  if(a>=2)A.crumble(10,13,11,11,0.4);
+ }},
+{name:'البوطات',hype:'مول البوطات طيّح الكاميو... البوطات كيتدحرجو',
+ map(F,S,a){FL(F);if(a>=2)F('h',24,24,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'جوج ديال البوطات':a===2?'وشوكة قبل الباب':null,
+ setup(A,a){
+  A.butane(6,24,14,a>=1?200:170,0.5);
+  if(a>=1)A.butane(10,25,14,150,0.1);
+  if(a>=2)A.zone(21,30,()=>A.pop(24,24));
+ }},
+{name:'الشانطي',hype:'العمارة مازال كتتبنى... والكونات كيطيحو من الفوق',
+ map(F,S){F('#',0,7,14,16);F('#',22,29,14,16);F('=',9,11,12,12);F('=',14,16,11,11);F('=',19,20,12,12);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الخشبة الوسطى كتهرس':a===2?'الكونات كيطيحو بزاف':null,
+ setup(A,a){
+  A.zone(8,30,()=>A.cone(P.x+P.w/2+P.vx*0.8,{y:110}));
+  if(a>=1)A.crumble(14,16,11,11,0.4);
+  if(a>=2)A.every(1.7,()=>A.cone(P.x+P.w/2+P.vx*0.8,{y:110}),1.5);
+ }},
+{name:'المرسى',hype:'البابورات كيخويو... والغاق كيحضي الحوت ديالو',
+ map(F,S){FL(F);F('.',12,14,14,16);F('#',19,20,12,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الكراطن ديال البابور':a===2?'جوج ديال الغاق':null,
+ setup(A,a){
+  A.every(a>=1?1.25:1.55,()=>A.crate(Math.max(40,Math.min(W-40,P.x+P.w/2+P.vx*0.6))),1);
+  A.after(1.5,()=>A.gull(1000,90,-200));
+  if(a>=2)A.zone(17,30,()=>A.gull(1000,70,-230));
+ }},
+{name:'عين الذياب',hype:'البحر، الكورة، والمظلات... نقز على المظلة باش تدوز',
+ map(F,S){F('#',0,9,14,16);F('#',13,16,14,16);F('#',20,29,14,16);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الكورة جاية بزربة':a===2?'الريح ديال البحر':null,
+ setup(A,a){
+  A.parasol(8,13,{col:0});A.parasol(15,13,{col:1});
+  A.every(a>=1?2.2:2.6,()=>A.beachball(W+20,300,-1,190),0.8);
+  if(a>=2)A.gust(-110,1.0,1.4,0.5);
+ }},
+{name:'مسجد الحسن الثاني',hype:'الصومعة فوق البحر، والريح ديالو قوية',
+ map(F,S){FL(F);F('.',8,9,14,16);F('.',15,16,14,16);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الريح ولّات أقوى':a===2?'سقاية ثالثة':null,
+ setup(A,a){
+  A.say('الريح ديال البحر!');A.gust(a>=1?-170:-140,1.2,1.0,0.4);
+  A.fountain(12,13,0.9,1.2,0);A.fountain(19,13,0.9,1.2,0.6);
+  if(a>=2)A.fountain(23,13,0.8,1.0,0.3);
+ }},
+{name:'التوين سنتر',hype:'طلع للقمة... ولكن الباب ما كيبقاش فبلاصتو',
+ map(F,S,a){FL(F);F('#',11,12,12,13);F('#',15,16,10,13);F('#',19,20,8,13);F('=',23,27,7,7);if(a>=1)F('h',20,20,7,7);S('P',2,13);S('D',26,6)},
+ hint:a=>a===1?'الدروج الثالث فيه شوكة':a===2?'من الفوق':null,
+ setup(A,a){
+  if(a===0)A.zone(22,30,()=>{A.doorTo(27,13,420);A.say('الباب هبط للتحت!')});
+  if(a>=1)A.zone(17.5,30,()=>A.pop(20,20));
+  if(a>=2)A.zone(22,30,()=>A.crate(25*T,{y:40}));
+ }},
+{name:'شارع محمد الخامس',hype:'الطرام والمحابق فشارع واحد',
+ map(F,S){FL(F);F('#',6,8,12,13);F('#',14,16,12,13);F('#',22,23,12,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الطرام جاي من الجهتين':a===2?'المحابق':null,
+ setup(A,a){
+  TR(A,a>=1?4.6:5.2,1.2,a>=1);
+  if(a>=2)A.every(1.8,()=>A.flowerpot(P.x+P.w/2+P.vx*0.6),2);
+ }},
+{name:'درب السلطان',hype:'الحومة القديمة: الثريات كتطيح، والمشاش كيتخبّاو',
+ map(F,S){FL(F);F('#',0,29,0,1);F('.',12,13,14,16);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'ثرية ثالثة':a===2?'المشّ':null,
+ setup(A,a){
+  A.lamp(9,1);A.lamp(17,1);if(a>=1)A.lamp(22,1);
+  if(a>=2)A.cat(20,13,{trig:2.5});
+ }},
+{name:'الكورنيش فالليل',hype:'الكورنيش عامر: الطاكسيات كيجريو، والغاق كيطير',
+ map(F,S){FL(F);F('.',10,11,14,16);F('.',19,20,14,16);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الغاق ولّا كثير':a===2?'والريح':null,
+ setup(A,a){
+  A.every(a>=1?2.4:3.0,()=>A.gull(1000,80,-210),1);
+  TAXI(A,2.8,2.2);
+  if(a>=2)A.gust(-100,1,1.6);
+ }},
+{name:'المعاريف',hype:'الحوانت ديال المعاريف... واش هادا هو الباب؟',
+ map(F,S,a){FL(F);F('.',14,15,14,16);if(a>=1)F('h',20,22,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'رجع بكري':a===2?'الطاكسي!':null,
+ setup(A,a){
+  A.fakeDoor();
+  A.zone(24.5,30,()=>{A.hideDoor();A.say('هادا ماشي الباب');A.after(0.5,()=>A.realDoor(4,13))});
+  if(a>=1)A.zone(25,30,()=>A.after(0.3,()=>A.pop(20,22)));
+  if(a>=2)A.zone(25,30,()=>A.after(1.4,()=>A.tram(13,1,560,{taxi:true})));
+ }},
+{name:'الحبوس',hype:'المدينة الجديدة ديال الحبوس... الشوك جاي من اللور، ما توقفش',
+ map(F,S){FL(F);F('h',5,11,13,13);F('.',12,13,14,16);F('h',14,25,13,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الشوك ولّا أزرب':a===2?'والغاق':null,
+ setup(A,a){
+  A.zone(5,30,()=>{A.say('جري!');A.wave(4,25,0.3,a>=1?0.17:0.2)});
+  if(a>=2)A.after(2.4,()=>A.gull(1000,90,-220));
+ }},
+{name:'الشتا فكازا',hype:'الريح والشتا فوق الشانطي... والخشب مبلول',
+ map(F,S){F('#',0,7,14,16);F('#',22,29,14,16);F('=',9,10,12,12);F('=',13,14,11,11);F('=',17,18,12,12);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الخشبة الثانية كتهرس':a===2?'والثالثة':null,
+ setup(A,a){
+  A.gust(a>=1?-150:-120,1.1,1.3,0.3);
+  if(a>=1)A.crumble(13,14,11,11,0.4);
+  if(a>=2)A.crumble(17,18,12,12,0.35);
+ }},
+{name:'محطة الوازيس',hype:'الطرامات جايين من الجهتين... والطاكسي بيناتهم',
+ map(F,S){FL(F);F('#',5,7,12,13);F('#',13,15,12,13);F('#',21,23,12,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'الطرامات ولّاو أكثر':a===2?'والطاكسي':null,
+ setup(A,a){
+  TR(A,a>=1?4.0:4.6,1,true);
+  if(a>=2)TAXI(A,3.3,2.8);
+ }},
+{name:'كازا فالليل',hype:'آخر مرحلة فكازا... كلشي جاي عليك',
+ map(F,S){FL(F);F('.',9,10,14,16);F('#',14,16,12,13);F('h',20,20,13,13);F('#',23,24,12,13);S('P',2,13);S('D',27,13)},
+ hint:a=>a===1?'المحابق':a===2?'الكراطن قدام الباب':null,
+ setup(A,a){
+  A.say('آخر مرحلة! الطرام، الشوك، والغاق');TR(A,4.8,1.4,true);
+  A.zone(18,30,()=>A.pop(20,20));A.after(2,()=>A.gull(1000,80,-200));
+  if(a>=1)A.every(2.2,()=>A.flowerpot(P.x+P.w/2+P.vx*0.6),2.5);
+  if(a>=2)A.zone(22,30,()=>A.crate(26*T,{y:60}));
+ }},
+];
+MODES.casa={key:'moontrap.casa.v1',levels:CASA,title:'كازا',theme:'casa',flip:false,
+ desc:'وصلتي لكازا، المدينة الكبيرة. الطرامواي ما كيوقفش، الطاكسيات الحمرين كيطيرو، الحمام ديال الساحة كيهجم، الكراطن كيطيحو فالمرسى، والريح ديال البحر كتدفع فالكورنيش. كل حومة فيها فخ، وكل ما متي المرحلة كتبدّل.',
+ keys:KB+'للقفز · ملي تسمع الجرس طلع للرصيف · <kbd>R</kbd> للإعادة',
+ end:'كملتي كازا!',endT:'كازا كاملة كتصفق ليك، من المرسى حتى لعين الذياب.'};
+// the look: the city at dusk turning to night (the skyline, the Twin Center and the minaret of the Hassan II mosque), and sidewalks for tiles
+const KEYS_CASA=[
+ {top:'#3a3a7a',bot:'#f4a070',far:'#5a4a6a',near:'#2a2038',wall:'#d8d0c4'},
+ {top:'#1c2050',bot:'#6a4a70',far:'#34305a',near:'#141430',wall:'#b8b4b8'},
+ {top:'#070a1e',bot:'#261e40',far:'#1a1a38',near:'#06081a',wall:'#8a8a9a'}];
+const TOD45=tod;tod=function(i){if(M.theme!=='casa')return TOD45(i);const u=i/Math.max(1,LEVELS.length-1),KS=KEYS_CASA;
+ const [a,b,t]=u<0.5?[KS[0],KS[1],u*2]:[KS[1],KS[2],(u-0.5)*2];const o={u,night:0.3+0.65*u};for(const k in a)o[k]=mix(a[k],b[k],t);return o};
+const MBG45=makeBG;makeBG=function(i){if(M.theme!=='casa')return MBG45(i);const d=tod(i);const[c,b]=mk(W,H);return casaBG(1000+i,d,c,b)};
+const TS45=tileSet;tileSet=function(i){const t=TS45(i);if(M.theme!=='casa')return t;const d=tod(i),base=hex(d.wall.match(/\d+/g)?rgbToHex(d.wall):d.wall),zf=1-d.night*0.35;
+ const w=(top,cr)=>{const[c,g]=mk(T,T);return casTile(g,c,top,zf,base,cr)};return Object.assign(t,{wall:w(false,false),wallTop:w(true,false),crack:w(false,true),crackTop:w(true,true)})};
+
 let mode='city',M=MODES.city,LEVELS=CLASSIC,started=false;
 
 /* =============== STATE =============== */
@@ -8313,7 +8697,7 @@ const SCREENS=['menuScr','levelsScr','endScr','pauseScr','shopScr','dailyScr'];
 function show(id){const tb=$('mtop');if(tb)tb.hidden=!(id==='menuScr'||id==='levelsScr');for(const s of SCREENS){const el=$(s);if(el)el.hidden=s!==id}const pads=$('pads');if(pads){pads.hidden=!(isTouch&&!id);pads.classList.toggle('shoot',!!M.shoot)}const pf=$('pf');if(pf)pf.hidden=!M.shoot}
 // the worlds open one after the other: the next one only once every level of the one before is won.
 // A world the player already has wins in stays open (nobody loses what they had before this rule)
-const GROUPS={ma:['city','tetouan','chaouen','hoceima','marrakech'],tab:['desert','snow','forest','quake'],aja:['flip','carpet','hammam','moon'],war:['war','surv','boss']};
+const GROUPS={ma:['city','tetouan','chaouen','hoceima','marrakech','casa'],tab:['desert','snow','forest','quake'],aja:['flip','carpet','hammam','moon'],war:['war','surv','boss']};
 const ORDER=[].concat(GROUPS.ma,GROUPS.tab,GROUPS.aja).filter(m=>MODES[m]);
 const groupOf=m=>Object.keys(GROUPS).find(g=>GROUPS[g].includes(m))||null;
 let menuGroup=null;
@@ -8355,7 +8739,7 @@ function pickMode(m){
 // v40: a world opens on its chapters (10 levels each); a chapter is a winding path of its levels, the last one a boss
 let levChap=null,retScr='menuScr';
 const WAR_CH=[['الدوار','🏘️'],['طريق الأطلس','⛰️'],['الصحرا','🐪'],['المرسى','⚓'],['المدينة القديمة','🕌'],['القطار المدرّع','🚂'],['تحت البحر','🌊'],['السما','🎈'],['الثلج','❄️'],['البركان','🌋'],['كازا فالليل','🌃']];
-const MODE_EM={city:'🏘️',tetouan:'🕊️',chaouen:'💙',hoceima:'🏖️',marrakech:'🌴',desert:'🐪',snow:'❄️',forest:'🌲',quake:'🏚️',flip:'🙃',carpet:'✨',hammam:'🧞',moon:'🌕',war:'⚔️',surv:'🛡️',boss:'👑'};
+const MODE_EM={city:'🏘️',tetouan:'🕊️',chaouen:'💙',hoceima:'🏖️',marrakech:'🌴',casa:'🏙️',desert:'🐪',snow:'❄️',forest:'🌲',quake:'🏚️',flip:'🙃',carpet:'✨',hammam:'🧞',moon:'🌕',war:'⚔️',surv:'🛡️',boss:'👑'};
 const GROUP_EM={ma:'🕌',tab:'🏜️',aja:'🌙',war:'⚔️'};
 const GROUP_NAME={ma:'المغرب',tab:'الطبيعة',aja:'العجايب',war:'الحرب'};
 function curScr(){return SCREENS.find(id=>{const el=$(id);return el&&!el.hidden})||'menuScr'}
@@ -8513,7 +8897,7 @@ function sfx(k){
   howl:['sine',380,780,0.9,0.05],buzz:['sawtooth',190,215,0.45,0.018],creak:['square',70,130,0.45,0.03],roar:['sawtooth',150,40,1.1,0.1],thunder:['sawtooth',70,28,1.0,0.09],
   tick:['square',1400,1400,0.05,0.035],glass:['triangle',2400,900,0.22,0.035],stairs:['triangle',380,760,0.22,0.05],lava:['sawtooth',120,40,0.6,0.06],warp:['sine',300,1500,0.25,0.06],meteor:['sawtooth',1100,120,0.75,0.04],ufo:['sine',520,780,0.6,0.04],hum:['sine',70,50,0.6,0.04],steam:['sawtooth',2200,600,0.35,0.018],chest:['triangle',660,1980,0.45,0.07],gulp:['sine',320,980,0.16,0.07],whisper:['sine',240,120,0.9,0.05],qarin:['sawtooth',120,50,0.8,0.07],jinn:['triangle',200,90,0.8,0.05],
   pop:['square',900,300,0.08,0.03],saw:['sawtooth',700,1200,0.16,0.02],crack:['square',140,90,0.05,0.02],rumble:['sawtooth',90,50,0.3,0.05],thud:['square',80,40,0.12,0.06],crash:['triangle',400,120,0.1,0.03],
-  egun:['square',620,180,0.06,0.025],cannon:['sawtooth',160,40,0.35,0.08],coin:['square',1320,1980,0.07,0.03],hit:['square',420,220,0.04,0.025],buy:['triangle',660,1320,0.25,0.06],laser:['sine',1900,500,0.12,0.04],slash:['sawtooth',1400,260,0.09,0.035],clang:['square',1900,1300,0.1,0.03],zap:['sawtooth',300,2200,0.12,0.03],bark:['square',560,300,0.08,0.05]}[k];
+  egun:['square',620,180,0.06,0.025],cannon:['sawtooth',160,40,0.35,0.08],coin:['square',1320,1980,0.07,0.03],hit:['square',420,220,0.04,0.025],buy:['triangle',660,1320,0.25,0.06],laser:['sine',1900,500,0.12,0.04],slash:['sawtooth',1400,260,0.09,0.035],clang:['square',1900,1300,0.1,0.03],zap:['sawtooth',300,2200,0.12,0.03],bark:['square',560,300,0.08,0.05],ding:['sine',1760,1720,0.45,0.05],honk:['square',440,420,0.22,0.035]}[k];
  if(!S)return;o.type=S[0];o.frequency.setValueAtTime(S[1],n);o.frequency.exponentialRampToValueAtTime(S[2],n+S[3]);
  g.gain.setValueAtTime(S[4],n);g.gain.exponentialRampToValueAtTime(0.0001,n+S[3]);o.start(n);o.stop(n+S[3]+0.02);
  }catch(e){}
@@ -8653,8 +9037,8 @@ window.__MT={bindInput:()=>bindInput(),get FITS(){return FITS},get TRAILS(){retu
 function start(data){
  try{const sm=localStorage.getItem('moontrap.mode');if(sm&&MODES[sm])setMode(sm)}catch(e){}
  if(!worldOpen(mode)){let k=ORDER.length-1;while(k>0&&!worldOpen(ORDER[k]))k--;setMode(ORDER[k])}
- const mh=(location.hash||'').match(/^#(lv|f|d|s|t|c|h|g|m|z|b|q|e|w)(\d+)(~.*)?$/);
- if(mh)setMode({lv:'city',f:'flip',d:'desert',s:'snow',t:'tetouan',c:'chaouen',h:'hoceima',g:'forest',m:'marrakech',z:'carpet',b:'hammam',q:'moon',e:'quake',w:'war'}[mh[1]]);
+ const mh=(location.hash||'').match(/^#(lv|f|d|s|t|c|h|g|m|z|b|q|e|w|k)(\d+)(~.*)?$/);
+ if(mh)setMode({lv:'city',f:'flip',d:'desert',s:'snow',t:'tetouan',c:'chaouen',h:'hoceima',g:'forest',m:'marrakech',z:'carpet',b:'hammam',q:'moon',e:'quake',w:'war',k:'casa'}[mh[1]]);
  buildSprites();bindInput();fit();started=true;
  tiles=tileSet(0);bgCanvas=makeBG(0);
  L=null;
@@ -8671,7 +9055,7 @@ function splash(){
  const s=$('splash');if(!s)return;
  setText('splashVer','الإصدار '+GAME_VERSION);setText('splashName',curHero().name);
  // a deep link (#lvN) or a hot reload goes straight to the game
- if(/^#(lv|f|d|s|t|c|h|g|m|z|b|q|e|w)\d+(~.*)?$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
+ if(/^#(lv|f|d|s|t|c|h|g|m|z|b|q|e|w|k)\d+(~.*)?$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
  let gone=false;const out=()=>{if(gone)return;gone=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};
  // the app's WebView lets sound start on its own; a browser waits for the first tap, which then plays it
  startAudio();setTimeout(()=>{if(ac&&ac.state==='running')jingle()},60);
