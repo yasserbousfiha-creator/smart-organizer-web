@@ -265,7 +265,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 #netSrc{width:min(480px,100%)}
 .nhud{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 50px);left:50%;transform:translateX(-50%);direction:rtl;background:rgba(12,10,24,.78);border:1px solid var(--line);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;gap:3px;min-width:210px;pointer-events:none;font-size:12px}
 .nhud b{font-size:12px;color:var(--accent)}
-.nhud .r{display:flex;align-items:center;gap:6px}.nhud .r span{width:84px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nhud .r{display:flex;align-items:center;gap:6px}.nhud .r span{width:84px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.nhud .r span:only-child{width:auto}
 .nhud .bar{flex:1;height:5px;background:#2a2450;border-radius:3px;overflow:hidden}.nhud .bar i{display:block;height:100%;background:var(--accent)}.nhud .r.me .bar i{background:#3ad07a}
 .ncd{position:absolute;z-index:6;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:clamp(60px,16vw,140px);color:var(--accent);text-shadow:0 4px 0 #000;pointer-events:none}
 .ninv{position:absolute;z-index:9;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);left:50%;transform:translateX(-50%);direction:rtl;background:var(--zel);border-radius:10px;padding:8px 10px 8px 14px;display:flex;gap:8px;align-items:center;font-weight:700;box-shadow:0 6px 20px #0008;max-width:94vw}
@@ -418,7 +418,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <div id="netIn" hidden>
         <div class="code">الغرفة <b id="netRoom">-----</b><button class="sec" id="netCopy" type="button">نسخ</button></div>
         <div class="plist" id="netPl"></div>
-        <div class="tabs" id="netModes"><button type="button" data-m="race">سباق · 3 جولات</button><button type="button" data-m="elim">الإقصاء</button></div>
+        <div class="tabs" id="netModes"><button type="button" data-m="race">سباق · 3 جولات</button><button type="button" data-m="elim">الإقصاء</button><button type="button" data-m="coop">🤝 ضد العسكر</button><button type="button" data-m="duel">⚔️ 1 ضد 1</button></div>
         <select id="netSrc" aria-label="فين نلعبو"></select>
         <small class="net" id="netDesc"></small>
         <p class="sub" id="netWait"></p>
@@ -452,7 +452,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=46;
+const GAME_VERSION=47;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -9328,6 +9328,173 @@ SCREENS.push('setScr','netScr','resScr');
  if(wget('moontrap.net','')==='1'||friends().length)setTimeout(()=>netConnect().catch(()=>{}),1500)})();
 const HP46=heroPick;heroPick=function(){HP46();netRetrack()};
 const OB46=window.onBack;window.onBack=()=>{for(const id of ['setScr','netScr']){const el=$(id);if(el&&!el.hidden){showMenu();return'ok'}}const rs=$('resScr');if(rs&&!rs.hidden)return'ok';return OB46()};
+
+
+/* =============== v47: WAR ONLINE. Together against the soldiers (co-op), or one against one (duel) =============== */
+// co-op: the host plays the real war levels; his soldiers, bullets and explosions are sent 10 times a second and the others
+// see them, shoot them (the hits go to the host) and are shot by them. Each soldier goes for the player nearest to him.
+// duel: a war arena with only the two of them; the shooter sees his bullet hit and tells the other one. 20 health, 5 kills wins.
+const DUELS=[
+ ['du1',{name:'مبارزة فالدوار',vi:3,noveh:true,map(F,S){WG(F);F('#',8,9,12,13);F('#',20,21,12,13);F('=',12,17,10,10);S('P',2,13);S('D',15,0)},setup(A){A.war()}}],
+ ['du2',{name:'مبارزة فوق الواد',vi:24,noveh:true,map(F,S){WG(F);F('.',13,16,14,16);F('=',12,17,11,11);F('#',5,6,11,13);F('#',23,24,11,13);S('P',2,13);S('D',15,0)},setup(A){A.war()}}],
+ ['du3',{name:'مبارزة فكازا',vi:104,noveh:true,map(F,S){WG(F);F('#',10,11,13,13);F('#',18,19,13,13);F('=',4,7,10,10);F('=',22,25,10,10);F('=',13,16,8,8);S('P',2,13);S('D',15,0)},setup(A){A.war()}}]];
+for(const [k,def] of DUELS)MODES[k]=Object.assign({},MODES.war,{key:'moontrap.'+k,levels:[def],title:def.name});
+const DUEL_HP=20,DUEL_WIN=5,DUEL_T=180000;
+const WMODE={coop:1,duel:1};
+const chapStart=c=>{const k=WAR.findIndex((d,i)=>(d.vi!=null?d.vi:i)===c*10);return k<0?0:k};
+
+// ---- starting a war match (host) ----
+function netHostStartWar(){const R=NET.room;if(!R||!R.isHost)return;const ids=R.players.map(p=>p.id),mo=R.cfg.mode;
+ if(mo==='duel'&&ids.length!==2){toast('المبارزة خاصها جوج لاعبين بالضبط',2000);sfx('bonk');return}
+ let key='war',lvi=0;if(mo==='coop'){const c=+String(R.cfg.src).replace('w:','')||0;lvi=chapStart(c)}else key=MODES[R.cfg.src]?R.cfg.src:'du1';
+ const msg={r:0,n:1,mode:mo,src:R.cfg.src,key,lvi,alive:ids,order:ids,host:myId(),tot:{},lives:mo==='coop'?3+2*ids.length:0,
+  names:Object.fromEntries(R.players.map(p=>[p.id,p.name])),heroes:Object.fromEntries(R.players.map(p=>[p.id,p.hero]))};
+ R.ch.send({type:'broadcast',event:'start',payload:msg});netStart(msg)}
+const NS47=netStart;netStart=function(msg){NS47(msg);if(!WMODE[msg.mode]||!NET.r)return;const R=NET.room;
+ Object.assign(R.m,{kills:{},score:{},lives:msg.lives,cleared:0,order:msg.order,host:msg.host});
+ Object.assign(NET.r,{war:true,coop:msg.mode==='coop',duel:msg.mode==='duel',guest:msg.mode==='coop'&&msg.host!==myId()});
+ NET.reps={};NET.riv=null;NET.eb=[];NET.hp=DUEL_HP;NET.hq={};NET.dq=0;NET.lastBy=null;netWarPrep()};
+// after every load of a level or screen: where to come back after a death, and the rules of the mode
+function netWarPrep(){const r=NET.r;if(!r||!r.war||!L)return;
+ if(r.duel){const idx=NET.room.m.order.indexOf(myId());if(idx===1){P.x=W-P.x-P.w;P.face=-1}}
+ NET.spawn={x:P.x,y:P.y,f:P.face};r.lvi=lv;r.key=mode;
+ if(L.war){if(r.duel){L.war.veh=null;L.war.pet=null;L.war.shield=0;L.war.armF=1;L.war.arm=0;L.war.pend=999}if(r.guest)L.war.pend=999}}
+const LL47=loadLevel;loadLevel=function(i,afterDeath,stg){const r=NET.r;
+ if(afterDeath&&r&&r.war&&NET.spawn&&L&&L.war){netRespawn();return}
+ const res=LL47(i,afterDeath,stg);if(r&&r.war)netWarPrep();return res};
+// a death in a war match: back on your feet where you started this screen, the screen does not start again
+function netRespawn(){Object.assign(P,{x:NET.spawn.x,y:NET.spawn.y,vx:0,vy:0,face:NET.spawn.f,on:false});state='play';K.jp=false;fez=null;
+ const w=L.war;w.inv=2;if(NET.r.duel)NET.hp=DUEL_HP;else if(!w.veh){const v=vehNew();if(v)w.veh=v}}
+const DIE47=die;die=function(){if(NET.swap)return;const was=state;DIE47();if(was==='play'&&state==='dead'&&NET.r&&NET.r.war)netOnDeath()};
+function netOnDeath(){const R=NET.room,r=NET.r;if(!R||!R.m)return;
+ if(r.coop){if(R.isHost)netLife();else R.ch.send({type:'broadcast',event:'wdead',payload:{i:myId()}})}
+ else if(r.duel){const opp=R.m.order.find(id=>id!==myId()),p={v:myId(),by:NET.lastBy||opp};NET.lastBy=null;R.ch.send({type:'broadcast',event:'kill',payload:p});netKill(p)}}
+function netLife(){const R=NET.room;if(!R||!R.m||R.m.done)return;R.m.lives=Math.max(0,R.m.lives-1);if(R.m.lives<=0)netWarEnd('lost')}
+function netKill(p){const R=NET.room;if(!R||!R.m||R.m.done)return;R.m.score[p.by]=(R.m.score[p.by]||0)+1;
+ const nm=id=>id===myId()?'نتا':(R.m.names[id]||fmtId(id));toast(p.by===myId()?'قتلتيه! '+R.m.score[p.by]+'/'+DUEL_WIN:nm(p.by)+' قتلك',1300);
+ if(R.isHost&&R.m.score[p.by]>=DUEL_WIN)netWarEnd('score')}
+
+// ---- co-op, the host: the nearest player is the target; the world is sent out ----
+const pAlive=()=>{const out=[{id:myId(),x:P.x,y:P.y,me:1}];if(state!=='play')out.length=0;for(const id in NET.ghosts){const g=NET.ghosts[id];if(!g.d&&g.s===L.st&&Date.now()-g.t<2000)out.push({id,x:g.tx,y:g.ty,f:g.f})}return out};
+function netAim(s){const ps=pAlive();if(!ps.length)return null;let best=null,bd=1e9;for(const p of ps){const d=Math.hypot(p.x-s.x,p.y-s.y);if(d<bd){bd=d;best=p}}return best&&!best.me?best:null}
+function netWrapFoes(){for(const s of L.saws){if(s.kind!=='foe'||s.nw||!s.upd)continue;s.nw=1;const u=s.upd;
+ s.upd=(s,dt)=>{const tg=netAim(s);if(!tg)return u(s,dt);const sv={x:P.x,y:P.y,vx:P.vx,vy:P.vy,face:P.face,on:P.on};
+  Object.assign(P,{x:tg.x,y:tg.y,vx:0,vy:0,face:tg.f||1,on:true});NET.swap=1;try{return u(s,dt)}finally{NET.swap=0;Object.assign(P,sv)}}}}
+let NID=1;
+const SKIP={upd:1,box:1,path:1,nw:1,L:1};
+function ser(s){if(!s.nid)s.nid=NID++;const o={};for(const k in s){if(SKIP[k])continue;const v=s[k],t=typeof v;if(t==='number')o[k]=Math.round(v*100)/100;else if(t==='string'||t==='boolean')o[k]=v;
+  else if(k==='o'&&v&&t==='object'){const q={};for(const j in v){const z=v[j];if(typeof z!=='object'&&typeof z!=='function')q[j]=z}o.o=q}}
+ if(s.box){const b=s.box();o.hb=b?[Math.round(b.x-s.x),Math.round(b.y-s.y),Math.round(b.w),Math.round(b.h)]:0}else o.hb=-1;return o}
+function netSnap(){const R=NET.room;if(!L||!L.war)return;const e=[];for(const s of L.saws)if((s.war||s.kind==='foe'||s.kind==='ebul')&&!s.dead&&s.kind!=='rival')e.push(ser(s));
+ R.ch.send({type:'broadcast',event:'snap',payload:{l:lv,s:L.st,o:!!L.war.open,dv:L.door?[L.door.vis?1:0,Math.round(L.door.x),Math.round(L.door.y)]:0,lv:R.m.lives,k:R.m.kills,c:R.m.cleared,e}})}
+// ---- co-op, the others: the host's world, drawn and hit here ----
+function repUpd(s,dt){s.t+=dt;if(s.kind!=='foe'&&s.vx!=null&&s.vy!=null){s.x+=s.vx*dt;s.y+=s.vy*dt}const k=Math.min(1,dt*10);s.x+=(s.tx-s.x)*k;s.y+=(s.ty-s.y)*k}
+function netSnapIn(p){try{netSnapIn0(p)}catch(e){}}
+function netSnapIn0(p){const r=NET.r,R=NET.room;if(!r||!r.guest||!R||!R.m||!L)return;R.m.lives=p.lv;R.m.kills=p.k||{};R.m.cleared=p.c||0;
+ if(p.l!==lv||p.s!==L.st){const nl=p.l!==lv;attempts[p.l]=0;LL47(p.l,false,p.s);netWarPrep();if(nl)intro(p.l)}
+ if(L.war){L.war.pend=999;if(p.o&&!L.war.open){L.war.open=true;toast('الساحة تنقّات! سيرو للباب',1400);sfx('stairs')}if(L.door&&p.dv){L.door.vis=!!p.dv[0];L.door.x=L.door.tx=p.dv[1];L.door.y=L.door.ty=p.dv[2]}}
+ const seen={};for(const e of p.e){seen[e.nid]=1;let s=NET.reps[e.nid];
+  if(!s){s=NET.reps[e.nid]={rep:1,x:e.x,y:e.y};s.upd=repUpd}const hb=e.hb;Object.assign(s,e);s.tx=e.x;s.ty=e.y;
+  if(!s.L){s.x=e.x;s.y=e.y}else{s.x=s.x;s.y=s.y}if(Math.hypot(s.tx-s.x,s.ty-s.y)>160){s.x=s.tx;s.y=s.ty}
+  if(hb===-1)delete s.box;else s.box=hb?()=>({x:s.x+hb[0],y:s.y+hb[1],w:hb[2],h:hb[3]}):()=>null;
+  if(s.L!==L){s.L=L;s.dead=false;L.saws.push(s)}}
+ for(const id in NET.reps)if(!seen[id]){NET.reps[id].dead=true;delete NET.reps[id]}}
+const HF47=hurtFoe;hurtFoe=function(f,d){if(f&&f.rep){NET.hq[f.nid]=(NET.hq[f.nid]||0)+d;f.hf=0.07;return}if(f&&f.type==='rival'){if(!f.dying){NET.dq+=d;f.hf=0.07}return}return HF47(f,d)};
+const KF47=killFoe;killFoe=function(f){if(f&&f.rep){NET.hq[f.nid]=(NET.hq[f.nid]||0)+999;return}if(f&&f.type==='rival')return;
+ const by=NET.killer;KF47(f);const R=NET.room,r=NET.r;if(r&&r.coop&&R&&R.isHost&&R.m&&f.kind==='foe'&&f.type!=='crate'&&f.type!=='barrel'){const id=by||myId();R.m.kills[id]=(R.m.kills[id]||0)+1;if(by&&f.val)R.ch.send({type:'broadcast',event:'cash',payload:{to:by,v:f.val}})}};
+function netHitsIn(p){const R=NET.room;if(!R||!R.isHost||!L)return;for(const [nid,d] of p.h){const f=L.saws.find(s=>s.nid===nid&&!s.dead&&!s.dying);if(!f)continue;NET.killer=p.by;try{HF47(f,d)}finally{NET.killer=null}}}
+// the guest at the open door: the host takes everybody through
+const WL47=winLevel;winLevel=function(){const r=NET.r,R=NET.room;if(!r||!r.war)return WL47();if(!R||!R.m||R.m.done||r.duel){state='play';return}
+ if(r.guest){state='play';if(L.war&&L.war.open&&Date.now()-(NET.doorT||0)>1500){NET.doorT=Date.now();R.ch.send({type:'broadcast',event:'door',payload:{i:myId()}})}return}
+ const last=!(L.ns>1&&L.st<L.ns-1);if(last){raceWon=true;R.m.cleared++;if(lv>=LEVELS.length-1){netWarEnd('win');return}}return WL46()};
+
+// ---- duel: the other one is a target in this world ----
+function netRival(){const R=NET.room;if(!R||!R.m||!L)return;const opp=R.m.order.find(id=>id!==myId());if(!opp)return;const g=NET.ghosts[opp];
+ if(!NET.riv||NET.riv.L!==L){NET.riv={kind:'foe',type:'rival',id:opp,cnt:1,w:18,h:28,hp:99,val:0,x:-99,y:-99,r:0,t:0,rot:0,face:-1,dying:true,L};
+  NET.riv.upd=(s,dt)=>{s.t+=dt;const g=NET.ghosts[s.id];if(!g){s.dying=true;return}const tx=g.tx+9,ty=g.ty+28;if(Math.hypot(tx-s.x,ty-s.y)>140){s.x=tx;s.y=ty}else{const k=Math.min(1,dt*14);s.x+=(tx-s.x)*k;s.y+=(ty-s.y)*k}s.face=g.f;s.dying=!!(g.d||g.iv||g.s!==L.st)};
+  NET.riv.box=()=>null;L.saws.push(NET.riv)}}
+function drawRival(s){const g=NET.ghosts[s.id];if(!g)return;const sp=ghostSpr(g.h),k=['idle','runA','runB','jump'][g.a]||'idle',x=Math.round(s.x),y=Math.round(s.y);
+ cx.save();cx.globalAlpha=g.d?0.25:g.iv&&((Date.now()/80|0)%2)?0.4:1;cx.translate(x,y);cx.scale(s.face<0?-1:1,1);cx.drawImage(sp[k],-12,-32,24,32);cx.fillStyle='#3a3a44';cx.fillRect(6,-18,13,4);
+ if(s.hf>0){cx.globalCompositeOperation='lighter';cx.globalAlpha=0.6;cx.drawImage(sp[k],-12,-32,24,32)}cx.restore();
+ const hp=g.hp!=null?g.hp:DUEL_HP;if(!g.d){cx.fillStyle='rgba(0,0,0,.6)';cx.fillRect(x-17,y-44,34,5);cx.fillStyle=hp>8?'#3ad07a':hp>4?'#f2b33d':'#e0402a';cx.fillRect(x-16,y-43,32*hp/DUEL_HP,3)}
+ const nm=NET.room&&NET.room.m?NET.room.m.names[s.id]||'':'';cx.font='bold 11px Tajawal,sans-serif';cx.textAlign='center';cx.fillStyle='#ff9a8a';cx.fillText(nm,x,y-48)}
+const DS47=drawSaw;drawSaw=function(s){if(s.kind==='foe'&&s.type==='rival'){drawRival(s);return}if(s.rep){try{return DS47(s)}catch(e){return}}return DS47(s)};
+const NDG47=netDrawGhosts;netDrawGhosts=function(){if(NET.r&&NET.r.duel)return;NDG47()};
+// no pause in a war match: the world of the others does not stop
+const PG47=pauseGame;pauseGame=function(){if(NET.r&&NET.r.war){if(!document.hidden)toast('ما كاينش التوقف فالحرب أونلاين',1200);return}return PG47()};
+function netDmgIn(p){if(p.to!==myId()||!NET.r||!NET.r.duel||state!=='play'||!L||!L.war||L.war.inv>0)return;NET.hp-=p.d;NET.lastBy=p.by;sfx('bonk');shake=Math.max(shake,reduce?0:4);spark(P.x+P.w/2,P.y+10,'#ff6a5a',6);
+ if(NET.hp<=0){NET.hp=0;die()}}
+
+// ---- every side: the shots of the others are drawn here (only to see them: the shooter's side decides what they hit) ----
+const FIRE47=fire;fire=function(g,ox,oy){const w=L&&L.war,n=w?w.pb.length:0;const res=FIRE47(g,ox,oy);
+ if(NET.r&&NET.r.war&&w){for(let k=n;k<w.pb.length;k++){const b=w.pb[k];(NET.shots=NET.shots||[]).push([Math.round(b.x),Math.round(b.y),Math.round(b.vx),Math.round(b.vy),b.id])}if(g&&(g.zap||g.melee))(NET.shots=NET.shots||[]).push([Math.round(pcx()),Math.round(P.y+14),P.face*900,0,g.zap?'zap':'knife'])}return res};
+const NP47=netPos;netPos=function(p){NP47(p);const g=NET.ghosts[p.i];if(g){g.hp=p.hp;g.iv=p.iv}
+ if(p.b&&NET.r&&NET.r.war&&p.k===NET.r.key)for(const b of p.b)NET.eb.push({x:b[0],y:b[1],vx:b[2],vy:b[3],id:b[4],l:b[4]==='knife'?0.12:1.0})};
+let ebT=0;
+function netDrawShots(){const now=performance.now(),dt=Math.min(0.05,(now-(ebT||now))/1000);ebT=now;if(!NET.eb||!NET.eb.length)return;
+ for(const b of NET.eb){b.l-=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;if(b.id!=='knife'&&wallAt(b.x,b.y,true))b.l=0;if(b.l<=0)continue;
+  cx.save();cx.translate(b.x,b.y);cx.rotate(Math.atan2(b.vy,b.vx));cx.globalAlpha=0.85;if(!(typeof drawPB==='function'&&drawPB(b))){cx.fillStyle='rgba(255,230,140,.45)';cx.fillRect(-9,-2,11,4);cx.fillStyle='#fff6c8';cx.fillRect(-5,-1,7,2)}cx.restore()}
+ NET.eb=NET.eb.filter(b=>b.l>0)}
+const DP47=drawPlayer;drawPlayer=function(){if(NET.r&&NET.r.war)netDrawShots();DP47()};
+
+// ---- the clock of a war match: positions with the shots, the hits, the world, the end ----
+const NT47=netTick;netTick=function(){const R=NET.room,r=NET.r;if(!R||!r||!r.war)return NT47();const now=Date.now();
+ if(r.duel)netRival();if(r.coop&&R.isHost&&L)netWrapFoes();
+ if(r.guest&&L){const keep=L.saws.filter(s=>s.rep||s.kind!=='foe');if(keep.length!==L.saws.length)L.saws=keep}
+ if(now-NET.lastPos>(r.duel?80:120)&&L){NET.lastPos=now;const sh=NET.shots||[];NET.shots=[];
+  R.ch.send({type:'broadcast',event:'pos',payload:{i:myId(),k:r.key,l:lv,s:L.st,x:Math.round(P.x),y:Math.round(P.y),f:P.face,a:netAnim(),g:P.gd,d:state==='dead'?1:0,h:curHero().id,hp:r.duel?NET.hp:null,iv:L.war&&L.war.inv>0?1:0,b:sh.length?sh.slice(0,12):undefined}})}
+ if(now-(NET.lastHit||0)>100){NET.lastHit=now;const h=Object.entries(NET.hq||{}).map(([n,d])=>[+n,Math.round(d*100)/100]);NET.hq={};if(h.length)R.ch.send({type:'broadcast',event:'hit',payload:{by:myId(),h}});
+  if(NET.dq>0){const opp=R.m&&R.m.order.find(id=>id!==myId());R.ch.send({type:'broadcast',event:'dmg',payload:{to:opp,d:Math.round(NET.dq*100)/100,by:myId()}});NET.dq=0}}
+ if(r.coop&&R.isHost&&now-(NET.lastSnap||0)>100&&R.m&&!R.m.done){NET.lastSnap=now;netSnap()}
+ if(R.isHost&&R.m&&!R.m.done&&now>R.m.t0&&now-NET.lastChk>500){NET.lastChk=now;
+  if(r.duel&&now-R.m.t0>DUEL_T)netWarEnd('time');
+  const here=R.players.map(p=>p.id);if(r.duel&&R.m.order.some(id=>!here.includes(id)))netWarEnd('left')}
+ if(now-NET.lastHud>250){NET.lastHud=now;netHudUI()}};
+// the end of a war match (host): everybody gets the same table
+function netWarEnd(why){const R=NET.room;if(!R||!R.m||R.m.done)return;R.m.done=true;const m=R.m;let winner=null,pts={};
+ if(m.mode==='duel'){const [a,b]=m.order,sa=m.score[a]||0,sb=m.score[b]||0;winner=sa>sb?a:sb>sa?b:null;for(const id of m.order)pts[id]=why==='left'?0:winner?(id===winner?10:2):4}
+ else{for(const id of m.order)pts[id]=m.order.length>1?m.cleared*2+Math.floor((m.kills[id]||0)/3):0}
+ const res={war:1,mode:m.mode,why,winner,pts,score:m.score,kills:m.kills,cleared:m.cleared,order:m.order,names:m.names,heroes:m.heroes};
+ R.ch.send({type:'broadcast',event:'wres',payload:res});netWarRes(res)}
+function netWarRes(res){const R=NET.room;if(!R)return;if(R.m)R.m.done=true;if(state==='play'||state==='dead'||state==='win')state='spect';const me=myId(),got=res.pts[me]||0;
+ if(got)numAdd('moontrap.pts',got);if(res.mode==='duel'&&res.winner===me)numAdd('moontrap.wins',1);
+ const t=res.mode==='duel'?(res.why==='left'?'صاحبك خرج من المبارزة':res.winner?'🏆 '+(res.names[res.winner]||'')+' ربح المبارزة!':'تعادل!'):(res.why==='win'?'🏆 ربحتو الحرب كاملة!':res.why==='lost'?'سالاو الأرواح...':'سالات المعركة');
+ setText('resT',t);const l=$('resL');l.innerHTML='';
+ const ids=res.order.slice().sort((a,b)=>res.mode==='duel'?(res.score[b]||0)-(res.score[a]||0):(res.kills[b]||0)-(res.kills[a]||0));
+ for(const id of ids){const d=document.createElement('div');d.className='pl'+(id===me?' me':'');d.appendChild(heroPic(res.heroes&&res.heroes[id]));const b=document.createElement('b');b.textContent=(res.names[id]||fmtId(id));d.appendChild(b);
+  const s=document.createElement('small');s.textContent=(res.mode==='duel'?'القتلات: '+(res.score[id]||0):'العسكر: '+(res.kills[id]||0))+' · +'+(res.pts[id]||0);d.appendChild(s);l.appendChild(d)}
+ setText('resP',(res.mode==='coop'?'المراحل اللي دوّزتو: '+res.cleared+' · ':'')+(got?'+'+got+' نقطة ليك · ':'')+'عندك '+numGet('moontrap.pts')+' نقطة');setText('resN','');$('resBack').hidden=false;
+ R.m=null;NET.r=null;netHudUI();show('resScr')}
+// the host left a co-op match: there is no world any more
+// leaving a war match from the menu: the host ends it for everybody; in a duel the other one wins nothing but is told
+const SM47=showMenu;showMenu=function(){const R=NET.room,r=NET.r;if(r&&r.war&&R&&R.m&&!R.m.done){if(R.isHost){netWarEnd('quit');return}else if(r.duel)R.ch.send({type:'broadcast',event:'wquit',payload:{i:myId()}})}return SM47()};
+const NPL47=netPlayers;netPlayers=function(){NPL47();const R=NET.room,r=NET.r;if(!R||!r||!r.war||!R.m||R.m.done)return;
+ if(r.coop&&!R.players.some(p=>p.id===R.m.host)){toast('صاحب الغرفة خرج... سالات المعركة',2200);R.m=null;netEndRace();netOpen()}};
+
+// ---- the HUD of a war match ----
+const NH47=netHudUI;netHudUI=function(){const R=NET.room,r=NET.r;if(!R||!r||!r.war||!R.m)return NH47();const el=$('netHud');el.hidden=false;const m=R.m,box=$('netHudL');box.innerHTML='';
+ const row=(txt,me,pr)=>{const d=document.createElement('div');d.className='r'+(me?' me':'');const s=document.createElement('span');s.textContent=txt;d.appendChild(s);if(pr!=null){const bar=document.createElement('div');bar.className='bar';const i=document.createElement('i');i.style.width=Math.round(Math.max(0,Math.min(1,pr))*100)+'%';bar.appendChild(i);d.appendChild(bar)}box.appendChild(d)};
+ if(r.duel){const left=Math.max(0,Math.ceil((DUEL_T-(Date.now()-m.t0))/1000));setText('netHudT','⚔️ مبارزة · أول واحد يوصل '+DUEL_WIN+' · '+(left/60|0)+':'+String(left%60).padStart(2,'0'));
+  for(const id of m.order)row((m.names[id]||fmtId(id))+' · '+(m.score[id]||0),id===myId(),null);row('الصحة ديالك',true,NET.hp/DUEL_HP)}
+ else{setText('netHudT','🤝 ضد العسكر · الأرواح ❤ '+m.lives+' · المراحل '+m.cleared);for(const id of m.order)row((m.names[id]||fmtId(id))+' · '+(m.kills[id]||0)+' عسكري',id===myId(),null)}};
+
+// ---- the messages of a war match ----
+const NJ47=netJoin;netJoin=async function(code,quiet){await NJ47(code,quiet);const R=NET.room;if(!R||R.w47)return;R.w47=1;
+ R.ch.on('broadcast',{event:'snap'},p=>netSnapIn(p.payload)).on('broadcast',{event:'hit'},p=>netHitsIn(p.payload))
+  .on('broadcast',{event:'wdead'},()=>{if(NET.room&&NET.room.isHost)netLife()}).on('broadcast',{event:'door'},()=>{const R=NET.room;if(R&&R.isHost&&NET.r&&NET.r.coop&&L&&L.war&&L.war.open)winLevel()})
+  .on('broadcast',{event:'cash'},p=>{if(p.payload.to===myId()){cashAdd(p.payload.v);if(L&&L.war)L.war.pops.push({x:pcx(),y:P.y-6,t:0,txt:'+'+p.payload.v});sfx('coin')}})
+  .on('broadcast',{event:'dmg'},p=>netDmgIn(p.payload)).on('broadcast',{event:'kill'},p=>netKill(p.payload)).on('broadcast',{event:'wres'},p=>netWarRes(p.payload)).on('broadcast',{event:'wquit'},()=>{const R=NET.room;if(R&&R.isHost&&R.m&&!R.m.done)netWarEnd('left')})};
+// the host's choices: four kinds of match; what to play depends on the kind
+const NHS47=netHostStart;netHostStart=function(){const R=NET.room;if(R&&WMODE[R.cfg.mode])return netHostStartWar();return NHS47()};
+function netSrcFill(mo){const sel=$('netSrc');if(!sel||sel.dataset.m===mo)return;sel.dataset.m=mo;sel.innerHTML='';const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;sel.appendChild(o)};
+ if(mo==='coop')WAR_CH.forEach((c,k)=>add('w:'+k,'الحرب · الفصل '+(k+1)+': '+c[0]));
+ else if(mo==='duel')for(const [k,d] of DUELS)add(k,d.name);
+ else{add('arena','الحلبات الجداد (كلهم)');for(const a of ARENAS)add(a[0],'حلبة: '+a[3].name.replace('حلبة ',''));for(const m of ORDER)add(m,'مراحل '+worldName(m))}}
+const SRC_DEF={race:'arena',elim:'arena',coop:'w:0',duel:'du1'};
+const NRU47=netRoomUI;netRoomUI=function(){const R=NET.room;if(R)netSrcFill(R.cfg.mode);NRU47();if(!R)return;
+ const D={coop:'كلكم مع بعضياتكم ضد العسكر فمراحل الحرب. الأرواح مشتركة. كل مرحلة كتدوزوها = 2 نقاط لكل واحد',duel:'نتا ضد صاحبك فحلبة ديال الحرب: 20 ديال الصحة، واللي قتل '+DUEL_WIN+' مرات ربح (+10). بلا مركبات ولا صحاب'};
+ const sel=$('netSrc');if(R.isHost&&sel&&![...sel.options].some(o=>o.value===R.cfg.src)){R.cfg.src=SRC_DEF[R.cfg.mode]||sel.options[0].value;sel.value=R.cfg.src;netCfgSend()}
+ if(D[R.cfg.mode])setText('netDesc',D[R.cfg.mode]);if(R.cfg.mode==='duel'&&R.isHost&&R.players.length!==2)setText('netWait','المبارزة خاصها جوج لاعبين بالضبط ('+R.players.length+' دابا)')};
 
 /* =============== LOOP =============== */
 let last=0,acc=0;
