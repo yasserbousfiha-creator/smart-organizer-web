@@ -160,6 +160,12 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 .hinvs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(100%,780px);margin:6px auto 0}
 .hinv{display:flex;align-items:center;gap:6px;padding:4px 10px;font-size:13px}.hinv.on{outline:2px solid var(--accent)}.hinv canvas.fp{position:static;inset:auto;width:32px;height:32px;background:transparent}
 #homeAct{margin-top:6px}
+#topWeek i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#e8453c}
+.wks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;width:min(100%,820px)}@media (max-width:620px){.wks{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.wk{background:rgba(23,19,48,.85);border:1.5px solid var(--line);border-radius:8px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-width:0}
+.wk .em{font-size:30px;line-height:38px}.wk b{font-family:var(--display);font-weight:400;font-size:16px;line-height:1.1}.wk small{font-size:11px;color:var(--muted)}
+.wk.done{opacity:.55;border-color:#2f8a5a}.wk.now{border-color:var(--accent);box-shadow:0 0 14px rgba(242,179,61,.55);transform:scale(1.04)}
+.wk.leg{background:linear-gradient(160deg,rgba(242,179,61,.35),rgba(200,40,44,.3));border-color:#f2c040}.wk.leg b{color:var(--accent)}
 #admBox{display:flex;flex-direction:column;gap:6px;margin-top:6px}#admBox[hidden]{display:none}#admBox input{min-width:0;flex:1}.admr{font-size:12px;color:var(--muted)}
 .item .pic.hpic{width:160px;height:88px;image-rendering:auto}.item .pic.hpic2{width:96px;height:72px;image-rendering:auto}
 .mode.g-car{background:linear-gradient(160deg,rgba(43,109,188,.4),rgba(200,40,44,.32))}
@@ -328,6 +334,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <span class="chip g" id="topCash"></span>
       <button type="button" class="daily" id="topHome" aria-label="الدار">🏠</button>
       <button type="button" class="daily" id="topSet" aria-label="الإعدادات">⚙️</button>
+      <button type="button" class="daily" id="topWeek" aria-label="هدايا السيمانة">🎁<i hidden></i></button>
       <button type="button" class="daily" id="topDaily" aria-label="مهام اليوم">📜<i id="topDot" hidden></i></button>
     </div>
 
@@ -429,6 +436,14 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <button class="sec" id="shopBack" type="button">رجوع</button>
     </div>
 
+    <div class="screen" id="weekScr" hidden>
+      <h2>🎁 هدايا السيمانة</h2>
+      <p class="sub">حلّ اللعبة كل نهار وخود الهدية. كل نهار أكبر، والنهار السابع أسطوري، ومن بعد السيمانة كتعاود</p>
+      <div class="wks" id="weekList"></div>
+      <button class="cta" id="weekTake" type="button">خود</button>
+      <p class="sub" id="weekNote"></p>
+      <button class="sec" id="weekBack" type="button">رجوع</button>
+    </div>
     <div class="screen" id="dailyScr" hidden>
       <h2>مهام اليوم</h2>
       <div class="dlys" id="dailyList"></div>
@@ -507,7 +522,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=52;
+const GAME_VERSION=53;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -10521,6 +10536,44 @@ function admOpen(){const box=$('admBox');box.hidden=!box.hidden;if(!box.hidden){
  const mine=s=>{const n=amt();if(!n){toast('كتب شحال',1400);return}wset('moontrap.cash',String(Math.max(0,cashGet()+s*n)));sfx(s>0?'coin':'bonk');admUI()};
  q('admMeAdd').addEventListener('click',()=>mine(1));q('admMeSub').addEventListener('click',()=>mine(-1));
  q('admOut').addEventListener('click',()=>{ADMK=null;wset('moontrap.admk','');admUI()})})();
+
+// =============== v53: the gifts of the week. Open the game on a new day, take that day's gift; every day bigger, the seventh legendary, then the week starts again ===============
+// A missed day costs nothing: the next gift is the one after the last taken.
+const WEEK=[
+ {d:100,t:'100 درهم',em:'💰'},
+ {d:200,t:'200 درهم',em:'💰'},
+ {d:300,f:['rug','pouf','plant','lantern','drum','clock'],t:'300 درهم + أثاث',em:'🛋️'},
+ {d:500,t:'500 درهم',em:'💰'},
+ {d:700,f:['tv','chest','mirror','shelf','cat','cage'],t:'700 درهم + أثاث',em:'🛋️'},
+ {d:1000,t:'1,000 درهم',em:'💎'},
+ {d:2000,leg:1,t:'الهدية الأسطورية: 2,000 درهم + طوموبيل ولا موطور ولا كنز للدار',em:'🏆'}];
+function weekGet(){try{const w=JSON.parse(wget('moontrap.week','null'));if(w&&typeof w.day==='number')return w}catch(e){}return{day:0,last:''}}
+const weekReady=()=>weekGet().last!==today();
+function weekFurn(ids){const id=ids[Math.random()*ids.length|0],o=furnOwned();o[id]=(o[id]||0)+1;wset('moontrap.furn',JSON.stringify(o));return FURN.find(f=>f.id===id).name}
+// the legendary gift: a car or a motorbike not owned yet (the cheaper ones first), or a treasure for the house
+function weekLegend(){const r=Math.random(),cars=CARS2.filter(c=>!carOwned(c.id)&&c.price<=4000),bikes=BIKES.filter(b=>!bikeOwned(b.id)&&b.price<=4000);
+ if(r<0.45&&cars.length){const c=cars[Math.random()*Math.min(cars.length,12)|0],a=carList();a.push(c.id);wset('moontrap.cars',JSON.stringify(a));return '🚗 '+c.name}
+ if(r<0.8&&bikes.length){const b=bikes[Math.random()*Math.min(bikes.length,5)|0],a=bikeList();a.push(b.id);wset('moontrap.bikes',JSON.stringify(a));return '🏍️ '+b.name}
+ const o=furnOwned();for(const id of ['fountain','trophy']){o[id]=(o[id]||0)+1}wset('moontrap.furn',JSON.stringify(o));return '⛲ النافورة و🏆 الكاس للدار'}
+function weekClaim(){if(!weekReady())return;const w=weekGet(),g=WEEK[w.day];let got=g.d+' درهم';cashAdd(g.d);
+ if(g.f)got+=' و'+weekFurn(g.f);if(g.leg)got+=' و'+weekLegend();
+ wset('moontrap.week',JSON.stringify({day:(w.day+1)%7,last:today()}));sfx('buy');if(g.leg){zaghrouta();sfx('win')}
+ weekUI(got);try{topBar({title:$('topTitle').textContent,back:$('topBack').hidden?null:$('topBack').textContent.replace('↩ ',''),stars:$('topStars').hidden?null:$('topStars').textContent})}catch(e){}weekDot()}
+function weekUI(got){const box=$('weekList');if(!box)return;box.innerHTML='';const w=weekGet(),ready=weekReady(),cur=ready?w.day:(w.day+6)%7;
+ WEEK.forEach((g,k)=>{const done=ready?k<w.day:k<=cur,now=ready&&k===w.day,d=document.createElement('div');d.className='wk'+(done?' done':'')+(now?' now':'')+(g.leg?' leg':'');
+  const n=document.createElement('small');n.textContent='النهار '+(k+1);d.appendChild(n);const e=document.createElement('span');e.className='em';e.textContent=done?'✓':g.em;d.appendChild(e);
+  const t=document.createElement('b');t.textContent=g.leg?'أسطورية':g.t.split(' + ')[0];d.appendChild(t);if(g.f||g.leg){const s=document.createElement('small');s.textContent=g.leg?'+ طوموبيل ولا موطور':'+ أثاث للدار';d.appendChild(s)}
+  box.appendChild(d)});
+ const btn=$('weekTake');btn.hidden=!ready;btn.textContent=ready?'🎁 خود الهدية ديال النهار '+(w.day+1):'';
+ setText('weekNote',got?'ربحتي: '+got+'!':ready?WEEK[w.day].t:'رجع غدا للهدية ديال النهار '+(w.day+1)+(w.day===6?' (الأسطورية!)':''))}
+function weekOpen(){weekUI();show('weekScr')}
+function weekDot(){const b=$('topWeek');if(b){const i=b.querySelector('i');if(i)i.hidden=!weekReady()}}
+SCREENS.push('weekScr');
+(function(){const tw=$('topWeek');if(tw)tw.addEventListener('click',()=>{startAudio();weekOpen()});const tk=$('weekTake');if(tk)tk.addEventListener('click',()=>{startAudio();weekClaim()});
+ const bk=$('weekBack');if(bk)bk.addEventListener('click',()=>showMenu())})();
+// it opens by itself the first time the menu shows on a new day
+let weekShown=false;
+const SM53=showMenu;showMenu=function(){SM53();weekDot();if(!weekShown&&weekReady()&&!(NET.room&&NET.room.m)){weekShown=true;setTimeout(()=>{if(state==='menu'&&!$('menuScr').hidden)weekOpen()},700)}};
 
 /* =============== LOOP =============== */
 let last=0,acc=0;
