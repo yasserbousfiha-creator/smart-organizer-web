@@ -160,6 +160,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 .hinvs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(100%,780px);margin:6px auto 0}
 .hinv{display:flex;align-items:center;gap:6px;padding:4px 10px;font-size:13px}.hinv.on{outline:2px solid var(--accent)}.hinv canvas.fp{position:static;inset:auto;width:32px;height:32px;background:transparent}
 #homeAct{margin-top:6px}
+#homeLive{margin-top:6px;gap:10px;direction:ltr}#homeLive .hmv{min-width:64px;font-size:22px;touch-action:none;-webkit-user-select:none;user-select:none}#homeDo{min-width:180px}
 #topWeek i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#e8453c}
 .wks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;width:min(100%,820px)}@media (max-width:620px){.wks{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .wk{background:rgba(23,19,48,.85);border:1.5px solid var(--line);border-radius:8px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;min-width:0}
@@ -417,7 +418,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <div class="shopTop"><div class="purse">عندك <span id="homeCash">0</span> درهم</div></div>
       <div class="tabs" id="homeTabs"><button type="button" data-t="mine">🏠 داري</button><button type="button" data-t="houses">🏘️ الديور</button><button type="button" data-t="furn">🛋️ الأثاث</button></div>
       <p class="sub" id="homeHint"></p>
-      <div id="homeRoom"><canvas id="homeCv" width="960" height="420"></canvas><div class="row" id="homeAct" hidden><button class="sec" id="homeFront" type="button">⬆ قدّام</button><button class="sec" id="homeDel" type="button">🗑️ حيّد</button></div><div class="hinvs" id="homeInv"></div></div>
+      <div id="homeRoom"><canvas id="homeCv" width="960" height="420"></canvas><div class="row" id="homeLive" hidden><button class="sec hmv" id="homeL" type="button">◀</button><button class="cta" id="homeDo" type="button">قرّب لشي حاجة</button><button class="sec hmv" id="homeR" type="button">▶</button></div><div class="row"><button class="sec sm" id="homeMode" type="button" hidden>🛠️ زوّق الدار</button></div><div class="row" id="homeAct" hidden><button class="sec" id="homeFront" type="button">⬆ قدّام</button><button class="sec" id="homeDel" type="button">🗑️ حيّد</button></div><div class="hinvs" id="homeInv"></div></div>
       <div class="shop" id="homeList" hidden></div>
       <button class="sec" id="homeBack" type="button">رجوع</button>
     </div>
@@ -522,7 +523,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=53;
+const GAME_VERSION=54;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -10574,6 +10575,77 @@ SCREENS.push('weekScr');
 // it opens by itself the first time the menu shows on a new day
 let weekShown=false;
 const SM53=showMenu;showMenu=function(){SM53();weekDot();if(!weekShown&&weekReady()&&!(NET.room&&NET.room.m)){weekShown=true;setTimeout(()=>{if(state==='menu'&&!$('menuScr').hidden)weekOpen()},700)}};
+
+// =============== v54: living in the house. Walk with ◀ ▶ (or tap the floor), and use what is near: sit on the sofa, sleep in the bed, the TV, the tea... ===============
+const HM={mode:'live',x:null,tx:null,face:1,pose:'stand',on:null,t:0,fx:[],tv:false,fridge:0,lamp:true,sleepT:0,hold:0,run:false,last:0};
+// what each piece of furniture lets you do: the button's words, the pose, where you stand
+const ACTS={
+ sedari:{b:'🛋️ جلس',pose:'sit',sy:-44},pouf:{b:'🪑 جلس',pose:'sit',sy:-34},bed:{b:'😴 نعس',pose:'sleep'},
+ tv:{b:'📺 شعل التلفزة',fn:()=>{HM.tv=!HM.tv;sfx('ding');return HM.tv?'التلفزة شاعلة 📺':'طفيتي التلفزة'}},
+ table:{b:'🍵 شرب أتاي',fn:()=>{homeFx('☕',0,-60);sfx('swim');return 'أتاي بالنعناع... مزيان 🍵'}},
+ kitchen:{b:'🍲 طيّب',fn:()=>{for(let k=0;k<4;k++)homeFx('💨',(k-1.5)*10,-100-k*8);sfx('jet');return 'الطاجين ولّا واجد! 🍲'}},
+ fridge:{b:'🧊 حل الثلاجة',fn:()=>{HM.fridge=2.5;sfx('pop');return 'بارد! خديتي شي حاجة باردة 🧃'}},
+ drum:{b:'🥁 ضرب الدربوكة',fn:()=>{drumRoll();homeFx('🎵',0,-70);return 'دم تك تك دم 🥁'}},
+ cat:{b:'🐈 داعب المشّ',fn:()=>{sfx('meow');homeFx('❤️',0,-50);return 'المشّ فرحان 😺'}},
+ fountain:{b:'💧 لعب بالما',fn:()=>{sfx('splash');homeFx('💦',0,-80);return 'الما بارد 💧'}},
+ shelf:{b:'📚 قرا كتاب',fn:()=>{sfx('stairs');return hv('حمّادي','فاطنة')+' كيقرا "حمّادي وفاطنة: الحكاية" 📖'}},
+ chest:{b:'📦 حل الصندوق',fn:()=>{sfx('coin');return 'الصندوق فيه الذكريات ديال الحرب 🎖️'}},
+ trophy:{b:'🏆 رفع الكاس',fn:()=>{zaghrouta();homeFx('🏆',0,-110);return 'بطل إفريقيا! 🏆'}},
+ plant:{b:'🌱 سقي النبتة',fn:()=>{homeFx('💧',0,-90);sfx('drip');return 'النبتة شربات 🌱'}},
+ mirror:{b:'🪞 شوف فالمراية',fn:()=>hv('واعر أ حمّادي! 😎','زوينة أ فاطنة! 😍')},
+ clock:{b:'🕒 شحال فالساعة',fn:()=>{const d=new Date();return 'الساعة دابا '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')}},
+ lantern:{b:'💡 الفانوس',fn:()=>{HM.lamp=!HM.lamp;sfx('pop');return HM.lamp?'شعلتي الفانوس':'طفيتي الفانوس'}},
+ cage:{b:'🐦 هضر مع الطير',fn:()=>{sfx('gull');homeFx('🎶',0,-60);return 'الطير كيغني 🐦'}},
+ flagw:{b:'🇲🇦 سلّم على الراية',fn:()=>'ديما مغرب! ❤️💚'},frame:{b:'🖼️ شوف اللوحة',fn:()=>'لوحة ديال البلاد 🏜️'},plate:{b:'🍽️ شوف الطبسيل',fn:()=>'الطبسيل ديال آسفي 🍽️'},
+ rug:null};
+function homeFx(txt,dx,dy){HM.fx.push({x:(HM.x||0)+dx,y:RFL+dy,txt,l:1.4})}
+function homeRoom(){if(homeVisit){const h=HOUSES.find(z=>z.id===homeVisit.h);return h?{h,items:homeVisit.items}:null}const h=curHouse();return h?{h,items:roomItems(h.id)}:null}
+// the piece within reach (floor things under the feet, wall things above the head)
+function homeNear(r){let best=null,bd=1e9;for(const it of r.items){const f=FURN.find(z=>z.id===it.f);if(!f||!ACTS[f.id])continue;const d=Math.abs(it.x-HM.x);if(d<f.w/2+26&&d<bd){bd=d;best={it,f}}}return best}
+function homeAct(){const r=homeRoom();if(!r)return;if(HM.pose!=='stand'){HM.pose='stand';HM.on=null;homeBtns();return}const n=homeNear(r);if(!n)return;const a=ACTS[n.f.id];
+ if(a.pose){HM.pose=a.pose;HM.on=n;HM.x=n.it.x;HM.sleepT=0;sfx('jump');if(a.pose==='sleep')toast(hv('حمّادي ناعس','فاطنة ناعسة')+'... 😴',1600)}else{const t=a.fn();if(t)toast(t,1800)}homeBtns()}
+function homeBtns(){const live=HM.mode==='live'&&!!homeRoom();const lv=$('homeLive');if(lv)lv.hidden=!live;
+ const m=$('homeMode');if(m){m.hidden=!!homeVisit||!curHouse();m.textContent=HM.mode==='live'?'🛠️ زوّق الدار':'🚶 عيش فالدار'}
+ const ed=HM.mode==='edit'&&!homeVisit;const inv=$('homeInv');if(inv&&!homeVisit)inv.hidden=!ed||!curHouse();if(!ed){const ac=$('homeAct');if(ac)ac.hidden=true}
+ const d=$('homeDo');if(!d||!live)return;const r=homeRoom(),n=HM.pose==='stand'&&r?homeNear(r):null;d.disabled=HM.pose==='stand'&&!n;d.textContent=HM.pose==='sit'?'🧍 نوض':HM.pose==='sleep'?'☀️ فيق':n?ACTS[n.f.id].b:'قرّب لشي حاجة'}
+// drawing: the hero standing, walking, sitting or lying down
+const HSPR={};function homeSpr(hero){const k=hero+'|'+(hero===curHero().id?curFit().id:'');if(!HSPR[k])HSPR[k]=fitSprite(hero===curHero().id?curFit():FITS[0],HEROES.find(z=>z.id===hero)||HEROES[0]);return HSPR[k]}
+function homeHero(q,W2){const hero=homeVisit?(homeVisit.hero||'hammadi'):curHero().id,sp=homeSpr(hero);q.imageSmoothingEnabled=false;const x=HM.x;
+ if(HM.pose==='sleep'){const on=HM.on;q.save();q.translate(x-10,RFL+8-58);q.rotate(-Math.PI/2);q.drawImage(sp,-32,-24,48,64);q.restore();q.fillStyle='#2b5d9c';q.fillRect(x-30,RFL+8-62,110,14);q.fillStyle='#f2c040';q.fillRect(x-30,RFL+8-62,110,3);
+  const t=performance.now()/600;q.font='bold 22px sans-serif';q.fillStyle='rgba(255,255,255,.85)';for(let k=0;k<3;k++){const u=(t+k/3)%1;q.globalAlpha=1-u;q.fillText('Z',x-40-u*20+k*6,RFL-70-u*60)}q.globalAlpha=1;return}
+ if(HM.pose==='sit'){const sy=(ACTS[HM.on.f.id].sy||-40);q.drawImage(sp,0,0,12,11,x-24,RFL+8+sy-44,48,44);q.fillStyle='#3a3a44';q.fillRect(x-14*HM.face,RFL+8+sy-4,28*HM.face,8);return}
+ const walk=HM.run?Math.abs(Math.sin(HM.t*14))*4:0;q.save();q.translate(x,0);q.scale(HM.face,1);q.drawImage(sp,-24,RFL+8-64-walk,48,64);q.restore()}
+const DR54=drawRoom;drawRoom=function(q,h,items,o){const live=o&&o.hero&&HM.mode==='live'&&q===(homeCv()&&homeCv().getContext('2d'));if(!live)return DR54(q,h,items,o);
+ const W2=h.w*80;if(HM.x==null||HM.x>W2)HM.x=W2*0.3;DR54(q,h,items,Object.assign({},o,{hero:0,title:null}));q.save();q.translate(o.ox||0,o.oy||0);q.scale(o.s||1,o.s||1);
+ homeHero(q,W2);for(const p of HM.fx){q.globalAlpha=Math.max(0,Math.min(1,p.l));q.font='26px sans-serif';q.textAlign='center';q.fillText(p.txt,p.x,p.y)}q.globalAlpha=1;
+ if(HM.pose==='sleep'){q.fillStyle='rgba(8,8,40,.45)';q.fillRect(0,0,W2,RH)}else if(!HM.lamp&&items.some(it=>it.f==='lantern')){q.fillStyle='rgba(8,8,40,.25)';q.fillRect(0,0,W2,RH)}
+ const n=HM.pose==='stand'?homeNear({items}):null;if(n){const f=n.f,yb=f.k==='floor'?RFL+8:n.it.y;q.font='22px sans-serif';q.textAlign='center';q.fillText('👆',n.it.x,(f.k==='floor'?yb-f.h:yb-f.h/2)-10)}
+ if(o.title){q.font='bold 26px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='rgba(20,12,24,.55)';const tw=q.measureText(o.title).width+24;q.fillRect(W2/2-tw/2,28,tw,36);q.fillStyle='#fff6d8';q.fillText(o.title,W2/2,56)}
+ q.restore()};
+// the TV shows something when it is on, the fridge opens
+const DF54=drawFurn;drawFurn=function(q,id,x,y,hf){DF54(q,id,x,y,hf);
+ if(id==='tv'&&HM.tv){const t=performance.now()/400;for(let k=0;k<6;k++){q.fillStyle=['#f2c040','#c8282c','#2f8a3a','#6ad0f0','#f4efe3','#8a3ac8'][(k+(t|0))%6];q.fillRect(x-42+k*14,y-98,14,60)}q.fillStyle='rgba(255,255,255,.3)';q.fillRect(x-42,y-98+((t*20)%60),84,3)}
+ if(id==='fridge'&&HM.fridge>0){q.fillStyle='#f8fbff';q.fillRect(x+32,y-136,30,90);q.fillStyle='#bfe8ff';q.fillRect(x-28,y-130,56,36);q.fillStyle='#c8282c';q.fillRect(x-20,y-118,10,14);q.fillStyle='#f2c040';q.fillRect(x-4,y-116,12,12)}
+ if(id==='lantern'&&!HM.lamp){q.fillStyle='rgba(20,20,40,.55)';q.fillRect(x-14,y-20,28,40)}};
+// the loop while the house is open
+function homeTick(now){requestAnimationFrame(homeTick);const scr=$('homeScr');if(!scr||scr.hidden||homeTab!=='mine'&&!homeVisit)return;const dt=Math.min(0.05,(now-(HM.last||now))/1000);HM.last=now;
+ const r=homeRoom();if(!r){return}if(HM.mode!=='live'){return}const W2=r.h.w*80;HM.t+=dt;HM.fridge=Math.max(0,HM.fridge-dt);
+ let mv=0;if(HM.pose==='stand'){const want=(K.r||HM.hold>0?1:0)-(K.l||HM.hold<0?1:0);if(want){mv=want;HM.tx=null}else if(HM.tx!=null){const d=HM.tx-HM.x;if(Math.abs(d)<4)HM.tx=null;else mv=Math.sign(d)}
+  if(mv){HM.face=mv;HM.x=Math.max(30,Math.min(W2-30,HM.x+mv*170*dt))}}
+ HM.run=!!mv;for(const p of HM.fx){p.l-=dt;p.y-=dt*40}HM.fx=HM.fx.filter(p=>p.l>0);
+ if(HM.pose==='sleep'){HM.sleepT+=dt;if(HM.sleepT>4&&!HM.slept){HM.slept=1;toast('نعستي مزيان! ☀️ ضغط «فيق» باش تنوض',2200)}}else HM.slept=0;
+ homeDraw();if(((now/250)|0)!==HM.bt){HM.bt=(now/250)|0;homeBtns()}}
+requestAnimationFrame(homeTick);
+// controls: ◀ ▶ (held), the action button, a tap on the floor walks there; the mode button switches between living and arranging
+(function(){const c=homeCv();if(!c)return;
+ c.addEventListener('pointerdown',e=>{if(HM.mode!=='live'||!homeRoom())return;e.stopImmediatePropagation();const r=homeRoom(),f=homeFit(r.h),rc=c.getBoundingClientRect(),x=((e.clientX-rc.left)*c.width/rc.width-f.ox)/f.s;
+  if(HM.pose!=='stand'){HM.pose='stand';HM.on=null}HM.tx=Math.max(30,Math.min(r.h.w*80-30,x));homeBtns()},true);
+ const hold=(id,v)=>{const b=$(id);if(!b)return;const on=e=>{e.preventDefault();if(HM.pose!=='stand'){HM.pose='stand';HM.on=null}HM.hold=v},off=()=>{if(HM.hold===v)HM.hold=0};
+  b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)};
+ hold('homeL',-1);hold('homeR',1);$('homeDo').addEventListener('click',()=>{startAudio();homeAct()});
+ $('homeMode').addEventListener('click',()=>{HM.mode=HM.mode==='live'?'edit':'live';HM.pose='stand';homeSel=-1;homePlace=null;homeRender()})})();
+const HT54=homeTabUI;homeTabUI=function(){HT54();if(homeVisit)HM.mode='live';homeBtns();if(HM.mode==='live'&&(homeTab==='mine'||homeVisit))setText('homeHint',homeVisit?'كتزور الدار ديال '+homeVisit.name+' · تمشّى وجرّب الحوايج':'تمشّى بـ ◀ ▶ ولا ضغط فالأرض · قرّب لشي حاجة وضغط الزر')};
+const OH54=openHome;openHome=function(){HM.mode='live';HM.pose='stand';HM.x=null;OH54()};
 
 /* =============== LOOP =============== */
 let last=0,acc=0;
