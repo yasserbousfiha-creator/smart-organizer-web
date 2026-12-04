@@ -327,8 +327,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 
     <div class="screen" id="shopScr" hidden>
       <h2>الحانوت</h2>
-      <div class="shopTop"><div class="purse">عندك <span id="shopCash">0</span> درهم <small>· الفلوس كتربحهم فـ«حرب حمّادي»</small></div></div>
-      <div class="tabs" id="shopTabs"><button type="button" data-tab="gun" class="on">السلاح</button><button type="button" data-tab="hat">الطرابش</button><button type="button" data-tab="veh">المركبات</button><button type="button" data-tab="pet">الصحاب</button><button type="button" data-tab="arm">الدروع</button><button type="button" data-tab="xtra">الحروز</button></div>
+      <div class="shopTop"><div class="purse">عندك <span id="shopCash">0</span> درهم <small>· الفلوس كتجمعهم فجميع المراحل</small></div></div>
+      <div class="tabs" id="shopTabs"><button type="button" data-tab="gun" class="on">السلاح</button><button type="button" data-tab="hat">الطرابش</button><button type="button" data-tab="fit">اللبسة</button><button type="button" data-tab="trl">الأثر</button><button type="button" data-tab="veh">المركبات</button><button type="button" data-tab="pet">الصحاب</button><button type="button" data-tab="arm">الدروع</button><button type="button" data-tab="xtra">الحروز</button></div>
       <div class="shop" id="shopList"></div>
       <button class="sec" id="shopBack" type="button">رجوع</button>
     </div>
@@ -353,7 +353,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=41;
+const GAME_VERSION=42;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -2951,22 +2951,22 @@ function itemPic(it,tab){
 function renderShop(){
  const list=$('shopList');if(!list)return;list.innerHTML='';setText('shopCash',String(cashGet()));
  document.querySelectorAll('#shopTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===shopTab));
- const items=shopTab==='arm'?ARMS:shopTab==='gun'?WEAPONS:shopTab==='hat'?HATS:shopTab==='veh'?VEHS:shopTab==='pet'?PETS:EXTRAS,cur=shopTab==='arm'?curArm().id:shopTab==='gun'?curGun().id:shopTab==='hat'?curHat().id:shopTab==='veh'?curVeh().id:shopTab==='pet'?curPet().id:null,cash=cashGet();
+ const items=shopTab==='fit'?FITS:shopTab==='trl'?TRAILS:shopTab==='arm'?ARMS:shopTab==='gun'?WEAPONS:shopTab==='hat'?HATS:shopTab==='veh'?VEHS:shopTab==='pet'?PETS:EXTRAS,cur=shopTab==='fit'?curFit().id:shopTab==='trl'?curTrail().id:shopTab==='arm'?curArm().id:shopTab==='gun'?curGun().id:shopTab==='hat'?curHat().id:shopTab==='veh'?curVeh().id:shopTab==='pet'?curPet().id:null,cash=cashGet();
  for(const it of items){const has=owned(it.id),on=it.id===cur;
   const card=document.createElement('div');card.className='item'+(on?' on':'');card.appendChild(itemPic(it,shopTab));
   const b=document.createElement('b');b.textContent=it.name;card.appendChild(b);
   const p=document.createElement('small');p.textContent=it.desc;card.appendChild(p);
   const bt=document.createElement('button');bt.type='button';
   if(shopTab==='xtra'&&has){bt.textContent='عندك ✓';bt.disabled=true;bt.className='own'}
-  else if(on){bt.textContent=shopTab==='pet'?(it.id==='none'?'هاكا ✓':'معاك ✓'):shopTab==='gun'?'فيدك ✓':shopTab==='veh'?(it.id==='feet'?'هاكا ✓':'راكبو ✓'):'لابسو ✓';bt.disabled=true;bt.className='own'}
-  else if(has){bt.textContent=shopTab==='pet'?(it.id==='none'?'بوحدك':'دّيه معاك'):shopTab==='gun'?'هزّو':shopTab==='veh'?(it.id==='feet'?'نزل':'ركبو'):'لبسو';bt.className='use'}
+  else if(on){bt.textContent=shopTab==='trl'?(it.id==='notrl'?'هاكا ✓':'خدّام ✓'):shopTab==='pet'?(it.id==='none'?'هاكا ✓':'معاك ✓'):shopTab==='gun'?'فيدك ✓':shopTab==='veh'?(it.id==='feet'?'هاكا ✓':'راكبو ✓'):'لابسو ✓';bt.disabled=true;bt.className='own'}
+  else if(has){bt.textContent=shopTab==='trl'?(it.id==='notrl'?'بلا أثر':'شعّلو'):shopTab==='pet'?(it.id==='none'?'بوحدك':'دّيه معاك'):shopTab==='gun'?'هزّو':shopTab==='veh'?(it.id==='feet'?'نزل':'ركبو'):'لبسو';bt.className='use'}
   else{bt.textContent=(it.rep?'حلّو · ':'شري · ')+it.price+' درهم';bt.className='buy'+(cash<it.price?' poor':'')}
   bt.addEventListener('click',()=>shopAct(it));card.appendChild(bt);list.appendChild(card)}}
 function shopAct(it){startAudio();if(it.rep){openBox();return}
- if(!owned(it.id)){const c=cashGet();if(c<it.price){toast('خاصك '+(it.price-c)+' درهم زايدين. سير للحرب وجمعهم',1800);sfx('bonk');return}
+ if(!owned(it.id)){const c=cashGet();if(c<it.price){toast('خاصك '+(it.price-c)+' درهم زايدين. جمعهم فالمراحل',1800);sfx('bonk');return}
   wset('moontrap.cash',String(c-it.price));own(it.id);sfx('buy');toast('مبروك! شريتي '+it.name,1400)}
  else sfx('jump');
- if(shopTab==='gun')wset('moontrap.gun',it.id);else if(shopTab==='hat'){wset('moontrap.hat',it.id);buildSprites()}else if(shopTab==='veh')wset('moontrap.veh',it.id);else if(shopTab==='pet')wset('moontrap.pet',it.id);else if(shopTab==='arm')wset('moontrap.arm',it.id);
+ if(shopTab==='gun')wset('moontrap.gun',it.id);else if(shopTab==='hat'){wset('moontrap.hat',it.id);buildSprites()}else if(shopTab==='veh')wset('moontrap.veh',it.id);else if(shopTab==='pet')wset('moontrap.pet',it.id);else if(shopTab==='arm')wset('moontrap.arm',it.id);else if(shopTab==='fit'){wset('moontrap.fit',it.id);buildSprites()}else if(shopTab==='trl')wset('moontrap.trail',it.id);
  renderShop()}
 
 // ---------- the look: a battlefield in the south, from a hot afternoon to a night of searchlights ----------
@@ -5683,6 +5683,75 @@ function musLabel(){return !MUS.on?'🔇 الموسيقى: طافية':MUS.gn?'�
 const MSONG37=musSong;musSong=function(){const m=MSONG37();if(m&&MUS.gn){m.ch=2;m.s=SONGS[2]}return m};
 musToggle=function(){if(MUS.on&&!MUS.gn)MUS.gn=true;else if(MUS.on){MUS.on=false;MUS.gn=false}else MUS.on=true;wset('moontrap.music',!MUS.on?'0':MUS.gn?'g':'1');MUS.id=-1;const b=$('pMusic');if(b)b.textContent=musLabel()};
 
+// =============== v42: outfits and trails in the shop; dirhams to pick up in every world, not only the war ===============
+// an outfit = new colours for Hammadi's clothes (w, W, and v for a pattern), and maybe new rows 8..12 for the pattern
+const FITS=[
+ {id:'jellaba',name:'الجلابة البيضا',desc:'ديال الأصل، نقية وبيضا',price:0},
+ {id:'jgreen',name:'الجلابة الخضرا',desc:'خضرا بحال الزليج ديال الجامع',price:150,pal:{w:'#3a9a5a',W:'#1e6a3a'}},
+ {id:'jblue',name:'جلابة شفشاون',desc:'زرقا بحال الحيوط ديال المدينة الزرقا',price:220,pal:{w:'#5a9ae8',W:'#2e5ea8'}},
+ {id:'wool',name:'جلابة الصوف',desc:'ديال الجبل، مخطّطة وسخونة',price:300,pal:{w:'#8a6a4a',W:'#5e4630',v:'#c8a878'},rows:['.wwwwwwwww..','.vvvvWvvvvs.','.wwwwWwwww..','..vvvWvvvv..','..wwwWwwww..']},
+ {id:'kgreen',name:'مريول الكورة الخضر',desc:'خضر وبيض، للي كيحماق على الكورة',price:400,pal:{w:'#1f8a4a',W:'#16603a',v:'#f2ede0'},rows:['.wvwvwvwvw..','.wvwvWvwvws.','.wvwvWvwvw..','..vwvWvwvw..','..wvwWwvwv..']},
+ {id:'kred',name:'مريول الكورة الحمر',desc:'حمر وبيض، والمدرّجات كتغنّي',price:400,pal:{w:'#c8282c',W:'#8e1a1f',v:'#f2ede0'},rows:['.wvwvwvwvw..','.wvwvWvwvws.','.wvwvWvwvw..','..vwvWvwvw..','..wvwWwvwv..']},
+ {id:'camo',name:'كسوة العسكر',desc:'مموّهة... للي باغي يتخبّى',price:500,pal:{w:'#6a7a3a',W:'#3e4a22',v:'#9a8a50'},rows:['.wwvwwwvww..','.wvwwWwwvws.','.wwwvWwwww..','..vwwWwvww..','..wwvWwwwv..']},
+ {id:'kaftan',name:'القفطان',desc:'موف بالصفيفة الذهبية، ديال العرس',price:700,pal:{w:'#7a3ab0',W:'#4e2278',v:'#f2c040'},rows:['.wwwwvwwww..','.wwwwvwwwws.','.wwwwvwwww..','..wwwvwwww..','..wwvvvwww..']},
+ {id:'selham',name:'السلهام الكحل',desc:'كحل بالخيط الذهبي، ديال الفرسان',price:900,pal:{w:'#1e1a26',W:'#0c0a12',v:'#e0b040'},rows:['.vwwwwwwwv..','.vwwwWwwwvs.','.vwwwWwwwv..','..vwwWwwv...','..vvvvvvvv..']},
+ {id:'space',name:'كسوة الفضاء',desc:'بيضا وزرقا، من القمر حتى للمريخ',price:1200,pal:{w:'#e8ecf2',W:'#9aa4b8',v:'#3a86e0'},rows:['.wwwwwwwww..','.wvvvWwwwws.','.wvvvWwwww..','..wwwWwwww..','..vvvvvvvv..']},
+ {id:'goldj',name:'الجلابة الذهبية',desc:'كتلمع... للي جمع الفلوس بزّاف',price:2500,pal:{w:'#f2c040',W:'#b8861c',v:'#fff0a0'},rows:['.wwvwwwwvw..','.wwwwWwvwws.','.wvwwWwwww..','..wwwWvwww..','..wvwWwwvw..']}];
+// a trail = what Hammadi leaves behind him when he runs or jumps
+const TRAILS=[
+ {id:'notrl',name:'بلا أثر',desc:'حمّادي كيمشي بلا ما يخلّي حتى حاجة',price:0},
+ {id:'stars',name:'النجوم',desc:'نجيمات صغار كيلمعو موراك',price:200,cols:['#fff6c0','#ffd040','#ffffff'],up:-40},
+ {id:'zellige',name:'الزليج',desc:'مربعات ديال الزليج بالألوان ديال البلاد',price:350,cols:['#1f7a5a','#2b5d9c','#f4efe3','#f2b33d','#c8282c'],sz:4,g:0.4},
+ {id:'roses',name:'الورد',desc:'ورد قلعة مݣونة كيطيح موراك',price:450,cols:['#f07ab0','#e0407a','#ffc0d8'],g:0.12,drift:1},
+ {id:'fire',name:'العافية',desc:'رجليك كيشعلو... ولكن ما كيحرقوش',price:600,cols:['#ffcf4a','#ff7a1a','#c8300c'],up:-90,g:-0.15},
+ {id:'bubbles',name:'الكشكوشة',desc:'كور ديال الصابون كيطيرو موراك',price:750,cols:['rgba(180,230,255,.8)','rgba(220,240,255,.7)'],up:-50,g:-0.1,sz:5},
+ {id:'rainbow',name:'قوس قزح',desc:'جميع الألوان، واحد من بعد واحد',price:1000,rainbow:1},
+ {id:'cash',name:'الفلوس',desc:'كتطيّح الدراهم موراك... غير للزواق',price:1600,cols:['#ffd85a','#f2b33d','#fff0a0'],g:0.5,sz:4}];
+function curFit(){try{const id=wget('moontrap.fit','jellaba');return FITS.find(f=>f.id===id&&owned(id))||FITS[0]}catch(e){return{}}}
+function curTrail(){try{const id=wget('moontrap.trail','notrl');return TRAILS.find(f=>f.id===id&&owned(id))||TRAILS[0]}catch(e){return{id:'notrl'}}}
+const OW42=owned;owned=function(id){if(id==='jellaba'||id==='notrl')return true;return OW42(id)};
+// the pictures in the shop: Hammadi in the outfit; Hammadi with his trail behind him
+function fitSprite(fit){const pal=Object.assign({},PAL,fit.pal||{},curHat().pal||{}),rows=(curHat().rows||BODY.slice(0,4)).concat(BODY.slice(4,8),fit.rows||BODY.slice(8),LEGS.idle);const[c,g]=mk(12,16);
+ rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}));return c}
+const IP42=itemPic;itemPic=function(it,tab){
+ if(tab==='fit'){const[c,g]=mk(90,60);c.className='pic veh';g.imageSmoothingEnabled=false;g.drawImage(fitSprite(it),33,4,24,32*1.6);return c}
+ if(tab==='trl'){const[c,g]=mk(90,60);c.className='pic veh';g.imageSmoothingEnabled=false;
+  if(it.id!=='notrl')for(let k=0;k<26;k++){const u=k/26,x=8+u*44,y=40+Math.sin(u*9)*6-(it.up?u*-0.2:0)+(it.g>0.3?(1-u)*8:0);g.globalAlpha=0.3+0.7*u;g.fillStyle=it.rainbow?`hsl(${k*28},90%,62%)`:it.cols[k%it.cols.length];const s=it.sz||3;
+   if(it.id==='bubbles'){g.strokeStyle=g.fillStyle;g.beginPath();g.arc(x,y-6,s*(0.5+u*0.6),0,7);g.stroke()}else g.fillRect(x,y-(k%3)*4,s,s)}
+  g.globalAlpha=1;if(SPR.idle)g.drawImage(SPR.idle,56,10,24,32*1.4);return c}
+ return IP42(it,tab)};
+// the trail: a few particles a second while Hammadi moves
+function trailStep(dt){const tr=curTrail();if(!tr||tr.id==='notrl'||state!=='play'||!L)return;const mv=Math.abs(P.vx)>30||!P.on;if(!mv)return;
+ L.trlA=(L.trlA||0)+dt*(P.on?38:26);while(L.trlA>=1){L.trlA--;const col=tr.rainbow?`hsl(${(L.t*240+Math.random()*40)%360|0},90%,62%)`:tr.cols[Math.random()*tr.cols.length|0];
+  parts.push({x:P.x+P.w/2-P.face*7+(Math.random()-0.5)*8,y:P.y+P.h-4-Math.random()*(P.on?6:18),vx:-P.face*(20+Math.random()*30)+(tr.drift?(Math.random()-0.5)*60:0),vy:(tr.up||0)+(Math.random()-0.5)*30,l:0.45+Math.random()*0.35,col,sz:tr.sz||(Math.random()<0.5?2:3),g:tr.g!=null?tr.g:0})}}
+// ---- dirhams in every world: a dozen coins on the ledges of each screen, one big one at the top; banked at the door ----
+function goldSpawn(){if(!L||M.shoot||M.secret)return;L.gc=[];L.gcGot=0;L.gcp=[];
+ const occ=new Set();for(const b of L.blocks)if(b.c>=0)occ.add(b.c+','+b.r);const spk=new Set();for(const s of L.spikes||[])spk.add(Math.floor(s.x/T)+','+Math.floor(s.y/T));
+ const cand=[];for(const b of L.blocks){if(b.c<0||b.ghost||b.kind==='fake')continue;const up=M.flip?b.r+1:b.r-1;if(up<1||up>ROWS-2||occ.has(b.c+','+up)||spk.has(b.c+','+up))continue;
+  const x=b.c*T+16,y=M.flip?(b.r+1)*T+16:b.r*T-16;if(L.door&&Math.abs(L.door.x+16-x)<2*T&&Math.abs(L.door.y-y)<3*T)continue;if(Math.abs(P.x+P.w/2-x)<2*T&&Math.abs(P.y-y)<2*T)continue;cand.push({x,y})}
+ if(!cand.length)return;let sd=(lv*7919+(L.st||0)*131+[...String(mode)].reduce((a,ch)=>a*31+ch.charCodeAt(0),7))%2147483647||1;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ for(let k=cand.length-1;k>0;k--){const j=r()*(k+1)|0;[cand[k],cand[j]]=[cand[j],cand[k]]}
+ const n=Math.min(12,Math.max(4,cand.length/5|0)),pick=cand.slice(0,n);let top=pick[0];for(const p of cand)if(M.flip?p.y>top.y:p.y<top.y)top=p;
+ for(const p of pick)if(p!==top)L.gc.push({x:p.x,y:p.y,v:1,t:r()*6,got:false});L.gc.push({x:top.x,y:top.y,v:5,t:0,got:false,big:true})}
+function goldStep(dt){if(!L||!L.gc)return;const px=P.x+P.w/2,py=P.y+P.h/2,mag=owned('magnet');
+ for(const c of L.gc){c.t+=dt;if(c.got)continue;const dx=px-c.x,dy=py-c.y,d=Math.hypot(dx,dy);
+  if(mag&&d<110&&state==='play'){c.x+=dx/d*Math.min(d,dt*420);c.y+=dy/d*Math.min(d,dt*420)}
+  if(state==='play'&&d<(c.big?22:18)){c.got=true;L.gcGot+=c.v;L.gcp.push({x:c.x,y:c.y-6,t:0,txt:'+'+c.v});sfx('coin');for(let k=0;k<(c.big?14:6);k++)parts.push({x:c.x,y:c.y,vx:(Math.random()-0.5)*160,vy:-60-Math.random()*120,l:0.4,col:k%2?'#ffd85a':'#fff0a0',sz:2,g:0.3});warHUD()}}
+ for(const p of L.gcp)p.t+=dt;L.gcp=L.gcp.filter(p=>p.t<0.8)}
+function goldDraw(){if(!L||!L.gc)return;for(const c of L.gc){if(c.got)continue;const s=c.big?9:6,k=Math.max(0.18,Math.abs(Math.cos(c.t*4+c.x*0.1))),y=c.y+Math.sin(c.t*3)*2;
+  if(c.big){const g=cx.createRadialGradient(c.x,y,2,c.x,y,26);g.addColorStop(0,'rgba(255,220,100,.45)');g.addColorStop(1,'rgba(255,220,100,0)');cx.fillStyle=g;cx.fillRect(c.x-26,y-26,52,52)}
+  cx.fillStyle='#b8861c';cx.beginPath();cx.ellipse(c.x,y,s*k,s,0,0,7);cx.fill();cx.fillStyle='#ffd85a';cx.beginPath();cx.ellipse(c.x,y,(s-1.5)*k,s-1.5,0,0,7);cx.fill();
+  if(k>0.6){cx.fillStyle='#fff6c8';cx.fillRect(c.x-1,y-s+3,2,2)}}
+ cx.font='bold 13px Tajawal,sans-serif';cx.textAlign='center';for(const p of L.gcp){cx.globalAlpha=Math.max(0,1-p.t/0.8);cx.fillStyle='#1d1420';cx.fillText(p.txt,p.x+1,p.y-p.t*40+1);cx.fillStyle='#ffd85a';cx.fillText(p.txt,p.x,p.y-p.t*40)}cx.globalAlpha=1}
+const LL42=loadLevel;loadLevel=function(i,a,s){const r=LL42(i,a,s);try{goldSpawn()}catch(e){}warHUD();return r};
+const UP42=update;update=function(dt){UP42(dt);try{goldStep(dt);trailStep(dt)}catch(e){}};
+const DP42=drawPlayer;drawPlayer=function(){goldDraw();DP42()};
+// the door banks what was picked up (lost on a death), plus a prize for the level: 15 the first time, 3 after
+const WL42=winLevel;winLevel=function(){if(!M.shoot&&!M.secret&&L&&L.gc){const i=lv,first=prog.best[i]==null,stage=L.ns>1&&L.st<L.ns-1,got=L.gcGot||0;
+  if(stage)RUN.gold=(RUN.gold||0)+got;else{const pick=(RUN.gold||0)+got,tot=pick+(first?15:3);RUN.gold=0;if(tot>0){cashAdd(tot);setTimeout(()=>toast('💰 +'+tot+' درهم'+(pick?' ('+pick+' جمعتي، و'+(first?15:3)+' جايزة)':''),1800),700)}}}
+ return WL42()};
+const WH42=warHUD;warHUD=function(){if(M.shoot)return WH42();const el=$('cashStat');if(!el)return;el.hidden=!!M.secret;const p=(L&&L.gcGot||0)+(RUN&&RUN.gold||0);setText('cash',cashGet()+(p?' +'+p:''));const b=$('cash');if(b&&b.classList)b.classList.toggle('hot',p>0)};
+
 const KB='<kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> ';
 const MODES={
  city:{key:'moontrap.v1',levels:CLASSIC,title:'مدينة تازة',theme:'city',flip:false,
@@ -7160,7 +7229,7 @@ const SPRQ={};
 function buildSprites(){
  // the golden fez: the prize for every chest of the hammam
  // and since the war: the fez (or turban, or crown) bought in the shop
- const hat=curHat(),pal=Object.assign({},PAL,hat.pal||{}),body=(hat.rows||BODY.slice(0,4)).concat(BODY.slice(4));
+ const hat=curHat(),fit=curFit(),pal=Object.assign({},PAL,fit.pal||{},hat.pal||{}),body=(hat.rows||BODY.slice(0,4)).concat(BODY.slice(4,8),fit.rows||BODY.slice(8));
  for(const k in LEGS){const rows=body.concat(LEGS[k]);const[c,g]=mk(12,16),[cq,gq]=mk(12,16);
   rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1);gq.fillStyle=PALQ[ch]||PALQ.r;gq.fillRect(x,y,1,1)}}));SPR[k]=c;SPRQ[k]=cq}
  const[c,g]=mk(12,4);body.slice(0,4).forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}));SPR.fez=c;
@@ -8526,7 +8595,7 @@ window.GAME_VERSION=GAME_VERSION;
 let last=0,acc=0;
 function frame(now){const d=Math.min(0.05,(now-last)/1000);last=now;acc+=d*(SLOW>0?0.33:1);SLOW=Math.max(0,SLOW-d);const st=1/120;if(paused)acc=0;while(acc>=st){update(st);acc-=st}if(L)updCam(d);render();requestAnimationFrame(frame)}
 
-window.__MT={bindInput:()=>bindInput(),dly:(k,v)=>dly(k,v),dlyGet:()=>dlyGet(),survEnd:()=>survEnd(),openBox:()=>openBox(),VI:i=>VI(i),get SECRET(){return SECRET},get MUS(){return MUS},musTick:()=>musTick(),get prog(){return prog},warWin:i=>warWin(i),showDaily:()=>showDaily(),showLevels:()=>showLevels(),get state(){return state},set state(v){state=v},startRace:i=>startRace(i),get RACE(){return RACE},warShield:()=>warShield(),musToggle:()=>musToggle(),musSong:()=>musSong(),get VEHS(){return VEHS},shopAll:()=>{for(const t of ['gun','hat','veh','arm','pet','xtra']){shopTab=t;renderShop()}return WEAPONS.map(w=>w.id+':'+w.price).join(' ')},get LEVELS(){return LEVELS},setMode,loadLevel,update,render,updCam,P,K,get attempts(){return attempts},get L(){return L},get state(){return state},set state(v){state=v}};
+window.__MT={bindInput:()=>bindInput(),get FITS(){return FITS},get TRAILS(){return TRAILS},get parts(){return parts},winLevel:()=>winLevel(),buildSprites:()=>buildSprites(),buy:(tab,id)=>{shopTab=tab;const it=(tab==='fit'?FITS:TRAILS).find(x=>x.id===id);shopAct(it)},dly:(k,v)=>dly(k,v),dlyGet:()=>dlyGet(),survEnd:()=>survEnd(),openBox:()=>openBox(),VI:i=>VI(i),get SECRET(){return SECRET},get MUS(){return MUS},musTick:()=>musTick(),get prog(){return prog},warWin:i=>warWin(i),showDaily:()=>showDaily(),showLevels:()=>showLevels(),get state(){return state},set state(v){state=v},startRace:i=>startRace(i),get RACE(){return RACE},warShield:()=>warShield(),musToggle:()=>musToggle(),musSong:()=>musSong(),get VEHS(){return VEHS},shopAll:()=>{for(const t of ['gun','hat','fit','trl','veh','arm','pet','xtra']){shopTab=t;renderShop()}return WEAPONS.map(w=>w.id+':'+w.price).join(' ')},get LEVELS(){return LEVELS},setMode,loadLevel,update,render,updCam,P,K,get attempts(){return attempts},get L(){return L},get state(){return state},set state(v){state=v}};
 
 function start(data){
  try{const sm=localStorage.getItem('moontrap.mode');if(sm&&MODES[sm])setMode(sm)}catch(e){}
