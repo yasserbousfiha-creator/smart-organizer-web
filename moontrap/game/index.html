@@ -339,7 +339,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       </div>
       <div class="modes wgrp" data-group="car" hidden>
         <button class="mode" type="button" data-mode="cars"><b>سباق الطوموبيلات</b><small>20 سباق · سالي قبل الوقت</small><i>جديد</i></button>
-        <button class="mode shopb" type="button" id="garBtn"><span class="em">🔧</span><b>الكراج</b><small>10 طوموبيلات للبيع</small></button>
+        <button class="mode shopb" type="button" id="garBtn"><span class="em">🔧</span><b>الكراج</b><small>60 طوموبيل للبيع</small></button>
       </div>
       <div class="modes wgrp" data-group="ma" hidden>
         <button class="mode" type="button" data-mode="city"><b>تازة</b><small>20 مرحلة · كتقفز</small><i hidden>جديد</i></button>
@@ -471,7 +471,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=48;
+const GAME_VERSION=49;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -3327,7 +3327,7 @@ function killFoe(f){const w=L.war;f.hp=0;if(KILLX[f.type]){KILLX[f.type](f);retu
  if(DYING[f.type]){f.dying=DYING[f.type];f.bt=0;sfx('roar');if(BOSSN[f.type])SLOW=1.6;return}
  // a man: knocked into the air, his helmet flies off
  f.dead=true;w.kills++;onKill(f);coins(f.x,f.y-16,f.val);
- const c={war:true,kind:'corpse',type:f.type,x:f.x,y:f.y,r:0,t:0,rot:0,vx:(f.x>=pcx()?1:-1)*(90+Math.random()*60),vy:-430,face:f.face,para:false};
+ const c={war:true,kind:'corpse',type:f.type,src:f,x:f.x,y:f.y,r:0,t:0,rot:0,vx:(f.x>=pcx()?1:-1)*(90+Math.random()*60),vy:-430,face:f.face,para:false};
  c.upd=(c,dt)=>{c.vy+=1500*dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=dt*7*Math.sign(c.vx);if(c.t>2)c.dead=true};c.box=()=>null;L.saws.push(c);
  burst(f.x,f.y-16,'#efe2c4',8,0.4);sfx('grunt')}
 function vehDie(s,dt){s.dying-=dt;s.bt-=dt;
@@ -3409,6 +3409,7 @@ const SOLD={shirt:'#6b7a3a',sh2:'#55622c',pants:'#4e5a2a',boot:'#2a2018',helm:'#
 const GREN={shirt:'#8a7a48',sh2:'#6e6038',pants:'#5e5232',boot:'#2a2018',helm:'#6a4a2a',helm2:'#4e3620',skin:'#c89060',belt:'#3a2a18'};
 const KNIF={shirt:'#2a2a30',sh2:'#1a1a20',pants:'#4a3a2a',boot:'#2a2018',helm:'#c0302a',helm2:'#8e1a1f',skin:'#c88a58',belt:'#5a3a20'};
 // a man of the general's army, feet at (0,0), facing +x
+const MANT={rifle:1,gren:1,knife:1,sniper:1,shield:1,flamer:1,frog:1,ninja:1,axe:1,sayaf:1};
 function drawMan(s,type){const P0=type==='gren'?GREN:type==='knife'?KNIF:type==='sniper'?SNIP:type==='shield'?SHLD:type==='flamer'?FLAM:type==='frog'?FROG:type==='ninja'?NINJ:type==='axe'?AXEM:type==='sayaf'?SAYF:SOLD,mv=s.mv,l=mv?Math.round(Math.sin(s.t*(mv>1?18:11))*3):0;
  WR(P0.pants,-5+l,-11,4,9);WR(P0.pants,1-l,-11,4,9);WR(P0.boot,-6+l,-3,6,3);WR(P0.boot,0-l,-3,6,3);
  WR(P0.shirt,-6,-23,12,13);WR(P0.sh2,-6,-23,3,13);WR(P0.belt,-6,-12,12,2);
@@ -3492,7 +3493,7 @@ function drawBoss(s,x,y){cx.save();cx.translate(x,y);cx.scale(s.face,1);const st
 function drawWarThing(s){
  switch(s.kind){
  case 'foe':drawFoe(s);return;
- case 'corpse':{cx.save();cx.translate(s.x,s.y-14);cx.rotate(s.rot);cx.translate(0,14);cx.scale(s.face,1);cx.globalAlpha=Math.max(0,Math.min(1,(2-s.t)*2));drawMan(s,s.type);cx.restore();cx.globalAlpha=1;return}
+ case 'corpse':{cx.save();cx.translate(s.x,s.y-14);cx.rotate(s.rot);cx.translate(0,14);cx.globalAlpha=Math.max(0,Math.min(1,(2-s.t)*2));if(s.src&&!MANT[s.type]){/* v49: a dog, a fire ghoul, a bat... falls as itself, not as a soldier */const g=Object.assign({},s.src,{x:0,y:0,hf:0,dying:0,air:false,dead:false,mv:0,fl:0,hp:s.src.max||1,max:s.src.max||1,face:s.face});try{drawFoe(g)}catch(e){}}else{cx.scale(s.face,1);drawMan(s,s.type)}cx.restore();cx.globalAlpha=1;return}
  case 'axe':drawAxe(s);return;
  case 'ebul':{if(s.star){drawStar(s);return}cx.save();cx.translate(s.x,s.y);cx.rotate(s.rot);cx.fillStyle='rgba(255,150,60,.35)';cx.fillRect(-9,-3,14,6);cx.fillStyle='#ffd070';cx.fillRect(-5,-2,8,4);cx.fillStyle='#fff8e0';cx.fillRect(0,-1,4,2);cx.restore();return}
  case 'gnd':{cx.fillStyle='#3e4a22';cx.beginPath();cx.arc(s.x,s.y,5,0,7);cx.fill();cx.fillStyle='#5e6a32';cx.fillRect(s.x-2,s.y-4,3,2);if(((s.t*14)|0)%2){cx.fillStyle='#ff5a2a';cx.fillRect(s.x-1,s.y-8,3,3)}return}
@@ -9520,17 +9521,78 @@ const NRU47=netRoomUI;netRoomUI=function(){const R=NET.room;if(R)netSrcFill(R.cf
 // Finish before the clock runs out, or the car stops dead and the race starts again from the line.
 const SEGL=200,RDW=2000,CAMH=1000,CAMD=1/Math.tan(50*Math.PI/180),PZ=CAMH*CAMD,DRAWD=160,LANES=3,HWX=W/2;
 // ---- the garage: ten cars, from the family car to the rocket (top = units per second; 60 units = 1 km/h on the meter) ----
-const CARS2=[
- {id:'old',name:'طوموبيل الوالد',desc:'قديمة وبطيئة، ولكن ما كتخليكش فالطريق',price:0,top:9000,acc:0.55,grip:0.62,nit:1.2,look:'sedan',col:'#d8cfb4'},
- {id:'pickup',name:'البيكوب الزرقا',desc:'ديال الفلاحة: قوية شوية وكتمشي',price:300,top:9700,acc:0.6,grip:0.68,nit:1.5,look:'pickup',col:'#2b6dbc'},
- {id:'ptaxi',name:'الطاكسي الصغير',desc:'الطاكسي الحمر: زربان وكيدخل فين ما بغا',price:650,top:10400,acc:0.7,grip:0.72,nit:2,look:'taxi',col:'#c8282c'},
- {id:'jeep',name:'الجيب ديال الصحرا',desc:'خارج الطريق ما كيتقلقش، والرملة ما كتحبسوش',price:1000,top:11000,acc:0.72,grip:0.8,nit:2,look:'jeep',col:'#8a7a44',off:0.6},
- {id:'sport',name:'الرياضية الصفرا',desc:'خفيفة وزربة، والنيترو ديالها كيدوم',price:1500,top:11800,acc:0.82,grip:0.8,nit:2.5,look:'sport',col:'#f2c030'},
- {id:'rally',name:'طوموبيل الرالي',desc:'كتلصق فالدورات، وفالتراب كتطير',price:2100,top:12500,acc:0.86,grip:0.92,nit:3,look:'rally',col:'#f4efe3',off:0.55},
- {id:'corsa',name:'الكورسا الحمرا',desc:'ديال الحلبات: السرعة قبل كلشي',price:2800,top:13300,acc:0.92,grip:0.88,nit:3,look:'sport2',col:'#d02a2a'},
- {id:'super',name:'السوبركار الكحلة',desc:'لاصقة فالأرض، وكتسمعها من بعيد',price:3600,top:14200,acc:1,grip:0.93,nit:3.5,look:'super',col:'#25252e'},
- {id:'f1',name:'الفورمولا',desc:'الدورات ولّاو ساهلين، والسرعة ما عندهاش حد',price:4500,top:15200,acc:1.12,grip:1,nit:4,look:'f1',col:'#1f7a5a'},
- {id:'rocket',name:'الصاروخ',desc:'فيه محرك ديال الطيارة: النيترو ديالو ما كيساليش',price:6000,top:16500,acc:1.2,grip:1,nit:6,look:'rocket',col:'#7a3ac8'}];
+// v49: sixty cars, from the family car to the car of Hammadi and Fatna. The speeds go from 8000 to 13000 (133 to 217 km/h on the meter);
+// each car's numbers come from its place in the list, with a little of its kind (a jeep is good off the road, a formula holds the bends, a rocket has a long nitro)
+const CARDEF=[
+ ['old','طوموبيل الوالد','sedan','#d8cfb4','','قديمة وبطيئة، ولكن ما كتخليكش فالطريق'],
+ ['mini','الصغيرة البيضا','sedan','#f0ece4','','صغيرة وخفيفة، كتدخل بين الطوموبيلات'],
+ ['pickup','البيكوب الزرقا','pickup','#2b6dbc','','ديال الفلاحة: قوية شوية وكتمشي'],
+ ['school','طوموبيل لكول','van','#f2c030','','الدراري كيغنيو فيها، وهي كتمشي بشوية'],
+ ['ptaxi','الطاكسي الصغير','taxi','#c8282c','','الطاكسي الحمر: زربان وكيدخل فين ما بغا'],
+ ['gtaxi','الطاكسي الكبير','taxi','#e8e0cc','','ستة ديال البلايص، وما كيوقفش'],
+ ['fpick','بيكوب الفلاح','pickup','#6a8a3a','','عامرة بالخضرة، وما كتخافش من التراب'],
+ ['green','الخضرا ديال الحومة','sedan','#1f7a5a','flag','الحومة كاملة كتعرفها'],
+ ['blue','الزرقا ديال شفشاون','sedan','#4a8ad8','','بلون الحيوط ديال شفشاون'],
+ ['amb','لامبيلانص','van','#f4f4f4','amb','كتوصل فالوقت ديما'],
+ ['jeep','الجيب ديال الصحرا','jeep','#8a7a44','','خارج الطريق ما كيتقلقش، والرملة ما كتحبسوش'],
+ ['wjeep','جيب الغابة','jeep','#3a5a32','','بين الشجر بحال فالطريق'],
+ ['police','طوموبيل البوليس','sedan','#2a4a8a','police','الضو الزرق والحمر: الكل كيوسّع ليها'],
+ ['orange','البرتقالية','sport','#f08a30','','بلون الليمون ديال بركان'],
+ ['sport','الرياضية الصفرا','sport','#f2c030','','خفيفة وزربة، والنيترو ديالها كيدوم'],
+ ['pink','الوردية','sport','#e86aa0','','بلون الورد ديال قلعة مكونة'],
+ ['sand','جيب الرملة','jeep','#d8b070','','الكثبان ديال مرزوكة ساهلين عليها'],
+ ['mint','النعناع','sport','#5ad0a0','','خضرا بحال أتاي'],
+ ['flagc','طوموبيل المنتخب','sport2','#c8282c','flag','ديما مغرب!'],
+ ['rally','طوموبيل الرالي','rally','#f4efe3','','كتلصق فالدورات، وفالتراب كتطير'],
+ ['dakar','رالي الصحرا','rally','#f2c030','','من طنجة حتى الكويرة'],
+ ['snowr','رالي الثلج','rally','#c8e0f4','','فوق الجليد ما كتزلقش بزاف'],
+ ['corsa','الكورسا الحمرا','sport2','#d02a2a','','ديال الحلبات: السرعة قبل كلشي'],
+ ['bcorsa','الكورسا الزرقا','sport2','#2b5dbc','stripe','بحال البحر ديال الحسيمة'],
+ ['gcorsa','الكورسا الخضرا','sport2','#1f9a5a','stripe','خضرا بحال الأطلس'],
+ ['purple','البنفسجية','sport','#8a3ac8','wing','الجنحة اللور كتلصقها فالأرض'],
+ ['night','طوموبيل الليل','sport2','#1a1a3a','neon','الضو الزرق تحتها كيبان من بعيد'],
+ ['firec','طوموبيل النار','sport','#c83a1a','fire','النار مرسومة عليها... وفالمحرك'],
+ ['desertk','ملك الصحرا','jeep','#c8803a','fire','الجيب اللي ما كيتحبس فحتى بلاصة'],
+ ['atlas','الأطلس','rally','#5a6a8a','','طلعات وهبطات، هادي هي الخدمة ديالها'],
+ ['super','السوبركار الكحلة','super','#25252e','','لاصقة فالأرض، وكتسمعها من بعيد'],
+ ['wsuper','السوبركار البيضا','super','#f0f0f4','','بيضا بحال كازا'],
+ ['rsuper','السوبركار الحمرا','super','#c8202a','','حمرا بحال مراكش'],
+ ['gsuper','السوبركار الخضرا','super','#3ac85a','neon','الضو الخضر تحتها'],
+ ['casa','كازا فالليل','super','#2a2a6a','neon','الطريق السيار ديالها بوحدها'],
+ ['sahara','الصحراوية','rally','#e0a050','flag','الرملة والريح ما كيحبسوهاش'],
+ ['wave','الموجة','sport2','#2a9ad8','stripe','بحال الموجة ديال الصويرة'],
+ ['zellij','الزليج','super','#1f7a5a','zellij','مزوّقة بالزليج ديال فاس'],
+ ['argan','الأركانة','sport','#8a5a2a','gold','غالية بحال الزيت ديال أركان'],
+ ['tbolt','البرق','super','#f2e030','fire','كتدوز قبل ما تسمعها'],
+ ['f1','الفورمولا الخضرا','f1','#1f7a5a','','الدورات ولّاو ساهلين'],
+ ['rf1','الفورمولا الحمرا','f1','#c8282c','',''],
+ ['bf1','الفورمولا الزرقا','f1','#2b5dbc','',''],
+ ['yf1','الفورمولا الصفرا','f1','#f2c030','',''],
+ ['kf1','الفورمولا الكحلة','f1','#2a2a30','gold','الذهب على الكحل'],
+ ['ghost','الشبح','super','#e8e8f8','neon','كتبان وتغبر'],
+ ['falcon','الصقر','super','#8a6a3a','wing','كتهبط على الطريق بحال الصقر'],
+ ['lion','سبع الأطلس','super','#d8a030','gold','كتزأر فالطريق'],
+ ['comet','المذنّب','rocket','#3a8ad8','','فيه محرك ديال الطيارة'],
+ ['rocket','الصاروخ','rocket','#7a3ac8','','فيه محرك ديال الطيارة: النيترو ديالو طويل'],
+ ['star','النجمة','f1','#f4f4f4','flag','النجمة الخضرا على البيض'],
+ ['dragon','التنين','rocket','#c8282c','fire','كيخرج النار من اللور'],
+ ['jinn','الجن','super','#5a1a8a','neon','من حمّام الجن، نيشان للطريق'],
+ ['moonc','طوموبيل القمر','rocket','#c8d0e0','neon','جات من القمر'],
+ ['grocket','الصاروخ الذهبي','rocket','#d8a830','gold',''],
+ ['shamhar','شمهروش','rocket','#2a0a3a','fire','ملك الجنون عطاها ليك'],
+ ['mstar','النجمة الخضرا','rocket','#1f7a5a','flag',''],
+ ['king','ملك الطريق','super','#d8b030','gold','حتى واحد ما كيدوز قدامها'],
+ ['ufo','الصحن الطاير','rocket','#4ad0c8','neon','ما كتلمسش الأرض تقريبا'],
+ ['hf','طوموبيل حمّادي وفاطنة','rocket','#c8282c','flag','أحسن طوموبيل فالمغرب: ديالكم']];
+const CARS2=CARDEF.map((d,k)=>{const r=k/(CARDEF.length-1),lk=d[2];
+ const c={id:d[0],name:d[1],look:lk,col:d[3],deco:d[4],desc:d[5]||'أزرب من اللي قبلها',top:Math.round((8000+5000*r)/10)*10,
+  acc:+(0.55+0.6*r+(lk==='sport'||lk==='sport2'?0.04:lk==='f1'?0.06:lk==='van'?-0.05:0)).toFixed(2),
+  grip:+Math.min(1,0.62+0.36*r+(lk==='rally'||lk==='f1'?0.05:lk==='van'||lk==='pickup'?-0.04:0)).toFixed(2),
+  nit:+(1.2+3*r+(lk==='rocket'?1.5:0)).toFixed(1),price:k?Math.max(100*k,Math.round(9000*Math.pow(r,1.6)/50)*50):0};
+ if(lk==='jeep'||lk==='pickup')c.off=0.6;if(lk==='rally')c.off=0.55;return c});
+// the speed each race was set for (tier 0 = the family car, tier 9 = the best cars)
+const TIER=[8000,8500,9000,9500,10000,10600,11200,11800,12400,13000];
+const tierCar=t=>CARS2.find(c=>c.top>=TIER[t])||CARS2[CARS2.length-1];
 const kmh=v=>Math.round(v/60);
 function carList(){try{const a=JSON.parse(wget('moontrap.cars','[]'));return Array.isArray(a)?a:[]}catch(e){return[]}}
 function carOwned(id){return id==='old'||carList().includes(id)}
@@ -9570,13 +9632,14 @@ const CRACES=[
  ['الأطلس الكبير فالثلج','snow',2400,0.9,0.9,10,9,'الدورات، الطلعات، والجليد: كلشي'],
  ['الرالي ديال الصحرا','desert',2700,0.8,1,12,9,'السباق الكبير! غير الأبطال كيوصلو']];
 // the time on the clock: the length driven at 78% (the first race) to 91% (the last) of the top speed of the car the race was set for, plus 4 s (8 s in the first five)
-const raceTime=c=>{const i=CRACES.indexOf(c);return Math.round(c[2]*SEGL/(CARS2[c[6]].top*(0.78+0.007*i))+4+(i<5?4:0))};
+const raceTime=c=>{const i=CRACES.indexOf(c);return Math.round(c[2]*SEGL/(TIER[c[6]]*(0.78+0.007*i))+4+(i<5?4:0)+(c[1]==="snow"||c[1]==="nsnow"?3:0))};
 const CARS=CRACES.map((c,i)=>({name:c[0],sc:c[1],n:c[2],cu:c[3],hi:c[4],tr:c[5],need:c[6],time:raceTime(c),
- hype:c[7]+' · الوقت: '+raceTime(c)+' ثانية'+(c[6]?' · مزيان تكون عندك «'+CARS2[c[6]].name+'» ولا أحسن':''),
+ hype:c[7]+' · الوقت: '+raceTime(c)+' ثانية'+(c[6]?' · مزيان تكون عندك «'+tierCar(c[6]).name+'» ولا أحسن':''),
  map:(F,S)=>{F('#',0,29,15,16);S('P',2,14);S('D',27,14)},setup:()=>{},
- hint:a=>a>=2&&CARS2.indexOf(curCar())<c[6]?'الطوموبيل ديالك بطيئة على هاد السباق: شري «'+CARS2[c[6]].name+'» من الكراج (⏸ ← الكراج)':null}));
+ hint:a=>a>=2&&curCar().top<TIER[c[6]]?'الطوموبيل ديالك بطيئة على هاد السباق: شري «'+tierCar(c[6]).name+'» ولا أحسن من الكراج (⏸ ← الكراج)':null}));
+// v49: the garage has sixty cars now
 MODES.cars={key:'moontrap.cars.v1',levels:CARS,title:'سباق الطوموبيلات',theme:'city',flip:false,cars:true,
- desc:'حمّادي وفاطنة ركبو فالطوموبيل! 20 سباق فطرقان المغرب، من تازة حتى الرالي ديال الصحرا. كل سباق عندو وقت: إلا ما وصلتيش قبل ما يسالي، كتموت وكتعاود من اللول. فالطريق كاين 5 ديال المنافسين، الطاكسيات، الطوبيسات والكاروسات. جمع الدراهم فالطريق، وكل ما جيتي الأول كتربح فلوس أكثر. بالفلوس شري طوموبيلات أزرب من الكراج ديال السباق.',
+ desc:'حمّادي وفاطنة ركبو فالطوموبيل! 20 سباق فطرقان المغرب، من تازة حتى الرالي ديال الصحرا. كل سباق عندو وقت: إلا ما وصلتيش قبل ما يسالي، كتموت وكتعاود من اللول. فالطريق كاين 5 ديال المنافسين، الطاكسيات، الطوبيسات والكاروسات. جمع الدراهم فالطريق، وكل ما جيتي الأول كتربح فلوس أكثر. بالفلوس شري طوموبيلات أزرب من الكراج ديال السباق: فيه 60 طوموبيل.',
  keys:'<kbd>←</kbd> <kbd>→</kbd> للتوجيه · <kbd>↑</kbd> ولا <kbd>Space</kbd> للنيترو · <kbd>↓</kbd> للفران · <kbd>R</kbd> للإعادة',
  end:'ربحتي الرالي ديال الصحرا!',endT:'من تازة حتى مرزوكة، حتى واحد ما لحقك. نتا بطل الطرقان ديال المغرب.'};
 GROUPS.car=['cars'];GROUP_EM.car='🏎️';GROUP_NAME.car='السباق';MODE_EM.car='🏎️';MODE_EM.cars='🏎️';
@@ -9613,11 +9676,11 @@ let D=null,ENG=null;
 const RIVN=['سعيد','خديجة','العربي','نزهة','بوشعيب','زينب','مصطفى','سلمى','الحسين','حليمة'];
 const TRAF=[['taxi','#c8282c',0.26,0.13],['taxi','#e8e0cc',0.26,0.13],['bus','#2b6dbc',0.34,0.17],['truck','#c8642a',0.32,0.17],['cart','#8a5a2a',0.2,0.12],['van','#e8e8ec',0.27,0.14]];
 function dOnline(){return !!(NET&&NET.r&&NET.r.key==='cars')}
-function startDrive(i){const def=LEVELS[i],road=buildRoad(def,i),R=rng2(i*977+(attempts[i]||0)*31),car=curCar(),need=CARS2[def.need];
+function startDrive(i){const def=LEVELS[i],road=buildRoad(def,i),R=rng2(i*977+(attempts[i]||0)*31),car=curCar(),need={top:TIER[def.need]};
  D={i,def,sc:SC2[def.sc],segs:road.segs,len:road.len,car,pos:0,x:0,vx:0,sp:0,t:-3.2,cdn:0,left:def.time,T:def.time,nit:car.nit,got:0,coins:0,place:0,done:0,fail:0,shk:0,hf:0,bgx:0,fx:[],rivals:[],traffic:[],brk:false,onl:false,go:false};
  // five rivals on the grid in front of the player, each set a little under the top of the car the race was set for
- for(let k=0;k<5;k++){const c=CARS2[Math.min(9,Math.max(0,def.need+((R()*3|0)-1)))];
-  D.rivals.push({rv:1,name:RIVN[(i*3+k)%RIVN.length],look:c.look,col:['#2b6dbc','#1f7a5a','#f2b33d','#8a3ad0','#e8e4d8','#d86a2a'][(i+k)%6],z:PZ+(4+k*4)*SEGL,x:k%2?0.45:-0.45,lane:k%2?0.45:-0.45,sp:0,top:need.top*(0.84+0.02*k+R()*0.06),fin:null,hair:['#1d1420','#5a3a22','#2a2420'][k%3]})}
+ for(let k=0;k<5;k++){const c=CARS2[R()*CARS2.length|0];
+  D.rivals.push({rv:1,name:RIVN[(i*3+k)%RIVN.length],look:c.look,col:c.col,deco:c.deco,z:PZ+(4+k*4)*SEGL,x:k%2?0.45:-0.45,lane:k%2?0.45:-0.45,sp:0,top:need.top*(0.84+0.02*k+R()*0.06),fin:null,hair:['#1d1420','#5a3a22','#2a2420'][k%3]})}
  for(let k=0;k<def.tr;k++){const t=TRAF[R()*TRAF.length|0];D.traffic.push({tr:1,look:t[0],col:t[1],z:(60+R()*(road.len/SEGL-120))*SEGL,x:((R()*3|0)-1)*0.62,sp:need.top*(t[2]+R()*0.12),w:t[3]})}
  state='drive';K.jp=false;{const cs=$('cashStat');if(cs)cs.hidden=false;setText('cash',String(cashGet()))}
  if(!dOnline())setTimeout(()=>{if(D&&D.i===i&&state==='drive'&&!D.go)toast(hv('حمّادي','فاطنة')+' فالطوموبيل «'+car.name+'». سالي قبل '+def.time+' ثانية!',2200)},2500)}
@@ -9701,7 +9764,7 @@ function drawCar2(q,look,col,x,y,k,o){o=o||{};q.save();q.translate(x,y);q.scale(
   R(col,-W2,-Ht,W2*2,Ht-12);R(dk,-W2,-16,W2*2,4);
   if(look==='bus'){glass(-W2+8,-Ht+10,W2*2-16,34);R('#f2ede0',-W2,-Ht+52,W2*2,6);R('#1f7a5a',-W2,-Ht+60,W2*2,4);lights(-34,o.brk);plate(-28)}
   else if(look==='truck'){R('#d8b860',-W2+4,-Ht-26,W2*2-8,30);for(let r=0;r<3;r++)for(let c=0;c<5;c++)R(r%2?'#c8a850':'#e0c878',-W2+6+c*(W2*2-12)/5,-Ht-24+r*9,(W2*2-12)/5-2,8);R('#5a3a22',-W2,-Ht,W2*2,4);R(dk,-W2+6,-Ht+10,W2*2-12,Ht-36);lights(-30,o.brk);plate(-26)}
-  else{glass(-38,-Ht+8,30,18);glass(8,-Ht+8,30,18);R(dk,-1,-Ht+6,2,Ht-20);lights(-30,o.brk);plate(-26)}
+  else{glass(-38,-Ht+8,30,18);glass(8,-Ht+8,30,18);R(dk,-1,-Ht+6,2,Ht-20);lights(-30,o.brk);plate(-26);if(o.deco==='amb'){q.fillStyle=hf?'#fff':'#c8282c';q.beginPath();q.arc(-20,-44,9,0,7);q.fill();q.fillStyle=hf?'#fff':col;q.beginPath();q.arc(-17,-44,8,0,7);q.fill();R('#c8282c',-W2,-Ht+30,W2*2,4)}if(o.hero){R('#2a1a12',-30,-Ht+18,10,8)}}
   q.restore();return}
  if(look==='cart'){q.fillStyle=hf?'#fff':'#3a2a1a';for(const s of [-1,1]){q.beginPath();q.arc(s*42,-20,20,0,7);q.fill()}q.fillStyle=hf?'#fff':'#8a6a3a';for(const s of [-1,1]){q.beginPath();q.arc(s*42,-20,5,0,7);q.fill()}
   R('#8a5a2a',-38,-40,76,22);R('#6a4422',-38,-24,76,4);for(let c=0;c<6;c++){q.fillStyle=hf?'#fff':(c%2?'#3a8a3a':'#4aa04a');q.beginPath();q.arc(-28+c*11,-44,7,0,7);q.fill()}
@@ -9728,6 +9791,15 @@ function drawCar2(q,look,col,x,y,k,o){o=o||{};q.save();q.translate(x,y);q.scale(
   const fl=o.nit?1:0.35;q.fillStyle='rgba(255,150,60,'+(0.6*fl+0.2)+')';q.beginPath();q.moveTo(-8,-12-body/2);q.lineTo(0,-12-body/2+(16+Math.random()*10)*fl+6);q.lineTo(8,-12-body/2);q.fill();
   R(lt,-W2-6,-12-body-10,8,18);R(lt,W2-2,-12-body-10,8,18)}
  // the exhausts, and the nitro fire coming out of them
+ const dc=o.deco,by=-12-body;
+ if(dc==='police'){const bl=((performance.now()/180)|0)%2;R(bl?'#3a7aff':'#1a2a6a',-14+sh,cy-6,13,5);R(bl?'#5a1010':'#ff3a2a',1+sh,cy-6,13,5)}
+ else if(dc==='flag'){R('#c8282c',-W2+5,by+5,18,12);q.fillStyle=hf?'#fff':'#1f7a5a';q.fillRect(-W2+12,by+9,4,4)}
+ else if(dc==='stripe'){R('#f4efe3',-9,by,5,body);R('#f4efe3',4,by,5,body)}
+ else if(dc==='wing'){R('#1d1a18',-W2-2,cy-10,W2*2+4,6);R('#1d1a18',-W2+8,cy-4,4,8);R('#1d1a18',W2-12,cy-4,4,8)}
+ else if(dc==='fire'){q.fillStyle=hf?'#fff':'#ffb030';for(const sd of [-1,1]){q.beginPath();q.moveTo(sd*W2,by+body-4);q.lineTo(sd*(W2-26),by+body-8);q.lineTo(sd*(W2-16),by+body-14);q.lineTo(sd*(W2-30),by+body-20);q.lineTo(sd*W2,by+4);q.fill()}}
+ else if(dc==='gold'){R('#f2c040',-W2,by+1,W2*2,2);R('#f2c040',-W2,-17,W2*2,2)}
+ else if(dc==='zellij'){const zc=['#f2c040','#2b5dbc','#f4efe3','#c8282c'];for(let zx=0;zx<8;zx++)R(zc[zx%4],-W2+6+zx*(W2*2-12)/8,by+body-9,5,5)}
+ else if(dc==='neon'){q.fillStyle='rgba(90,240,255,.45)';q.beginPath();q.ellipse(0,0,W2+8,5,0,0,7);q.fill()}
  R('#3a3a3a',-30,-10,7,4);if(look!=='jeep')R('#3a3a3a',23,-10,7,4);
  if(o.nit){for(const ex of [-26,26]){q.fillStyle='rgba(110,200,255,.85)';q.beginPath();q.moveTo(ex-5,-8);q.lineTo(ex,-8+10+Math.random()*12);q.lineTo(ex+5,-8);q.fill()}}
  q.restore()}
@@ -9806,7 +9878,7 @@ function drawDrive(){const d=D,s=cv.height/H,RW=cv.width/s,cxm=RW/2;cx.setTransf
  // the cars and the scenery, far to near
  const byS={};const putC=c=>{const k=Math.floor(c.z/SEGL);(byS[k]||(byS[k]=[])).push(c)};for(const c of d.traffic)putC(c);if(!onl)for(const c of d.rivals)putC(c);
  if(onl&&NET.room&&NET.room.m){const now=Date.now();for(const id in NET.ghosts){const gg=NET.ghosts[id];if(now-gg.t>4000||id===myId())continue;const tz=gg.tx/(27*T)*d.len;gg.cz=gg.cz==null||Math.abs(gg.cz-tz)>SEGL*30?tz:gg.cz+(tz-gg.cz)*0.2;gg.cxx=gg.cxx==null?gg.ty/100:gg.cxx+(gg.ty/100-gg.cxx)*0.25;
-   const c={z:gg.cz,x:gg.cxx,look:CARS2[gg.a]?CARS2[gg.a].look:'sedan',col:CARS2[gg.a]?CARS2[gg.a].col:'#c8282c',ghost:1,hero:gg.h,name:NET.room.m.names[id]||fmtId(id)};putC(c)}}
+   const c={z:gg.cz,x:gg.cxx,look:CARS2[gg.a]?CARS2[gg.a].look:'sedan',col:CARS2[gg.a]?CARS2[gg.a].col:'#c8282c',deco:CARS2[gg.a]?CARS2[gg.a].deco:'',ghost:1,hero:gg.h,name:NET.room.m.names[id]||fmtId(id)};putC(c)}}
  const night=!!sc.night;
  for(let n=DRAWD-1;n>=1;n--){const sg=d.segs[base.i+n];if(!sg||sg.fr!==fr||sg.s1.cz<=CAMD)continue;const a=sg.s1,b=sg.s2,clipY=sg.clip;
   const clipOn=()=>{cx.save();cx.beginPath();cx.rect(-20,-40,RW+40,clipY+40);cx.clip()};
@@ -9814,13 +9886,13 @@ function drawDrive(){const d=D,s=cv.height/H,RW=cv.width/s,cxm=RW/2;cx.setTransf
    const X=a.x+a.scl*o.off*RDW*HWX,k=a.scl*HWX*10;if(X<-400||X>RW+400)continue;const big=k*380;
    if(a.y-big<clipY){clipOn();drawObj2(cx,o,X,a.y,k,night,sc);cx.restore()}}
   const cs=byS[sg.i];if(cs){cs.sort((p,q2)=>p.z-q2.z);for(const c of cs.reverse()){const pc=(c.z%SEGL)/SEGL,scl=a.scl+(b.scl-a.scl)*pc,X=a.x+(b.x-a.x)*pc+scl*c.x*RDW*HWX,Y=a.y+(b.y-a.y)*pc,k=scl*HWX*4.8;
-   clipOn();drawCar2(cx,c.look,c.col||'#c8282c',X,Y,k,{hair:c.hair,hero:c.hero,al:c.ghost?0.8:null,brk:c.tr&&n<20});
+   clipOn();drawCar2(cx,c.look,c.col||'#c8282c',X,Y,k,{deco:c.deco,hair:c.hair,hero:c.hero,al:c.ghost?0.8:null,brk:c.tr&&n<20});
    if((c.rv&&n<40)||c.ghost){cx.font='bold '+Math.max(10,Math.min(20,k*9))+'px Tajawal,sans-serif';cx.textAlign='center';const nm=c.name;cx.fillStyle='rgba(10,8,20,.55)';const tw=cx.measureText(nm).width+10;cx.fillRect(X-tw/2,Y-k*(c.look==='f1'?70:88)-16,tw,18);cx.fillStyle=c.ghost?'#9ae8ff':'#fff6d8';cx.fillText(nm,X,Y-k*(c.look==='f1'?70:88)-2)}
    cx.restore()}}}
  // the headlights at night, then the player's car
  const C=d.car,ck=(1/CAMH)*HWX*4.8,bump=d.rough&&d.sp>500?Math.random()*3:0,cy=H-6-bump;
  if(night){cx.save();cx.globalCompositeOperation='lighter';const hl=cx.createRadialGradient(cxm,H*0.62,10,cxm,H*0.62,260);hl.addColorStop(0,'rgba(255,240,190,.32)');hl.addColorStop(1,'rgba(255,240,190,0)');cx.fillStyle=hl;cx.beginPath();cx.moveTo(cxm-120,H-20);cx.lineTo(cxm-300,H*0.55);cx.lineTo(cxm+300,H*0.55);cx.lineTo(cxm+120,H-20);cx.fill();cx.restore()}
- if(!(d.fail&&((d.t*10)|0)%2&&d.t-d.fail<1.2))drawCar2(cx,C.look,C.col,cxm,cy,ck,{st:d.vx*0.8,hf:d.hf>0,nit:d.nitOn,brk:d.brk||d.fail,hero:curHero().id,hat:curHat()});
+ if(!(d.fail&&((d.t*10)|0)%2&&d.t-d.fail<1.2))drawCar2(cx,C.look,C.col,cxm,cy,ck,{deco:C.deco,st:d.vx*0.8,hf:d.hf>0,nit:d.nitOn,brk:d.brk||d.fail,hero:curHero().id,hat:curHat()});
  for(const p of d.fx){cx.globalAlpha=Math.max(0,Math.min(1,p.l*2));if(p.txt){cx.font='bold 26px Tajawal,sans-serif';cx.textAlign='center';cx.fillStyle='#ffe27a';cx.fillText(p.txt,cxm+p.x,cy+p.y)}else{cx.fillStyle=p.col;cx.fillRect(cxm+p.x,cy+p.y,p.sz,p.sz)}}cx.globalAlpha=1;
  if(sc.fall){cx.fillStyle='rgba(255,255,255,.8)';const t=performance.now()/1000;for(const [fx,fy,z,ph] of FLAKES2)cx.fillRect(((fx+Math.sin(t+ph)*20-d.bgx*0.5*z)%RW+RW)%RW,(fy+t*(40+z*30)+d.pos*0.002*z)%H,z+1,z+1)}
  drawDriveHud(d,RW,cxm,onl);
@@ -9856,9 +9928,9 @@ function drawDriveHud(d,RW,cxm,onl){const box=(x,y,w,h)=>{cx.fillStyle='rgba(12,
   cx.font='bold 18px Tajawal,sans-serif';cx.fillStyle='#e8e0f8';cx.fillText('باقي ليك '+Math.max(0,Math.round((d.len-d.pos-PZ)/SEGL/10))+'0 متر · عاود من اللول',cxm,H*0.32+80);cx.globalAlpha=1}}
 // ---- the garage: its own shop, only cars ----
 let garFrom=null,garCar0=null;
-function carPic(c){const [cv2,g]=mk(240,132);g.imageSmoothingEnabled=true;drawCar2(g,c.look,c.col,120,120,1.5,{hero:curHero().id,hat:curHat()});cv2.className='pic car';return cv2}
+function carPic(c){const [cv2,g]=mk(240,132);g.imageSmoothingEnabled=true;drawCar2(g,c.look,c.col,120,120,1.5,{deco:c.deco,hero:curHero().id,hat:curHat()});cv2.className='pic car';return cv2}
 function renderGarage(){const list=$('garList');if(!list)return;list.innerHTML='';setText('garCash',String(cashGet()));const cur=curCar().id,cash=cashGet();
- const mx={top:CARS2[9].top,acc:CARS2[9].acc,grip:1,nit:CARS2[9].nit};
+ let mx={top:0,acc:0,grip:1,nit:0};for(const c of CARS2){mx.top=Math.max(mx.top,c.top);mx.acc=Math.max(mx.acc,c.acc);mx.nit=Math.max(mx.nit,c.nit)}
  for(const c of CARS2){const has=carOwned(c.id),on=c.id===cur,card=document.createElement('div');card.className='item'+(on?' on':'');card.appendChild(carPic(c));
   const b=document.createElement('b');b.textContent=c.name;card.appendChild(b);const p=document.createElement('small');p.textContent=c.desc;card.appendChild(p);
   const st=document.createElement('div');st.className='cst';for(const [k,n,txt] of [['top','السرعة',kmh(c.top)+' كم/س'],['acc','التسريع',''],['grip','التحكم',''],['nit','النيترو',c.nit+' ث']]){const l=document.createElement('span');l.textContent=n;st.appendChild(l);const i=document.createElement('i');const u=document.createElement('u');u.style.width=Math.round(100*c[k]/mx[k])+'%';i.appendChild(u);if(txt)i.title=txt;st.appendChild(i)}card.appendChild(st);
