@@ -40,7 +40,7 @@ button{font-family:var(--body);font-weight:700;cursor:pointer;border:0;border-ra
 button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .stage{position:absolute;inset:0}
 canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background:#120e26;image-rendering:pixelated}
-.toast{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);direction:rtl;background:rgba(12,10,24,.84);
+.toast{position:absolute;z-index:8;top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);direction:rtl;background:rgba(12,10,24,.84);
   padding:7px 16px;border-radius:6px;font-size:clamp(13px,2.1vw,18px);font-weight:700;white-space:nowrap;pointer-events:none;border:1px solid var(--line);transition:opacity .2s}
 .toast.off{opacity:0}
 .intro{position:absolute;z-index:3;left:0;right:0;top:22%;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;direction:rtl;text-align:center;opacity:0}
@@ -49,6 +49,18 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 .intro b{font-family:var(--display);font-weight:400;font-size:clamp(34px,8.5vw,72px);line-height:1.1;color:#f2b33d;
  text-shadow:0 2px 0 #8e1a1f,0 4px 0 #5a1012,0 8px 18px rgba(0,0,0,.55)}
 .intro span{font-size:clamp(13px,2.4vw,18px);color:#fff;background:rgba(142,26,31,.82);padding:3px 14px;border-radius:6px;font-weight:700}
+.boxrev{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;direction:rtl;text-align:center;background:rgba(8,6,18,.82);backdrop-filter:blur(3px)}
+.boxrev .bx{font-size:84px;line-height:1;animation:bxShake .75s ease-in-out}
+.boxrev .bx.open{animation:bxPop .4s ease-out forwards}
+.boxrev .prize{display:none;flex-direction:column;align-items:center;gap:8px;animation:bxIn .45s cubic-bezier(.2,1.6,.4,1)}
+.boxrev.done .prize{display:flex}.boxrev.done .bx{display:none}
+.boxrev .pic{position:static;inset:auto;display:block;background:transparent;image-rendering:pixelated;height:96px;width:auto}.boxrev .pic.gun{width:170px;height:auto}.boxrev .pic.hatp{width:84px;height:auto}.boxrev .ico{font-size:72px;line-height:1}
+.boxrev .glow{position:relative;padding:18px 28px;border-radius:18px;background:radial-gradient(circle,rgba(255,214,120,.35),rgba(255,214,120,0) 70%)}
+.boxrev h3{margin:0;font-size:26px;color:#ffd36a}.boxrev p{margin:0;font-size:15px;opacity:.85;max-width:320px}
+.boxrev button{margin-top:6px;padding:10px 34px;border:0;border-radius:10px;background:#f4b740;color:#2a1a08;font:inherit;font-weight:800;font-size:17px}
+@keyframes bxShake{0%,100%{transform:rotate(0)}15%{transform:rotate(-12deg) scale(1.05)}30%{transform:rotate(12deg)}45%{transform:rotate(-10deg) scale(1.1)}60%{transform:rotate(10deg)}75%{transform:rotate(-6deg) scale(1.15)}90%{transform:rotate(4deg)}}
+@keyframes bxPop{to{transform:scale(1.8);opacity:0}}
+@keyframes bxIn{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes introIn{0%{opacity:0;transform:scale(.4) rotate(-4deg)}14%{opacity:1;transform:scale(1.12) rotate(1deg)}22%{transform:scale(1)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.05) translateY(-14px)}}
 @media (prefers-reduced-motion:reduce){.intro.go{animation:introFade 2s forwards}@keyframes introFade{0%,80%{opacity:1}100%{opacity:0}}}
 .screen{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;
@@ -353,7 +365,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=42;
+const GAME_VERSION=43;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -5510,14 +5522,24 @@ function drawPetAt(q,id,x,y,face,t,o={}){q.save();q.translate(Math.round(x),Math
 function drawPet(){const p=L.war&&L.war.pet;if(!p)return;drawPetAt(cx,p.id,p.x,p.y,p.face,p.t,{mv:p.mv,bite:p.bite>0,fl:p.fl>0})}
 // ---------- the mystery box: anything at all, from a handful of dirhams to a bazooka ----------
 EXTRAS.push({id:'box',name:'الصندوق الغامض',desc:'شنو فيه؟ شوية فلوس، بزاف ديال الفلوس، ولا شي حاجة من الحانوت فابور',price:300,ico:'🎁',rep:1});
+function boxTab(x){return WEAPONS.includes(x)?'gun':HATS.includes(x)?'hat':VEHS.includes(x)?'veh':PETS.includes(x)?'pet':FITS.includes(x)?'fit':TRAILS.includes(x)?'trl':ARMS.includes(x)?'arm':'xtra'}
 function openBox(){const c=cashGet(),it=EXTRAS.find(e=>e.id==='box');if(c<it.price){toast('خاصك '+(it.price-c)+' درهم زايدين',1600);sfx('bonk');return}
- wset('moontrap.cash',String(c-it.price));const r=Math.random();let msg;
- const pool=[].concat(WEAPONS,HATS,VEHS,PETS,EXTRAS.filter(e=>!e.rep)).filter(x=>!owned(x.id)&&x.price>0&&x.price<=2500);
- if(r<0.32&&pool.length){const x=pool[Math.random()*pool.length|0];own(x.id);msg='🎁 خرج ليك: '+x.name+'! ولّا ديالك فابور'}
- else if(r<0.36){cashAdd(1500);msg='🎁 الكنز! +1500 درهم'}
- else if(r<0.6){const n=350+(Math.random()*350|0);cashAdd(n);msg='🎁 مزيان! +'+n+' درهم'}
- else{const n=90+(Math.random()*180|0);cashAdd(n);msg='🎁 +'+n+' درهم'}
- sfx('chest');toast(msg,2400);renderShop()}
+ try{if(document.querySelector('.boxrev'))return}catch(e){}
+ wset('moontrap.cash',String(c-it.price));const r=Math.random();let x=null,title,line;
+ const pool=[].concat(WEAPONS,HATS,VEHS,PETS,FITS,TRAILS,EXTRAS.filter(e=>!e.rep)).filter(x=>!owned(x.id)&&x.price>0&&x.price<=2500);
+ if(r<0.32&&pool.length){x=pool[Math.random()*pool.length|0];own(x.id);title=x.name;line='ولّا ديالك فابور! تلقاه فـ«'+({gun:'السلاح',hat:'الطرابش',veh:'المركبات',pet:'الصحاب',fit:'اللبسة',trl:'الأثر',arm:'الدروع',xtra:'الحروز'})[boxTab(x)]+'»'}
+ else{const n=r<0.36?1500:r<0.6?350+(Math.random()*350|0):90+(Math.random()*180|0);cashAdd(n);title='+'+n+' درهم';line=n>=1500?'الكنز! ضربتي الجاكبوت':n>=350?'مزيان! صندوق عامر':'شوية ديال الفلوس، حتى هي زوينة'}
+ renderShop();
+ try{boxReveal(x,title,line)}catch(e){toast('🎁 '+title+' · '+line,2600);sfx('chest')}}
+function boxReveal(x,title,line){
+ const host=$('toast').parentNode,ov=document.createElement('div');ov.className='boxrev';
+ ov.innerHTML='<div class="bx">🎁</div><div class="prize"><div class="glow"></div><h3></h3><p></p><button type="button">مزيان</button></div>';
+ const g=ov.querySelector('.glow');if(x){const tb=boxTab(x),pc=itemPic(x,tb);if(tb==='hat')pc.classList.add('hatp');g.appendChild(pc)}else{const s=document.createElement('span');s.className='ico';s.textContent=title.indexOf('1500')>=0?'💎':'💰';g.appendChild(s)}
+ ov.querySelector('h3').textContent=title;ov.querySelector('p').textContent=line;
+ const close=()=>{ov.remove();renderShop()};ov.querySelector('button').addEventListener('click',close);
+ host.appendChild(ov);sfx('whoosh');
+ setTimeout(()=>{const bx=ov.querySelector('.bx');if(bx)bx.classList.add('open')},750);
+ setTimeout(()=>{ov.classList.add('done');sfx('chest');setTimeout(()=>ov.addEventListener('click',e=>{if(e.target===ov)close()}),300)},1100)}
 // ---------- music: a little band for every chapter (oud, bass, darbuka, qraqeb) ----------
 const MUS={on:wget('moontrap.music','1')==='1',step:0,nt:0,id:0,bar:0,nz:null};
 const SONGS=[
