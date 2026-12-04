@@ -163,6 +163,66 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 .item button{width:100%;padding:6px 4px;font-size:14px;margin-top:auto}
 .item button.buy{background:var(--accent);color:#1b1230}.item button.buy.poor{background:#4a3a2a;color:#c8b89a}
 .item button.use{background:var(--zel)}.item button.own{background:transparent;color:#7ad0a0;cursor:default}
+/* v40: top bar, one card for every world, chapters, the level path */
+.mtop{position:absolute;top:0;left:0;right:0;z-index:7;display:flex;align-items:center;gap:8px;direction:rtl;
+ padding:max(7px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 7px max(14px,env(safe-area-inset-left,0px));background:linear-gradient(#0c0a18 0,#0c0a18 78%,rgba(12,10,24,0))}
+.mtop[hidden]{display:none}
+.mtop .ttl{font-family:var(--display);font-weight:400;font-size:25px;color:var(--accent);margin-inline-end:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mtop .tback{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:6px 12px;font-size:15px;white-space:nowrap}
+.mtop .tback[hidden]{display:none}
+.mtop .chip{display:flex;align-items:center;gap:5px;background:rgba(23,19,48,.88);border:1.5px solid var(--line);border-radius:20px;padding:4px 11px;font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mtop .chip[hidden]{display:none}
+.mtop .chip.g{color:var(--accent)}
+.mtop .souk{display:flex;align-items:center;gap:5px;background:linear-gradient(#3b2410,#24160c);border:2px solid var(--accent);border-radius:14px;padding:2px 10px 2px 6px;font-family:var(--display);font-weight:400;font-size:18px;color:var(--accent);box-shadow:0 0 14px #f2b33d44}
+.mtop .souk:active{transform:scale(.95)}
+.mtop .daily{position:relative;width:38px;height:38px;border-radius:50%;background:var(--panel);border:1.5px solid var(--line);display:grid;place-items:center;font-size:18px;padding:0}
+.mtop .daily i{position:absolute;top:-2px;left:-2px;width:11px;height:11px;border-radius:50%;background:var(--fez)}
+.mtop .daily i[hidden]{display:none}
+@media (max-width:560px){.mtop .souk span,.mtop #topStars{display:none}.mtop .ttl{font-size:20px}}
+#menuScr,#levelsScr{padding-top:calc(58px + env(safe-area-inset-top,0px))}
+#menuScr h1{display:none}
+.mode{border-radius:14px;border-width:2px;padding:9px 8px 8px;gap:2px;background:rgba(23,19,48,.82)}
+.mode .em{font-size:30px;line-height:1.05}
+.mode .bar,.mode.ch .bar{display:block;width:86%;height:7px;border-radius:4px;background:rgba(0,0,0,.4);overflow:hidden;margin-top:4px}
+.mode .bar u{display:block;height:100%;width:0;background:var(--accent);border-radius:4px}
+.mode .bar.full u{background:#2fa37a}
+.mode small.pg{font-weight:700;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.mode.lock .em{filter:grayscale(1)}
+.mode.grp{padding:11px 8px 9px}
+.mode.grp b{font-size:25px}
+.wgrp{display:flex!important;flex-wrap:wrap;justify-content:center}
+.wgrp[hidden]{display:none!important}
+.wgrp .mode{flex:1 1 0;max-width:210px;min-width:130px}
+.cta small{display:block;font-family:var(--body);font-size:12px;font-weight:700;color:#4a3410;margin-top:-2px;white-space:nowrap}
+#playBtn{font-family:var(--display);font-weight:400;font-size:24px;border-radius:14px;padding:5px 44px 7px;box-shadow:0 4px 0 #a4741c;line-height:1.2}
+.chs{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:min(100%,880px)}
+.chs[hidden],.lpath[hidden],.chnav[hidden]{display:none}
+.mode.ch{flex:0 0 calc(20% - 8px);min-width:118px;padding:7px 6px 8px}
+.mode.ch .n{position:absolute;top:4px;right:9px;font-family:var(--display);font-size:16px;color:rgba(239,230,207,.5)}
+.mode.ch b{font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.mode.ch .em{font-size:28px}
+.mode.ch.full{border-color:rgba(47,163,122,.7)}
+.lpath{position:relative;width:min(100%,920px);height:min(300px,calc(100vh - 150px));min-height:190px;flex:0 0 auto}
+.lpath svg{position:absolute;inset:0;pointer-events:none}
+.lpath .node{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--panel);border:3px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--display);font-weight:400;font-size:21px;line-height:1;padding:0;font-variant-numeric:tabular-nums}
+.lpath .node small{font-family:var(--body);font-size:10px;color:var(--accent);letter-spacing:-1px;font-weight:700;margin-top:1px}
+.lpath .node.done{border-color:#2fa37a;background:#123a2e}
+.lpath .node.cur{width:64px;height:64px;margin:-32px 0 0 -32px;border-color:var(--accent);background:#3b2a0e;box-shadow:0 0 0 6px rgba(242,179,61,.2),0 0 20px rgba(242,179,61,.45);animation:nodeP 1.6s ease-in-out infinite}
+@keyframes nodeP{50%{box-shadow:0 0 0 10px rgba(242,179,61,.1),0 0 26px rgba(242,179,61,.55)}}
+.lpath .node.lock{opacity:.42;cursor:default}
+.lpath .node.boss{width:72px;height:72px;margin:-36px 0 0 -36px;border-color:var(--fez);background:#3a0f12;font-size:28px}
+.lpath .node.boss.cur{border-color:var(--accent)}
+.lpath .node .chest{position:absolute;bottom:-7px;left:-7px;font-size:15px;font-style:normal}
+.lpath .lbl{position:absolute;transform:translateX(-50%);font-size:11.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;pointer-events:none}
+.lpath .lbl.cur{color:var(--accent)}
+.chnav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 10px;max-width:100%}
+@media (max-width:560px){.chnav #chDots{order:-1;flex-basis:100%;justify-content:center;border:0;background:none}.chnav button{min-width:0;max-width:46%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.chnav button{background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:4px 12px;font-size:13px;min-width:86px}
+.chnav button:disabled{opacity:.3;cursor:default}
+.chnav #chDots{display:flex;gap:5px;background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:6px 10px}
+.chnav #chDots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.chnav #chDots i.d{background:#2fa37a}.chnav #chDots i.c{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+@media (prefers-reduced-motion:reduce){.lpath .node.cur{animation:none}}
 </style>
 </head>
 <body>
@@ -197,6 +257,15 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <div class="grp rt"><div class="pad fire" id="pf" hidden><span>✸</span></div><div class="pad" id="pj"><span>▲</span></div></div>
     </div>
 
+    <div class="mtop" id="mtop" hidden>
+      <button type="button" class="tback" id="topBack">↩ رجوع</button>
+      <b class="ttl" id="topTitle">حمّادي</b>
+      <span class="chip" id="topStars"></span>
+      <button type="button" class="souk" id="topShop"><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><rect x="6" y="17" width="28" height="18" rx="2" fill="#8a5a2b"/><rect x="9" y="22" width="22" height="13" fill="#2a1608"/><rect x="11" y="27" width="5" height="5" rx="1" fill="#f2b33d"/><circle cx="21" cy="30" r="2.6" fill="#c8282c"/><rect x="25" y="26" width="4" height="6" rx="1" fill="#1f7a5a"/><path d="M3 9h34l-2 9H5z" fill="#f4efe3"/><path d="M3 9h5.7l-1 9H5zM14.3 9H20v9h-6.5zM25.7 9h5.6l.7 9h-5.7zM37 9l-2 9h-1.7l-1-9z" fill="#c8282c"/><path d="M5 18q2.8 4 5.7 0q2.8 4 5.7 0q2.8 4 5.6 0q2.8 4 5.7 0q2.8 4 5.6 0" fill="#c8282c"/><path d="M4 9l3-5h26l3 5z" fill="#f2b33d"/></svg><span>الحانوت</span></button>
+      <span class="chip g" id="topCash"></span>
+      <button type="button" class="daily" id="topDaily" aria-label="مهام اليوم">📜<i id="topDot" hidden></i></button>
+    </div>
+
     <div class="screen" id="menuScr">
       <h1>حمّادي</h1>
       <p id="menuDesc">حمّادي فالمدينة القديمة. الطريق للباب باين ساهل، ولكن كل خطوة فيها فخ، وكل ما متي المرحلة كتبدّل.</p>
@@ -207,15 +276,11 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
         <button class="mode grp g-war" type="button" data-group="war"><b>الحرب</b><small></small><i hidden>جديد</i></button>
       </div>
       <div class="modes wgrp" data-group="war" hidden>
-        <button class="mode back" type="button"><b>↩ رجوع</b><small>السلاح والفلوس والحانوت</small></button>
-        <button class="mode" type="button" data-mode="war"><b>حرب حمّادي</b><small>90 مرحلة · البحر والسما والثلج</small><i hidden>جديد</i></button>
+        <button class="mode" type="button" data-mode="war"><b>حرب حمّادي</b><small>10 فصول · 100 مرحلة</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="surv"><b>البقاء</b><small>موجات ما كيساليوش</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="boss"><b>الرؤساء السريين</b><small>بالنجوم كيتحلّو</small><i hidden>جديد</i></button>
-        <button class="mode shopb" type="button" id="shopBtn2"><b>الحانوت</b><small>سلاح وطرابش وصحاب</small></button>
-        <button class="mode shopb" type="button" id="dailyBtn"><b>مهام اليوم</b><small>جوايز كل نهار</small></button>
       </div>
       <div class="modes wgrp" data-group="ma" hidden>
-        <button class="mode back" type="button"><b>↩ رجوع</b><small>مدن المغرب</small></button>
         <button class="mode" type="button" data-mode="city"><b>تازة</b><small>20 مرحلة · كتقفز</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="tetouan"><b>تطوان</b><small>20 مرحلة · الحمامة البيضاء</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="chaouen"><b>شفشاون</b><small>20 مرحلة · المدينة الزرقا</small><i hidden>جديد</i></button>
@@ -223,14 +288,12 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
         <button class="mode" type="button" data-mode="marrakech"><b>مراكش</b><small>20 مرحلة · صعيبة من الأولى</small><i>جديد</i></button>
       </div>
       <div class="modes wgrp" data-group="tab" hidden>
-        <button class="mode back" type="button"><b>↩ رجوع</b><small>الصحرا، الثلج، الغابة والزلزال</small></button>
         <button class="mode" type="button" data-mode="desert"><b>الصحرا</b><small>25 مرحلة · جوج قفزات</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="snow"><b>الثلج</b><small>25 مرحلة · الجليد كيزلق</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="forest"><b>الغابة</b><small>25 مرحلة · الغول كيتسناك</small><i>جديد</i></button>
         <button class="mode" type="button" data-mode="quake"><b>الزلزال</b><small>20 مرحلة · طلع قبل ما تطيح العمارة</small><i>جديد</i></button>
       </div>
       <div class="modes wgrp" data-group="aja" hidden>
-        <button class="mode back" type="button"><b>↩ رجوع</b><small>الجاذبية والجن والسما</small></button>
         <button class="mode" type="button" data-mode="flip"><b>المقلوب</b><small>30 مرحلة · كتقلب الجاذبية</small><i hidden>جديد</i></button>
         <button class="mode" type="button" data-mode="carpet"><b>الزربية الطايرة</b><small>20 مرحلة · كتطير</small><i>جديد</i></button>
         <button class="mode" type="button" data-mode="hammam"><b>حمّام الجن</b><small>20 مرحلة · أسطورية وصعيبة بزاف</small><i>جديد</i></button>
@@ -238,18 +301,17 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       </div>
       <div class="row">
         <button class="cta" id="playBtn" type="button">العب</button>
-        <button class="sec" id="levelsBtn" type="button">المراحل</button>
-        <button class="sec" id="shopBtn" type="button">الحانوت</button>
       </div>
       <div class="keys" id="menuKeys"><kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> للقفز · <kbd>R</kbd> للإعادة</div>
       <div class="sub" id="menuStats"></div>
     </div>
 
     <div class="screen" id="levelsScr" hidden>
-      <h2 id="worldTitle">المدينة القديمة</h2>
+      <div class="chs" id="chs" hidden></div>
+      <div class="lpath" id="lpath" hidden></div>
+      <div class="chnav" id="chnav" hidden><button type="button" id="chPrev"></button><span id="chDots"></span><button type="button" id="chNext"></button></div>
       <p class="sub" id="gridSub" hidden></p>
-      <div class="grid" id="grid"></div>
-      <button class="sec" id="backBtn" type="button">رجوع</button>
+      <div class="endsp"></div>
     </div>
 
     <div class="screen" id="pauseScr" hidden>
@@ -291,7 +353,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=39;
+const GAME_VERSION=40;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -7863,7 +7925,7 @@ function goldFez(){try{return localStorage.getItem('moontrap.goldfez')==='1'}cat
 let toastTimer=0;
 function toast(t,ms){const el=$('toast');if(!el)return;el.textContent=t;el.classList.remove('off');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add('off'),ms)}
 const SCREENS=['menuScr','levelsScr','endScr','pauseScr','shopScr','dailyScr'];
-function show(id){for(const s of SCREENS){const el=$(s);if(el)el.hidden=s!==id}const pads=$('pads');if(pads){pads.hidden=!(isTouch&&!id);pads.classList.toggle('shoot',!!M.shoot)}const pf=$('pf');if(pf)pf.hidden=!M.shoot}
+function show(id){const tb=$('mtop');if(tb)tb.hidden=!(id==='menuScr'||id==='levelsScr');for(const s of SCREENS){const el=$(s);if(el)el.hidden=s!==id}const pads=$('pads');if(pads){pads.hidden=!(isTouch&&!id);pads.classList.toggle('shoot',!!M.shoot)}const pf=$('pf');if(pf)pf.hidden=!M.shoot}
 // the worlds open one after the other: the next one only once every level of the one before is won.
 // A world the player already has wins in stays open (nobody loses what they had before this rule)
 const GROUPS={ma:['city','tetouan','chaouen','hoceima','marrakech'],tab:['desert','snow','forest','quake'],aja:['flip','carpet','hammam','moon'],war:['war','surv','boss']};
@@ -7891,23 +7953,110 @@ function showMenu(){state='menu';paused=false;
  document.querySelectorAll('.mode.grp').forEach(g=>{const L=GROUPS[g.dataset.group],here=L.includes(mode),open=L.filter(worldOpen).length,n=L.length,lvls=L.reduce((t,m)=>t+MODES[m].levels.length,0);
   g.classList.toggle('on',here);g.classList.toggle('lock',!open);g.querySelector('i').hidden=!L.some(m=>worldOpen(m)&&!isSeen(m));
   g.querySelector('small').textContent=g.dataset.group==='war'?(here?'حرب حمّادي':'سلاح · فلوس · حانوت'):!open?'🔒 كمّل '+worldName(ORDER[ORDER.indexOf(L[0])-1]):here?worldName(mode)+' · '+n+(g.dataset.group==='ma'?' مدن':' عوالم'):open===n?n+' عوالم · '+lvls+' مرحلة':open+' من '+n+' محلولين'});
- setText('playBtn',done?'كمّل':'العب');show('menuScr');
+ setText('playBtn',done?'كمّل':'العب');show('menuScr');menuDecor();
 }
 function pickMode(m){
  if(!worldOpen(m)){const b=document.querySelector('.mode[data-mode="'+m+'"]');if(b){b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope')}
-  setText('menuDesc','🔒 '+lockWhy(m));$('menuDesc').classList.add('lockmsg');sfx('bonk');return}
- if(m===mode)return;setMode(m);loadLevel(Math.min(prog.unlocked,LEVELS.length-1));showMenu()}
-function showLevels(){
- const g=$('grid');g.innerHTML='';setText('worldTitle',M.title);
- LEVELS.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.className='cell';
-  const lock=M.secret?false:i>prog.unlocked;const best=prog.best[i];
-  if(lock)b.classList.add('lock');if(best!=null)b.classList.add('done');
-  const lab=mode==='war'?(best!=null?starTxt((prog.stars||{})[i]||1):''):M.secret?(secretOpen(i)?(best!=null?'✓':chapStars(i)+'/30'):'🔒 '+chapStars(i)+'/30'):(best===0?'★':best!=null?best:'');
-  b.innerHTML=`${i+1}<small>${lab}</small>${d.chest?`<i class="ch${prog.chests&&prog.chests[i]?' got':''}"></i>`:''}`;
-  b.title=d.name;b.disabled=lock;
-  b.addEventListener('click',()=>{if(M.secret&&!secretOpen(i)){toast('🔒 جمع 30 نجمة فالفصل '+(i+1)+' ديال الحرب باش تحلّو (عندك '+chapStars(i)+')',2400);sfx('bonk');return}startLevel(i)});g.appendChild(b)});
- {const gs=$('gridSub');if(gs){let tx='';if(mode==='war'){let n=0;for(const k in (prog.stars||{}))n+=prog.stars[k];tx='النجوم: '+n+' من '+LEVELS.length*3+' · ⭐ سالي · ⭐ بلا موتة · ⭐ فالوقت (شوف الساعة الفوق)'}else if(M.secret)tx='كل فصل فالحرب فيه 30 نجمة: جمعهم كاملين باش تحلّ الرئيس السري ديالو';gs.textContent=tx;gs.hidden=!tx}}
+  setText('menuDesc','🔒 '+lockWhy(m));$('menuDesc').classList.add('lockmsg');toast('🔒 '+lockWhy(m),2400);sfx('bonk');return}
+ if(m!==mode){setMode(m);loadLevel(Math.min(prog.unlocked,LEVELS.length-1))}
+ menuGroup=groupOf(m);levChap=null;markSeen(m);
+ if(M.surv){showMenu();startLevel(Math.min(prog.unlocked,LEVELS.length-1));return}
+ showLevels()}
+// v40: a world opens on its chapters (10 levels each); a chapter is a winding path of its levels, the last one a boss
+let levChap=null,retScr='menuScr';
+const WAR_CH=[['الدوار','🏘️'],['طريق الأطلس','⛰️'],['الصحرا','🐪'],['المرسى','⚓'],['المدينة القديمة','🕌'],['القطار المدرّع','🚂'],['تحت البحر','🌊'],['السما','🎈'],['الثلج','❄️'],['البركان','🌋']];
+const MODE_EM={city:'🏘️',tetouan:'🕊️',chaouen:'💙',hoceima:'🏖️',marrakech:'🌴',desert:'🐪',snow:'❄️',forest:'🌲',quake:'🏚️',flip:'🙃',carpet:'✨',hammam:'🧞',moon:'🌕',war:'⚔️',surv:'🛡️',boss:'👑'};
+const GROUP_EM={ma:'🕌',tab:'🏜️',aja:'🌙',war:'⚔️'};
+const GROUP_NAME={ma:'المغرب',tab:'الطبيعة',aja:'العجايب',war:'الحرب'};
+function curScr(){return SCREENS.find(id=>{const el=$(id);return el&&!el.hidden})||'menuScr'}
+function backSide(){if(retScr==='levelsScr')showLevels();else showMenu()}
+function chapCount(){return Math.max(1,Math.ceil(LEVELS.length/10))}
+function chapLocked(c){return !M.secret&&c*10>prog.unlocked}
+function chapTitle(c){return mode==='war'&&WAR_CH[c]?WAR_CH[c][0]:'الفصل '+(c+1)}
+function decorateCards(){
+ document.querySelectorAll('.mode.grp,.mode[data-mode]').forEach(b=>{if(b.querySelector('.em'))return;const k=b.dataset.group?GROUP_EM[b.dataset.group]:MODE_EM[b.dataset.mode];
+  const e=document.createElement('span');e.className='em';e.textContent=k||'⭐';b.insertBefore(e,b.firstChild);
+  const bar=document.createElement('span');bar.className='bar';bar.appendChild(document.createElement('u'));b.appendChild(bar);
+  const pg=document.createElement('small');pg.className='pg';b.appendChild(pg)})}
+function totalStars(){let n=0;const st=mode==='war'?(prog.stars||{}):warStars();for(const k in st)n+=st[k];return n}
+function doneOf(m){const s=worldProg(m);return s&&s.best?Object.keys(s.best).filter(k=>+k<MODES[m].levels.length).length:0}
+function setBar(b,f,txt){const u=b.querySelector('.bar u'),bar=b.querySelector('.bar');if(u)u.style.width=Math.round(100*Math.max(0,Math.min(1,f)))+'%';if(bar)bar.classList.toggle('full',f>=1);const pg=b.querySelector('.pg');if(pg)pg.textContent=txt}
+function topBar(o){const t=$('mtop');if(!t)return;setText('topTitle',o.title);const bk=$('topBack');bk.hidden=!o.back;if(o.back)bk.textContent='↩ '+o.back;
+ const st=$('topStars');st.hidden=!o.stars;if(o.stars)st.textContent=o.stars;setText('topCash','💰 '+cashGet().toLocaleString('en'));
+ let d=null;try{d=dlyGet()}catch(e){}$('topDot').hidden=!(d&&!d.all)}
+function topBack(){if(!$('levelsScr').hidden){if(levChap!=null&&chapCount()>1&&!M.secret){levChap=null;showLevels();return}menuGroup=groupOf(mode);showMenu();return}menuGroup=null;showMenu()}
+function menuDecor(){decorateCards();
+ document.querySelectorAll('.mode.grp').forEach(g=>{const G=g.dataset.group,L=G==='war'?['war']:GROUPS[G],tot=L.reduce((t,m)=>t+MODES[m].levels.length,0),done=L.reduce((t,m)=>t+doneOf(m),0),open=GROUPS[G].filter(worldOpen).length;
+  const sm=g.querySelector('small:not(.pg)');if(sm)sm.textContent=!open?'🔒 كمّل '+worldName(ORDER[ORDER.indexOf(GROUPS[G][0])-1]):G==='war'?'10 فصول · '+tot+' مرحلة':GROUPS[G].length+(G==='ma'?' مدن':' عوالم')+' · '+tot+' مرحلة';
+  setBar(g,done/tot,done+' / '+tot)});
+ document.querySelectorAll('.mode[data-mode]').forEach(b=>{const m=b.dataset.mode,n=MODES[m].levels.length,s=worldProg(m)||{};
+  if(m==='surv'){setBar(b,Math.min(1,(s.bestWave||0)/15),'أحسن موجة: '+(s.bestWave||0));return}
+  if(m==='boss'){const k=doneOf(m);setBar(b,k/n,k+' / '+n+' طيّحتي');return}
+  if(m==='war'){let st=0;for(const k in (s.stars||{}))st+=s.stars[k];setBar(b,doneOf(m)/n,'⭐ '+st+' / '+n*3);return}
+  setBar(b,doneOf(m)/n,doneOf(m)+' / '+n)});
+ const done=Object.keys(prog.best).length,i=Math.min(prog.unlocked,LEVELS.length-1),pb=$('playBtn');
+ if(pb){const where=M.secret?M.title:M.surv?M.title+' · موجات':M.title+(LEVELS.length>10?' · '+(mode==='war'?chapTitle(i/10|0):'الفصل '+((i/10|0)+1)):'')+' · المرحلة '+(i+1);
+  pb.textContent='';pb.appendChild(document.createTextNode(done?'كمّل':'العب'));const sm=document.createElement('small');sm.textContent=where;pb.appendChild(sm)}
+ topBar({title:menuGroup?GROUP_NAME[menuGroup]:'حمّادي',back:menuGroup?'رجوع':null,stars:'⭐ '+(()=>{let n=0;const st=warStars();for(const k in st)n+=st[k];return n})()});
+}
+function levLabel(i){const best=prog.best[i];
+ if(mode==='war')return best!=null?starTxt((prog.stars||{})[i]||1):'';
+ if(M.secret)return secretOpen(i)?(best!=null?'✓':''):'🔒 '+chapStars(i)+'/30';
+ return best===0?'★':best!=null?'✓':''}
+function showLevels(c){
+ if(typeof c==='number')levChap=c;const n=chapCount();if(n<=1||M.secret)levChap=0;
+ if(levChap!=null&&levChap>=n)levChap=n-1;
  show('levelsScr');
+ const chs=$('chs'),lp=$('lpath'),nav=$('chnav'),gs=$('gridSub');
+ if(levChap==null){
+  chs.hidden=false;lp.hidden=true;nav.hidden=true;chs.innerHTML='';
+  for(let c=0;c<n;c++){const a=c*10,b=Math.min(LEVELS.length,a+10),k=b-a,lock=chapLocked(c);let done=0,st=0;
+   for(let i=a;i<b;i++){if(prog.best[i]!=null)done++;st+=(prog.stars||{})[i]||0}
+   const el=document.createElement('button');el.type='button';el.className='mode ch';el.classList.toggle('lock',lock);el.classList.toggle('on',prog.unlocked>=a&&prog.unlocked<b&&done<k);el.classList.toggle('full',done===k);
+   const nn=document.createElement('span');nn.className='n';nn.textContent=c+1;el.appendChild(nn);
+   const em=document.createElement('span');em.className='em';em.textContent=mode==='war'&&WAR_CH[c]?WAR_CH[c][1]:(MODE_EM[mode]||'⭐');el.appendChild(em);
+   const bb=document.createElement('b');bb.textContent=chapTitle(c);el.appendChild(bb);
+   const sm=document.createElement('small');sm.textContent=lock?'🔒':mode==='war'?'⭐ '+st+'/'+k*3:'المراحل '+(a+1)+'–'+b;el.appendChild(sm);
+   const bar=document.createElement('span');bar.className='bar'+(done===k?' full':'');const u=document.createElement('u');u.style.width=Math.round(100*done/k)+'%';bar.appendChild(u);el.appendChild(bar);
+   el.addEventListener('click',()=>{if(lock){el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope');toast('🔒 كمّل '+chapTitle(c-1)+' باش يتحلّ هاد الفصل',2200);sfx('bonk');return}showLevels(c)});
+   chs.appendChild(el)}
+  let done=0;for(let i=0;i<LEVELS.length;i++)if(prog.best[i]!=null)done++;
+  topBar({title:M.title,back:'رجوع',stars:mode==='war'?'⭐ '+totalStars()+' / '+LEVELS.length*3:'✓ '+done+' / '+LEVELS.length});
+  const tx=mode==='war'?'كل مرحلة فيها 3 نجوم: ⭐ سالي · ⭐ بلا موتة · ⭐ فالوقت (شوف الساعة الفوق)':'';gs.textContent=tx;gs.hidden=!tx;
+  return}
+ chs.hidden=true;lp.hidden=false;nav.hidden=n<=1;
+ const a=levChap*10,b=Math.min(LEVELS.length,a+10);let st=0,done=0;for(let i=a;i<b;i++){st+=(prog.stars||{})[i]||0;if(prog.best[i]!=null)done++}
+ topBar({title:n>1?(mode==='war'?'الفصل '+(levChap+1)+' · '+chapTitle(levChap):M.title+' · '+chapTitle(levChap)):M.title,back:n>1?'الفصول':'رجوع',stars:mode==='war'?'⭐ '+st+' / '+(b-a)*3:M.secret?null:'✓ '+done+' / '+(b-a)});
+ const tx=M.secret?'كل فصل فالحرب فيه 30 نجمة: جمعهم كاملين باش تحلّ الرئيس السري ديالو':'';gs.textContent=tx;gs.hidden=!tx;
+ if(n>1){const pv=$('chPrev'),nx=$('chNext');pv.textContent=levChap>0?chapTitle(levChap-1)+' ›':'';pv.disabled=levChap<=0;pv.style.visibility=levChap>0?'':'hidden';
+  const hasN=levChap<n-1;nx.textContent=hasN?'‹ '+chapTitle(levChap+1)+(chapLocked(levChap+1)?' 🔒':''):'';nx.disabled=!hasN||chapLocked(levChap+1);nx.style.visibility=hasN?'':'hidden';
+  const dt=$('chDots');dt.innerHTML='';for(let c=0;c<n;c++){const i=document.createElement('i');let d=true;for(let k=c*10;k<Math.min(LEVELS.length,c*10+10);k++)if(prog.best[k]==null)d=false;if(c===levChap)i.className='c';else if(d)i.className='d';dt.appendChild(i)}}
+ drawPath();
+}
+function drawPath(){
+ const box=$('lpath');box.innerHTML='';const a=levChap*10,b=Math.min(LEVELS.length,a+10),k=b-a;
+ const w=box.clientWidth||800,h=box.clientHeight||260,two=w<560&&k>5,per=two?Math.ceil(k/2):k,m=Math.min(56,w/(per*2)+10);
+ const pts=[];for(let j=0;j<k;j++){const row=two?(j<per?0:1):0,col=two?(row?j-per:j):j,cn=two?(row?k-per:per):k;
+  const fx=cn>1?col/(cn-1):0.5;let x=two&&row?m+fx*(w-2*m):w-m-fx*(w-2*m);
+  let y=two?(row?h*0.72:h*0.28)+((col%2)?1:-1)*h*0.08:h/2+((j%2)?1:-1)*h*0.2+Math.sin(j*0.7)*h*0.07;pts.push([x,y])}
+ let d='M'+pts[0][0]+','+pts[0][1];for(let j=1;j<k;j++){const p=pts[j-1],q=pts[j],mx=(p[0]+q[0])/2;d+=two&&j===per?' C'+(p[0]-60)+','+p[1]+' '+(q[0]-60)+','+q[1]+' '+q[0]+','+q[1]:' C'+mx+','+p[1]+' '+mx+','+q[1]+' '+q[0]+','+q[1]}
+ const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg');sv.setAttribute('width',w);sv.setAttribute('height',h);
+ // the road: dark, then the stretch already walked in gold
+ let doneTo=-1;for(let j=0;j<k;j++)if(prog.best[a+j]!=null)doneTo=j;
+ const p1=document.createElementNS(NS,'path');p1.setAttribute('d',d);p1.setAttribute('fill','none');p1.setAttribute('stroke','#3a3270');p1.setAttribute('stroke-width','10');p1.setAttribute('stroke-linecap','round');sv.appendChild(p1);
+ const p2=document.createElementNS(NS,'path');p2.setAttribute('d',d);p2.setAttribute('fill','none');p2.setAttribute('stroke','#f2b33d');p2.setAttribute('stroke-width','4');p2.setAttribute('stroke-dasharray','2 12');p2.setAttribute('stroke-linecap','round');p2.setAttribute('opacity','.55');sv.appendChild(p2);
+ box.appendChild(sv);
+ const gap=two?(w-2*m)/Math.max(1,per-1):(w-2*m)/Math.max(1,k-1),lw=Math.max(60,Math.min(150,gap*1.9-8));
+ for(let j=0;j<k;j++){const i=a+j,dd=LEVELS[i],[x,y]=pts[j];const lock=M.secret?false:i>prog.unlocked,best=prog.best[i];
+  const boss=M.secret||(mode==='war'&&VI(i)%10===9),cur=!M.secret&&i===Math.min(prog.unlocked,LEVELS.length-1)&&best==null;
+  const nd=document.createElement('button');nd.type='button';nd.className='node'+(best!=null?' done':'')+(cur?' cur':'')+(lock||(M.secret&&!secretOpen(i))?' lock':'')+(boss?' boss':'');
+  nd.style.left=x+'px';nd.style.top=y+'px';nd.disabled=lock;nd.title=dd.name;
+  nd.appendChild(document.createTextNode(boss?'💀':String(i+1)));const lab=levLabel(i);if(lab){const s2=document.createElement('small');s2.textContent=lab;nd.appendChild(s2)}
+  if(dd.chest&&!(prog.chests&&prog.chests[i])){const c=document.createElement('i');c.className='chest';c.textContent='🎁';nd.appendChild(c)}
+  nd.addEventListener('click',()=>{if(M.secret&&!secretOpen(i)){toast('🔒 جمع 30 نجمة فالفصل '+(i+1)+' ديال الحرب باش تحلّو (عندك '+chapStars(i)+')',2400);sfx('bonk');return}startLevel(i)});
+  box.appendChild(nd);
+  const r=boss?36:cur?32:28,up=two?false:(j%2)===0;const lb=document.createElement('div');lb.className='lbl'+(cur?' cur':'');lb.textContent=(boss&&!M.secret?(i+1)+' · ':'')+dd.name;lb.style.left=x+'px';lb.style.maxWidth=lw+'px';
+  if(up)lb.style.top=(y-r-20)+'px';else lb.style.top=(y+r+5)+'px';box.appendChild(lb)}
 }
 function seenModes(){try{return JSON.parse(localStorage.getItem('moontrap.seen')||'[]')}catch(e){return[]}}
 function markSeen(m){const s=seenModes();if(!s.includes(m)){s.push(m);try{localStorage.setItem('moontrap.seen',JSON.stringify(s))}catch(e){}}}
@@ -8070,22 +8219,25 @@ function bindInput(){
  addEventListener('touchend',()=>startAudio(),{passive:true});addEventListener('click',()=>startAudio());
  padsEl.addEventListener('contextmenu',e=>e.preventDefault());
  $('playBtn').addEventListener('click',()=>{if(M.secret){showLevels();return}startLevel(Math.min(prog.unlocked,LEVELS.length-1))});
- $('dailyBtn').addEventListener('click',showDaily);$('dailyBack').addEventListener('click',showMenu);
- $('levelsBtn').addEventListener('click',showLevels);
- $('shopBtn').addEventListener('click',openShop);$('shopBtn2').addEventListener('click',openShop);$('shopBack').addEventListener('click',showMenu);
+ $('topDaily').addEventListener('click',()=>{retScr=curScr();showDaily()});$('dailyBack').addEventListener('click',backSide);
+ $('topBack').addEventListener('click',topBack);
+ $('chPrev').addEventListener('click',()=>{if(levChap>0)showLevels(levChap-1)});
+ $('chNext').addEventListener('click',()=>{if(levChap<chapCount()-1&&!chapLocked(levChap+1))showLevels(levChap+1)});
+ addEventListener('resize',()=>{if(!$('levelsScr').hidden&&!$('lpath').hidden)drawPath()});
+ decorateCards();
+ $('topShop').addEventListener('click',()=>{retScr=curScr();openShop()});$('shopBack').addEventListener('click',backSide);
  document.querySelectorAll('#shopTabs button').forEach(b=>b.addEventListener('click',()=>{shopTab=b.dataset.tab;renderShop()}));
  document.querySelectorAll('.mode[data-mode]').forEach(b=>b.addEventListener('click',()=>pickMode(b.dataset.mode)));
  document.querySelectorAll('.mode.grp').forEach(g=>g.addEventListener('click',()=>{const L=GROUPS[g.dataset.group];
-  if(!L.some(worldOpen)){g.classList.remove('nope');void g.offsetWidth;g.classList.add('nope');setText('menuDesc','🔒 '+lockWhy(L[0]));$('menuDesc').classList.add('lockmsg');sfx('bonk');return}
+  if(!L.some(worldOpen)){g.classList.remove('nope');void g.offsetWidth;g.classList.add('nope');setText('menuDesc','🔒 '+lockWhy(L[0]));$('menuDesc').classList.add('lockmsg');toast('🔒 '+lockWhy(L[0]),2400);sfx('bonk');return}
   menuGroup=g.dataset.group;showMenu()}));
- document.querySelectorAll('.mode.back').forEach(b=>b.addEventListener('click',()=>{menuGroup=null;showMenu()}));
+ 
  $('pauseBtn').addEventListener('click',e=>{e.currentTarget.blur();startAudio();pauseGame()});
  $('resumeBtn').addEventListener('click',resumeGame);
  $('pRestart').addEventListener('click',()=>{paused=false;show(null);clearPads();if(state==='play'||state==='dead'){state='play';loadLevel(lv,false,LEVELS[lv].cp?L.st:undefined)}});
  $('pMenu').addEventListener('click',()=>{menuGroup=groupOf(mode);showMenu()});
  // leaving the app (a call, the home button) pauses the level
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseGame()});
- $('backBtn').addEventListener('click',showMenu);
  $('endBtn').addEventListener('click',showMenu);
  $('menuBtn').addEventListener('click',e=>{e.currentTarget.blur();showMenu()});
  $('restart').addEventListener('click',e=>{e.currentTarget.blur();if(state==='play')loadLevel(lv,false,LEVELS[lv].cp?L.st:undefined)});
