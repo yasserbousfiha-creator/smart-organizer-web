@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>حمّادي</title>
+<title>حمّادي وفاطنة</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;700&display=swap">
 <style>
@@ -70,6 +70,12 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 .screen p{margin:0;max-width:34em;font-size:clamp(13px,1.9vw,16px);line-height:1.7;text-wrap:balance}
 .sub{color:var(--muted);font-size:13px}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.heroes{display:flex;gap:8px}
+.hero{display:flex;align-items:center;gap:6px;background:rgba(23,19,48,.7);border:1.5px solid var(--line);border-radius:10px;padding:3px 12px 3px 6px}
+.hero canvas{position:static;inset:auto;display:block;background:transparent;width:27px;height:36px;image-rendering:pixelated}
+.hero b{font-family:var(--display);font-weight:400;font-size:20px;color:var(--ink)}
+.hero.on{border-color:var(--accent);background:rgba(242,179,61,.13)}
+.hero.on b{color:var(--accent)}
 .cta{background:var(--accent);color:#1b1230;font-size:18px;padding:9px 30px}
 .cta:hover{filter:brightness(1.08)}
 .sec{background:var(--panel);border:1px solid var(--line);font-size:16px;padding:9px 22px}
@@ -241,7 +247,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <div class="splash" id="splash" role="button" aria-label="دخول اللعبة">
   <div class="stars"></div><div class="moon"></div>
   <div class="crescent"></div>
-  <div class="ttl"><h1>حمّادي</h1></div>
+  <div class="ttl"><h1 id="splashName">حمّادي</h1></div>
   <div class="by">By <b>Yasser Bousfiha</b></div>
   <div class="ver" id="splashVer"></div>
   <div class="tap">ضغط باش تدخل</div>
@@ -271,7 +277,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 
     <div class="mtop" id="mtop" hidden>
       <button type="button" class="tback" id="topBack">↩ رجوع</button>
-      <b class="ttl" id="topTitle">حمّادي</b>
+      <b class="ttl" id="topTitle">حمّادي وفاطنة</b>
       <span class="chip" id="topStars"></span>
       <button type="button" class="souk" id="topShop"><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><rect x="6" y="17" width="28" height="18" rx="2" fill="#8a5a2b"/><rect x="9" y="22" width="22" height="13" fill="#2a1608"/><rect x="11" y="27" width="5" height="5" rx="1" fill="#f2b33d"/><circle cx="21" cy="30" r="2.6" fill="#c8282c"/><rect x="25" y="26" width="4" height="6" rx="1" fill="#1f7a5a"/><path d="M3 9h34l-2 9H5z" fill="#f4efe3"/><path d="M3 9h5.7l-1 9H5zM14.3 9H20v9h-6.5zM25.7 9h5.6l.7 9h-5.7zM37 9l-2 9h-1.7l-1-9z" fill="#c8282c"/><path d="M5 18q2.8 4 5.7 0q2.8 4 5.7 0q2.8 4 5.6 0q2.8 4 5.7 0q2.8 4 5.6 0" fill="#c8282c"/><path d="M4 9l3-5h26l3 5z" fill="#f2b33d"/></svg><span>الحانوت</span></button>
       <span class="chip g" id="topCash"></span>
@@ -279,7 +285,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
     </div>
 
     <div class="screen" id="menuScr">
-      <h1>حمّادي</h1>
+      <h1>حمّادي وفاطنة</h1>
       <p id="menuDesc">حمّادي فالمدينة القديمة. الطريق للباب باين ساهل، ولكن كل خطوة فيها فخ، وكل ما متي المرحلة كتبدّل.</p>
       <div class="modes" id="worldsTop">
         <button class="mode grp g-ma" type="button" data-group="ma"><b>المغرب</b><small></small><i hidden>جديد</i></button>
@@ -312,6 +318,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
         <button class="mode" type="button" data-mode="moon"><b>القمر</b><small>20 مرحلة · الجاذبية خفيفة</small><i hidden>جديد</i></button>
       </div>
       <div class="row">
+        <div class="heroes" id="heroPick" role="radiogroup" aria-label="الشخصية"></div>
         <button class="cta" id="playBtn" type="button">العب</button>
       </div>
       <div class="keys" id="menuKeys"><kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> للقفز · <kbd>R</kbd> للإعادة</div>
@@ -365,7 +372,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=43;
+const GAME_VERSION=44;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -2951,7 +2958,7 @@ function itemPic(it,tab){
  if(tab==='xtra'){const s=document.createElement('span');s.className='ico';s.textContent=it.ico;return s}
  if(tab==='veh'){const[c,g]=mk(90,60);c.className='pic veh';g.translate(it.id==='jeep'?50:it.id==='mech'?46:40,58);if(it.id==='mech')g.scale(0.78,0.78);if(it.id==='camel'||it.id==='horse'){g.translate(-4,0);g.scale(0.8,0.8)}if(it.id==='scud'||it.id==='firetk'){g.translate(4,0);g.scale(0.9,0.9)}if(it.id==='feet'){if(SPR.idle)g.drawImage(SPR.idle,-12,-32,24,32)}else drawPV(g,it.id,0,{});return c}
  const[c,g]=tab==='hat'?mk(12,8):mk(30,12);c.className='pic'+(tab==='gun'?' gun':'');
- if(tab==='hat'){const pal=Object.assign({},PAL,it.pal||{});(it.rows||BODY.slice(0,4)).concat(BODY.slice(4,8)).forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}))}
+ if(tab==='hat'){const pal=heroPal(null,it);heroHead(it).forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}))}
  else{const p=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
   if(it.id==='pistol'){p(9,3,12,4,'#3a3a44');p(10,7,4,4,'#5a3a22');p(20,4,2,2,'#2a2a30')}
   else if(it.id==='mg'){p(3,3,20,5,'#3a3a44');p(23,4,6,2,'#2a2a30');p(11,8,4,4,'#8a7040');p(0,4,4,4,'#5a3a22')}
@@ -3174,7 +3181,7 @@ const FOE_UPD={
   if(s.fl>0)s.fl-=dt},
  hostage(s,dt){s.mv=0;if(s.free){s.x+=s.face*170*dt;s.mv=1;return}
   if(state==='play'&&hit(P,fbody(s))){s.free=true;dly('host');s.face=s.x<W/2?-1:1;coins(s.x,s.y-20,15);sfx('chest');
-   toast(['الله يرحم الوالدين أ حمّادي!','بارك الله فيك! خود هاد البركة','تهلّا فراسك أ ولدي'][(L.i+s.x|0)%3],1400)}},
+   toast(hn(['الله يرحم الوالدين أ حمّادي!','بارك الله فيك! خود هاد البركة',hv('تهلّا فراسك أ ولدي','تهلّاي فراسك أ بنتي')][(L.i+s.x|0)%3]),1400)}},
 };
 function ebullet(x,y,tx,ty,sp,o={}){let a=Math.atan2(ty-y,tx-x);const f=Math.cos(a)>=0?0:Math.PI;let d=Math.atan2(Math.sin(a-f),Math.cos(a-f));const lim=o.wide?1.1:0.6;d=Math.max(-lim,Math.min(lim,d));a=f+d;
  const b={war:true,kind:'ebul',x,y,r:6,t:0,rot:a,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,big:!!o.big,star:!!o.star};
@@ -5590,7 +5597,7 @@ function survStep(dt){const w=L.war;if(!M.surv||state!=='play')return;
 function survEnd(){const w=L.war,n=Math.max(0,(w.wave||1)-1),paid=w.cash;if(paid)cashAdd(paid);w.cash=0;
  const best=Math.max(prog.bestWave||0,n);prog.bestWave=best;save();state='end';
  setText('endTitle','وصلتي للموجة '+(w.wave||0));
- setText('endText',`حمّادي صبر <b>${n}</b> موجات كاملين${paid?` وجمع <b>${paid}</b> درهم زايدين`:''}. أحسن نتيجة ديالك: <b>${best}</b> موجات. عاود باش تفوت راسك!`,true);show('endScr')}
+ setText('endText',`${hv('حمّادي صبر','فاطنة صبرات')} <b>${n}</b> موجات كاملين${paid?` وجمع <b>${paid}</b> درهم زايدين`:''}. أحسن نتيجة ديالك: <b>${best}</b> موجات. عاود باش تفوت راسك!`,true);show('endScr')}
 // ---------- secret bosses: every chapter's boss comes back stronger, for whoever got all 30 stars of that chapter ----------
 const SECRET_NAMES=['الجنرال بوكرش رجع','الدبابة الكبيرة رجعات','الشينوك رجعات','البابور رجع','السيّاف رجع','القطار المدرّع رجع','الغواصة الكبيرة رجعات','الزيبلين رجع','اليتي رجع','الغول ديال اللافا رجع','الهيليكوبتر السودا رجعات'];
 function secretDef(c){const b=WAR[c*10+9];if(!b)return null;const last=(b.stages||1)-1;
@@ -5733,7 +5740,7 @@ function curFit(){try{const id=wget('moontrap.fit','jellaba');return FITS.find(f
 function curTrail(){try{const id=wget('moontrap.trail','notrl');return TRAILS.find(f=>f.id===id&&owned(id))||TRAILS[0]}catch(e){return{id:'notrl'}}}
 const OW42=owned;owned=function(id){if(id==='jellaba'||id==='notrl')return true;return OW42(id)};
 // the pictures in the shop: Hammadi in the outfit; Hammadi with his trail behind him
-function fitSprite(fit){const pal=Object.assign({},PAL,fit.pal||{},curHat().pal||{}),rows=(curHat().rows||BODY.slice(0,4)).concat(BODY.slice(4,8),fit.rows||BODY.slice(8),LEGS.idle);const[c,g]=mk(12,16);
+function fitSprite(fit,h){const pal=heroPal(fit,curHat(),h),rows=heroHead(curHat(),h).concat(fit.rows||BODY.slice(8),LEGS.idle);const[c,g]=mk(12,16);
  rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}));return c}
 const IP42=itemPic;itemPic=function(it,tab){
  if(tab==='fit'){const[c,g]=mk(90,60);c.className='pic veh';g.imageSmoothingEnabled=false;g.drawImage(fitSprite(it),33,4,24,32*1.6);return c}
@@ -5845,7 +5852,7 @@ function save(){try{localStorage.setItem(M.key,JSON.stringify(prog))}catch(e){}}
 function setMode(m){if(!MODES[m])return;mode=m;M=MODES[m];LEVELS=M.levels;attempts=LEVELS.map(()=>0);loadProg();
  try{localStorage.setItem('moontrap.mode',m)}catch(e){}if(started)fit()}
 
-const TAUNTS=['ما كنتيش متوقعها، صح؟','المنشار كان كيتسناك','عاود، وردّ البال','قريب... ولا لا','اللعبة كتعرفك مزيان','الطربوش طار، عاود','حتى أنا ما توقعتهاش','هادي ساهلة، غير ما شفتيهاش','حمّادي كيسمح ليك'];
+const TAUNTS=['ما كنتيش متوقعها، صح؟','المنشار كان كيتسناك','عاود، وردّ البال','قريب... ولا لا','اللعبة كتعرفك مزيان','{HAT} طار، عاود','حتى أنا ما توقعتهاش','هادي ساهلة، غير ما شفتيهاش','{SORRY}'];
 
 let seed=1;const rand=()=>(seed=(seed*16807)%2147483647)/2147483647;
 
@@ -6474,7 +6481,7 @@ function stepPlayer(dt){
  // the hammam: heat rises, and at the top Hammadi faints
  if(L.heatOn){let r=L.heatBase;for(const z of L.hotZ)if(pc>=z.x0&&pc<z.x1)r+=z.rate;L.heat=Math.max(0,Math.min(1,L.heat+r*dt));
   if(L.heat>0.6&&Math.random()<dt*L.heat*14)parts.push({x:pc+(Math.random()-0.5)*10,y:P.y,vx:(Math.random()-0.5)*20,vy:-40-Math.random()*30,l:0.6,col:'rgba(240,240,240,.6)',sz:3,g:-0.15});
-  if(L.heat>=1){die();toast('حمّادي غمى عليه من السخانة! برّد فالبرمة',1700);return}}
+  if(L.heat>=1){die();toast(hv('حمّادي غمى عليه','فاطنة غمى عليها')+' من السخانة! برّد فالبرمة',1700);return}}
  // the trail the qarin walks on: it starts once Hammadi has left his spot
  if(!L.trailOn&&L.t>0.05&&(Math.abs(P.vx)>20||!P.on))L.trailOn=true;
  if(L.trailOn){L.trail.push({x:P.x,y:P.y,f:P.face,k:!P.on?'jump':Math.abs(P.vx)>30?((Math.floor(P.anim/26)%2)?'runA':'runB'):'idle'});if(L.trail.length>1600)L.trail.splice(0,400)}
@@ -6543,7 +6550,7 @@ function die(){
  burst(P.x+P.w/2,P.y+P.h/2,'#f2ede0',22);
  fez={x:P.x+P.w/2,y:P.y-2,vx:-P.face*80+(Math.random()-0.5)*80,vy:-620,rot:0,vr:(Math.random()-0.5)*14};
  shake=reduce?0:12;sfx('die');
- toast(TAUNTS[(prog.total*5+lv)%TAUNTS.length],1100);
+ toast(curHero().fell+' '+TAUNTS[(prog.total*5+lv)%TAUNTS.length].replace('{HAT}',hv('الطربوش','المنديل')).replace('{SORRY}',hv('حمّادي كيسمح ليك','فاطنة كتسمح ليك')),1300);
 }
 function burst(x,y,col,n,life=0.8){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=120+Math.random()*360;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-200,l:life*(0.8+Math.random()*0.5),col,sz:2+Math.random()*4|0})}}
 
@@ -6570,7 +6577,7 @@ function winLevel(){
  else{state='end';setText('endTitle',M.end);
   const cc=chestCount(),nx=ORDER.includes(mode)?ORDER[ORDER.indexOf(mode)+1]:null,left=worldLeft(mode);
   const un=nx?(left===0?` تحلّات ليك <b>${worldName(nx)}</b>!`:` باقي ليك <b>${left}</b> مراحل ما دوّزتيهمش، دوّزهم باش تحلّ ${worldName(nx)}.`):'';
-  setText('endText',`حمّادي دوّز ${LEVELS.length} مرحلة ب <b>${prog.total}</b> موتة.${cc.n?` جمع <b>${cc.got}</b> من ${cc.n} صناديق الكنز.`:''} ${M.endT}${un}`,true);show('endScr')}
+  setText('endText',`${hv('حمّادي دوّز','فاطنة دوّزات')} ${LEVELS.length} مرحلة ب <b>${prog.total}</b> موتة.${cc.n?` ${hv('جمع','جمعات')} <b>${cc.got}</b> من ${cc.n} صناديق الكنز.`:''} ${M.endT}${un}`,true);show('endScr')}
 }
 
 function update(dt){
@@ -7246,12 +7253,31 @@ const LEGS={
  runA:['..wwww.www..','.yyy....yyy.','yyyY.....yyy'],
  runB:['...wwwWww...','...yyyyyy...','...yyyyyyy..'],
  jump:['..wwwWwwww..','...yyyyyy...','............']};
+// v44: two characters to pick from on the menu. Fatna wears a scarf (mendil) with little yellow flowers instead of the fez.
+// The scarf is drawn with the fez letters (r, R, k = the knot), so a hat from the shop recolours it; its shape (turban, crown) stays Hammadi's
+const HEROES=[
+ {id:'hammadi',name:'حمّادي',fell:'حمّادي طاح!',f:false},
+ {id:'fatna',name:'فاطنة',fell:'فاطنة طاحت!',f:true,pal:{p:'#e8907a'},head:[
+  '....rrrr....',
+  '..rrrrrrr...',
+  '.rryrrryrr..',
+  '.rrRRRRRRr..',
+  'krrrssssss..',
+  '.rrrssesse..',
+  '.rrrssssps..',
+  '..rrrssss...']}];
+// hv(for him, for her); hn(text) puts the chosen name where a line calls Hammadi ("أ حمّادي")
+const hv=(m,f)=>curHero().f?f:m,hn=s=>String(s).split('أ حمّادي').join('أ '+curHero().name);
+function curHero(){const id=wget('moontrap.hero','hammadi');return HEROES.find(h=>h.id===id)||HEROES[0]}
+// rows 0..7 of the sprite (hat + face) and the palette, for the chosen character
+function heroHead(hat,h=curHero()){return h.head||(hat.rows||BODY.slice(0,4)).concat(BODY.slice(4,8))}
+function heroPal(fit,hat,h=curHero()){return Object.assign({},PAL,h.pal||{},fit&&fit.pal||{},hat&&hat.pal||{})}
 const SPR={};
 const SPRQ={};
 function buildSprites(){
  // the golden fez: the prize for every chest of the hammam
  // and since the war: the fez (or turban, or crown) bought in the shop
- const hat=curHat(),fit=curFit(),pal=Object.assign({},PAL,fit.pal||{},hat.pal||{}),body=(hat.rows||BODY.slice(0,4)).concat(BODY.slice(4,8),fit.rows||BODY.slice(8));
+ const hat=curHat(),fit=curFit(),pal=heroPal(fit,hat),body=heroHead(hat).concat(fit.rows||BODY.slice(8));
  for(const k in LEGS){const rows=body.concat(LEGS[k]);const[c,g]=mk(12,16),[cq,gq]=mk(12,16);
   rows.forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1);gq.fillStyle=PALQ[ch]||PALQ.r;gq.fillRect(x,y,1,1)}}));SPR[k]=c;SPRQ[k]=cq}
  const[c,g]=mk(12,4);body.slice(0,4).forEach((row,y)=>[...row].forEach((ch,x)=>{if(pal[ch]){g.fillStyle=pal[ch];g.fillRect(x,y,1,1)}}));SPR.fez=c;
@@ -8312,8 +8338,13 @@ function showMenu(){state='menu';paused=false;
  document.querySelectorAll('.mode.grp').forEach(g=>{const L=GROUPS[g.dataset.group],here=L.includes(mode),open=L.filter(worldOpen).length,n=L.length,lvls=L.reduce((t,m)=>t+MODES[m].levels.length,0);
   g.classList.toggle('on',here);g.classList.toggle('lock',!open);g.querySelector('i').hidden=!L.some(m=>worldOpen(m)&&!isSeen(m));
   g.querySelector('small').textContent=g.dataset.group==='war'?(here?'حرب حمّادي':'سلاح · فلوس · حانوت'):!open?'🔒 كمّل '+worldName(ORDER[ORDER.indexOf(L[0])-1]):here?worldName(mode)+' · '+n+(g.dataset.group==='ma'?' مدن':' عوالم'):open===n?n+' عوالم · '+lvls+' مرحلة':open+' من '+n+' محلولين'});
- setText('playBtn',done?'كمّل':'العب');show('menuScr');menuDecor();
+ setText('playBtn',done?'كمّل':'العب');show('menuScr');menuDecor();heroPick();
 }
+// v44: the character picker beside the play button (each one drawn in the outfit and hat on now)
+function heroPick(){const box=$('heroPick');if(!box)return;box.innerHTML='';const cur=curHero().id;
+ for(const h of HEROES){const b=document.createElement('button');b.type='button';b.className='hero'+(h.id===cur?' on':'');b.setAttribute('role','radio');b.setAttribute('aria-checked',String(h.id===cur));
+  const c=fitSprite(curFit(),h);b.appendChild(c);const n=document.createElement('b');n.textContent=h.name;b.appendChild(n);
+  b.addEventListener('click',()=>{startAudio();if(h.id!==curHero().id){wset('moontrap.hero',h.id);buildSprites();sfx('jump')}heroPick()});box.appendChild(b)}}
 function pickMode(m){
  if(!worldOpen(m)){const b=document.querySelector('.mode[data-mode="'+m+'"]');if(b){b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope')}
   setText('menuDesc','🔒 '+lockWhy(m));$('menuDesc').classList.add('lockmsg');toast('🔒 '+lockWhy(m),2400);sfx('bonk');return}
@@ -8357,7 +8388,7 @@ function menuDecor(){decorateCards();
  const done=Object.keys(prog.best).length,i=Math.min(prog.unlocked,LEVELS.length-1),pb=$('playBtn');
  if(pb){const where=M.secret?M.title:M.surv?M.title+' · موجات':M.title+(LEVELS.length>10?' · '+(mode==='war'?chapTitle(i/10|0):'الفصل '+((i/10|0)+1)):'')+' · المرحلة '+(i+1);
   pb.textContent='';pb.appendChild(document.createTextNode(done?'كمّل':'العب'));const sm=document.createElement('small');sm.textContent=where;pb.appendChild(sm)}
- topBar({title:menuGroup?GROUP_NAME[menuGroup]:'حمّادي',back:menuGroup?'رجوع':null,stars:'⭐ '+(()=>{let n=0;const st=warStars();for(const k in st)n+=st[k];return n})()});
+ topBar({title:menuGroup?GROUP_NAME[menuGroup]:'حمّادي وفاطنة',back:menuGroup?'رجوع':null,stars:'⭐ '+(()=>{let n=0;const st=warStars();for(const k in st)n+=st[k];return n})()});
 }
 function levLabel(i){const best=prog.best[i];
  if(mode==='war')return best!=null?starTxt((prog.stars||{})[i]||1):'';
@@ -8431,19 +8462,19 @@ const HYPE=['يلاه أ حمّادي!','زيد، راك قدها!','الحوم�
 let introT=0;
 function intro(i){
  const def=LEVELS[i];if(!def)return;
- setText('introLv',`${M.title} · المرحلة ${i+1}`);setText('introName',def.name);setText('introHype',def.hype||HYPE[i%HYPE.length]);
+ setText('introLv',`${M.title} · المرحلة ${i+1}`);setText('introName',def.name);setText('introHype',hn(def.hype||HYPE[i%HYPE.length]));
  const el=$('intro');if(!el)return;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');
  clearTimeout(introT);introT=setTimeout(()=>el.classList.remove('go'),2400);
  drumRoll();
 }
 // a win: confetti, a zaghrouta and a cheer
-const CHEERS=['تبارك الله عليك!','نايضة!','واعر أ حمّادي!','ولد الحومة!','نيشان!','كيف درتيها؟!'];
+const CHEERS=['تبارك الله عليك!','نايضة!','{WA}','{WLD}','نيشان!','كيف درتيها؟!'];
 let streak=0;
 function celebrate(f){
  const cols=['#f2b33d','#c8282c','#1f7a5a','#2b5d9c','#f4efe3'];
  for(let k=0;k<46;k++){const a=-Math.PI/2+(Math.random()-0.5)*2.4,s=260+Math.random()*420;parts.push({x:f.x+16,y:f.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1.1+Math.random()*0.6,col:cols[k%5],sz:3+(k%3),g:0.35})}
  streak=attempts[lv]===0?streak+1:0;
- toast(streak>=3?`${streak} مراحل بلا موتة!`:CHEERS[(lv+prog.total)%CHEERS.length],1000);
+ toast(streak>=3?`${streak} مراحل بلا موتة!`:CHEERS[(lv+prog.total)%CHEERS.length].replace('{WA}',hv('واعر أ حمّادي!','واعرة أ فاطنة!')).replace('{WLD}',hv('ولد الحومة!','بنت الحومة!')),1000);
  zaghrouta();
 }
 function drumRoll(){
@@ -8638,7 +8669,7 @@ function start(data){
 }
 function splash(){
  const s=$('splash');if(!s)return;
- setText('splashVer','الإصدار '+GAME_VERSION);
+ setText('splashVer','الإصدار '+GAME_VERSION);setText('splashName',curHero().name);
  // a deep link (#lvN) or a hot reload goes straight to the game
  if(/^#(lv|f|d|s|t|c|h|g|m|z|b|q|e|w)\d+(~.*)?$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
  let gone=false;const out=()=>{if(gone)return;gone=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};
