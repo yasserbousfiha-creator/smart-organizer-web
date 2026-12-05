@@ -170,6 +170,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 .lbc{background:rgba(23,19,48,.85);border:1.5px solid var(--line);border-radius:8px;padding:8px}.lbc h3{margin:0 0 6px;font-family:var(--display);font-weight:400;color:var(--accent);text-align:center}
 .lbr{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;font-size:15px}.lbr+.lbr{border-top:1px solid rgba(255,255,255,.06)}.lbr.me{background:rgba(242,179,61,.16)}
 .lbr .rk{width:26px;text-align:center;font-size:18px}.lbr canvas{position:static;inset:auto;width:18px;height:24px;image-rendering:pixelated;background:transparent}.lbr b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbr .v{color:var(--accent);font-family:var(--display)}
+#mapScr{padding:4px;justify-content:center}#mapCv{position:static;inset:auto;width:100%;height:auto;display:block;border-radius:6px;touch-action:none;background:#2b6dbc}
+#mapCtl{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;align-items:flex-end;direction:ltr;pointer-events:none}#mapCtl button{pointer-events:auto}#mapCtl .hmv{min-width:60px;min-height:48px;font-size:22px;touch-action:none;-webkit-user-select:none;user-select:none;opacity:.9}#mapDo{min-width:190px;min-height:48px}
 #topFarm i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#e8453c}
 .fstat{display:flex;gap:16px;font-family:var(--display);font-size:20px;color:var(--accent)}
 .fms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;width:min(100%,820px)}
@@ -353,6 +355,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <span class="chip" id="topStars"></span>
       <button type="button" class="souk" id="topShop"><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><rect x="6" y="17" width="28" height="18" rx="2" fill="#8a5a2b"/><rect x="9" y="22" width="22" height="13" fill="#2a1608"/><rect x="11" y="27" width="5" height="5" rx="1" fill="#f2b33d"/><circle cx="21" cy="30" r="2.6" fill="#c8282c"/><rect x="25" y="26" width="4" height="6" rx="1" fill="#1f7a5a"/><path d="M3 9h34l-2 9H5z" fill="#f4efe3"/><path d="M3 9h5.7l-1 9H5zM14.3 9H20v9h-6.5zM25.7 9h5.6l.7 9h-5.7zM37 9l-2 9h-1.7l-1-9z" fill="#c8282c"/><path d="M5 18q2.8 4 5.7 0q2.8 4 5.7 0q2.8 4 5.6 0q2.8 4 5.7 0q2.8 4 5.6 0" fill="#c8282c"/><path d="M4 9l3-5h26l3 5z" fill="#f2b33d"/></svg><span>الحانوت</span></button>
       <span class="chip g" id="topCash"></span>
+      <button type="button" class="daily" id="topMap" aria-label="الخريطة">🗺️</button>
       <button type="button" class="daily" id="topHome" aria-label="الدار">🏠</button>
       <button type="button" class="daily" id="topFarm" aria-label="الفيرمة">🌾<i hidden></i></button>
       <button type="button" class="daily" id="topSet" aria-label="الإعدادات">⚙️</button>
@@ -468,6 +471,12 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
         <div class="fms fpanel" id="farmPanel" hidden></div></div>
       <div hidden><div id="farmList"></div><div id="farmTabs"></div></div>
     </div>
+    <div class="screen" id="mapScr" hidden>
+      <div class="fwrap"><canvas id="mapCv" width="960" height="420"></canvas>
+        <div class="fstat"><button class="sec sm" id="mapBack" type="button">↩ رجوع</button><span>🗺️ المغرب</span><span>💰 <b id="mapCash">0</b></span><span>📍 <b id="mapStamps">0</b></span></div>
+        <div id="mapCtl"><span class="fmv" id="mapMv"><button class="sec hmv" id="mapL" type="button">◀</button><button class="sec hmv" id="mapR" type="button">▶</button></span><button class="cta" id="mapDo" type="button">ضغط على مدينة</button></div>
+        <div class="fms fpanel" id="mapPanel" hidden></div></div>
+    </div>
     <div class="screen" id="lbScr" hidden>
       <h2>🏆 أحسن اللاعبين</h2>
       <div class="lbs"><div class="lbc"><h3>💰 أكثر الفلوس</h3><div id="lbCash"></div></div><div class="lbc"><h3>⭐ أكثر النجوم</h3><div id="lbStars"></div></div></div>
@@ -566,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=61;
+const GAME_VERSION=62;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -11052,11 +11061,11 @@ const HL59=homeListUI;homeListUI=function(){if(homeTab!=='pets')return HL59();co
 // ---- on the farm: the pet, and the dragon ----
 const DR_HATCH=10*MIN,DR_YOUNG=8,DR_ADULT=25,DR_CD=2*MIN;
 const DF={x:null,face:1,t:0,last:0,fire:0};
-function drStage(f){const d=f.dragon;if(!d)return null;if(d.st==='hatching'&&fnow()-d.t>=DR_HATCH){d.st='baby';d.meals=0;farmSet(f);toast('🐣 البيضة فقسات! تنين صغير ولد فالفيرمة 🐲',3000);zaghrouta()}
+function drStage(f){const d=f.dragon;if(!d)return null;if(d.st==='hatching'&&fnow()-d.t>=DR_HATCH){d.st='baby';d.meals=0;f.feed=(f.feed||0)+10;farmSet(f);toast('🐣 البيضة فقسات! تنين صغير ولد فالفيرمة 🐲 · +10 ديال العلف باش توكّلو',3200);zaghrouta()}
  if(d.st==='baby'&&d.meals>=DR_YOUNG){d.st='young';farmSet(f);toast('🐲 التنين كبر شوية!',2200)}
  if(d.st==='young'&&d.meals>=DR_ADULT){d.st='adult';farmSet(f);own('dragon');toast('🐉 التنين ولّا كبير! دابا تقدر تركب عليه، وكيجي معاك للحرب',3500);zaghrouta()}return d.st}
 const FH59=fzHero;fzHero=function(q){FH59(q);pfStep(F2.x);pfDraw(q,FY+6);const f=fz(),st=drStage(f);if(st&&st!=='hatching'&&fzLoc(f)==='farm'){
-  const now=performance.now(),dt=Math.min(0.05,(now-(DF.last||now))/1000);DF.last=now;DF.t+=dt;DF.fire=Math.max(0,DF.fire-dt);if(DF.x==null)DF.x=F2.x+60;const goal=F2.x+70*(F2.face||1),d=goal-DF.x;if(Math.abs(d)>6){DF.x+=Math.sign(d)*Math.min(Math.abs(d),200*dt);DF.face=Math.sign(d)}
+  const now=performance.now(),dt=Math.min(0.05,(now-(DF.last||now))/1000);DF.last=now;DF.t+=dt;DF.fire=Math.max(0,DF.fire-dt);if(DF.x==null)DF.x=F2.x+60;const goal=F2.x+90*(F2.face||1),d=goal-DF.x;if(Math.abs(d)>6){DF.x+=Math.sign(d)*Math.min(Math.abs(d),200*dt);DF.face=Math.sign(d)}
   const sz=st==='baby'?30:st==='young'?46:84,y=FY+6-(st==='adult'?30:40)-Math.sin(DF.t*3)*8;fzEmoji(q,st==='adult'?'🐉':'🐲',DF.x,y,sz,DF.face>0);
   if(DF.fire>0)fzEmoji(q,'🔥',DF.x+DF.face*sz*0.6,y-sz*0.4,26);if(st!=='adult'&&fnow()-(f.dragon.lm||0)>=DR_CD)fzEmoji(q,'💭',DF.x+20,y-sz-4,18)}};
 const FD59=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){const cam=FD59(q,f,W,Hh);q.save();q.translate(-cam,0);
@@ -11066,14 +11075,15 @@ const FD59=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){const cam=FD59(q,f,W,Hh);q.s
  q.restore();return cam};
 const FN59=fzNear;fzNear=function(f,loc){if(loc==='farm'){const x=F2.x;
   if(!f.dragon&&Math.abs(x-1480)<45)return{a:'egg',b:'🥚 هز البيضة الغريبة'};
-  const st=drStage(f);if(st&&st!=='hatching'&&DF.x!=null&&Math.abs(x-DF.x)<70){if(st==='adult')return{a:'ride',b:'🐉 ركب وطير'};const cd=DR_CD-(fnow()-(f.dragon.lm||0));
+  const own=FN59(f,loc);if(own&&own.a!=='nobarn')return own;
+  const st=drStage(f);if(st&&st!=='hatching'&&DF.x!=null&&Math.abs(x-DF.x)<60){if(st==='adult')return{a:'ride',b:'🐉 ركب وطير'};const cd=DR_CD-(fnow()-(f.dragon.lm||0));
    return{a:'dfeed',b:cd>0?'🐲 شبعان... رجع من بعد '+Math.ceil(cd/1000)+' ث':'🍖 وكّل التنين ('+f.dragon.meals+'/'+(st==='baby'?DR_YOUNG:DR_ADULT)+')'}}}
- if(loc!=='road'&&hpCur()&&PF.x!=null&&Math.abs(PF.x-F2.x)<58)return{a:'pet',b:ACTS._pet.b};return FN59(f,loc)};
+ const own2=FN59(f,loc);if(own2&&own2.a!=='nobarn')return own2;if(loc!=='road'&&hpCur()&&PF.x!=null&&Math.abs(PF.x-F2.x)<58)return{a:'pet',b:ACTS._pet.b};return own2};
 const FA59=fzAct;fzAct=function(){if(F2.fly){F2.fly.fireT=0.35;sfx('jet');return}const f=fz(),loc=fzLoc(f),nr=fzNear(f,loc);if(!nr)return FA59();
  if(nr.a==='pet'){pfPlay();return}
  if(nr.a==='egg'){f.dragon={st:'hatching',t:fnow(),meals:0};farmSet(f);sfx('buy');toast('🥚 هزيتي البيضة وحطيتيها فالعش حدا الدار. شي حاجة غادي تفقس من بعد 10 دقايق...',3200);return}
- if(nr.a==='dfeed'){if(fnow()-(f.dragon.lm||0)<DR_CD){toast('التنين شبعان دابا 🐲',1200);return}const k=Object.keys(f.inv).filter(z=>f.inv[z]>0).sort((a,b)=>f.inv[b]-f.inv[a])[0];
-  if(!k){toast('التنين كياكل الغلة والبيض والحليب: جيب شي حاجة من الأرض ولا الحيوانات 🍅🥚',2400);sfx('bonk');return}f.inv[k]--;if(f.inv[k]<=0)delete f.inv[k];f.dragon.meals++;f.dragon.lm=fnow();farmSet(f);DF.fire=0.6;sfx('jet');toast('🐲 كلا '+PRODS[k].em+' ('+f.dragon.meals+')',1200);drStage(f);return}
+ if(nr.a==='dfeed'){if(fnow()-(f.dragon.lm||0)<DR_CD){toast('التنين شبعان دابا 🐲',1200);return}const k=Object.keys(f.inv).filter(z=>f.inv[z]>0).sort((a,b)=>f.inv[b]-f.inv[a])[0]||(f.feed>0?'_feed':null);
+  if(!k){toast('التنين كياكل العلف 🌽 ولا الغلة ولا البيض: شري العلف من با علال',2600);sfx('bonk');return}if(k==='_feed')f.feed--;else{f.inv[k]--;if(f.inv[k]<=0)delete f.inv[k]}f.dragon.meals++;f.dragon.lm=fnow();farmSet(f);DF.fire=0.6;sfx('jet');toast('🐲 كلا '+(k==='_feed'?'🌽':PRODS[k].em)+' ('+f.dragon.meals+')',1200);drStage(f);return}
  if(nr.a==='ride'){F2.fly={t:0,y:180,vy:0,got:0,dur:45,items:[],spawn:0,hitT:0,fireT:0,x0:F2.x};sfx('win');toast('🐉 طير! ▶ للفوق، ◀ للتحت، والزر الكبير كيخرج النار',2600);return}
  return FA59()};
 // ---- the flight over Morocco ----
@@ -11236,6 +11246,130 @@ function hvDraw(q){const now=Date.now();for(const id in HV.others){const g=HV.ot
 // I am always myself: in a friend's house too (the owner shows up only if they are in it)
 homeHero=(function(prev){return function(q,W2){const v=homeVisit;if(v){homeVisit=null;try{prev(q,W2)}finally{homeVisit=v}}else prev(q,W2);hvDraw(q);
  if(v){const own=HV.others[v.from];if(!own||Date.now()-own.t>3500){q.font='bold 14px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='rgba(12,9,24,.6)';q.fillRect(W2/2-150,70,300,24);q.fillStyle='#e8e0f8';q.fillText(v.name+' ماشي فالدار دابا، غادي يبان ملي يدخل',W2/2,87)}}}})(homeHero);
+
+// =============== v62: the open map of Morocco. Drive (or fly the dragon) from city to city; in each city walk the street,
+// talk to the people for their missions, collect the stamp; friends online show on the map and in the street ===============
+const MPX=lon=>(lon+17.5)*55,MPY=lat=>(36.4-lat)*63;
+const MAPW=MPX(-0.5),MAPH=MPY(20.8);
+const MOROCCO=[[-5.9,35.8],[-5.3,35.9],[-4.4,35.2],[-3,35.3],[-2.2,35.1],[-1.7,34.9],[-1.7,34],[-1.2,32.6],[-2.9,31.9],[-3.7,30.9],[-5.6,30],[-6.5,29.5],[-8.7,28.7],[-8.7,27.7],[-8.7,26],[-12,26],[-12,23.4],[-13.1,22.8],[-13,21.4],[-17,21.4],[-16.9,22.3],[-16.3,23.9],[-15,25],[-14.4,26.2],[-13.6,27],[-12.6,27.9],[-11,28.7],[-10,29.4],[-9.6,30.4],[-9.8,31.4],[-9.3,32.5],[-8.5,33.3],[-7,33.9],[-6.5,34.6],[-6.1,35.3]];
+// the cities: where they are, how they look, what their people ask for, and the challenge they send you to
+const CITIES=[
+ {id:'taza',n:'تازة',lon:-4.01,lat:34.21,sc:'city',home:1,want:['mint',4],ch:['city',0,'المرحلة 1 ديال تازة']},
+ {id:'tangier',n:'طنجة',lon:-5.8,lat:35.77,sc:'coast',want:['carrot',5],ch:['cars',1,'الكورنيش ديال طنجة']},
+ {id:'tetouan',n:'تطوان',lon:-5.37,lat:35.57,sc:'city',want:['egg',6],ch:['tetouan',0,'المرحلة 1 ديال تطوان']},
+ {id:'chaouen',n:'شفشاون',lon:-5.27,lat:35.17,sc:'mount',want:['gmilk',3],ch:['chaouen',0,'المرحلة 1 ديال شفشاون']},
+ {id:'hoceima',n:'الحسيمة',lon:-3.93,lat:35.25,sc:'coast',want:['tomato',4],ch:['hoceima',0,'المرحلة 1 ديال الحسيمة']},
+ {id:'oujda',n:'وجدة',lon:-1.91,lat:34.68,sc:'city',want:['wheat',4],ch:['cars',10,'سباق وجدة']},
+ {id:'fes',n:'فاس',lon:-5,lat:34.03,sc:'city',want:['wool',2],ch:['moto',4,'الموطور فالسطوح ديال فاس']},
+ {id:'meknes',n:'مكناس',lon:-5.55,lat:33.9,sc:'city',want:['potato',4],ch:['cars',21,'سباق مكناس']},
+ {id:'ifrane',n:'إفران',lon:-5.11,lat:33.53,sc:'snow',want:['honey',2],ch:['cars',24,'سباق إفران فالثلج']},
+ {id:'rabat',n:'الرباط',lon:-6.84,lat:34.02,sc:'city',want:['milk',3],ch:['cars',30,'سباق الرباط']},
+ {id:'casa',n:'كازا',lon:-7.6,lat:33.57,sc:'night',want:['egg',10],ch:['casa',0,'المرحلة 1 ديال كازا']},
+ {id:'jadida',n:'الجديدة',lon:-8.5,lat:33.25,sc:'coast',want:['corn',3],ch:['pen',2,'ماتش البينالتي']},
+ {id:'marrakech',n:'مراكش',lon:-8,lat:31.63,sc:'palm',want:['mint',8],ch:['marrakech',0,'المرحلة 1 ديال مراكش']},
+ {id:'essaouira',n:'الصويرة',lon:-9.77,lat:31.51,sc:'coast',want:['melon',2],ch:['foot',1,'ماتش الكورة']},
+ {id:'agadir',n:'أكادير',lon:-9.6,lat:30.42,sc:'coast',want:['tomato',8],ch:['moto',12,'الموطور فالشاطئ ديال أكادير']},
+ {id:'ouarzazate',n:'ورزازات',lon:-6.9,lat:30.92,sc:'desert',want:['corn',5],ch:['cars',70,'سباق ورزازات']},
+ {id:'merzouga',n:'مرزوكة',lon:-4.01,lat:31.1,sc:'desert',want:['melon',3],ch:['moto',5,'الموطور فالكثبان']},
+ {id:'laayoune',n:'العيون',lon:-13.2,lat:27.15,sc:'desert',want:['wheat',6],ch:['cars',93,'سباق العيون']},
+ {id:'dakhla',n:'الداخلة',lon:-15.94,lat:23.7,sc:'coast',want:['saffron',1],ch:['cars',96,'سباق الداخلة']}];
+for(const c of CITIES){c.x=MPX(c.lon);c.y=MPY(c.lat)}
+const PEOPLE=['با علال','مي خدوج','سي محمد','لالة زهرة','عمي الحسين','خالتي فاطمة','الحاج قدور','سي بوشعيب','لالة رقية','عمي العربي'];
+function wGet(){let w=null;try{w=JSON.parse(wget('moontrap.world','null'))}catch(e){}if(!w||!w.city)w={city:'taza',stamps:{},del:{},ch:{},trip:null};if(!w.stamps)w.stamps={};if(!w.del)w.del={};if(!w.ch)w.ch={};return w}
+const wSet=w=>wset('moontrap.world',JSON.stringify(w));
+const cityOf=id=>CITIES.find(c=>c.id===id)||CITIES[0];
+function wSpeed(){const f=farmGet&&farmGet();if(f&&f.dragon&&f.dragon.st==='adult')return{v:520,em:'🐉',n:'التنين'};const c=curCar();return{v:160+140*Math.max(0,Math.min(1,(c.top-8000)/5000)),em:'🚗',n:c.name}}
+// where am I: on the map, on the road between two cities, or in a city
+function wLoc(w){if(w.trip){if(Date.now()>=w.trip.end){w.city=w.trip.to;w.trip=null;wSet(w);WM.inCity=true;WM.x=120;toast('وصلتي ل'+cityOf(w.city).n+' 🏙️',1600);wStamp(w)}else return 'trip'}return WM.inCity?'city':'map'}
+function wStamp(w){if(w.stamps[w.city])return;w.stamps[w.city]=1;cashAdd(50);wSet(w);toast('📍 طابع جديد فالباسبور: '+cityOf(w.city).n+' (+50)',2200);sfx('coin');
+ if(Object.keys(w.stamps).length===CITIES.length&&!w.allDone){w.allDone=1;wSet(w);cashAdd(5000);zaghrouta();toast('🏆 زرتي المغرب كامل! +5000 درهم',3500)}}
+const WM={inCity:false,x:120,face:1,tx:null,hold:0,t:0,last:0,panX:null,panY:null,drag:null,others:{},ch:null,chId:null,lastSend:0};
+// ---- the map ----
+function wDrawMap(q,w,W,Hh){const loc=wLoc(w);let px,py;const cur=cityOf(w.city);if(loc==='trip'){const tr=w.trip,a=cityOf(tr.from),b=cityOf(tr.to),u=Math.max(0,Math.min(1,1-(tr.end-Date.now())/tr.dur));px=a.x+(b.x-a.x)*u;py=a.y+(b.y-a.y)*u}else{px=cur.x;py=cur.y}
+ if(WM.panX==null||loc==='trip'){WM.panX=px;WM.panY=py}const ox=Math.max(Math.min(0,W-MAPW-40),Math.min(40,W/2-WM.panX)),oy=Math.max(Math.min(0,Hh-MAPH-40),Math.min(40,Hh/2-WM.panY));
+ q.fillStyle='#2b6dbc';q.fillRect(0,0,W,Hh);q.save();q.translate(ox,oy);
+ q.fillStyle='#e8d8b0';q.fillRect(MPX(-8.7),-200,2000,2000);q.fillStyle='#2b6dbc';q.beginPath();q.moveTo(-500,MPY(36.2));q.lineTo(MPX(-1.3),MPY(35.4));q.lineTo(MPX(2),MPY(36.8));q.lineTo(-500,MPY(37));q.fill();
+ q.fillStyle='#d8c08a';q.beginPath();MOROCCO.forEach(([lo,la],k)=>q[k?'lineTo':'moveTo'](MPX(lo),MPY(la)));q.closePath();q.fill();q.strokeStyle='#c8282c';q.lineWidth=3;q.stroke();
+ q.fillStyle='#7aa85a';q.beginPath();q.ellipse(MPX(-5.5),MPY(34.6),130,60,0.2,0,7);q.fill();
+ for(let k=0;k<9;k++){const lo=-8.6+k*0.55,la=31.2+k*0.3,x=MPX(lo),y=MPY(la);q.fillStyle='#a8784a';q.beginPath();q.moveTo(x-22,y+14);q.lineTo(x,y-18);q.lineTo(x+22,y+14);q.fill();q.fillStyle='#f4f4f0';q.beginPath();q.moveTo(x-6,y-8);q.lineTo(x,y-18);q.lineTo(x+6,y-8);q.fill()}
+ q.font='bold 13px Tajawal,sans-serif';q.textAlign='center';
+ for(const c of CITIES){const st=w.stamps[c.id];q.fillStyle=c.home?'#c8282c':st?'#1f7a5a':'#5a4a3a';q.beginPath();q.arc(c.x,c.y,c.home?9:7,0,7);q.fill();q.strokeStyle='#fff';q.lineWidth=2;q.stroke();
+  q.fillStyle='rgba(12,9,24,.55)';const tw=q.measureText(c.n).width+10;q.fillRect(c.x-tw/2,c.y+10,tw,18);q.fillStyle='#fff';q.fillText(c.n+(c.home?' 🏠':''),c.x,c.y+24)}
+ // friends online, at the city they are in
+ const on=NET.onl||{},fr=(typeof friends==='function'?friends():[]).map(f=>f.id);let k2=0;for(const id in on){if(id===myId()||!fr.includes(id))continue;const m=on[id][0];if(!m||!m.city)continue;const c=cityOf(m.city);
+  const fx=c.x+18+(k2%3)*14,fy=c.y-18-(k2/3|0)*14;k2++;q.fillStyle='#9ae8ff';q.beginPath();q.arc(fx,fy,8,0,7);q.fill();q.fillStyle='#1d1420';q.font='bold 11px Tajawal,sans-serif';q.fillText((m.name||'')[0]||'؟',fx,fy+4);q.font='bold 11px Tajawal,sans-serif';q.fillStyle='#e8f8ff';q.fillText(m.name||'',fx,fy-11)}
+ const sp=wSpeed(),bob=loc==='trip'?Math.sin(WM.t*10)*3:0;fzEmoji(q,loc==='trip'?sp.em:'📍',px,py-6+bob,loc==='trip'?34:30,loc==='trip'&&w.trip&&cityOf(w.trip.to).x<cityOf(w.trip.from).x?false:true);
+ q.restore();
+ if(loc==='trip'){const s=Math.ceil((w.trip.end-Date.now())/1000);q.fillStyle='rgba(12,9,24,.7)';q.fillRect(W/2-160,56,320,34);q.font='bold 18px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#ffe27a';q.fillText(sp.em+' غادي ل'+cityOf(w.trip.to).n+' · '+s+' ث',W/2,79)}
+ else{q.fillStyle='rgba(12,9,24,.7)';q.fillRect(W/2-200,56,400,34);q.font='bold 16px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#e8e0f8';q.fillText('📍 نتا ف'+cur.n+' · ضغط على شي مدينة باش تمشي ليها · الطوابع: '+Object.keys(w.stamps).length+'/'+CITIES.length,W/2,78)}
+ return{ox,oy}}
+// ---- a city street ----
+function wDrawCity(q,w,W,Hh){const c=cityOf(w.city),sc=SC2[c.sc]||SC2.city,SW=1600,cam=Math.max(0,Math.min(SW-W,WM.x-W*0.45)),GY=330;
+ const g=q.createLinearGradient(0,0,0,Hh);g.addColorStop(0,sc.sky[0]);g.addColorStop(1,sc.sky[1]);q.fillStyle=g;q.fillRect(0,0,W,Hh);
+ for(const [k,col,amp,yy] of [[0.15,sc.farc[1],50,250],[0.35,sc.farc[0],30,280]]){q.fillStyle=col;q.beginPath();q.moveTo(0,Hh);for(let x=0;x<=W;x+=20){const wx=x+cam*k;q.lineTo(x,yy-Math.abs(Math.sin(wx/170))*amp-Math.sin(wx/63)*8)}q.lineTo(W,Hh);q.fill()}
+ q.save();q.translate(-cam,0);q.fillStyle=sc.road[0];q.fillRect(cam,GY,W,Hh-GY);q.fillStyle=sc.grass[0];q.fillRect(cam,GY,W,8);
+ const objs=sc.obj.map(o=>o[0]);for(let k=0;k<12;k++){const t=k%3===0?'house':objs[k%objs.length];drawObj2(q,{t,v:k*31+c.id.length,off:1},140+k*125,GY+2,0.5,!!sc.night,sc)}
+ // the car (or the dragon) to leave, the home and the farm in Taza
+ fzCar(q,curCar(),70,GY+8,1,0);q.font='bold 13px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#fff';q.fillText('🗺️ الخريطة',70,GY-70);
+ if(c.home){q.fillStyle='#2b5d9c';q.fillRect(300,GY-110,70,110);q.fillStyle='#fff';q.fillText('🏠 الدار',335,GY-118);q.fillStyle='#8a5a2a';q.fillRect(470,GY-60,90,60);q.fillText('🌾 الفيرمة',515,GY-68)}
+ // the people of the city, with a ❗ when they have something for you
+ wPeople(c).forEach(p=>{const has=wMission(w,c,p.k).ready;const x=p.x;q.fillStyle='rgba(0,0,0,.25)';q.beginPath();q.ellipse(x,GY+4,16,4,0,0,7);q.fill();
+  q.fillStyle=p.col;q.fillRect(x-12,GY-50,24,40);q.fillStyle='#1d1420';q.fillRect(x-10,GY-12,8,14);q.fillRect(x+2,GY-12,8,14);q.fillStyle='#c8946a';q.fillRect(x-9,GY-70,18,20);q.fillStyle=p.hat;q.fillRect(x-10,GY-74,20,8);
+  q.font='bold 13px Tajawal,sans-serif';q.fillStyle='rgba(12,9,24,.6)';const tw=q.measureText(p.n).width+10;q.fillRect(x-tw/2,GY-100,tw,18);q.fillStyle='#ffe27a';q.fillText(p.n,x,GY-86);
+  if(has){const b=Math.sin(WM.t*5)*3;fzEmoji(q,'❗',x,GY-104+b,26)}});
+ // the friends in the same street
+ const now=Date.now();for(const id in WM.others){const o=WM.others[id];if(now-o.t>3500)continue;o.x+=(o.tx-o.x)*0.25;const sp=homeSpr(o.hero||'hammadi');q.imageSmoothingEnabled=false;q.save();q.translate(o.x,0);q.scale(o.face||1,1);q.drawImage(sp,-24,GY+6-64,48,64);q.restore();q.imageSmoothingEnabled=true;
+  q.font='bold 13px Tajawal,sans-serif';q.fillStyle='rgba(12,9,24,.6)';const tw=q.measureText(o.name||'').width+10;q.fillRect(o.x-tw/2,GY-90,tw,18);q.fillStyle='#9ae8ff';q.fillText(o.name||'',o.x,GY-76)}
+ const sp=homeSpr(curHero().id),walk=WM.run?Math.abs(Math.sin(WM.t*14))*4:0;q.imageSmoothingEnabled=false;q.save();q.translate(WM.x,0);q.scale(WM.face,1);q.drawImage(sp,-24,GY+6-64-walk,48,64);q.restore();q.imageSmoothingEnabled=true;
+ pfStep(WM.x);pfDraw(q,GY+6);
+ q.restore();q.fillStyle='rgba(12,9,24,.7)';q.fillRect(W/2-140,56,280,34);q.font='bold 20px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#ffe27a';q.fillText('🏙️ '+c.n+(w.stamps[c.id]?' · 📍':''),W/2,80)}
+function wPeople(c){const h=[...c.id].reduce((a,ch)=>a*31+ch.charCodeAt(0),7);return[0,1].map(k=>({k,x:[760,1180][k],n:PEOPLE[(h+k*3)%PEOPLE.length],col:['#2b5d9c','#1f7a5a','#c8282c','#8a3ac8'][(h+k)%4],hat:['#f2c040','#e8e4d8','#c8282c'][(h+k)%3]}))}
+// the missions: person 0 wants something from the farm (once a day), person 1 sends you to a challenge (once)
+function wMission(w,c,k){if(k===0){const [id,n]=c.want,P2=PRODS[id];const done=w.del[c.id]===today();return{kind:'del',id,n,P2,done,ready:!done,reward:Math.round(P2.v*n*1.6)+40}}
+ const [m,lvl,lab]=c.ch,M2=MODES[m],won=!!(M2&&worldProg(m)&&worldProg(m).best&&worldProg(m).best[lvl]!=null),claimed=!!w.ch[c.id];return{kind:'ch',m,lvl,lab,won,claimed,ready:!claimed,reward:300}}
+// ---- the clock: walking, the street's channel ----
+function wTick(now){requestAnimationFrame(wTick);const s=$('mapScr');if(!s||s.hidden){wChan(null);return}const dt=Math.min(0.05,(now-(WM.last||now))/1000);WM.last=now;WM.t+=dt;
+ const w=wGet(),loc=wLoc(w),c=$('mapCv'),q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);
+ if(loc==='city'){const want=(K.r||WM.hold>0?1:0)-(K.l||WM.hold<0?1:0);let mv=0;if(want){mv=want;WM.tx=null}else if(WM.tx!=null){const d=WM.tx-WM.x;if(Math.abs(d)<5)WM.tx=null;else mv=Math.sign(d)}if(mv){WM.face=mv;WM.x=Math.max(30,Math.min(1570,WM.x+mv*230*dt))}WM.run=!!mv;
+  wDrawCity(q,w,c.width,c.height);wChan(w.city)}else{WM.view=wDrawMap(q,w,c.width,c.height);wChan(null)}
+ const nr=loc==='city'?wNear(w):null,d=$('mapDo');d.disabled=!nr;d.textContent=nr?nr.b:loc==='trip'?'🚗 فالطريق...':'ضغط على مدينة فالخريطة';$('mapMv').style.visibility=loc==='city'?'visible':'hidden';
+ setText('mapCash',String(cashGet()));setText('mapStamps',Object.keys(w.stamps).length+'/'+CITIES.length);
+ if(WM.ch&&performance.now()-WM.lastSend>150){WM.lastSend=performance.now();WM.ch.send({type:'broadcast',event:'wp',payload:{i:myId(),n:myName(),h:curHero().id,x:Math.round(WM.x),f:WM.face}})}}
+requestAnimationFrame(wTick);
+function wChan(city){if(!NET.sb)city=null;if(city===WM.chId)return;if(WM.ch){try{NET.sb.removeChannel(WM.ch)}catch(e){}}WM.ch=null;WM.chId=city;WM.others={};if(!city)return;
+ const ch=NET.sb.channel('mt-c-'+city,{config:{broadcast:{self:false}}});ch.on('broadcast',{event:'wp'},p=>{const o=p.payload;if(!o||!o.i||o.i===myId())return;const g=WM.others[o.i]||(WM.others[o.i]={x:o.x});Object.assign(g,{tx:o.x,face:o.f,hero:o.h,name:o.n,t:Date.now()})}).subscribe();WM.ch=ch}
+function wNear(w){const c=cityOf(w.city),x=WM.x;if(Math.abs(x-70)<60)return{a:'map',b:'🗺️ رجع للخريطة'};
+ if(c.home){if(Math.abs(x-335)<50)return{a:'home',b:'🏠 دخل للدار'};if(Math.abs(x-515)<55)return{a:'farm',b:'🌾 دخل للفيرمة'}}
+ for(const p of wPeople(c))if(Math.abs(x-p.x)<55)return{a:'talk:'+p.k,b:'🗣️ هضر مع '+p.n};return null}
+function wAct(){const w=wGet(),nr=wNear(w);if(!nr)return;const [k,x]=nr.a.split(':');
+ if(k==='map'){WM.inCity=false;WM.panX=null;return}if(k==='home'){openHome();return}if(k==='farm'){farmOpen();return}if(k==='talk')wPanel(+x)}
+function wPanel(k){const P=$('mapPanel');if(k==null){P.hidden=true;return}const w=wGet(),c=cityOf(w.city),p=wPeople(c)[k],m=wMission(w,c,k),f=farmGet(),btn=(a,t,dis,cl)=>`<button type="button" data-a="${a}" class="${cl||'cta'} sm"${dis?' disabled':''}>${t}</button>`;let h=`<div class="fhd">🗣️ ${p.n}</div>`;
+ if(m.kind==='del'){const have=f.inv[m.id]||0;h+=`<div class="fm note"><span class="em">${m.P2.em}</span><b>«عافاك جيب ليا ${m.n} ديال ${m.P2.n} من الفيرمة ديالك»</b><small>عندك ${have} · الجايزة: ${m.reward} درهم</small>`+
+   (m.done?'<small>شكرا! رجع غدا 😊</small>':btn('give:'+k,'🎁 عطيه '+m.n+' '+m.P2.em,have<m.n))+'</div>'}
+ else{h+=`<div class="fm note"><span class="em">🏁</span><b>«واش تقدر تربح: ${m.lab}؟»</b><small>الجايزة: ${m.reward} درهم</small>`+(m.claimed?'<small>درتيها! بطل 🏆</small>':m.won?btn('claim:'+k,'🏆 خود الجايزة'):btn('play:'+k,'▶️ يلاه نلعب'))+'</div>'}
+ h+=`<div class="fgo">${btn('close','رجوع',0,'sec')}</div>`;P.innerHTML=h;P.hidden=false}
+function wPanelDo(a){const [k,x]=a.split(':'),w=wGet(),c=cityOf(w.city);if(k==='close'){wPanel(null);return}
+ if(k==='give'){const m=wMission(w,c,0),f=farmGet();if((f.inv[m.id]||0)<m.n||m.done)return;f.inv[m.id]-=m.n;if(f.inv[m.id]<=0)delete f.inv[m.id];farmSet(f);w.del[c.id]=today();wSet(w);cashAdd(m.reward);sfx('buy');toast('🎁 شكرا! +'+m.reward+' درهم',1800)}
+ else if(k==='claim'){const m=wMission(w,c,1);if(!m.won||m.claimed)return;w.ch[c.id]=1;wSet(w);cashAdd(m.reward);zaghrouta();toast('🏆 +'+m.reward+' درهم',1800)}
+ else if(k==='play'){const m=wMission(w,c,1);wPanel(null);if(!MODES[m.m])return;setMode(m.m);menuGroup=groupOf(m.m);startLevel(Math.min(m.lvl,LEVELS.length-1));toast('ملي تربح، رجع ل'+c.n+' فالخريطة وخود الجايزة 🏆',2600);return}
+ wPanel(+x)}
+function wGo(id){const w=wGet();if(w.trip||id===w.city)return;const a=cityOf(w.city),b=cityOf(id),sp=wSpeed(),d=Math.hypot(b.x-a.x,b.y-a.y),s=Math.max(2,d/sp.v);w.trip={from:a.id,to:b.id,end:Date.now()+s*1000,dur:s*1000};wSet(w);WM.inCity=false;sfx('honk');toast(sp.em+' غادي ل'+b.n+' ('+Math.ceil(s)+' ث)',1500)}
+function mapOpen(){startAudio();const w=wGet();WM.panX=null;if(wLoc(w)!=='trip'){WM.inCity=false}show('mapScr');wPanel(null);wStamp(w)}
+SCREENS.push('mapScr');
+(function(){const c=$('mapCv');if(!c)return;
+ const pt=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height}};
+ c.addEventListener('pointerdown',e=>{const w=wGet(),loc=wLoc(w),p=pt(e);if(loc==='city'){const cam=Math.max(0,Math.min(1600-c.width,WM.x-c.width*0.45));WM.tx=p.x+cam;return}WM.drag={x:p.x,y:p.y,px:WM.panX,py:WM.panY,moved:false};c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(!WM.drag)return;const p=pt(e),dx=p.x-WM.drag.x,dy=p.y-WM.drag.y;if(Math.abs(dx)+Math.abs(dy)>8)WM.drag.moved=true;if(WM.drag.moved&&wLoc(wGet())==='map'){WM.panX=WM.drag.px-dx;WM.panY=WM.drag.py-dy}});
+ c.addEventListener('pointerup',e=>{const d=WM.drag;WM.drag=null;if(!d||d.moved)return;const w=wGet();if(wLoc(w)!=='map'||!WM.view)return;const p=pt(e),mx=p.x-WM.view.ox,my=p.y-WM.view.oy;
+  let best=null,bd=30;for(const ct of CITIES){const dd=Math.hypot(ct.x-mx,ct.y-my);if(dd<bd){bd=dd;best=ct}}if(!best)return;if(best.id===w.city){WM.inCity=true;WM.x=120;sfx('jump')}else wGo(best.id)});
+ const hold=(id,v)=>{const b=$(id);const on=e=>{e.preventDefault();WM.hold=v},off=()=>{if(WM.hold===v)WM.hold=0};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)};
+ hold('mapL',-1);hold('mapR',1);$('mapDo').addEventListener('click',()=>{startAudio();wAct()});
+ $('mapPanel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;startAudio();wPanelDo(b.dataset.a)});
+ $('mapBack').addEventListener('click',()=>{wPanel(null);showMenu()});$('topMap').addEventListener('click',()=>{mapOpen();netConnect().catch(()=>{})})})();
+// my city goes out with my presence, so friends see me on their map
+const LM62=lbMeta;lbMeta=function(){return Object.assign(LM62(),{city:wGet().city})};
+setInterval(()=>{const s=$('mapScr');if(s&&!s.hidden&&NET.on)netRetrack()},5000);
+window.__V62={wGo:id=>wGo(id),get WM(){return WM},wGet:()=>wGet(),wAct:()=>wAct(),wPanelDo:a=>wPanelDo(a)};
 
 /* =============== LOOP =============== */
 let last=0,acc=0;
