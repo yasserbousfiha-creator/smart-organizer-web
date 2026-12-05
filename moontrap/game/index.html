@@ -566,7 +566,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=60;
+const GAME_VERSION=61;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -10796,7 +10796,7 @@ const FITEMS=[
  {id:'flowers',n:'الورد',em:'🌷',p:200,d:'زينة حدا الدار'},
  {id:'fence',n:'السياج الأبيض',em:'🚧',p:400,d:'سياج زوين حدا الأرض'},
  {id:'bench',n:'البانكة',em:'🪑',p:250,d:'باش تجلس وتشوف الفيرمة'}];
-const tripSecs=()=>{const c=curCar();return Math.round(120-90*Math.max(0,Math.min(1,(c.top-8000)/5000)))};
+const tripSecs=()=>{const c=curCar();return Math.round(20-15*Math.max(0,Math.min(1,(c.top-8000)/5000)))};
 const F2={x:200,face:1,tx:null,hold:0,t:0,an:[],fx:[],last:0,birds:[]};
 function fz(){const f=farmGet();if(!f.items)f.items={};if(f.animals.length&&!f.items.barn)f.items.barn=1;if(!f.loc)f.loc='farm';f.cap=6*(1+(f.items.barn2||0));return f}
 function fzLoc(f){if(f.trip&&f.trip.to&&fnow()<f.trip.end)return 'road';if(f.trip&&f.trip.to){f.loc=f.trip.to;f.trip=null;farmSet(f);F2.x=f.loc==='shop'?120:380;toast(f.loc==='shop'?'وصلتي للحانوت 🏪':'رجعتي للفيرمة 🌾',1600)}return f.loc}
