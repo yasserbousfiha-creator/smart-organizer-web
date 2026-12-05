@@ -160,6 +160,12 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 .hinvs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(100%,780px);margin:6px auto 0}
 .hinv{display:flex;align-items:center;gap:6px;padding:4px 10px;font-size:13px}.hinv.on{outline:2px solid var(--accent)}.hinv canvas.fp{position:static;inset:auto;width:32px;height:32px;background:transparent}
 #homeAct{margin-top:6px}
+#farmScr{padding:4px;justify-content:center}.fwrap{position:relative;width:min(100%,calc((100vh - 12px)*960/420));margin:0 auto}
+#farmCv{position:static;inset:auto;width:100%;height:auto;display:block;border-radius:6px;touch-action:none;background:#120e26}
+.fwrap .fstat{position:absolute;top:6px;left:6px;right:6px;display:flex;gap:12px;align-items:center;font-size:17px;background:rgba(12,9,24,.55);border-radius:6px;padding:3px 8px;width:auto}
+#farmCtl{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;align-items:flex-end;direction:ltr;pointer-events:none}#farmCtl button{pointer-events:auto}
+.fmv{display:flex;gap:8px}#farmCtl .hmv{min-width:60px;min-height:48px;font-size:22px;touch-action:none;-webkit-user-select:none;user-select:none;opacity:.9}#farmDo{min-width:190px;min-height:48px}
+.fpanel{position:absolute;inset:44px 6px 6px 6px;overflow:auto;background:rgba(18,14,38,.96);border-radius:8px;padding:8px;align-content:start}.ftabs{grid-column:1/-1;display:flex;gap:6px;justify-content:center}.ftabs button{width:auto}
 #topFarm i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#e8453c}
 .fstat{display:flex;gap:16px;font-family:var(--display);font-size:20px;color:var(--accent)}
 .fms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;width:min(100%,820px)}
@@ -449,11 +455,11 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
     </div>
 
     <div class="screen" id="farmScr" hidden>
-      <h2>🌾 الفيرمة</h2>
-      <div class="fstat"><span>💰 <b id="farmCash">0</b></span><span>💧 <b id="farmWater">0</b></span><span>🌽 <b id="farmFeed">0</b></span></div>
-      <div class="tabs" id="farmTabs"><button type="button" data-t="land" class="on">🌱 الأرض</button><button type="button" data-t="animals">🐔 الحيوانات</button><button type="button" data-t="souk">🏪 السوق</button><button type="button" data-t="shop">🛒 الحانوت</button></div>
-      <div class="fms" id="farmList"></div>
-      <button class="sec" id="farmBack" type="button">رجوع</button>
+      <div class="fwrap"><canvas id="farmCv" width="960" height="420"></canvas>
+        <div class="fstat"><button class="sec sm" id="farmBack" type="button">↩ رجوع</button><span>💰 <b id="farmCash">0</b></span><span>💧 <b id="farmWater">0</b></span><span>🌽 <b id="farmFeed">0</b></span><span>🌱 <b id="farmSeeds">0</b></span></div>
+        <div id="farmCtl"><span class="fmv"><button class="sec hmv" id="farmL" type="button">◀</button><button class="sec hmv" id="farmR" type="button">▶</button></span><button class="cta" id="farmDo" type="button">قرّب لشي حاجة</button></div>
+        <div class="fms fpanel" id="farmPanel" hidden></div></div>
+      <div hidden><div id="farmList"></div><div id="farmTabs"></div></div>
     </div>
     <div class="screen" id="weekScr" hidden>
       <h2>🎁 هدايا السيمانة</h2>
@@ -541,7 +547,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=55;
+const GAME_VERSION=56;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -10755,6 +10761,178 @@ SCREENS.push('farmScr');
  let touch=0;L2.addEventListener('pointerdown',()=>{touch=performance.now()});
  setInterval(()=>{const s=$('farmScr');if(s&&!s.hidden&&performance.now()-touch>700&&farmPick<0)farmRender();else farmDot()},1000)})();
 const SM55=showMenu;showMenu=function(){SM55();farmDot()};
+
+// =============== v56: the farm you walk in. The house, your car, the fields, the well, the barn with its animals walking about;
+// drive the road to the shop (2 minutes in the old car, 30 seconds in the best), talk to Ba Allal at the counter, drive back ===============
+const FZW=2700,FY=330;   // the farm's width, the ground line
+const FPL=x=>560+x*92;   // where plot x sits
+const FITEMS=[
+ {id:'barn',n:'الحظيرة',em:'🏚️',p:2000,d:'باش تقدر تشري الحيوانات (6 بلايص)'},
+ {id:'barn2',n:'توسيع الحظيرة',em:'🧱',p:1500,d:'+6 بلايص للحيوانات',rep:true,max:3,need:'barn'},
+ {id:'well',n:'البير',em:'🪣',p:1500,d:'كيعطيك 1 ديال الما كل 30 ثانية'},
+ {id:'sprink',n:'الرشاش',em:'🚿',p:2500,d:'كيسقي الزرع العطشان بوحدو (بالما ديالك)'},
+ {id:'tractor',n:'التراكتور',em:'🚜',p:4000,d:'كيجني الغلة كاملة دقة وحدة'},
+ {id:'scare',n:'الفزاعة',em:'🧑‍🌾',p:300,d:'كتخوّف الطيور وكتزوّق الفيرمة'},
+ {id:'mill',n:'الطاحونة ديال الريح',em:'🌬️',p:900,d:'زينة كبيرة كتدور'},
+ {id:'flowers',n:'الورد',em:'🌷',p:200,d:'زينة حدا الدار'},
+ {id:'fence',n:'السياج الأبيض',em:'🚧',p:400,d:'سياج زوين حدا الأرض'},
+ {id:'bench',n:'البانكة',em:'🪑',p:250,d:'باش تجلس وتشوف الفيرمة'}];
+const tripSecs=()=>{const c=curCar();return Math.round(120-90*Math.max(0,Math.min(1,(c.top-8000)/5000)))};
+const F2={x:200,face:1,tx:null,hold:0,t:0,an:[],fx:[],last:0,birds:[]};
+function fz(){const f=farmGet();if(!f.items)f.items={};if(f.animals.length&&!f.items.barn)f.items.barn=1;if(!f.loc)f.loc='farm';f.cap=6*(1+(f.items.barn2||0));return f}
+function fzLoc(f){if(f.trip&&f.trip.to&&fnow()<f.trip.end)return 'road';if(f.trip&&f.trip.to){f.loc=f.trip.to;f.trip=null;farmSet(f);F2.x=f.loc==='shop'?120:380;toast(f.loc==='shop'?'وصلتي للحانوت 🏪':'رجعتي للفيرمة 🌾',1600)}return f.loc}
+// the animals walking in the pen (their places are not saved: they are just walking)
+function fzAnimals(f){while(F2.an.length<f.animals.length)F2.an.push({x:2200+Math.random()*380,vx:0,t:Math.random()*3,face:1});F2.an.length=f.animals.length}
+function fzEmoji(q,e,x,y,sz,flip){q.save();q.translate(x,y);if(flip)q.scale(-1,1);q.font=sz+'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';q.textAlign='center';q.textBaseline='bottom';q.fillText(e,0,0);q.restore()}
+// what is in reach, and the words on the big button
+function fzNear(f,loc){const x=F2.x,n=(a,b,r)=>Math.abs(x-a)<(r||50)?b:null;
+ if(loc==='shop')return n(700,{a:'talk',b:'🗣️ هضر مع با علال'},80)||n(80,{a:'leave',b:'🚗 رجع للفيرمة ('+tripSecs()+' ث)'},70);
+ let r=n(150,{a:'home',b:'🏠 دخل للدار'},60)||n(360,{a:'drive',b:'🚗 سير للحانوت ('+tripSecs()+' ث)'},70);if(r)return r;
+ for(let i=0;i<12;i++){if(Math.abs(x-FPL(i))>44)continue;const p=f.plots[i];if(!p)return i===f.plots.length&&i<12?{a:'buyplot',b:'🪧 شري هاد الأرض ('+200*(i-3)+')'}:null;
+  const s=SEEDS.find(z=>z.id===p.s);if(!s)return{a:'plant:'+i,b:'🌱 زرع'};if(plotProg(p)>=1)return{a:'harvest:'+i,b:'🧺 جني '+s.em};if(p.w<s.w)return{a:'water:'+i,b:'💧 سقي ('+f.water+')'};return{a:'none',b:s.em+' كتكبر...'}}
+ if(f.items.tractor&&n(1690,1,50))return{a:'tractor',b:'🚜 جني كلشي بالتراكتور'};
+ if(f.items.bench&&n(470,1,30))return{a:'sit',b:'🪑 جلس'};
+ if(!f.items.barn){return n(2150,{a:'nobarn',b:'🪧 الحظيرة كتشريها من الحانوت'},90)}
+ if(n(2120,1,50))return{a:'trough',b:'🌽 عمّر المعلف ('+f.feed+')'};
+ fzAnimals(f);let best=-1,bd=60;f.animals.forEach((a,i)=>{const A=ANIMALS.find(z=>z.id===a.k);if(!A)return;const ready=(a.fed>0||!A.feed)&&fnow()-a.t>=A.P*MIN,d=Math.abs(F2.an[i].x-x);if(ready&&d<bd){bd=d;best=i}});
+ if(best>=0){const A=ANIMALS.find(z=>z.id===f.animals[best].k);return{a:'collect:'+best,b:'🧺 جمع '+PRODS[A.pr].em}}
+ return null}
+// ---- drawing ----
+function fzCv(){return $('farmCv')}
+function fzDrawFarm(q,f,W,Hh){const cam=Math.max(0,Math.min(FZW-W,F2.x-W*0.45));q.save();
+ const g=q.createLinearGradient(0,0,0,Hh);g.addColorStop(0,'#5aa8e8');g.addColorStop(0.7,'#cfe9f6');q.fillStyle=g;q.fillRect(0,0,W,Hh);
+ q.fillStyle='#fff6c8';q.beginPath();q.arc(W-120,70,30,0,7);q.fill();
+ for(const [k,col,amp,yy] of [[0.15,'#8ab07a',50,250],[0.35,'#6a9a5a',30,280]]){q.fillStyle=col;q.beginPath();q.moveTo(0,Hh);for(let x=0;x<=W;x+=20){const wx=x+cam*k;q.lineTo(x,yy-Math.abs(Math.sin(wx/170))*amp-Math.sin(wx/63)*8)}q.lineTo(W,Hh);q.fill()}
+ for(const b of F2.birds){b.x+=b.v;if(b.x>W+40)b.x=-40;q.strokeStyle='#2a2a30';q.lineWidth=2;q.beginPath();q.moveTo(b.x-6,b.y);q.lineTo(b.x,b.y+3+Math.sin(F2.t*8+b.x)*2);q.lineTo(b.x+6,b.y);q.stroke()}
+ q.translate(-cam,0);q.fillStyle='#6aa84a';q.fillRect(cam,FY,W,Hh-FY);q.fillStyle='#5e9a40';for(let x=Math.floor(cam/40)*40;x<cam+W;x+=40)q.fillRect(x,FY,20,6);
+ q.fillStyle='#c8a878';q.fillRect(260,FY+14,FZW-260,22);   // the dirt path
+ // the house
+ q.fillStyle='#f2ede0';q.fillRect(30,FY-170,240,170);q.fillStyle='#e2dccb';q.fillRect(30,FY-180,240,12);q.fillStyle='#1f7a5a';q.fillRect(30,FY-186,240,6);
+ q.fillStyle='#2b5d9c';q.beginPath();q.moveTo(120,FY);q.lineTo(120,FY-90);q.arc(150,FY-90,30,Math.PI,0);q.lineTo(180,FY);q.fill();q.fillStyle='#f2c040';q.fillRect(170,FY-50,5,5);
+ q.fillStyle='#2b5d9c';q.fillRect(52,FY-140,44,40);q.fillRect(205,FY-140,44,40);q.fillStyle='#9ad0e8';q.fillRect(56,FY-136,36,32);q.fillRect(209,FY-136,36,32);
+ if(f.items.flowers)for(let k=0;k<8;k++)fzEmoji(q,k%2?'🌷':'🌼',40+k*28,FY+6,22);
+ // the car (side view, the colour of the car you drive)
+ fzCar(q,curCar(),360,FY+8,1,0);
+ if(f.items.bench){q.fillStyle='#8a5a2a';q.fillRect(440,FY-24,60,8);q.fillRect(444,FY-16,6,16);q.fillRect(490,FY-16,6,16);q.fillRect(440,FY-44,60,6)}
+ // the fields
+ for(let i=0;i<12;i++){const x=FPL(i),p=f.plots[i];if(!p){if(i===f.plots.length){fzEmoji(q,'🪧',x,FY,30);q.font='bold 13px Tajawal,sans-serif';q.fillStyle='#fff';q.textAlign='center';q.fillText('للبيع',x,FY-34)}continue}
+  q.fillStyle='#7a5032';q.fillRect(x-40,FY-6,80,18);q.fillStyle='#6a4428';for(let k=0;k<4;k++)q.fillRect(x-36+k*20,FY-4,12,3);
+  const s=SEEDS.find(z=>z.id===p.s);if(!s)continue;const u=plotProg(p),th=p.w<s.w&&plotThirsty(p);
+  if(u>=1){for(const dx of [-22,0,22])fzEmoji(q,s.em,x+dx,FY,30);if(((F2.t*3)|0)%2)fzEmoji(q,'✨',x+26,FY-30,16)}
+  else{const sz=14+u*16;for(const dx of [-22,0,22])fzEmoji(q,th?'🥀':u<0.4?'🌱':'🌿',x+dx,FY,sz);if(th)fzEmoji(q,'💧',x,FY-36,18);q.fillStyle='rgba(0,0,0,.35)';q.fillRect(x-30,FY+14,60,5);q.fillStyle='#7ad0a0';q.fillRect(x-30,FY+14,60*u,5)}}
+ if(f.items.sprink){q.strokeStyle='#8a8a94';q.lineWidth=3;q.beginPath();q.moveTo(FPL(0)-40,FY-50);q.lineTo(FPL(11)+40,FY-50);q.stroke();for(let i=0;i<f.plots.length;i++){q.fillStyle='#6a6a74';q.fillRect(FPL(i)-3,FY-54,6,8)}}
+ if(f.items.fence){q.fillStyle='#f4f4f0';q.fillRect(FPL(0)-50,FY-22,FPL(11)-FPL(0)+100,4);for(let x=FPL(0)-50;x<FPL(11)+50;x+=30)q.fillRect(x,FY-30,5,30)}
+ if(f.items.scare){const x=1640;q.fillStyle='#8a5a2a';q.fillRect(x-3,FY-80,6,80);q.fillRect(x-30,FY-62,60,5);fzEmoji(q,'🎃',x,FY-70,26);q.fillStyle='#c8282c';q.fillRect(x-16,FY-62,32,26)}
+ if(f.items.tractor)fzEmoji(q,'🚜',1700,FY+6,56,true);
+ if(f.items.well){const x=1800;q.fillStyle='#8a8a94';q.fillRect(x-30,FY-34,60,34);q.fillStyle='#6a6a74';q.fillRect(x-34,FY-38,68,6);q.fillStyle='#5a3a22';q.fillRect(x-28,FY-90,5,56);q.fillRect(x+23,FY-90,5,56);q.fillRect(x-32,FY-94,64,6);fzEmoji(q,'🪣',x,FY-50,20)}
+ if(f.items.mill){const x=1930;q.fillStyle='#e8dcc0';q.beginPath();q.moveTo(x-24,FY);q.lineTo(x-12,FY-130);q.lineTo(x+12,FY-130);q.lineTo(x+24,FY);q.fill();q.save();q.translate(x,FY-130);q.rotate(F2.t*1.5);q.fillStyle='#f4f4f0';for(let k=0;k<4;k++){q.rotate(Math.PI/2);q.fillRect(0,-6,70,12)}q.restore()}
+ // the barn and the pen
+ if(f.items.barn){const bx=2010;q.fillStyle='#b83a2a';q.fillRect(bx,FY-150,150,150);q.fillStyle='#8a2a1e';q.beginPath();q.moveTo(bx-10,FY-150);q.lineTo(bx+75,FY-215);q.lineTo(bx+160,FY-150);q.fill();
+  q.fillStyle='#f4efe3';q.fillRect(bx+45,FY-90,60,90);q.strokeStyle='#f4efe3';q.lineWidth=5;q.beginPath();q.moveTo(bx+45,FY-90);q.lineTo(bx+105,FY);q.moveTo(bx+105,FY-90);q.lineTo(bx+45,FY);q.stroke();q.fillStyle='#8a2a1e';q.fillRect(bx+50,FY-85,50,80);
+  q.strokeStyle='#f4efe3';q.beginPath();q.moveTo(bx+50,FY-85);q.lineTo(bx+100,FY-5);q.moveTo(bx+100,FY-85);q.lineTo(bx+50,FY-5);q.stroke();
+  q.fillStyle='#8a6a3a';q.fillRect(2100,FY-18,46,18);q.fillStyle=f.feed>0?'#e8c040':'#5a4a2a';q.fillRect(2104,FY-16,38,6);
+  q.fillStyle='#c8a878';for(let x=2170;x<FZW-20;x+=34){q.fillRect(x,FY-34,6,34)}q.fillRect(2170,FY-28,FZW-2190,4);q.fillRect(2170,FY-14,FZW-2190,4)}
+ else{fzEmoji(q,'🪧',2150,FY,34);q.font='bold 14px Tajawal,sans-serif';q.fillStyle='#fff';q.textAlign='center';q.fillText('هنا الحظيرة',2150,FY-40)}
+ fzAnimals(f);f.animals.forEach((a,i)=>{const A=ANIMALS.find(z=>z.id===a.k),m=F2.an[i];if(!A)return;const ready=(a.fed>0||!A.feed)&&fnow()-a.t>=A.P*MIN,hungry=A.feed&&a.fed<=0;
+  const bob=Math.abs(Math.sin(F2.t*8+i))*(m.vx?3:0),fly=A.id==='bees'?-30-Math.sin(F2.t*3+i)*10:0;fzEmoji(q,A.em,m.x,FY+6-bob+fly,A.id==='cow'?52:A.id==='hen'?30:A.id==='bees'?24:40,m.face>0);
+  if(ready)fzEmoji(q,PRODS[A.pr].em,m.x,FY-38+fly-Math.sin(F2.t*4)*3,22);else if(hungry)fzEmoji(q,'💭',m.x+14,FY-38,20)});
+ fzHero(q);for(const p of F2.fx){q.globalAlpha=Math.max(0,Math.min(1,p.l));fzEmoji(q,p.e,p.x,p.y,24);q.globalAlpha=1}
+ q.restore();return cam}
+function fzHero(q){const hero=curHero().id,sp=homeSpr(hero),walk=F2.run?Math.abs(Math.sin(F2.t*14))*4:0;q.imageSmoothingEnabled=false;
+ if(F2.sit){q.drawImage(sp,0,0,12,11,F2.x-24,FY-24-44,48,44);q.imageSmoothingEnabled=true;return}q.save();q.translate(F2.x,0);q.scale(F2.face,1);q.drawImage(sp,-24,FY+6-64-walk,48,64);q.restore();q.imageSmoothingEnabled=true}
+// a car from the side: the colour of the garage car, the driver's head in the window
+function fzCar(q,c,x,y,dir,spin){q.save();q.translate(x,y);q.scale(dir,1);const big=c.look==='pickup'||c.look==='jeep'||c.look==='van';
+ q.fillStyle=c.col;q.beginPath();q.moveTo(-60,-14);q.lineTo(-60,-36);q.lineTo(-30,-38);q.lineTo(-14,big?-66:-58);q.lineTo(26,big?-66:-58);q.lineTo(40,-38);q.lineTo(62,-34);q.lineTo(62,-14);q.fill();
+ q.fillStyle='#9ad0e8';q.fillRect(-10,(big?-62:-54),16,16);q.fillRect(10,(big?-62:-54),14,16);q.fillStyle='#ffe8a0';q.fillRect(56,-32,6,6);q.fillStyle='#c8282c';q.fillRect(-60,-32,4,6);
+ if(c.look==='taxi'){q.fillStyle='#f2c040';q.fillRect(-4,(big?-74:-66),20,8)}
+ const sp=SPR.idle;if(sp){q.imageSmoothingEnabled=false;q.drawImage(sp,0,0,12,8,-8,(big?-66:-58),15,10);q.imageSmoothingEnabled=true}
+ for(const wx of [-36,38]){q.fillStyle='#151312';q.beginPath();q.arc(wx,-12,13,0,7);q.fill();q.fillStyle='#8a8478';q.beginPath();q.arc(wx,-12,5,0,7);q.fill();q.strokeStyle='#3a3a36';q.lineWidth=2;q.beginPath();q.moveTo(wx,-12);q.lineTo(wx+Math.cos(spin)*10,-12+Math.sin(spin)*10);q.stroke()}
+ q.restore()}
+function fzDrawRoad(q,f,W,Hh){const tr=f.trip,u=Math.max(0,Math.min(1,1-(tr.end-fnow())/(tr.dur))),sc=SC2.city,off=F2.t*260;
+ const g=q.createLinearGradient(0,0,0,Hh);g.addColorStop(0,sc.sky[0]);g.addColorStop(1,sc.sky[1]);q.fillStyle=g;q.fillRect(0,0,W,Hh);
+ for(const [k,col,amp,yy] of [[0.15,'#86a2bc',60,FY-60],[0.35,'#7a9a6a',36,FY-40]]){q.fillStyle=col;q.beginPath();q.moveTo(0,Hh);for(let x=0;x<=W;x+=20){const wx=x+off*k;q.lineTo(x,yy-Math.abs(Math.sin(wx/170))*amp-Math.sin(wx/63)*8)}q.lineTo(W,Hh);q.fill()}q.fillStyle='#6aa84a';q.fillRect(0,FY-40,W,Hh);q.fillStyle='#55555c';q.fillRect(0,FY-14,W,46);q.fillStyle='#f0ece0';for(let x=-(off%80);x<W;x+=80)q.fillRect(x,FY+8,40,4);
+ for(let k=0;k<8;k++){const x=((k*190-off*0.8)%(W+300)+W+300)%(W+300)-150;drawObj2(q,{t:['palm','house','lamp','sign','flag'][k%5],v:k*37,off:-1},x,FY-16,0.3,false,sc)}
+ fzCar(q,curCar(),W/2,FY+30,tr.to==='shop'?1:-1,F2.t*12);
+ q.fillStyle='rgba(12,9,24,.65)';q.fillRect(W/2-200,30,400,64);q.font='bold 22px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#fff6d8';q.fillText(tr.to==='shop'?'🚗 فالطريق للحانوت...':'🚗 راجع للفيرمة...',W/2,58);
+ q.fillStyle='#3a3270';q.fillRect(W/2-170,72,340,8);q.fillStyle='#f2b33d';q.fillRect(W/2-170,72,340*u,8);q.font='bold 14px Tajawal,sans-serif';q.fillStyle='#e8e0f8';const s=Math.ceil((tr.end-fnow())/1000);q.fillText('باقي '+(s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):s+' ث'),W/2,104)}
+function fzDrawShop(q,f,W,Hh){q.fillStyle='#e8d8b8';q.fillRect(0,0,W,Hh);q.fillStyle='#d8c4a0';for(let x=0;x<W;x+=60)q.fillRect(x,0,2,FY);q.fillStyle='#8a6a4a';q.fillRect(0,FY,W,Hh-FY);
+ q.fillStyle='#5a3a22';q.fillRect(40,FY-170,90,170);q.fillStyle='#9ad0e8';q.fillRect(55,FY-150,60,50);fzEmoji(q,'🚪',85,FY-110,0);q.font='bold 14px Tajawal,sans-serif';q.fillStyle='#fff';q.textAlign='center';q.fillText('الباب',85,FY-178);
+ // the shelves full of things
+ for(let r=0;r<3;r++){q.fillStyle='#6a4428';q.fillRect(200,120+r*66,360,8);const goods=['💧','🌱','🌽','🥕','🍅','🌾','🍉','🌸','🐔','🪣','🧴','🥚'];for(let k=0;k<6;k++)fzEmoji(q,goods[(r*6+k)%goods.length],225+k*60,118+r*66,30)}
+ q.fillStyle='#8a5a2a';q.fillRect(600,FY-80,240,80);q.fillStyle='#6a4428';q.fillRect(596,FY-86,248,10);fzEmoji(q,'⚖️',650,FY-86,28);fzEmoji(q,'🧾',790,FY-86,22);
+ // Ba Allal behind the counter
+ const bx=720,by=FY-86;q.fillStyle='#f2ede0';q.fillRect(bx-20,by-60,40,60);q.fillStyle='#2b5d9c';q.fillRect(bx-16,by-50,32,50);q.fillStyle='#d9a066';q.fillRect(bx-14,by-90,28,30);q.fillStyle='#e8e4d8';q.fillRect(bx-16,by-98,32,12);
+ q.fillStyle='#1d1420';q.fillRect(bx-8,by-80,4,4);q.fillRect(bx+4,by-80,4,4);q.fillStyle='#8a8a8a';q.fillRect(bx-10,by-70,20,6);
+ q.font='bold 15px Tajawal,sans-serif';q.fillStyle='rgba(12,9,24,.6)';q.fillRect(bx-48,by-130,96,24);q.fillStyle='#ffe27a';q.fillText('با علال',bx,by-112);
+ q.fillStyle='#c8282c';q.fillRect(W/2-120,52,240,30);q.fillStyle='#fff';q.font='bold 20px Tajawal,sans-serif';q.fillText('🏪 حانوت الفلاحة',W/2,75);
+ fzHero(q)}
+function fzDraw(){const c=fzCv();if(!c)return;const q=c.getContext('2d'),f=fz(),loc=fzLoc(f),W=c.width,Hh=c.height;q.setTransform(1,0,0,1,0,0);
+ if(loc==='road')fzDrawRoad(q,f,W,Hh);else if(loc==='shop')fzDrawShop(q,f,W,Hh);else fzDrawFarm(q,f,W,Hh);
+ const nr=loc==='road'?null:fzNear(f,loc),d=$('farmDo');if(d){d.disabled=!nr||nr.a==='none'||nr.a==='nobarn';d.textContent=F2.sit?'🧍 نوض':nr?nr.b:loc==='road'?'🚗 فالطريق...':'قرّب لشي حاجة'}
+ $('farmCtl').style.visibility=loc==='road'?'hidden':'visible';setText('farmCash',String(cashGet()));setText('farmWater',String(f.water));setText('farmFeed',String(f.feed));
+ setText('farmSeeds',String(Object.values(f.seeds).reduce((a,b)=>a+b,0)))}
+// ---- the clock: walking, the animals, the sprinkler, the well ----
+function fzTick(now){requestAnimationFrame(fzTick);const s=$('farmScr');if(!s||s.hidden)return;const dt=Math.min(0.05,(now-(F2.last||now))/1000);F2.last=now;F2.t+=dt;
+ if(!F2.birds.length)for(let k=0;k<4;k++)F2.birds.push({x:Math.random()*900,y:40+Math.random()*80,v:0.4+Math.random()*0.5});
+ const f=fz(),loc=fzLoc(f);let ch=false;
+ if(f.well||f.items.well){const n=Math.floor((fnow()-f.wellT)/30000);if(n>0){f.water=Math.min(99,f.water+n);f.wellT+=n*30000;ch=true}}else f.wellT=fnow();
+ if(f.items.sprink)f.plots.forEach(p=>{if(p.s&&f.water>0&&plotThirsty(p)){const sd=SEEDS.find(z=>z.id===p.s),T=sd.T*MIN;p.t0=fnow()-T*p.w/sd.w;p.w++;f.water--;ch=true}});
+ if(ch)farmSet(f);
+ if(loc!=='road'&&!F2.sit){const want=(K.r||F2.hold>0?1:0)-(K.l||F2.hold<0?1:0),Wd=loc==='shop'?900:FZW;let mv=0;if(want){mv=want;F2.tx=null}else if(F2.tx!=null){const d=F2.tx-F2.x;if(Math.abs(d)<5)F2.tx=null;else mv=Math.sign(d)}
+  if(mv){F2.face=mv;F2.x=Math.max(30,Math.min(Wd-30,F2.x+mv*230*dt))}F2.run=!!mv}
+ fzAnimals(f);for(const m of F2.an){m.t-=dt;if(m.t<=0){m.vx=Math.random()<0.4?0:(Math.random()<0.5?-1:1)*(20+Math.random()*30);m.t=1+Math.random()*3;if(m.vx)m.face=Math.sign(m.vx)}m.x+=m.vx*dt;if(m.x<2190||m.x>FZW-40){m.vx=-m.vx;m.face=Math.sign(m.vx)||1;m.x=Math.max(2190,Math.min(FZW-40,m.x))}}
+ for(const p of F2.fx){p.l-=dt;p.y-=dt*40}F2.fx=F2.fx.filter(p=>p.l>0);fzDraw()}
+requestAnimationFrame(fzTick);
+// ---- doing things ----
+function fzFx(e,x){F2.fx.push({e,x:x==null?F2.x:x,y:FY-70,l:1.2})}
+function fzPay(n){const m=cashGet();if(m<n){toast('خاصك '+(n-m)+' درهم زايدين',1500);sfx('bonk');return false}wset('moontrap.cash',String(m-n));return true}
+function fzAct(){const f=fz(),loc=fzLoc(f);if(F2.sit){F2.sit=false;return}const nr=fzNear(f,loc);if(!nr)return;const [k,x]=nr.a.split(':'),i=+x;
+ if(k==='home'){openHome();return}
+ if(k==='drive'||k==='leave'){const s=tripSecs();f.trip={to:k==='drive'?'shop':'farm',end:fnow()+s*1000,dur:s*1000};farmSet(f);sfx('honk');return}
+ if(k==='talk'){fzPanel('buy');return}
+ if(k==='sit'){F2.sit=true;F2.x=470;return}
+ if(k==='buyplot'){const pr=200*(f.plots.length-3);if(!fzPay(pr))return;f.plots.push({s:null});sfx('buy');toast('شريتي قطعة أرض جديدة 🟫',1400)}
+ else if(k==='plant'){fzPanel('seed:'+i);return}
+ else if(k==='water'){const p=f.plots[i],s=SEEDS.find(z=>z.id===p.s);if(f.water<=0){toast('ما بقا ما 💧 سير شريه من الحانوت',1800);sfx('bonk');return}if(plotThirsty(p)){p.t0=fnow()-s.T*MIN*p.w/s.w}p.w++;f.water--;sfx('swim');fzFx('💧',FPL(i))}
+ else if(k==='harvest'){const p=f.plots[i];f.inv[p.s]=(f.inv[p.s]||0)+1;if(Math.random()<0.5)f.seeds[p.s]=(f.seeds[p.s]||0)+1;fzFx(PRODS[p.s].em,FPL(i));f.plots[i]={s:null};sfx('coin')}
+ else if(k==='tractor'){let n=0;f.plots.forEach((p,j)=>{if(p.s&&plotProg(p)>=1){f.inv[p.s]=(f.inv[p.s]||0)+1;if(Math.random()<0.5)f.seeds[p.s]=(f.seeds[p.s]||0)+1;f.plots[j]={s:null};n++}});toast(n?'🚜 جنيتي '+n+' بالتراكتور':'ما كاين حتى غلة واجدة',1600);if(n)sfx('coin')}
+ else if(k==='trough'){let used=0;for(const a of f.animals){const A=ANIMALS.find(z=>z.id===a.k);if(!A||!A.feed)continue;while(a.fed<3&&f.feed>0){if(a.fed<=0)a.t=fnow();a.fed++;f.feed--;used++}}toast(used?'🌽 وكّلتي الحيوانات ('+used+')':f.feed<=0?'ما بقا علف 🌽 سير شريه من الحانوت':'الحيوانات شبعانين',1700);if(used)sfx('jump')}
+ else if(k==='collect'){const a=f.animals[i],A=ANIMALS.find(z=>z.id===a.k);f.inv[A.pr]=(f.inv[A.pr]||0)+1;if(A.feed)a.fed--;a.t=fnow();sfx('coin');fzFx(PRODS[A.pr].em,F2.an[i].x)}
+ farmSet(f)}
+// the panel: the seeds to plant, or the shop counter (buy / sell)
+let fzPT='buy';
+function fzPanel(kind){const P=$('farmPanel'),f=fz();if(!kind){P.hidden=true;return}P.hidden=false;let h='';const btn=(a,t,dis,cl)=>`<button type="button" data-a="${a}" class="${cl||'cta'} sm"${dis?' disabled':''}>${t}</button>`,card=(inner,cls)=>`<div class="fm ${cls||''}">${inner}</div>`,cash=cashGet();
+ if(kind.startsWith('seed:')){const i=kind.split(':')[1],own=SEEDS.filter(z=>(f.seeds[z.id]||0)>0);h+=`<div class="fhd">شنو غادي تزرع؟</div>`+(own.map(z=>card(`<span class="em">${z.em}</span><b>${z.n} ×${f.seeds[z.id]}</b><small>${z.T} د · ${z.w} سقيات</small>`+btn('plant:'+i+':'+z.id,'🌱 زرع'))).join('')||card('<small>ما عندك حتى زريعة. سير للحانوت بالطوموبيل وشري من با علال</small>','note'))}
+ else{fzPT=kind;h+=`<div class="fhd">🗣️ با علال: «مرحبا! شنو بغيتي؟»</div><div class="ftabs">${btn('tab:buy','🛒 شري',0,kind==='buy'?'cta':'sec')}${btn('tab:sell','💰 بيع',0,kind==='sell'?'cta':'sec')}${btn('tab:things','🏗️ للفيرمة',0,kind==='things'?'cta':'sec')}</div>`;
+  if(kind==='buy'){for(const s of SEEDS)h+=card(`<span class="em">${s.em}</span><b>زريعة ${s.n}</b><small>عندك ${f.seeds[s.id]||0} · كتبيعها ب ~${s.v}</small><div class="frow2">${btn('seed:'+s.id+':1','×1 · '+s.p,cash<s.p,'buy')}${btn('seed:'+s.id+':5','×5 · '+s.p*5,cash<s.p*5,'buy')}</div>`);
+   h+=card(`<span class="em">💧</span><b>الما ×10</b><small>عندك ${f.water}</small>`+btn('water10','شري · 20',cash<20,'buy'))+card(`<span class="em">🌽</span><b>العلف ×10</b><small>عندك ${f.feed}</small>`+btn('feed10','شري · 30',cash<30,'buy'));
+   for(const A of ANIMALS)h+=card(`<span class="em">${A.em}</span><b>${A.n}</b><small>${PRODS[A.pr].em} كل ${A.P} د · ${f.items.barn?'الحظيرة: '+f.animals.length+'/'+f.cap:'خاصك الحظيرة'}</small>`+btn('animal:'+A.id,'شري · '+A.p,cash<A.p||!f.items.barn||f.animals.length>=f.cap,'buy'))}
+  else if(kind==='sell'){const items=Object.keys(f.inv).filter(k=>f.inv[k]>0&&PRODS[k]);if(!items.length&&!f.animals.length)h+=card('<small>ما عندك والو تبيع. جني الغلة وجمع البيض والحليب</small>','note');
+   for(const k of items){const pz=farmPrice(k),P2=PRODS[k];h+=card(`<span class="em">${P2.em}</span><b>${P2.n} ×${f.inv[k]}</b><small>${pz} درهم ${pz>P2.v?'⬆️':pz<P2.v?'⬇️':''}</small><div class="frow2">${btn('sell:'+k+':1','بيع 1',0,'sec')}${btn('sell:'+k+':all','بيع كلشي',0)}</div>`)}
+   f.animals.forEach((a,i)=>{const A=ANIMALS.find(z=>z.id===a.k);if(A)h+=card(`<span class="em">${A.em}</span><b>${A.n}</b>`+btn('sellA:'+i,'بيع · '+A.sell,0,'sec'))})}
+  else for(const it of FITEMS){const has=f.items[it.id]||0,max=it.rep?it.max:1,lock=it.need&&!f.items[it.need];h+=card(`<span class="em">${it.em}</span><b>${it.n}</b><small>${it.d}</small>`+(has>=max?'<small>عندك ✓</small>':btn('item:'+it.id,lock?'🔒 خاصك الحظيرة':'شري · '+it.p,cash<it.p||lock,'buy')))}}
+ h+=`<div class="fgo">${btn('close','رجوع',0,'sec')}</div>`;P.innerHTML=h}
+function fzPanelDo(a){const f=fz(),[k,x,y]=a.split(':');
+ if(k==='close'){fzPanel(null);return}if(k==='tab'){fzPanel(x);return}
+ if(k==='plant'){if((f.seeds[y]||0)<=0)return;f.seeds[y]--;f.plots[+x]={s:y,t0:fnow(),w:0};farmSet(f);sfx('jump');fzPanel(null);toast('زرعتي! دابا سقيها 💧',1400);return}
+ if(k==='seed'){const s=SEEDS.find(z=>z.id===x),n=+y;if(!fzPay(s.p*n))return;f.seeds[x]=(f.seeds[x]||0)+n;sfx('buy')}
+ else if(k==='water10'){if(!fzPay(20))return;f.water+=10;sfx('buy')}else if(k==='feed10'){if(!fzPay(30))return;f.feed+=10;sfx('buy')}
+ else if(k==='animal'){const A=ANIMALS.find(z=>z.id===x);if(!f.items.barn||f.animals.length>=f.cap)return;if(!fzPay(A.p))return;f.animals.push({k:A.id,fed:A.feed?1:0,t:fnow()});sfx('buy');toast(A.em+' '+A.n+' غادي تلقاها فالحظيرة',1600)}
+ else if(k==='sell'){const n=y==='all'?f.inv[x]:1,v=n*farmPrice(x);f.inv[x]-=n;if(f.inv[x]<=0)delete f.inv[x];cashAdd(v);sfx('coin');toast('+'+v+' درهم',1000)}
+ else if(k==='sellA'){const a=f.animals[+x],A=ANIMALS.find(z=>z.id===a.k);f.animals.splice(+x,1);F2.an.splice(+x,1);cashAdd(A.sell);sfx('coin');toast('بعتي '+A.n+': +'+A.sell,1400)}
+ else if(k==='item'){const it=FITEMS.find(z=>z.id===x);if(!it||(it.need&&!f.items[it.need]))return;if((f.items[x]||0)>=(it.rep?it.max:1))return;if(!fzPay(it.p))return;f.items[x]=(f.items[x]||0)+1;if(x==='well')f.wellT=fnow();sfx('buy');toast(it.em+' '+it.n+' غادي تلقاها فالفيرمة',1800)}
+ farmSet(f);fzPanel(fzPT)}
+// ---- hooks ----
+farmRender=function(){};   // the old card view is gone
+farmOpen=function(){startAudio();const f=fz();if(fzLoc(f)==='farm'&&F2.x>FZW)F2.x=200;show('farmScr');fzPanel(null)};
+farmReady=function(){const f=fz();if(f.plots.some(p=>p.s&&plotProg(p)>=1))return true;return f.animals.some(a=>{const A=ANIMALS.find(z=>z.id===a.k);return A&&(a.fed>0||!A.feed)&&fnow()-a.t>=A.P*MIN})};
+(function(){const c=fzCv();if(!c)return;
+ c.addEventListener('pointerdown',e=>{const f=fz(),loc=fzLoc(f);if(loc==='road')return;F2.sit=false;const r=c.getBoundingClientRect(),px=(e.clientX-r.left)*c.width/r.width;
+  const cam=loc==='farm'?Math.max(0,Math.min(FZW-c.width,F2.x-c.width*0.45)):0;F2.tx=px+cam});
+ const hold=(id,v)=>{const b=$(id);const on=e=>{e.preventDefault();F2.sit=false;F2.hold=v},off=()=>{if(F2.hold===v)F2.hold=0};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointerleave',off);b.addEventListener('pointercancel',off)};
+ hold('farmL',-1);hold('farmR',1);$('farmDo').addEventListener('click',()=>{startAudio();fzAct()});
+ $('farmPanel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;startAudio();fzPanelDo(b.dataset.a)});
+ $('farmBack').addEventListener('click',()=>{fzPanel(null);showMenu()})})();
 
 /* =============== LOOP =============== */
 let last=0,acc=0;
