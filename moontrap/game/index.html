@@ -166,6 +166,10 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 #farmCtl{position:absolute;left:8px;right:8px;bottom:8px;display:flex;justify-content:space-between;align-items:flex-end;direction:ltr;pointer-events:none}#farmCtl button{pointer-events:auto}
 .fmv{display:flex;gap:8px}#farmCtl .hmv{min-width:60px;min-height:48px;font-size:22px;touch-action:none;-webkit-user-select:none;user-select:none;opacity:.9}#farmDo{min-width:190px;min-height:48px}
 .fpanel{position:absolute;inset:44px 6px 6px 6px;overflow:auto;background:rgba(18,14,38,.96);border-radius:8px;padding:8px;align-content:start}.ftabs{grid-column:1/-1;display:flex;gap:6px;justify-content:center}.ftabs button{width:auto}
+.lbs{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(100%,780px)}@media (max-width:560px){.lbs{grid-template-columns:1fr}}
+.lbc{background:rgba(23,19,48,.85);border:1.5px solid var(--line);border-radius:8px;padding:8px}.lbc h3{margin:0 0 6px;font-family:var(--display);font-weight:400;color:var(--accent);text-align:center}
+.lbr{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:6px;font-size:15px}.lbr+.lbr{border-top:1px solid rgba(255,255,255,.06)}.lbr.me{background:rgba(242,179,61,.16)}
+.lbr .rk{width:26px;text-align:center;font-size:18px}.lbr canvas{position:static;inset:auto;width:18px;height:24px;image-rendering:pixelated;background:transparent}.lbr b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lbr .v{color:var(--accent);font-family:var(--display)}
 #topFarm i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#e8453c}
 .fstat{display:flex;gap:16px;font-family:var(--display);font-size:20px;color:var(--accent)}
 .fms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;width:min(100%,820px)}
@@ -352,6 +356,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <button type="button" class="daily" id="topHome" aria-label="الدار">🏠</button>
       <button type="button" class="daily" id="topFarm" aria-label="الفيرمة">🌾<i hidden></i></button>
       <button type="button" class="daily" id="topSet" aria-label="الإعدادات">⚙️</button>
+      <button type="button" class="daily" id="topLb" aria-label="الترتيب">🏆</button>
       <button type="button" class="daily" id="topWeek" aria-label="هدايا السيمانة">🎁<i hidden></i></button>
       <button type="button" class="daily" id="topDaily" aria-label="مهام اليوم">📜<i id="topDot" hidden></i></button>
     </div>
@@ -461,6 +466,12 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
         <div class="fms fpanel" id="farmPanel" hidden></div></div>
       <div hidden><div id="farmList"></div><div id="farmTabs"></div></div>
     </div>
+    <div class="screen" id="lbScr" hidden>
+      <h2>🏆 أحسن اللاعبين</h2>
+      <div class="lbs"><div class="lbc"><h3>💰 أكثر الفلوس</h3><div id="lbCash"></div></div><div class="lbc"><h3>⭐ أكثر النجوم</h3><div id="lbStars"></div></div></div>
+      <p class="sub" id="lbNote"></p>
+      <button class="sec" id="lbBack" type="button">رجوع</button>
+    </div>
     <div class="screen" id="weekScr" hidden>
       <h2>🎁 هدايا السيمانة</h2>
       <p class="sub">حلّ اللعبة كل نهار وخود الهدية. كل نهار أكبر، والنهار السابع أسطوري، ومن بعد السيمانة كتعاود</p>
@@ -547,7 +558,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=56;
+const GAME_VERSION=57;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -9244,7 +9255,7 @@ const friendsSet=a=>wset('moontrap.friends',JSON.stringify(a));
 // ---- the connection ----
 const SB_URL='https://zzbjjbottjcpqbzydnyx.supabase.co',SB_KEY='sb_publishable_fRHwD8Y7sLTzNRShc7Uj1Q_-tN2EJYm';
 const NET={sb:null,on:false,onl:{},room:null,r:null,ghosts:{},prev:null,lastPos:0,lastChk:0,lastHud:0,meta:''};
-const meMeta=()=>({id:myId(),name:myName(),hero:curHero().id});
+const meMeta=()=>Object.assign({id:myId(),name:myName(),hero:curHero().id},lbMeta());
 function netConnect(){if(NET.sb)return Promise.resolve(NET.sb);if(NET.connecting)return NET.connecting;
  NET.connecting=import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').then(m=>{
   NET.sb=m.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});wset('moontrap.net','1');const id=myId();
@@ -10933,6 +10944,34 @@ farmReady=function(){const f=fz();if(f.plots.some(p=>p.s&&plotProg(p)>=1))return
  hold('farmL',-1);hold('farmR',1);$('farmDo').addEventListener('click',()=>{startAudio();fzAct()});
  $('farmPanel').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;startAudio();fzPanelDo(b.dataset.a)});
  $('farmBack').addEventListener('click',()=>{fzPanel(null);showMenu()})})();
+
+// =============== v57: the leaderboard. The five richest and the five with the most stars ===============
+// There is no database: every game online shows its own money and stars, and passes on the best it has seen,
+// so the list spreads from player to player (each entry keeps the time it was true; the newest wins).
+function allStars(){let n=0;for(const m of ['war','cars','moto','pen']){const M2=MODES[m];if(!M2)continue;try{const s=JSON.parse(localStorage.getItem(M2.key)||'null');if(s&&s.stars)for(const k in s.stars)n+=+s.stars[k]||0}catch(e){}}return n}
+function lbGet(){try{const o=JSON.parse(wget('moontrap.lb','{}'));return o&&typeof o==='object'?o:{}}catch(e){return{}}}
+function lbPut(id,e){if(!id||typeof id!=='string'||id.length!==8||!e)return false;const c=Math.max(0,Math.min(1e9,+e.c||0)),s=Math.max(0,Math.min(1e5,+e.s||0)),t=+e.t||0;const lb=lbGet(),o=lb[id];
+ if(o&&o.t>=t)return false;lb[id]={n:String(e.n||'').slice(0,16),h:e.h==='fatna'?'fatna':'hammadi',c,s,t};return lbSet(lb)}
+function lbSet(lb){const ids=Object.keys(lb);if(ids.length>60){const keep=new Set([...ids.sort((a,b)=>lb[b].c-lb[a].c).slice(0,30),...ids.sort((a,b)=>lb[b].s-lb[a].s).slice(0,30),myId()]);for(const id of ids)if(!keep.has(id))delete lb[id]}wset('moontrap.lb',JSON.stringify(lb));return true}
+function lbMe(){return{n:myName(),h:curHero().id,c:cashGet(),s:allStars(),t:Date.now()}}
+// what goes out with my presence: me, and the best five of each list I know
+function lbMeta(){const lb=lbGet(),me=lbMe();lb[myId()]=me;const ids=Object.keys(lb),top=new Set([...ids.slice().sort((a,b)=>lb[b].c-lb[a].c).slice(0,5),...ids.slice().sort((a,b)=>lb[b].s-lb[a].s).slice(0,5)]);
+ return{c:me.c,s:me.s,lb:[...top].filter(id=>id!==myId()).map(id=>[id,lb[id].n,lb[id].h,lb[id].c,lb[id].s,Math.round(lb[id].t/1000)])}}
+function lbIn(){const on=NET.onl||{};let ch=false;for(const id in on){const m=on[id]&&on[id][0];if(!m)continue;if(m.c!=null)ch=lbPut(id,{n:m.name,h:m.hero,c:m.c,s:m.s,t:Date.now()})||ch;
+  if(Array.isArray(m.lb))for(const r of m.lb.slice(0,12))if(Array.isArray(r)&&r[0]!==myId())ch=lbPut(r[0],{n:r[1],h:r[2],c:r[3],s:r[4],t:(+r[5]||0)*1000})||ch}
+ if(ch&&!$('lbScr').hidden)lbUI()}
+function lbUI(){const lb=lbGet(),me=lbMe();lb[myId()]=me;const ids=Object.keys(lb);
+ for(const [box,key,unit] of [['lbCash','c','💰'],['lbStars','s','⭐']]){const el=$(box);el.innerHTML='';const order=ids.slice().sort((a,b)=>lb[b][key]-lb[a][key]),top=order.slice(0,5);
+  top.forEach((id,k)=>{const e=lb[id],d=document.createElement('div');d.className='lbr'+(id===myId()?' me':'');const r=document.createElement('span');r.className='rk';r.textContent=['🥇','🥈','🥉','4','5'][k];d.appendChild(r);
+   d.appendChild(heroPic(e.h));const b=document.createElement('b');b.textContent=e.n||fmtId(id);d.appendChild(b);const v=document.createElement('span');v.className='v';v.textContent=unit+' '+(+e[key]).toLocaleString('en');d.appendChild(v);el.appendChild(d)});
+  const pos=order.indexOf(myId());if(pos>=5){const d=document.createElement('div');d.className='lbr me';d.textContent='نتا: '+(pos+1)+' · '+unit+' '+(+me[key]).toLocaleString('en');el.appendChild(d)}}
+ setText('lbNote',NET.on?'الترتيب كيتجمع من اللاعبين اللي كيكونو متصلين، وكيتحدّث بوحدو':'كنتصل باش نجيب الترتيب...')}
+function lbOpen(){startAudio();show('lbScr');lbUI();netConnect().then(()=>{netRetrack();lbIn();lbUI()}).catch(()=>setText('lbNote','ما قدرتش نتصل. شوف الأنترنيت'))}
+SCREENS.push('lbScr');
+(function(){const b=$('topLb');if(b)b.addEventListener('click',lbOpen);const k=$('lbBack');if(k)k.addEventListener('click',()=>showMenu())})();
+// listen to everybody's presence, and send mine again when my money or stars change
+const NN57=netNames;netNames=function(){NN57();try{lbIn()}catch(e){}};
+setInterval(()=>{if(NET.on)netRetrack()},20000);
 
 /* =============== LOOP =============== */
 let last=0,acc=0;
