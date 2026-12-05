@@ -410,6 +410,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
         <button class="cta" id="playBtn" type="button">العب</button>
         <button class="sec" id="netBtn" type="button">🌐 أونلاين</button>
       </div>
+      <button class="sec sm" id="accBanner" type="button" hidden>🔑 لعبت من قبل؟ رجّع اللعبة ديالك</button>
       <div class="keys" id="menuKeys"><kbd>←</kbd> <kbd>→</kbd> للمشي · <kbd>↑</kbd> أو <kbd>Space</kbd> للقفز · <kbd>R</kbd> للإعادة</div>
       <div class="sub" id="menuStats"></div>
     </div>
@@ -438,7 +439,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
     <div class="screen" id="homeScr" hidden>
       <h1>🏠 الدار</h1>
       <div class="shopTop"><div class="purse">عندك <span id="homeCash">0</span> درهم</div></div>
-      <div class="tabs" id="homeTabs"><button type="button" data-t="mine">🏠 داري</button><button type="button" data-t="houses">🏘️ الديور</button><button type="button" data-t="furn">🛋️ الأثاث</button></div>
+      <div class="tabs" id="homeTabs"><button type="button" data-t="mine">🏠 داري</button><button type="button" data-t="houses">🏘️ الديور</button><button type="button" data-t="furn">🛋️ الأثاث</button><button type="button" data-t="pets">🐾 الحيوانات</button></div>
       <p class="sub" id="homeHint"></p>
       <div id="homeRoom"><canvas id="homeCv" width="960" height="420"></canvas><div class="row" id="homeLive" hidden><button class="sec hmv" id="homeL" type="button">◀</button><button class="cta" id="homeDo" type="button">قرّب لشي حاجة</button><button class="sec hmv" id="homeR" type="button">▶</button></div><div class="row"><button class="sec sm" id="homeMode" type="button" hidden>🛠️ زوّق الدار</button></div><div class="row" id="homeAct" hidden><button class="sec" id="homeFront" type="button">⬆ قدّام</button><button class="sec" id="homeDel" type="button">🗑️ حيّد</button></div><div class="hinvs" id="homeInv"></div></div>
       <div class="shop" id="homeList" hidden></div>
@@ -490,6 +491,12 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
     <div class="screen" id="setScr" hidden>
       <h2>الإعدادات</h2>
       <div class="sets">
+        <div class="setc" id="accBox"><b>☁️ الحساب</b>
+          <div id="accOut"><small>صاوب حساب باش ما تضيعش اللعبة، ولا دخل للحساب ديالك إلا لعبتي من قبل</small>
+            <div class="frow"><input id="accU" placeholder="السمية (بالإنجليزية)" maxlength="20" autocomplete="username" dir="ltr"><input id="accP" type="password" placeholder="الكود السري" maxlength="64" autocomplete="current-password" dir="ltr"></div>
+            <div class="row"><button class="cta sm" id="accReg" type="button">✨ حساب جديد</button><button class="sec sm" id="accLogin" type="button">🔑 لعبت من قبل</button></div><small class="net" id="accMsg"></small></div>
+          <div id="accIn" hidden><small>الحساب: <b id="accWho"></b> · آخر حفظ: <b id="accWhen"></b></small><small>اللعبة كتحفظ بوحدها</small>
+            <div class="row"><button class="cta sm" id="accSave" type="button">☁️ حفظ دابا</button><button class="sec sm" id="accOutBtn" type="button">خرج</button></div></div></div>
         <div class="setc"><small>الـ ID ديالك: عطيه لصحابك باش يزيدوك</small><b class="pid" id="setId">----</b>
           <div class="row"><button class="sec sm" id="setCopy" type="button">نسخ</button><button class="sec sm" id="setShare" type="button">بارطاجي</button></div><small class="net" id="setNet"></small></div>
         <div class="setc"><label for="setName">سميتك فالأونلاين</label><input id="setName" maxlength="16" autocomplete="off">
@@ -558,7 +565,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=57;
+const GAME_VERSION=59;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -10736,7 +10743,7 @@ function farmRender(){const f=farmGet();farmTickState(f);farmSet(f);setText('far
   h+=`<div class="fgo">${btn('trip','🚚 سير للسوق وبيع ('+Math.min(cnt,ride.cap)+(cnt>ride.cap?' من '+cnt:'')+')',!cnt||!!f.trip)}</div>`}
  else{h+='<div class="fhd">🌱 الزريعة</div>';for(const s of SEEDS)h+=card('shop',`<span class="em">${s.em}</span><b>${s.n}</b><small>كتطلع ف ${s.T} د · ${s.w} سقيات · كتبيعها ب ~${s.v}</small><small>عندك ${f.seeds[s.id]||0}</small><div class="frow2">${btn('seed:'+s.id+':1','×1 · '+s.p,cashGet()<s.p,'buy')}${btn('seed:'+s.id+':5','×5 · '+s.p*5,cashGet()<s.p*5,'buy')}</div>`);
   h+='<div class="fhd">💧 الما والماكلة</div>'+card('shop',`<span class="em">💧</span><b>الما ×10</b><small>عندك ${f.water}</small>`+btn('water10','شري · 20',cashGet()<20,'buy'))+card('shop',`<span class="em">🌽</span><b>العلف ×10</b><small>عندك ${f.feed}</small>`+btn('feed10','شري · 30',cashGet()<30,'buy'))+
-   card('shop',`<span class="em">🪣</span><b>البير</b><small>كيعطيك الما بوحدو: 1 كل 30 ثانية</small>`+(f.well?'<small>عندك ✓</small>':btn('well','شري · 1500',cashGet()<1500,'buy')));
+   card('shop',`<span class="em">💧</span><b>البير</b><small>كيعطيك الما بوحدو: 1 كل 30 ثانية</small>`+(f.well?'<small>عندك ✓</small>':btn('well','شري · 1500',cashGet()<1500,'buy')));
   h+='<div class="fhd">🐔 الحيوانات</div>';for(const A of ANIMALS)h+=card('shop',`<span class="em">${A.em}</span><b>${A.n}</b><small>${PRODS[A.pr].em} كل ${A.P} د${A.feed?' · خاصها العلف':' · ما كتاكلش'}</small>`+btn('animal:'+A.id,'شري · '+A.p,cashGet()<A.p||f.animals.length>=f.barn,'buy'));
   h+='<div class="fhd">🚚 باش تمشي للسوق</div>'+card('shop',`<span class="em">🫏</span><b>الحمار</b><small>كيهز 25، 30 ثانية</small>`+(f.donkey?'<small>عندك ✓</small>':btn('donkey','شري · 250',cashGet()<250,'buy')))+
    card('shop',`<span class="em">🛻</span><b>البيكوب</b><small>كيهز 100. كتشريه من 🔧 الكراج (البيكوب الزرقا ولا بيكوب الفلاح)</small>`)+
@@ -10756,7 +10763,7 @@ function farmDo(a){const f=farmGet(),[k,x,y]=a.split(':'),i=+x,pay=n=>{const m=c
  else if(k==='barn'){if(!pay(800))return;f.barn+=6;sfx('buy')}
  else if(k==='seed'){const s=SEEDS.find(z=>z.id===x),n=+y;if(!pay(s.p*n))return;f.seeds[x]=(f.seeds[x]||0)+n;sfx('buy')}
  else if(k==='water10'){if(!pay(20))return;f.water+=10;sfx('buy')}else if(k==='feed10'){if(!pay(30))return;f.feed+=10;sfx('buy')}
- else if(k==='well'){if(f.well||!pay(1500))return;f.well=true;f.wellT=fnow();sfx('buy');toast('البير ديالك! الما كيجي بوحدو 🪣',1800)}
+ else if(k==='well'){if(f.well||!pay(1500))return;f.well=true;f.wellT=fnow();sfx('buy');toast('البير ديالك! الما كيجي بوحدو 💧',1800)}
  else if(k==='animal'){const A=ANIMALS.find(z=>z.id===x);if(f.animals.length>=f.barn){toast('الزريبة عامرة. وسّعها',1500);return}if(!pay(A.p))return;f.animals.push({k:A.id,fed:A.feed?1:0,t:fnow()});sfx('buy');toast('مرحبا ب'+A.n+' '+A.em,1400)}
  else if(k==='donkey'){if(f.donkey||!pay(250))return;f.donkey=true;sfx('buy')}else if(k==='truck'){if(f.truck||!pay(3000))return;f.truck=true;sfx('buy')}
  else if(k==='trip'){if(f.trip)return;const ride=farmRide();let room=ride.cap,cash=0;for(const id of Object.keys(f.inv)){if(!PRODS[id])continue;const n=Math.min(room,f.inv[id]);if(n<=0)continue;cash+=n*farmPrice(id);f.inv[id]-=n;room-=n;if(f.inv[id]<=0)delete f.inv[id];if(!room)break}
@@ -10780,7 +10787,7 @@ const FPL=x=>560+x*92;   // where plot x sits
 const FITEMS=[
  {id:'barn',n:'الحظيرة',em:'🏚️',p:2000,d:'باش تقدر تشري الحيوانات (6 بلايص)'},
  {id:'barn2',n:'توسيع الحظيرة',em:'🧱',p:1500,d:'+6 بلايص للحيوانات',rep:true,max:3,need:'barn'},
- {id:'well',n:'البير',em:'🪣',p:1500,d:'كيعطيك 1 ديال الما كل 30 ثانية'},
+ {id:'well',n:'البير',em:'💧',p:1500,d:'كيعطيك 1 ديال الما كل 30 ثانية'},
  {id:'sprink',n:'الرشاش',em:'🚿',p:2500,d:'كيسقي الزرع العطشان بوحدو (بالما ديالك)'},
  {id:'tractor',n:'التراكتور',em:'🚜',p:4000,d:'كيجني الغلة كاملة دقة وحدة'},
  {id:'scare',n:'الفزاعة',em:'🧑‍🌾',p:300,d:'كتخوّف الطيور وكتزوّق الفيرمة'},
@@ -10799,11 +10806,11 @@ function fzEmoji(q,e,x,y,sz,flip){q.save();q.translate(x,y);if(flip)q.scale(-1,1
 function fzNear(f,loc){const x=F2.x,n=(a,b,r)=>Math.abs(x-a)<(r||50)?b:null;
  if(loc==='shop')return n(700,{a:'talk',b:'🗣️ هضر مع با علال'},80)||n(80,{a:'leave',b:'🚗 رجع للفيرمة ('+tripSecs()+' ث)'},70);
  let r=n(150,{a:'home',b:'🏠 دخل للدار'},60)||n(360,{a:'drive',b:'🚗 سير للحانوت ('+tripSecs()+' ث)'},70);if(r)return r;
- for(let i=0;i<12;i++){if(Math.abs(x-FPL(i))>44)continue;const p=f.plots[i];if(!p)return i===f.plots.length&&i<12?{a:'buyplot',b:'🪧 شري هاد الأرض ('+200*(i-3)+')'}:null;
+ for(let i=0;i<12;i++){if(Math.abs(x-FPL(i))>44)continue;const p=f.plots[i];if(!p)return i===f.plots.length&&i<12?{a:'buyplot',b:'🚩 شري هاد الأرض ('+200*(i-3)+')'}:null;
   const s=SEEDS.find(z=>z.id===p.s);if(!s)return{a:'plant:'+i,b:'🌱 زرع'};if(plotProg(p)>=1)return{a:'harvest:'+i,b:'🧺 جني '+s.em};if(p.w<s.w)return{a:'water:'+i,b:'💧 سقي ('+f.water+')'};return{a:'none',b:s.em+' كتكبر...'}}
  if(f.items.tractor&&n(1690,1,50))return{a:'tractor',b:'🚜 جني كلشي بالتراكتور'};
  if(f.items.bench&&n(470,1,30))return{a:'sit',b:'🪑 جلس'};
- if(!f.items.barn){return n(2150,{a:'nobarn',b:'🪧 الحظيرة كتشريها من الحانوت'},90)}
+ if(!f.items.barn){return n(2150,{a:'nobarn',b:'🚩 الحظيرة كتشريها من الحانوت'},90)}
  if(n(2120,1,50))return{a:'trough',b:'🌽 عمّر المعلف ('+f.feed+')'};
  fzAnimals(f);let best=-1,bd=60;f.animals.forEach((a,i)=>{const A=ANIMALS.find(z=>z.id===a.k);if(!A)return;const ready=(a.fed>0||!A.feed)&&fnow()-a.t>=A.P*MIN,d=Math.abs(F2.an[i].x-x);if(ready&&d<bd){bd=d;best=i}});
  if(best>=0){const A=ANIMALS.find(z=>z.id===f.animals[best].k);return{a:'collect:'+best,b:'🧺 جمع '+PRODS[A.pr].em}}
@@ -10826,7 +10833,7 @@ function fzDrawFarm(q,f,W,Hh){const cam=Math.max(0,Math.min(FZW-W,F2.x-W*0.45));
  fzCar(q,curCar(),360,FY+8,1,0);
  if(f.items.bench){q.fillStyle='#8a5a2a';q.fillRect(440,FY-24,60,8);q.fillRect(444,FY-16,6,16);q.fillRect(490,FY-16,6,16);q.fillRect(440,FY-44,60,6)}
  // the fields
- for(let i=0;i<12;i++){const x=FPL(i),p=f.plots[i];if(!p){if(i===f.plots.length){fzEmoji(q,'🪧',x,FY,30);q.font='bold 13px Tajawal,sans-serif';q.fillStyle='#fff';q.textAlign='center';q.fillText('للبيع',x,FY-34)}continue}
+ for(let i=0;i<12;i++){const x=FPL(i),p=f.plots[i];if(!p){if(i===f.plots.length){fzEmoji(q,'🚩',x,FY,30);q.font='bold 13px Tajawal,sans-serif';q.fillStyle='#fff';q.textAlign='center';q.fillText('للبيع',x,FY-34)}continue}
   q.fillStyle='#7a5032';q.fillRect(x-40,FY-6,80,18);q.fillStyle='#6a4428';for(let k=0;k<4;k++)q.fillRect(x-36+k*20,FY-4,12,3);
   const s=SEEDS.find(z=>z.id===p.s);if(!s)continue;const u=plotProg(p),th=p.w<s.w&&plotThirsty(p);
   if(u>=1){for(const dx of [-22,0,22])fzEmoji(q,s.em,x+dx,FY,30);if(((F2.t*3)|0)%2)fzEmoji(q,'✨',x+26,FY-30,16)}
@@ -10835,7 +10842,7 @@ function fzDrawFarm(q,f,W,Hh){const cam=Math.max(0,Math.min(FZW-W,F2.x-W*0.45));
  if(f.items.fence){q.fillStyle='#f4f4f0';q.fillRect(FPL(0)-50,FY-22,FPL(11)-FPL(0)+100,4);for(let x=FPL(0)-50;x<FPL(11)+50;x+=30)q.fillRect(x,FY-30,5,30)}
  if(f.items.scare){const x=1640;q.fillStyle='#8a5a2a';q.fillRect(x-3,FY-80,6,80);q.fillRect(x-30,FY-62,60,5);fzEmoji(q,'🎃',x,FY-70,26);q.fillStyle='#c8282c';q.fillRect(x-16,FY-62,32,26)}
  if(f.items.tractor)fzEmoji(q,'🚜',1700,FY+6,56,true);
- if(f.items.well){const x=1800;q.fillStyle='#8a8a94';q.fillRect(x-30,FY-34,60,34);q.fillStyle='#6a6a74';q.fillRect(x-34,FY-38,68,6);q.fillStyle='#5a3a22';q.fillRect(x-28,FY-90,5,56);q.fillRect(x+23,FY-90,5,56);q.fillRect(x-32,FY-94,64,6);fzEmoji(q,'🪣',x,FY-50,20)}
+ if(f.items.well){const x=1800;q.fillStyle='#8a8a94';q.fillRect(x-30,FY-34,60,34);q.fillStyle='#6a6a74';q.fillRect(x-34,FY-38,68,6);q.fillStyle='#5a3a22';q.fillRect(x-28,FY-90,5,56);q.fillRect(x+23,FY-90,5,56);q.fillRect(x-32,FY-94,64,6);fzEmoji(q,'💧',x,FY-50,20)}
  if(f.items.mill){const x=1930;q.fillStyle='#e8dcc0';q.beginPath();q.moveTo(x-24,FY);q.lineTo(x-12,FY-130);q.lineTo(x+12,FY-130);q.lineTo(x+24,FY);q.fill();q.save();q.translate(x,FY-130);q.rotate(F2.t*1.5);q.fillStyle='#f4f4f0';for(let k=0;k<4;k++){q.rotate(Math.PI/2);q.fillRect(0,-6,70,12)}q.restore()}
  // the barn and the pen
  if(f.items.barn){const bx=2010;q.fillStyle='#b83a2a';q.fillRect(bx,FY-150,150,150);q.fillStyle='#8a2a1e';q.beginPath();q.moveTo(bx-10,FY-150);q.lineTo(bx+75,FY-215);q.lineTo(bx+160,FY-150);q.fill();
@@ -10843,7 +10850,7 @@ function fzDrawFarm(q,f,W,Hh){const cam=Math.max(0,Math.min(FZW-W,F2.x-W*0.45));
   q.strokeStyle='#f4efe3';q.beginPath();q.moveTo(bx+50,FY-85);q.lineTo(bx+100,FY-5);q.moveTo(bx+100,FY-85);q.lineTo(bx+50,FY-5);q.stroke();
   q.fillStyle='#8a6a3a';q.fillRect(2100,FY-18,46,18);q.fillStyle=f.feed>0?'#e8c040':'#5a4a2a';q.fillRect(2104,FY-16,38,6);
   q.fillStyle='#c8a878';for(let x=2170;x<FZW-20;x+=34){q.fillRect(x,FY-34,6,34)}q.fillRect(2170,FY-28,FZW-2190,4);q.fillRect(2170,FY-14,FZW-2190,4)}
- else{fzEmoji(q,'🪧',2150,FY,34);q.font='bold 14px Tajawal,sans-serif';q.fillStyle='#fff';q.textAlign='center';q.fillText('هنا الحظيرة',2150,FY-40)}
+ else{fzEmoji(q,'🚩',2150,FY,34);q.font='bold 14px Tajawal,sans-serif';q.fillStyle='#fff';q.textAlign='center';q.fillText('هنا الحظيرة',2150,FY-40)}
  fzAnimals(f);f.animals.forEach((a,i)=>{const A=ANIMALS.find(z=>z.id===a.k),m=F2.an[i];if(!A)return;const ready=(a.fed>0||!A.feed)&&fnow()-a.t>=A.P*MIN,hungry=A.feed&&a.fed<=0;
   const bob=Math.abs(Math.sin(F2.t*8+i))*(m.vx?3:0),fly=A.id==='bees'?-30-Math.sin(F2.t*3+i)*10:0;fzEmoji(q,A.em,m.x,FY+6-bob+fly,A.id==='cow'?52:A.id==='hen'?30:A.id==='bees'?24:40,m.face>0);
   if(ready)fzEmoji(q,PRODS[A.pr].em,m.x,FY-38+fly-Math.sin(F2.t*4)*3,22);else if(hungry)fzEmoji(q,'💭',m.x+14,FY-38,20)});
@@ -10869,7 +10876,7 @@ function fzDrawRoad(q,f,W,Hh){const tr=f.trip,u=Math.max(0,Math.min(1,1-(tr.end-
 function fzDrawShop(q,f,W,Hh){q.fillStyle='#e8d8b8';q.fillRect(0,0,W,Hh);q.fillStyle='#d8c4a0';for(let x=0;x<W;x+=60)q.fillRect(x,0,2,FY);q.fillStyle='#8a6a4a';q.fillRect(0,FY,W,Hh-FY);
  q.fillStyle='#5a3a22';q.fillRect(40,FY-170,90,170);q.fillStyle='#9ad0e8';q.fillRect(55,FY-150,60,50);fzEmoji(q,'🚪',85,FY-110,0);q.font='bold 14px Tajawal,sans-serif';q.fillStyle='#fff';q.textAlign='center';q.fillText('الباب',85,FY-178);
  // the shelves full of things
- for(let r=0;r<3;r++){q.fillStyle='#6a4428';q.fillRect(200,120+r*66,360,8);const goods=['💧','🌱','🌽','🥕','🍅','🌾','🍉','🌸','🐔','🪣','🧴','🥚'];for(let k=0;k<6;k++)fzEmoji(q,goods[(r*6+k)%goods.length],225+k*60,118+r*66,30)}
+ for(let r=0;r<3;r++){q.fillStyle='#6a4428';q.fillRect(200,120+r*66,360,8);const goods=['💧','🌱','🌽','🥕','🍅','🌾','🍉','🌸','🐔','💧','🧴','🥚'];for(let k=0;k<6;k++)fzEmoji(q,goods[(r*6+k)%goods.length],225+k*60,118+r*66,30)}
  q.fillStyle='#8a5a2a';q.fillRect(600,FY-80,240,80);q.fillStyle='#6a4428';q.fillRect(596,FY-86,248,10);fzEmoji(q,'⚖️',650,FY-86,28);fzEmoji(q,'🧾',790,FY-86,22);
  // Ba Allal behind the counter
  const bx=720,by=FY-86;q.fillStyle='#f2ede0';q.fillRect(bx-20,by-60,40,60);q.fillStyle='#2b5d9c';q.fillRect(bx-16,by-50,32,50);q.fillStyle='#d9a066';q.fillRect(bx-14,by-90,28,30);q.fillStyle='#e8e4d8';q.fillRect(bx-16,by-98,32,12);
@@ -10972,6 +10979,128 @@ SCREENS.push('lbScr');
 // listen to everybody's presence, and send mine again when my money or stars change
 const NN57=netNames;netNames=function(){NN57();try{lbIn()}catch(e){}};
 setInterval(()=>{if(NET.on)netRetrack()},20000);
+
+// =============== v58: accounts. A name and a password keep the whole game in the cloud; after deleting the game, «لعبت من قبل» brings it all back ===============
+// The server keeps one row per account (the password hashed with bcrypt) and only answers through three checked functions.
+const ACC_SKIP=new Set(['moontrap.admk','moontrap.admq','moontrap.acct','moontrap.net','moontrap.lb','moontrap.admn']);
+function accGet(){try{const a=JSON.parse(wget('moontrap.acct','null'));return a&&a.u&&a.p?a:null}catch(e){return null}}
+function accSnap(){const d={};for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);if(key&&key.startsWith('moontrap.')&&!ACC_SKIP.has(key))d[key]=localStorage.getItem(key)}return d}
+function accErr(e){const m=String(e&&(e.message||e.code)||e||'');if(/PGRST202|Could not find the function|404/.test(m))return 'الحسابات مزال ما خدامينش فالسيرفر';return 'ما قدرتش نتصل. شوف الأنترنيت'}
+async function accRpc(fn,args){const sb=await netConnect();const {data,error}=await sb.rpc(fn,args);if(error)throw error;return data}
+let accLast='',accBusy=false;
+async function accSave(quiet){const a=accGet();if(!a||accBusy)return;const d=accSnap(),s=JSON.stringify(d);if(s===accLast&&quiet)return;accBusy=true;
+ try{const r=await accRpc('mt_save',{u:a.u,p:a.p,d});if(r==='ok'){accLast=s;wset('moontrap.acct',JSON.stringify(Object.assign(a,{t:Date.now()})));if(!quiet)toast('☁️ تحفظات اللعبة',1400)}
+  else if(r==='wrong'){if(!quiet)toast('الكود ديال الحساب تبدّل. دخل من جديد',2200)}else if(r==='too_big'&&!quiet)toast('اللعبة كبيرة بزاف باش تتحفظ',2000)}
+ catch(e){if(!quiet)toast(accErr(e),2000)}finally{accBusy=false;accUI()}}
+async function accRegister(){const u=$('accU').value.trim(),p=$('accP').value;if(!/^[A-Za-z0-9_]{3,20}$/.test(u)){setText('accMsg','السمية: من 3 حتى 20 ديال الحروف الإنجليزية ولا الأرقام، بلا فراغ');return}
+ if(p.length<6){setText('accMsg','الكود السري خاصو 6 ديال الحروف ولا أكثر');return}setText('accMsg','كنصاوب الحساب...');
+ try{const r=await accRpc('mt_register',{u,p,d:accSnap()});
+  if(r==='ok'){wset('moontrap.acct',JSON.stringify({u:u.toLowerCase(),p,t:Date.now()}));accLast=JSON.stringify(accSnap());setText('accMsg','');sfx('win');toast('✨ الحساب ديالك واجد، واللعبة تحفظات',2200)}
+  else setText('accMsg',r==='taken'?'هاد السمية ديجا خداها شي واحد. ختار وحدة أخرى':r==='bad_name'?'السمية ماشي مزيانة':r==='bad_pass'?'الكود السري قصير بزاف':'ما تقدرش تتحفظ')}
+ catch(e){setText('accMsg',accErr(e))}accUI()}
+async function accLogin(){const u=$('accU').value.trim(),p=$('accP').value;if(!u||!p){setText('accMsg','كتب السمية والكود السري');return}setText('accMsg','كنقلب على الحساب...');
+ try{const d=await accRpc('mt_load',{u,p});if(!d||typeof d!=='object'){setText('accMsg','السمية ولا الكود السري غالطين');sfx('bonk');return}
+  const n=Object.keys(d).length;if(n&&!confirm('لقيت الحساب «'+u+'». غادي نبدلو اللعبة اللي فهاد التيليفون باللعبة ديال الحساب. واخا؟')){setText('accMsg','');return}
+  // the account's game replaces this phone's game, then the game starts again
+  const kill=[];for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);if(key&&key.startsWith('moontrap.')&&!ACC_SKIP.has(key))kill.push(key)}
+  if(n){for(const k of kill)localStorage.removeItem(k);for(const k in d)if(k.startsWith('moontrap.')&&typeof d[k]==='string')localStorage.setItem(k,d[k])}
+  wset('moontrap.acct',JSON.stringify({u:u.toLowerCase(),p,t:Date.now()}));toast('🔑 مرحبا بيك من جديد! كنرجعو اللعبة ديالك...',2000);setTimeout(()=>location.reload(),1200)}
+ catch(e){setText('accMsg',accErr(e))}}
+function accUI(){const a=accGet(),o=$('accOut'),i=$('accIn');if(!o)return;o.hidden=!!a;i.hidden=!a;
+ if(a){const t=a.t?new Date(a.t):null;setText('accWho',a.u);setText('accWhen',t?t.getHours()+':'+String(t.getMinutes()).padStart(2,'0'):'مزال')}
+ const bn=$('accBanner');if(bn)bn.hidden=!!a||!accFresh()}
+// a phone with nothing on it yet: offer the account at the start
+function accFresh(){try{if(localStorage.getItem('moontrap.acct'))return false;let n=0;for(let k=0;k<localStorage.length;k++){const key=localStorage.key(k);if(/^moontrap\.(v1|war\.v1|cars\.v1|cash|houses|farm)$/.test(key||''))n++}return n===0||cashGet()===0&&!localStorage.getItem('moontrap.v1')}catch(e){return false}}
+(function(){const q=id=>$(id);if(!q('accReg'))return;q('accReg').addEventListener('click',accRegister);q('accLogin').addEventListener('click',accLogin);
+ q('accSave').addEventListener('click',()=>accSave(false));q('accOutBtn').addEventListener('click',()=>{if(confirm('تخرج من الحساب؟ اللعبة كتبقى فهاد التيليفون')){localStorage.removeItem('moontrap.acct');accUI()}});
+ const bn=q('accBanner');if(bn)bn.addEventListener('click',()=>{q('topSet').click();setTimeout(()=>{const s=q('accBox');if(s)s.scrollIntoView({block:'center'})},200)});
+ // the game saves itself: every 90 s when something changed, and when the app goes to the background
+ setInterval(()=>{if(accGet())accSave(true)},90000);document.addEventListener('visibilitychange',()=>{if(document.hidden&&accGet())accSave(true)});
+ accUI()})();
+const SM58=showMenu;showMenu=function(){SM58();accUI()};
+
+// =============== v59: pets that follow you in the house and on the farm (with a gift every day), and the dragon: a strange egg on the farm,
+// a baby that grows when you feed it, and the grown dragon you ride over Morocco and take to the war ===============
+const HPETS=[{id:'turtle',n:'الفكرون',em:'🐢',p:300,sp:40},{id:'bunny',n:'القنية',em:'🐇',p:400,sp:150},{id:'kitty',n:'المشّ',em:'🐈',p:500,sp:140},{id:'puppy',n:'الكلب',em:'🐕',p:700,sp:160},{id:'parrot2',n:'الببغاء',em:'🦜',p:800,sp:170,fly:1}];
+const hpOwned=()=>{try{const a=JSON.parse(wget('moontrap.hpets','[]'));return Array.isArray(a)?a:[]}catch(e){return[]}};
+const hpCur=()=>{const id=wget('moontrap.hpet','');return HPETS.find(p=>p.id===id&&hpOwned().includes(id))||null};
+const hpGift=()=>!!hpCur()&&wget('moontrap.hpgift','')!==today();
+const PF={x:null,face:1,t:0,last:0,hearts:0};
+// the pet trots after you (or flies, the parrot), a few steps behind
+function pfStep(tx){const now=performance.now(),dt=Math.min(0.05,(now-(PF.last||now))/1000);PF.last=now;PF.t+=dt;PF.hearts=Math.max(0,PF.hearts-dt);const p=hpCur();if(!p)return;
+ if(PF.x==null)PF.x=tx-36;const goal=tx-36*PF.face2(tx),d=goal-PF.x;PF.mv=Math.abs(d)>8;if(PF.mv){PF.x+=Math.sign(d)*Math.min(Math.abs(d),p.sp*dt);PF.face=Math.sign(d)}}
+PF.face2=tx=>tx>=(PF.x||0)?1:-1;
+function pfDraw(q,gy){const p=hpCur();if(!p||PF.x==null)return;const hop=PF.mv?Math.abs(Math.sin(PF.t*12))*5:0,fly=p.fly?-46-Math.sin(PF.t*3)*6:0;
+ fzEmoji(q,p.em,PF.x,gy-hop+fly,34,PF.face>0);if(hpGift())fzEmoji(q,'🎁',PF.x,gy-40+fly-Math.sin(PF.t*4)*3,20);if(PF.hearts>0)fzEmoji(q,'❤️',PF.x,gy-44+fly-(1-PF.hearts)*30,20)}
+function pfPlay(){const p=hpCur();if(!p)return;if(hpGift()){wset('moontrap.hpgift',today());const r=Math.random();
+  if(r<0.65){const n=30+(Math.random()*120|0);cashAdd(n);toast(p.em+' '+p.n+' جاب ليك هدية: '+n+' درهم! 🎁',2200)}
+  else{const ids=['rug','pouf','plant','lantern','clock','drum','plate'],id=ids[Math.random()*ids.length|0],o=furnOwned();o[id]=(o[id]||0)+1;wset('moontrap.furn',JSON.stringify(o));toast(p.em+' '+p.n+' جاب ليك '+FURN.find(f=>f.id===id).name+' للدار! 🎁',2400)}
+  sfx('buy');PF.hearts=1;return}
+ PF.hearts=1;sfx(p.id==='kitty'?'meow':p.id==='puppy'?'grunt':'jump');toast(p.em+' '+p.n+' فرحان معاك ❤️',1200)}
+// in the house: the pet walks with you, and it is something to use like the furniture
+const HH59=homeHero;homeHero=function(q,W2){HH59(q,W2);if(!homeVisit){pfStep(HM.x);pfDraw(q,RFL+8)}};
+Object.defineProperty(ACTS,'_pet',{get(){const p=hpCur();return p?{b:hpGift()?'🎁 خود الهدية ديال '+p.n:'🤗 لعب مع '+p.n,fn:()=>{pfPlay();return ''}}:null}});
+const HN59=homeNear;homeNear=function(r){if(!homeVisit&&hpCur()&&PF.x!=null&&Math.abs(PF.x-HM.x)<58&&HM.pose==='stand')return{it:{x:PF.x,y:0},f:{id:'_pet',k:'floor',w:40,h:40}};return HN59(r)};
+// the pets for sale, as a fourth tab of the house
+const HL59=homeListUI;homeListUI=function(){if(homeTab!=='pets')return HL59();const L2=$('homeList');L2.innerHTML='';const own=hpOwned(),cur=hpCur(),cash=cashGet();
+ for(const p of HPETS){const has=own.includes(p.id),card=document.createElement('div');card.className='item'+(cur&&cur.id===p.id?' on':'');const e=document.createElement('span');e.className='ico';e.textContent=p.em;card.appendChild(e);
+  const b=document.createElement('b');b.textContent=p.n;card.appendChild(b);const s=document.createElement('small');s.textContent='كيتبعك فالدار وفالفيرمة، وكل نهار كيجيب ليك هدية 🎁';card.appendChild(s);
+  const bt=document.createElement('button');bt.type='button';if(cur&&cur.id===p.id){bt.textContent='معاك ✓';bt.disabled=true;bt.className='own'}else if(has){bt.textContent='دّيه معاك';bt.className='use'}else{bt.textContent='شري · '+p.p+' درهم';bt.className='buy'+(cash<p.p?' poor':'')}
+  bt.addEventListener('click',()=>{startAudio();if(!has){const m=cashGet();if(m<p.p){toast('خاصك '+(p.p-m)+' درهم زايدين',1600);sfx('bonk');return}wset('moontrap.cash',String(m-p.p));wset('moontrap.hpets',JSON.stringify(own.concat([p.id])));sfx('buy');toast('مرحبا ب'+p.n+' '+p.em,1600)}
+   wset('moontrap.hpet',p.id);PF.x=null;homeRender()});card.appendChild(bt);L2.appendChild(card)}};
+// ---- on the farm: the pet, and the dragon ----
+const DR_HATCH=10*MIN,DR_YOUNG=8,DR_ADULT=25,DR_CD=2*MIN;
+const DF={x:null,face:1,t:0,last:0,fire:0};
+function drStage(f){const d=f.dragon;if(!d)return null;if(d.st==='hatching'&&fnow()-d.t>=DR_HATCH){d.st='baby';d.meals=0;farmSet(f);toast('🐣 البيضة فقسات! تنين صغير ولد فالفيرمة 🐲',3000);zaghrouta()}
+ if(d.st==='baby'&&d.meals>=DR_YOUNG){d.st='young';farmSet(f);toast('🐲 التنين كبر شوية!',2200)}
+ if(d.st==='young'&&d.meals>=DR_ADULT){d.st='adult';farmSet(f);own('dragon');toast('🐉 التنين ولّا كبير! دابا تقدر تركب عليه، وكيجي معاك للحرب',3500);zaghrouta()}return d.st}
+const FH59=fzHero;fzHero=function(q){FH59(q);pfStep(F2.x);pfDraw(q,FY+6);const f=fz(),st=drStage(f);if(st&&st!=='hatching'&&fzLoc(f)==='farm'){
+  const now=performance.now(),dt=Math.min(0.05,(now-(DF.last||now))/1000);DF.last=now;DF.t+=dt;DF.fire=Math.max(0,DF.fire-dt);if(DF.x==null)DF.x=F2.x+60;const goal=F2.x+70*(F2.face||1),d=goal-DF.x;if(Math.abs(d)>6){DF.x+=Math.sign(d)*Math.min(Math.abs(d),200*dt);DF.face=Math.sign(d)}
+  const sz=st==='baby'?30:st==='young'?46:84,y=FY+6-(st==='adult'?30:40)-Math.sin(DF.t*3)*8;fzEmoji(q,st==='adult'?'🐉':'🐲',DF.x,y,sz,DF.face>0);
+  if(DF.fire>0)fzEmoji(q,'🔥',DF.x+DF.face*sz*0.6,y-sz*0.4,26);if(st!=='adult'&&fnow()-(f.dragon.lm||0)>=DR_CD)fzEmoji(q,'💭',DF.x+20,y-sz-4,18)}};
+const FD59=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){const cam=FD59(q,f,W,Hh);q.save();q.translate(-cam,0);
+ if(!f.dragon){const x=1480,w=Math.sin(F2.t*5)*0.15;q.save();q.translate(x,FY+4);q.rotate(w);fzEmoji(q,'🥚',0,0,40);q.restore();if(((F2.t*2)|0)%2)fzEmoji(q,'✨',x+20,FY-36,18)}
+ else if(f.dragon.st==='hatching'){const x=560-90,left=DR_HATCH-(fnow()-f.dragon.t);q.fillStyle='#d8b060';q.beginPath();q.ellipse(x,FY+2,34,10,0,0,7);q.fill();q.save();q.translate(x,FY);q.rotate(Math.sin(F2.t*(left<60000?14:4))*0.12);fzEmoji(q,'🥚',0,0,40);q.restore();
+  q.font='bold 13px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='rgba(12,9,24,.6)';q.fillRect(x-40,FY-70,80,18);q.fillStyle='#ffe27a';const s=Math.max(0,Math.ceil(left/1000));q.fillText('🐣 '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),x,FY-56)}
+ q.restore();return cam};
+const FN59=fzNear;fzNear=function(f,loc){if(loc==='farm'){const x=F2.x;
+  if(!f.dragon&&Math.abs(x-1480)<45)return{a:'egg',b:'🥚 هز البيضة الغريبة'};
+  const st=drStage(f);if(st&&st!=='hatching'&&DF.x!=null&&Math.abs(x-DF.x)<70){if(st==='adult')return{a:'ride',b:'🐉 ركب وطير'};const cd=DR_CD-(fnow()-(f.dragon.lm||0));
+   return{a:'dfeed',b:cd>0?'🐲 شبعان... رجع من بعد '+Math.ceil(cd/1000)+' ث':'🍖 وكّل التنين ('+f.dragon.meals+'/'+(st==='baby'?DR_YOUNG:DR_ADULT)+')'}}}
+ if(loc!=='road'&&hpCur()&&PF.x!=null&&Math.abs(PF.x-F2.x)<58)return{a:'pet',b:ACTS._pet.b};return FN59(f,loc)};
+const FA59=fzAct;fzAct=function(){if(F2.fly){F2.fly.fireT=0.35;sfx('jet');return}const f=fz(),loc=fzLoc(f),nr=fzNear(f,loc);if(!nr)return FA59();
+ if(nr.a==='pet'){pfPlay();return}
+ if(nr.a==='egg'){f.dragon={st:'hatching',t:fnow(),meals:0};farmSet(f);sfx('buy');toast('🥚 هزيتي البيضة وحطيتيها فالعش حدا الدار. شي حاجة غادي تفقس من بعد 10 دقايق...',3200);return}
+ if(nr.a==='dfeed'){if(fnow()-(f.dragon.lm||0)<DR_CD){toast('التنين شبعان دابا 🐲',1200);return}const k=Object.keys(f.inv).filter(z=>f.inv[z]>0).sort((a,b)=>f.inv[b]-f.inv[a])[0];
+  if(!k){toast('التنين كياكل الغلة والبيض والحليب: جيب شي حاجة من الأرض ولا الحيوانات 🍅🥚',2400);sfx('bonk');return}f.inv[k]--;if(f.inv[k]<=0)delete f.inv[k];f.dragon.meals++;f.dragon.lm=fnow();farmSet(f);DF.fire=0.6;sfx('jet');toast('🐲 كلا '+PRODS[k].em+' ('+f.dragon.meals+')',1200);drStage(f);return}
+ if(nr.a==='ride'){F2.fly={t:0,y:180,vy:0,got:0,dur:45,items:[],spawn:0,hitT:0,fireT:0,x0:F2.x};sfx('win');toast('🐉 طير! ▶ للفوق، ◀ للتحت، والزر الكبير كيخرج النار',2600);return}
+ return FA59()};
+// ---- the flight over Morocco ----
+function flyStep(dt){const fl=F2.fly;fl.t+=dt;fl.fireT=Math.max(0,fl.fireT-dt);fl.hitT=Math.max(0,fl.hitT-dt);const up=(K.r||F2.hold>0)?1:0,dn=(K.l||F2.hold<0)?1:0;
+ fl.vy+=((dn-up)*900+(up||dn?0:160))*dt;fl.vy*=0.96;fl.y=Math.max(50,Math.min(330,fl.y+fl.vy*dt));
+ fl.spawn-=dt;if(fl.spawn<=0&&fl.t<fl.dur-2){fl.spawn=0.5+Math.random()*0.5;const r=Math.random();fl.items.push({x:1000,y:70+Math.random()*250,k:r<0.6?'coin':r<0.85?'bird':'balloon',v:r<0.6?220:300})}
+ for(const it of fl.items){it.x-=it.v*dt;if(it.k==='bird')it.y+=Math.sin(fl.t*4+it.x/50)*40*dt;const dx=it.x-300,dy=it.y-fl.y;
+  if(!it.dead&&Math.abs(dx)<44&&Math.abs(dy)<34){it.dead=1;if(it.k==='coin'){fl.got+=5;sfx('coin')}else if(it.k==='balloon'){fl.got+=10;sfx('pop')}else{fl.got=Math.max(0,fl.got-10);fl.hitT=0.5;sfx('crash')}}
+  if(!it.dead&&fl.fireT>0&&it.k!=='coin'&&dx>40&&dx<260&&Math.abs(dy)<50){it.dead=1;fl.got+=it.k==='bird'?3:10;sfx('pop')}}
+ fl.items=fl.items.filter(it=>it.x>-60&&!it.dead);
+ if(fl.t>=fl.dur){cashAdd(fl.got);toast('🐉 رجعتي للفيرمة: جمعتي '+fl.got+' درهم!',2600);sfx('win');F2.x=fl.x0;F2.fly=null}}
+function flyDraw(q,W,Hh){const fl=F2.fly,off=fl.t*240;const g=q.createLinearGradient(0,0,0,Hh);g.addColorStop(0,'#3a8ad8');g.addColorStop(1,'#f8d8a8');q.fillStyle=g;q.fillRect(0,0,W,Hh);
+ q.fillStyle='rgba(255,255,255,.85)';for(let k=0;k<6;k++){const x=((k*260-off*0.3)%(W+300)+W+300)%(W+300)-150,y=50+(k*53)%140;q.beginPath();q.ellipse(x,y,60,18,0,0,7);q.ellipse(x+40,y-10,40,16,0,0,7);q.fill()}
+ q.fillStyle='#c8946a';q.beginPath();q.moveTo(0,Hh);for(let x=0;x<=W;x+=16){const wx=x+off*0.5;q.lineTo(x,Hh-60-Math.abs(Math.sin(wx/210))*50)}q.lineTo(W,Hh);q.fill();
+ for(let k=0;k<10;k++){const x=((k*140-off)%(W+200)+W+200)%(W+200)-100;drawObj2(q,{t:['house','minaret','palm','kasbah','palm'][k%5],v:k*13,off:1},x,Hh,0.32,false,SC2.palm)}
+ for(const it of fl.items)fzEmoji(q,it.k==='coin'?'💰':it.k==='bird'?'🦅':'🎈',it.x,it.y+16,it.k==='coin'?28:36,it.k==='bird');
+ const bob=Math.sin(fl.t*6)*4;if(!(fl.hitT>0&&((fl.t*20)|0)%2)){fzEmoji(q,'🐉',300,fl.y+40+bob,96,true);const sp=SPR.idle;if(sp){q.imageSmoothingEnabled=false;q.drawImage(sp,290,fl.y-36+bob,30,40);q.imageSmoothingEnabled=true}}
+ if(fl.fireT>0)for(let k=0;k<5;k++)fzEmoji(q,'🔥',360+k*40,fl.y+12+Math.sin(fl.t*30+k)*6,30-k*2);
+ q.fillStyle='rgba(12,9,24,.6)';q.fillRect(W/2-130,52,260,46);q.font='bold 22px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#ffd85a';q.fillText('💰 '+fl.got+'   ⏱ '+Math.max(0,Math.ceil(fl.dur-fl.t)),W/2,82)}
+const FZD59=fzDraw;fzDraw=function(){if(!F2.fly)return FZD59();const c=fzCv(),q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);flyStep(1/60);if(!F2.fly)return FZD59();flyDraw(q,c.width,c.height);
+ const d=$('farmDo');if(d){d.disabled=false;d.textContent='🔥 نار'}$('farmCtl').style.visibility='visible'};
+// ---- the dragon in the war: a pet that flies and hits hard (only once it is grown) ----
+PETS.push({id:'dragon',name:'التنين ديالك',desc:'ما كيتشراش: كيكبر فالفيرمة من بيضة غريبة 🥚. كيطير وكيحرق العسكر',price:99999});
+PETBASE.dragon='parrot';PETK.dragon=3;PETFLY.dragon=1;
+PETDRAW.dragon=(q,R,t,o)=>{const fl=Math.sin(t*12)>0;R('#2f8a3a',-9,-5,16,8);R('#4aa84a',-8,-4,14,3);R('#c8282c',-6,0,10,2);R('#2f8a3a',6,-10,7,7);R('#1d1420',10,-8,1,1);R('#f2c040',8,-12,2,3);R('#2f8a3a',-14,-4,6,3);R('#2f8a3a',-17,-6,3,3);
+ if(fl){R('#1f6a2a',-6,-14,10,8);R('#4aa84a',-4,-12,6,4)}else R('#1f6a2a',-8,1,12,4);if(o.bite){R('#ff8a2a',13,-8,6,3);R('#ffd040',15,-7,4,1)}};
+const SA59=shopAct;shopAct=function(it){if(it&&it.id==='dragon'&&!owned('dragon')){toast('التنين ما كيتشراش: لقى البيضة الغريبة فالفيرمة 🥚 وكبّرو',2600);sfx('bonk');return}return SA59(it)};
+const RS59=renderShop;renderShop=function(){RS59();if(shopTab==='pet'&&!owned('dragon'))document.querySelectorAll('#shopList .item').forEach(c=>{const b=c.querySelector('b');if(b&&b.textContent==='التنين ديالك'){const bt=c.querySelector('button');if(bt){bt.textContent='🥚 كيكبر فالفيرمة';bt.className='own'}}})};
 
 /* =============== LOOP =============== */
 let last=0,acc=0;
