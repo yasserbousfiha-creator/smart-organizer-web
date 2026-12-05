@@ -160,6 +160,16 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 .hinvs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:min(100%,780px);margin:6px auto 0}
 .hinv{display:flex;align-items:center;gap:6px;padding:4px 10px;font-size:13px}.hinv.on{outline:2px solid var(--accent)}.hinv canvas.fp{position:static;inset:auto;width:32px;height:32px;background:transparent}
 #homeAct{margin-top:6px}
+#topFarm i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#e8453c}
+.fstat{display:flex;gap:16px;font-family:var(--display);font-size:20px;color:var(--accent)}
+.fms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;width:min(100%,820px)}
+.fm{background:rgba(23,19,48,.85);border:1.5px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0}
+.fm .em{font-size:34px;line-height:42px}.fm b{font-family:var(--display);font-weight:400;font-size:17px;line-height:1.15}.fm small{font-size:12px;color:var(--muted);line-height:1.35}
+.fm button{width:100%}.fm.ready{border-color:#7ad0a0;background:rgba(31,122,90,.22)}.fm.dry{border-color:#e8a050}.fm.note,.fm.trip,.fgo,.fhd{grid-column:1/-1}.fm.pick{grid-column:span 2}
+.fseeds{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}.fseeds button{width:auto}.frow2{display:flex;gap:4px;width:100%}.frow2 button{flex:1}
+.fbar{display:block;width:100%;height:7px;background:#2a2450;border-radius:4px;overflow:hidden}.fbar u{display:block;height:100%;background:#7ad0a0}
+.fhd{font-family:var(--display);font-size:19px;color:var(--accent);margin-top:6px}.fgo button{width:100%;font-size:17px;padding:10px}
+.road{position:relative;display:block;width:100%;height:30px;background:linear-gradient(#0000 45%,#5a5a62 45%,#5a5a62 75%,#0000 75%)}.road i{position:absolute;top:0;font-style:normal;font-size:24px;transform:scaleX(-1)}
 #homeLive{margin-top:6px;gap:10px;direction:ltr}#homeLive .hmv{min-width:64px;font-size:22px;touch-action:none;-webkit-user-select:none;user-select:none}#homeDo{min-width:180px}
 #topWeek i{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#e8453c}
 .wks{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;width:min(100%,820px)}@media (max-width:620px){.wks{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -334,6 +344,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <button type="button" class="souk" id="topShop"><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true"><rect x="6" y="17" width="28" height="18" rx="2" fill="#8a5a2b"/><rect x="9" y="22" width="22" height="13" fill="#2a1608"/><rect x="11" y="27" width="5" height="5" rx="1" fill="#f2b33d"/><circle cx="21" cy="30" r="2.6" fill="#c8282c"/><rect x="25" y="26" width="4" height="6" rx="1" fill="#1f7a5a"/><path d="M3 9h34l-2 9H5z" fill="#f4efe3"/><path d="M3 9h5.7l-1 9H5zM14.3 9H20v9h-6.5zM25.7 9h5.6l.7 9h-5.7zM37 9l-2 9h-1.7l-1-9z" fill="#c8282c"/><path d="M5 18q2.8 4 5.7 0q2.8 4 5.7 0q2.8 4 5.6 0q2.8 4 5.7 0q2.8 4 5.6 0" fill="#c8282c"/><path d="M4 9l3-5h26l3 5z" fill="#f2b33d"/></svg><span>الحانوت</span></button>
       <span class="chip g" id="topCash"></span>
       <button type="button" class="daily" id="topHome" aria-label="الدار">🏠</button>
+      <button type="button" class="daily" id="topFarm" aria-label="الفيرمة">🌾<i hidden></i></button>
       <button type="button" class="daily" id="topSet" aria-label="الإعدادات">⚙️</button>
       <button type="button" class="daily" id="topWeek" aria-label="هدايا السيمانة">🎁<i hidden></i></button>
       <button type="button" class="daily" id="topDaily" aria-label="مهام اليوم">📜<i id="topDot" hidden></i></button>
@@ -437,6 +448,13 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <button class="sec" id="shopBack" type="button">رجوع</button>
     </div>
 
+    <div class="screen" id="farmScr" hidden>
+      <h2>🌾 الفيرمة</h2>
+      <div class="fstat"><span>💰 <b id="farmCash">0</b></span><span>💧 <b id="farmWater">0</b></span><span>🌽 <b id="farmFeed">0</b></span></div>
+      <div class="tabs" id="farmTabs"><button type="button" data-t="land" class="on">🌱 الأرض</button><button type="button" data-t="animals">🐔 الحيوانات</button><button type="button" data-t="souk">🏪 السوق</button><button type="button" data-t="shop">🛒 الحانوت</button></div>
+      <div class="fms" id="farmList"></div>
+      <button class="sec" id="farmBack" type="button">رجوع</button>
+    </div>
     <div class="screen" id="weekScr" hidden>
       <h2>🎁 هدايا السيمانة</h2>
       <p class="sub">حلّ اللعبة كل نهار وخود الهدية. كل نهار أكبر، والنهار السابع أسطوري، ومن بعد السيمانة كتعاود</p>
@@ -523,7 +541,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=54;
+const GAME_VERSION=55;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -10646,6 +10664,97 @@ requestAnimationFrame(homeTick);
  $('homeMode').addEventListener('click',()=>{HM.mode=HM.mode==='live'?'edit':'live';HM.pose='stand';homeSel=-1;homePlace=null;homeRender()})})();
 const HT54=homeTabUI;homeTabUI=function(){HT54();if(homeVisit)HM.mode='live';homeBtns();if(HM.mode==='live'&&(homeTab==='mine'||homeVisit))setText('homeHint',homeVisit?'كتزور الدار ديال '+homeVisit.name+' · تمشّى وجرّب الحوايج':'تمشّى بـ ◀ ▶ ولا ضغط فالأرض · قرّب لشي حاجة وضغط الزر')};
 const OH54=openHome;openHome=function(){HM.mode='live';HM.pose='stand';HM.x=null;OH54()};
+
+// =============== v55: the farm. Seeds, water, crops; hens, goats, sheep, cows, bees; a trip to the souk with whatever car you have ===============
+// Everything runs on the real clock: crops grow and hens lay while the game is closed.
+const SEEDS=[
+ {id:'mint',n:'النعناع',em:'🌿',p:10,T:1,w:1,v:25},{id:'carrot',n:'الخيزو',em:'🥕',p:15,T:2,w:1,v:40},{id:'tomato',n:'الطماطم',em:'🍅',p:25,T:4,w:2,v:80},
+ {id:'potato',n:'البطاطا',em:'🥔',p:30,T:6,w:2,v:110},{id:'wheat',n:'القمح',em:'🌾',p:40,T:8,w:2,v:150},{id:'corn',n:'الدرة',em:'🌽',p:50,T:10,w:3,v:200},
+ {id:'melon',n:'الدلاح',em:'🍉',p:80,T:15,w:3,v:340},{id:'saffron',n:'الزعفران',em:'🌸',p:150,T:30,w:4,v:750}];
+const ANIMALS=[
+ {id:'hen',n:'الدجاجة',em:'🐔',p:120,P:2,pr:'egg',sell:80,feed:true},{id:'goat',n:'المعزة',em:'🐐',p:400,P:5,pr:'gmilk',sell:250,feed:true},
+ {id:'sheep',n:'الحولي',em:'🐑',p:600,P:8,pr:'wool',sell:450,feed:true},{id:'cow',n:'البقرة',em:'🐄',p:1200,P:6,pr:'milk',sell:900,feed:true},
+ {id:'bees',n:'خلية النحل',em:'🐝',p:900,P:10,pr:'honey',sell:600,feed:false}];
+const PRODS={egg:{n:'البيض',em:'🥚',v:15},gmilk:{n:'حليب المعزة',em:'🍶',v:50},wool:{n:'الصوف',em:'🧶',v:90},milk:{n:'الحليب',em:'🥛',v:110},honey:{n:'العسل',em:'🍯',v:160}};
+for(const s of SEEDS)PRODS[s.id]={n:s.n,em:s.em,v:s.v};
+// the trip to the souk: on foot, the donkey, any car from the garage, a pickup, the farm's truck
+function farmRides(){const f=farmGet(),r=[{id:'feet',n:'على رجليك',em:'🚶',cap:10,s:45}];if(f.donkey)r.push({id:'donkey',n:'الحمار',em:'🫏',cap:25,s:30});
+ const cars=carList().concat(['old']);if(cars.length)r.push({id:'car',n:'الطوموبيل ديالك',em:'🚗',cap:40,s:15});
+ if(cars.some(id=>{const c=CARS2.find(z=>z.id===id);return c&&c.look==='pickup'}))r.push({id:'pick',n:'البيكوب',em:'🛻',cap:100,s:12});if(f.truck)r.push({id:'truck',n:'الكاميو ديال الفيرمة',em:'🚚',cap:300,s:8});return r}
+const farmRide=()=>{const r=farmRides();return r.reduce((a,b)=>b.cap>a.cap?b:a,r[0])};
+const MIN=60000,fnow=()=>Date.now();
+function farmGet(){let f=null;try{f=JSON.parse(wget('moontrap.farm','null'))}catch(e){}if(!f||!Array.isArray(f.plots))f={plots:[],seeds:{mint:3},water:10,feed:5,animals:[],barn:6,inv:{},well:false,wellT:fnow(),donkey:false,truck:false,trip:null,sale:[]};
+ while(f.plots.length<4)f.plots.push({s:null});return f}
+const farmSet=f=>wset('moontrap.farm',JSON.stringify(f));
+// today's prices at the souk (every product goes up or down a little each day)
+function farmPrice(id){const d=new Date(),k=d.getFullYear()*400+d.getMonth()*32+d.getDate();let h=0;for(const c of id+k)h=(h*31+c.charCodeAt(0))%9973;return Math.round(PRODS[id].v*(0.8+(h%50)/100))}
+// a crop grows only as far as its water lets it: each watering pays for a share of the time
+function plotProg(p){const s=SEEDS.find(z=>z.id===p.s);if(!s)return 0;const T=s.T*MIN,el=fnow()-p.t0,cap=T*Math.min(p.w,s.w)/s.w;return Math.max(0,Math.min(1,Math.min(el,cap)/T))}
+const plotThirsty=p=>{const s=SEEDS.find(z=>z.id===p.s);return s&&p.w<s.w&&plotProg(p)>=Math.min(p.w,s.w)/s.w-1e-6};
+function farmTickState(f){if(f.well){const n=Math.floor((fnow()-f.wellT)/30000);if(n>0){f.water=Math.min(80,f.water+n);f.wellT+=n*30000}}else f.wellT=fnow();
+ if(f.trip&&fnow()>=f.trip.end){cashAdd(f.trip.cash);toast('🚚 رجعتي من السوق: +'+f.trip.cash+' درهم',2600);sfx('coin');f.trip=null;farmSet(f)}}
+function farmReady(){const f=farmGet();if(f.trip&&fnow()>=f.trip.end)return true;if(f.plots.some(p=>p.s&&plotProg(p)>=1))return true;
+ return f.animals.some(a=>{const A=ANIMALS.find(z=>z.id===a.k);return A&&(a.fed>0||!A.feed)&&fnow()-a.t>=A.P*MIN})}
+let farmTab='land',farmPick=-1;
+const fmt=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return s>=60?Math.floor(s/60)+'د '+String(s%60).padStart(2,'0')+'ث':s+'ث'};
+function farmRender(){const f=farmGet();farmTickState(f);farmSet(f);setText('farmCash',String(cashGet()));setText('farmWater',String(f.water));setText('farmFeed',String(f.feed));
+ document.querySelectorAll('#farmTabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===farmTab));const L2=$('farmList');let h='';
+ const card=(cls,inner)=>`<div class="fm ${cls}">${inner}</div>`,bar=u=>`<span class="fbar"><u style="width:${Math.round(u*100)}%"></u></span>`,btn=(a,t,dis,cl)=>`<button type="button" data-a="${a}" class="${cl||'cta'} sm"${dis?' disabled':''}>${t}</button>`;
+ if(farmTab==='land'){f.plots.forEach((p,i)=>{const s=SEEDS.find(z=>z.id===p.s);
+   if(!s){if(farmPick===i){const own=SEEDS.filter(z=>(f.seeds[z.id]||0)>0);h+=card('pick',`<small>شنو غادي تزرع؟</small><div class="fseeds">${own.map(z=>`<button type="button" data-a="plant:${i}:${z.id}" class="sec sm">${z.em} ${z.n} ×${f.seeds[z.id]}</button>`).join('')||'<small>ما عندك حتى زريعة. شريها من 🛒</small>'}</div>`+btn('cancel','رجوع',0,'sec'))}
+    else h+=card('empty',`<span class="em">🟫</span><b>أرض خاوية</b>`+btn('pick:'+i,'🌱 زرع'))}
+   else{const u=plotProg(p),th=plotThirsty(p),ready=u>=1,left=(1-u)*s.T*MIN;
+    h+=card(ready?'ready':th?'dry':'grow',`<span class="em">${ready?s.em:th?'🥀':u<0.5?'🌱':'🌿'}</span><b>${s.n}</b>${bar(u)}<small>${ready?'واجدة! جنيها':th?'عطشانة! سقيها 💧':'باقي '+fmt(left)} · سقيتي ${Math.min(p.w,s.w)}/${s.w}</small>`+(ready?btn('harvest:'+i,'🧺 جني'):btn('water:'+i,'💧 سقي ('+f.water+')',p.w>=s.w||f.water<=0,'sec')))}});
+  if(f.plots.length<12){const pr=200*(f.plots.length-3);h+=card('add',`<span class="em">➕</span><b>زيد قطعة أرض</b>`+btn('plot','شري · '+pr+' درهم',cashGet()<pr,'buy'))}}
+ else if(farmTab==='animals'){if(!f.animals.length)h+=card('note','<small>ما عندك حتى حيوان. شري الدجاج والمعيز من 🛒 الحانوت</small>');
+  f.animals.forEach((a,i)=>{const A=ANIMALS.find(z=>z.id===a.k);if(!A)return;const hungry=A.feed&&a.fed<=0,el=fnow()-a.t,u=Math.min(1,el/(A.P*MIN)),ready=!hungry&&u>=1,P2=PRODS[A.pr];
+   h+=card(ready?'ready':hungry?'dry':'grow',`<span class="em">${A.em}</span><b>${A.n}</b>${hungry?'':bar(u)}<small>${hungry?'جيعان! وكّلو 🌽':ready?P2.em+' '+P2.n+' واجد!':'باقي '+fmt(A.P*MIN-el)}${A.feed?' · الماكلة '+a.fed+'/3':''}</small>`+
+    `<div class="frow2">${ready?btn('collect:'+i,'🧺 جمع '+P2.em):''}${A.feed?btn('feed:'+i,'🌽 وكّل ('+f.feed+')',a.fed>=3||f.feed<=0,'sec'):''}${btn('sellA:'+i,'💰 بيع ('+A.sell+')',0,'sec')}</div>`)});
+  h+=card('note',`<small>الزريبة: ${f.animals.length} من ${f.barn}</small>`+(f.barn<24?btn('barn','وسّع الزريبة · 800 درهم',cashGet()<800,'buy'):''))}
+ else if(farmTab==='souk'){const ride=farmRide(),items=Object.keys(f.inv).filter(k=>f.inv[k]>0&&PRODS[k]);
+  if(f.trip){const u=1-(f.trip.end-fnow())/(f.trip.dur);h+=card('trip',`<span class="em">${f.trip.em}</span><b>فالطريق للسوق...</b><span class="road"><i style="left:${Math.round(Math.max(0,Math.min(1,u))*92)}%">${f.trip.em}</i></span><small>كترجع من بعد ${fmt(f.trip.end-fnow())} ب ${f.trip.cash} درهم</small>`)}
+  h+=card('note',`<small>الثمن ديال اليوم كيتبدل كل نهار. الطوموبيل: ${ride.em} ${ride.n} (كتهز ${ride.cap}، ${ride.s} ثانية)</small>`);
+  let tot=0,cnt=0;for(const k of items){const pz=farmPrice(k),P2=PRODS[k];tot+=pz*f.inv[k];cnt+=f.inv[k];h+=card('prod',`<span class="em">${P2.em}</span><b>${P2.n} ×${f.inv[k]}</b><small>${pz} درهم ${pz>P2.v?'⬆️':pz<P2.v?'⬇️':''}</small>`)}
+  if(!items.length&&!f.trip)h+=card('note','<small>ما عندك والو تبيع. جني الغلة وجمع البيض والحليب</small>');
+  h+=`<div class="fgo">${btn('trip','🚚 سير للسوق وبيع ('+Math.min(cnt,ride.cap)+(cnt>ride.cap?' من '+cnt:'')+')',!cnt||!!f.trip)}</div>`}
+ else{h+='<div class="fhd">🌱 الزريعة</div>';for(const s of SEEDS)h+=card('shop',`<span class="em">${s.em}</span><b>${s.n}</b><small>كتطلع ف ${s.T} د · ${s.w} سقيات · كتبيعها ب ~${s.v}</small><small>عندك ${f.seeds[s.id]||0}</small><div class="frow2">${btn('seed:'+s.id+':1','×1 · '+s.p,cashGet()<s.p,'buy')}${btn('seed:'+s.id+':5','×5 · '+s.p*5,cashGet()<s.p*5,'buy')}</div>`);
+  h+='<div class="fhd">💧 الما والماكلة</div>'+card('shop',`<span class="em">💧</span><b>الما ×10</b><small>عندك ${f.water}</small>`+btn('water10','شري · 20',cashGet()<20,'buy'))+card('shop',`<span class="em">🌽</span><b>العلف ×10</b><small>عندك ${f.feed}</small>`+btn('feed10','شري · 30',cashGet()<30,'buy'))+
+   card('shop',`<span class="em">🪣</span><b>البير</b><small>كيعطيك الما بوحدو: 1 كل 30 ثانية</small>`+(f.well?'<small>عندك ✓</small>':btn('well','شري · 1500',cashGet()<1500,'buy')));
+  h+='<div class="fhd">🐔 الحيوانات</div>';for(const A of ANIMALS)h+=card('shop',`<span class="em">${A.em}</span><b>${A.n}</b><small>${PRODS[A.pr].em} كل ${A.P} د${A.feed?' · خاصها العلف':' · ما كتاكلش'}</small>`+btn('animal:'+A.id,'شري · '+A.p,cashGet()<A.p||f.animals.length>=f.barn,'buy'));
+  h+='<div class="fhd">🚚 باش تمشي للسوق</div>'+card('shop',`<span class="em">🫏</span><b>الحمار</b><small>كيهز 25، 30 ثانية</small>`+(f.donkey?'<small>عندك ✓</small>':btn('donkey','شري · 250',cashGet()<250,'buy')))+
+   card('shop',`<span class="em">🛻</span><b>البيكوب</b><small>كيهز 100. كتشريه من 🔧 الكراج (البيكوب الزرقا ولا بيكوب الفلاح)</small>`)+
+   card('shop',`<span class="em">🚚</span><b>الكاميو ديال الفيرمة</b><small>كيهز 300، 8 ثواني</small>`+(f.truck?'<small>عندك ✓</small>':btn('truck','شري · 3000',cashGet()<3000,'buy')))}
+ L2.innerHTML=h}
+function farmDo(a){const f=farmGet(),[k,x,y]=a.split(':'),i=+x,pay=n=>{const m=cashGet();if(m<n){toast('خاصك '+(n-m)+' درهم زايدين',1500);sfx('bonk');return false}wset('moontrap.cash',String(m-n));return true};
+ if(k==='pick'){farmPick=i}else if(k==='cancel'){farmPick=-1}
+ else if(k==='plant'){if((f.seeds[y]||0)<=0)return;f.seeds[y]--;f.plots[i]={s:y,t0:fnow(),w:0};farmPick=-1;sfx('jump');toast('زرعتي! دابا سقيها 💧',1400)}
+ else if(k==='water'){const p=f.plots[i],s=SEEDS.find(z=>z.id===p.s);if(!s||p.w>=s.w)return;if(f.water<=0){toast('ما بقا ما. شري الما من 🛒',1500);sfx('bonk');return}
+  // the time already spent thirsty does not count: move the start forward
+  if(plotThirsty(p)){const T=s.T*MIN,cap=T*p.w/s.w;p.t0=fnow()-cap}f.water--;p.w++;sfx('swim')}
+ else if(k==='harvest'){const p=f.plots[i];if(!p.s||plotProg(p)<1)return;f.inv[p.s]=(f.inv[p.s]||0)+1;if(Math.random()<0.5)f.seeds[p.s]=(f.seeds[p.s]||0)+1;f.plots[i]={s:null};sfx('coin');toast('جنيتي! '+PRODS[p.s].em+(Math.random()<0.5?'':''),1000)}
+ else if(k==='plot'){const pr=200*(f.plots.length-3);if(f.plots.length>=12||!pay(pr))return;f.plots.push({s:null});sfx('buy')}
+ else if(k==='feed'){const an=f.animals[i];if(!an||an.fed>=3||f.feed<=0)return;if(an.fed<=0)an.t=fnow();f.feed--;an.fed++;sfx('jump')}
+ else if(k==='collect'){const an=f.animals[i],A=ANIMALS.find(z=>z.id===an.k);if(!A)return;f.inv[A.pr]=(f.inv[A.pr]||0)+1;if(A.feed)an.fed--;an.t=fnow();sfx('coin')}
+ else if(k==='sellA'){const an=f.animals[i],A=ANIMALS.find(z=>z.id===an.k);if(!A)return;f.animals.splice(i,1);cashAdd(A.sell);sfx('coin');toast('بعتي '+A.n+': +'+A.sell+' درهم',1600)}
+ else if(k==='barn'){if(!pay(800))return;f.barn+=6;sfx('buy')}
+ else if(k==='seed'){const s=SEEDS.find(z=>z.id===x),n=+y;if(!pay(s.p*n))return;f.seeds[x]=(f.seeds[x]||0)+n;sfx('buy')}
+ else if(k==='water10'){if(!pay(20))return;f.water+=10;sfx('buy')}else if(k==='feed10'){if(!pay(30))return;f.feed+=10;sfx('buy')}
+ else if(k==='well'){if(f.well||!pay(1500))return;f.well=true;f.wellT=fnow();sfx('buy');toast('البير ديالك! الما كيجي بوحدو 🪣',1800)}
+ else if(k==='animal'){const A=ANIMALS.find(z=>z.id===x);if(f.animals.length>=f.barn){toast('الزريبة عامرة. وسّعها',1500);return}if(!pay(A.p))return;f.animals.push({k:A.id,fed:A.feed?1:0,t:fnow()});sfx('buy');toast('مرحبا ب'+A.n+' '+A.em,1400)}
+ else if(k==='donkey'){if(f.donkey||!pay(250))return;f.donkey=true;sfx('buy')}else if(k==='truck'){if(f.truck||!pay(3000))return;f.truck=true;sfx('buy')}
+ else if(k==='trip'){if(f.trip)return;const ride=farmRide();let room=ride.cap,cash=0;for(const id of Object.keys(f.inv)){if(!PRODS[id])continue;const n=Math.min(room,f.inv[id]);if(n<=0)continue;cash+=n*farmPrice(id);f.inv[id]-=n;room-=n;if(f.inv[id]<=0)delete f.inv[id];if(!room)break}
+  if(!cash)return;f.trip={end:fnow()+ride.s*1000,dur:ride.s*1000,cash,em:ride.em};sfx('honk');toast(ride.em+' مشيتي للسوق...',1400)}
+ farmSet(f);farmRender();farmDot()}
+function farmDot(){const b=$('topFarm');if(b){const i=b.querySelector('i');if(i)i.hidden=!farmReady()}}
+function farmOpen(){startAudio();farmPick=-1;show('farmScr');farmRender()}
+SCREENS.push('farmScr');
+(function(){const L2=$('farmList');if(!L2)return;L2.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;startAudio();farmDo(b.dataset.a)});
+ document.querySelectorAll('#farmTabs button').forEach(b=>b.addEventListener('click',()=>{farmTab=b.dataset.t;farmPick=-1;farmRender()}));
+ $('farmBack').addEventListener('click',()=>showMenu());$('topFarm').addEventListener('click',farmOpen);
+ // the clock: the bars move every second while the farm is open (but not under a finger)
+ let touch=0;L2.addEventListener('pointerdown',()=>{touch=performance.now()});
+ setInterval(()=>{const s=$('farmScr');if(s&&!s.hidden&&performance.now()-touch>700&&farmPick<0)farmRender();else farmDot()},1000)})();
+const SM55=showMenu;showMenu=function(){SM55();farmDot()};
 
 /* =============== LOOP =============== */
 let last=0,acc=0;
