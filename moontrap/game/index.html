@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=63;
+const GAME_VERSION=64;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -11050,7 +11050,7 @@ function pfPlay(){const p=hpCur();if(!p)return;if(hpGift()){wset('moontrap.hpgif
 // in the house: the pet walks with you, and it is something to use like the furniture
 const HH59=homeHero;homeHero=function(q,W2){HH59(q,W2);if(!homeVisit){pfStep(HM.x);pfDraw(q,RFL+8)}};
 Object.defineProperty(ACTS,'_pet',{get(){const p=hpCur();return p?{b:hpGift()?'🎁 خود الهدية ديال '+p.n:'🤗 لعب مع '+p.n,fn:()=>{pfPlay();return ''}}:null}});
-const HN59=homeNear;homeNear=function(r){if(!homeVisit&&hpCur()&&PF.x!=null&&Math.abs(PF.x-HM.x)<58&&HM.pose==='stand')return{it:{x:PF.x,y:0},f:{id:'_pet',k:'floor',w:40,h:40}};return HN59(r)};
+const HN59=homeNear;homeNear=function(r){const own=HN59(r);if(own)return own;if(!homeVisit&&hpCur()&&PF.x!=null&&Math.abs(PF.x-HM.x)<58&&HM.pose==='stand')return{it:{x:PF.x,y:0},f:{id:'_pet',k:'floor',w:40,h:40}};return null};
 // the pets for sale, as a fourth tab of the house
 const HL59=homeListUI;homeListUI=function(){if(homeTab!=='pets')return HL59();const L2=$('homeList');L2.innerHTML='';const own=hpOwned(),cur=hpCur(),cash=cashGet();
  for(const p of HPETS){const has=own.includes(p.id),card=document.createElement('div');card.className='item'+(cur&&cur.id===p.id?' on':'');const e=document.createElement('span');e.className='ico';e.textContent=p.em;card.appendChild(e);
@@ -11059,7 +11059,7 @@ const HL59=homeListUI;homeListUI=function(){if(homeTab!=='pets')return HL59();co
   bt.addEventListener('click',()=>{startAudio();if(!has){const m=cashGet();if(m<p.p){toast('خاصك '+(p.p-m)+' درهم زايدين',1600);sfx('bonk');return}wset('moontrap.cash',String(m-p.p));wset('moontrap.hpets',JSON.stringify(own.concat([p.id])));sfx('buy');toast('مرحبا ب'+p.n+' '+p.em,1600)}
    wset('moontrap.hpet',p.id);PF.x=null;homeRender()});card.appendChild(bt);L2.appendChild(card)}};
 // ---- on the farm: the pet, and the dragon ----
-const DR_HATCH=10*MIN,DR_YOUNG=8,DR_ADULT=25,DR_CD=2*MIN;
+const DR_HATCH=2*MIN,DR_YOUNG=8,DR_ADULT=25,DR_CD=5000;
 const DF={x:null,face:1,t:0,last:0,fire:0};
 function drStage(f){const d=f.dragon;if(!d)return null;if(d.st==='hatching'&&fnow()-d.t>=DR_HATCH){d.st='baby';d.meals=0;f.feed=(f.feed||0)+10;farmSet(f);toast('🐣 البيضة فقسات! تنين صغير ولد فالفيرمة 🐲 · +10 ديال العلف باش توكّلو',3200);zaghrouta()}
  if(d.st==='baby'&&d.meals>=DR_YOUNG){d.st='young';farmSet(f);toast('🐲 التنين كبر شوية!',2200)}
@@ -11081,7 +11081,7 @@ const FN59=fzNear;fzNear=function(f,loc){if(loc==='farm'){const x=F2.x;
  const own2=FN59(f,loc);if(own2&&own2.a!=='nobarn')return own2;if(loc!=='road'&&hpCur()&&PF.x!=null&&Math.abs(PF.x-F2.x)<58)return{a:'pet',b:ACTS._pet.b};return own2};
 const FA59=fzAct;fzAct=function(){if(F2.fly){F2.fly.fireT=0.35;sfx('jet');return}const f=fz(),loc=fzLoc(f),nr=fzNear(f,loc);if(!nr)return FA59();
  if(nr.a==='pet'){pfPlay();return}
- if(nr.a==='egg'){f.dragon={st:'hatching',t:fnow(),meals:0};farmSet(f);sfx('buy');toast('🥚 هزيتي البيضة وحطيتيها فالعش حدا الدار. شي حاجة غادي تفقس من بعد 10 دقايق...',3200);return}
+ if(nr.a==='egg'){f.dragon={st:'hatching',t:fnow(),meals:0};farmSet(f);sfx('buy');toast('🥚 هزيتي البيضة وحطيتيها فالعش حدا الدار. شي حاجة غادي تفقس من بعد 2 دقايق...',3200);return}
  if(nr.a==='dfeed'){if(fnow()-(f.dragon.lm||0)<DR_CD){toast('التنين شبعان دابا 🐲',1200);return}const k=Object.keys(f.inv).filter(z=>f.inv[z]>0).sort((a,b)=>f.inv[b]-f.inv[a])[0]||(f.feed>0?'_feed':null);
   if(!k){toast('التنين كياكل العلف 🌽 ولا الغلة ولا البيض: شري العلف من با علال',2600);sfx('bonk');return}if(k==='_feed')f.feed--;else{f.inv[k]--;if(f.inv[k]<=0)delete f.inv[k]}f.dragon.meals++;f.dragon.lm=fnow();farmSet(f);DF.fire=0.6;sfx('jet');toast('🐲 كلا '+(k==='_feed'?'🌽':PRODS[k].em)+' ('+f.dragon.meals+')',1200);drStage(f);return}
  if(nr.a==='ride'){F2.fly={t:0,y:180,vy:0,got:0,dur:45,items:[],spawn:0,hitT:0,fireT:0,x0:F2.x};sfx('win');toast('🐉 طير! ▶ للفوق، ◀ للتحت، والزر الكبير كيخرج النار',2600);return}
