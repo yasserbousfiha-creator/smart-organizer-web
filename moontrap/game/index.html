@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=64;
+const GAME_VERSION=65;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -10862,25 +10862,70 @@ function fzDrawFarm(q,f,W,Hh){const cam=Math.max(0,Math.min(FZW-W,F2.x-W*0.45));
   q.fillStyle='#c8a878';for(let x=2170;x<FZW-20;x+=34){q.fillRect(x,FY-34,6,34)}q.fillRect(2170,FY-28,FZW-2190,4);q.fillRect(2170,FY-14,FZW-2190,4)}
  else{fzEmoji(q,'🚩',2150,FY,34);q.font='bold 14px Tajawal,sans-serif';q.fillStyle='#fff';q.textAlign='center';q.fillText('هنا الحظيرة',2150,FY-40)}
  fzAnimals(f);f.animals.forEach((a,i)=>{const A=ANIMALS.find(z=>z.id===a.k),m=F2.an[i];if(!A)return;const ready=(a.fed>0||!A.feed)&&fnow()-a.t>=A.P*MIN,hungry=A.feed&&a.fed<=0;
-  const bob=Math.abs(Math.sin(F2.t*8+i))*(m.vx?3:0),fly=A.id==='bees'?-30-Math.sin(F2.t*3+i)*10:0;fzEmoji(q,A.em,m.x,FY+6-bob+fly,A.id==='cow'?52:A.id==='hen'?30:A.id==='bees'?24:40,m.face>0);
+  const bob=Math.abs(Math.sin(F2.t*8+i))*(m.vx?3:0),fly=A.id==='bees'?-30-Math.sin(F2.t*3+i)*10:0;if(A.id==='hen')fzHen(q,m.x,FY+6,m.face>0?1:-1,F2.t,!!m.vx,i);else fzEmoji(q,A.em,m.x,FY+6-bob+fly,A.id==='cow'?52:A.id==='bees'?24:40,m.face>0);
   if(ready)fzEmoji(q,PRODS[A.pr].em,m.x,FY-38+fly-Math.sin(F2.t*4)*3,22);else if(hungry)fzEmoji(q,'💭',m.x+14,FY-38,20)});
  fzHero(q);for(const p of F2.fx){q.globalAlpha=Math.max(0,Math.min(1,p.l));fzEmoji(q,p.e,p.x,p.y,24);q.globalAlpha=1}
  q.restore();return cam}
 function fzHero(q){const hero=curHero().id,sp=homeSpr(hero),walk=F2.run?Math.abs(Math.sin(F2.t*14))*4:0;q.imageSmoothingEnabled=false;
  if(F2.sit){q.drawImage(sp,0,0,12,11,F2.x-24,FY-24-44,48,44);q.imageSmoothingEnabled=true;return}q.save();q.translate(F2.x,0);q.scale(F2.face,1);q.drawImage(sp,-24,FY+6-64-walk,48,64);q.restore();q.imageSmoothingEnabled=true}
-// a car from the side: the colour of the garage car, the driver's head in the window
-function fzCar(q,c,x,y,dir,spin){q.save();q.translate(x,y);q.scale(dir,1);const big=c.look==='pickup'||c.look==='jeep'||c.look==='van';
- q.fillStyle=c.col;q.beginPath();q.moveTo(-60,-14);q.lineTo(-60,-36);q.lineTo(-30,-38);q.lineTo(-14,big?-66:-58);q.lineTo(26,big?-66:-58);q.lineTo(40,-38);q.lineTo(62,-34);q.lineTo(62,-14);q.fill();
- q.fillStyle='#9ad0e8';q.fillRect(-10,(big?-62:-54),16,16);q.fillRect(10,(big?-62:-54),14,16);q.fillStyle='#ffe8a0';q.fillRect(56,-32,6,6);q.fillStyle='#c8282c';q.fillRect(-60,-32,4,6);
- if(c.look==='taxi'){q.fillStyle='#f2c040';q.fillRect(-4,(big?-74:-66),20,8)}
- const sp=SPR.idle;if(sp){q.imageSmoothingEnabled=false;q.drawImage(sp,0,0,12,8,-8,(big?-66:-58),15,10);q.imageSmoothingEnabled=true}
- for(const wx of [-36,38]){q.fillStyle='#151312';q.beginPath();q.arc(wx,-12,13,0,7);q.fill();q.fillStyle='#8a8478';q.beginPath();q.arc(wx,-12,5,0,7);q.fill();q.strokeStyle='#3a3a36';q.lineWidth=2;q.beginPath();q.moveTo(wx,-12);q.lineTo(wx+Math.cos(spin)*10,-12+Math.sin(spin)*10);q.stroke()}
+// a car from the side: the colour of the garage car, a shape for each kind; drv = Hammadi is driving it (his head in the window), else it is parked and empty
+function fzCar(q,c,x,y,dir,spin,drv){q.save();q.translate(x,y);q.scale(dir,1);const L=c.look,col=c.col||'#c8282c',dk=mix(col,'#000000',0.32),lt=mix(col,'#ffffff',0.38);
+ q.fillStyle='rgba(0,0,0,.28)';q.beginPath();q.ellipse(2,0,66,6,0,0,7);q.fill();
+ const wheel=(wx,r)=>{q.fillStyle='#151312';q.beginPath();q.arc(wx,-r,r,0,7);q.fill();q.fillStyle='#2e2c2a';q.beginPath();q.arc(wx,-r,r-3,0,7);q.fill();q.fillStyle='#c4c4cc';q.beginPath();q.arc(wx,-r,r*0.55,0,7);q.fill();
+  q.strokeStyle='#7a7a84';q.lineWidth=2;q.beginPath();for(let k=0;k<5;k++){const a=spin+k*Math.PI*2/5;q.moveTo(wx,-r);q.lineTo(wx+Math.cos(a)*r*0.52,-r+Math.sin(a)*r*0.52)}q.stroke();q.fillStyle='#5a5a64';q.beginPath();q.arc(wx,-r,2.5,0,7);q.fill()};
+ const head=(hx,by,w)=>{const sp=SPR.idle;if(!sp)return;q.imageSmoothingEnabled=false;q.drawImage(sp,0,0,12,8,hx-w/2,by-w*0.67,w,w*0.67);q.imageSmoothingEnabled=true};
+ if(L==='f1'){q.fillStyle='#2a2a2e';q.fillRect(-64,-46,20,6);q.fillRect(-58,-40,4,14);q.fillRect(50,-16,20,4);
+  q.fillStyle=col;q.beginPath();q.moveTo(-54,-14);q.lineTo(-54,-28);q.lineTo(-14,-32);q.lineTo(8,-32);q.lineTo(46,-24);q.lineTo(68,-18);q.lineTo(68,-14);q.closePath();q.fill();
+  q.fillStyle=lt;q.fillRect(-50,-28,90,2);q.fillStyle='#1d1a18';q.beginPath();q.ellipse(-2,-32,14,5,0,0,7);q.fill();if(drv)head(-2,-30,18);
+  q.fillStyle='#f4efe3';q.beginPath();q.arc(22,-22,5,0,7);q.fill();q.fillStyle='#1d1420';q.font='bold 7px sans-serif';q.textAlign='center';q.fillText('1',22,-19.5);
+  wheel(-38,16);wheel(42,15);q.restore();return}
+ const P={sedan:[-40,-40,-64,-40,-26,14,34,-42,13],taxi:[-40,-40,-64,-40,-26,14,34,-42,13],jeep:[-46,-46,-80,-58,-56,18,28,-48,16],van:[-46,-44,-82,-60,-60,20,36,-48,14],pickup:[-42,-44,-78,-12,-10,18,30,-48,15]}[L]||[-32,-30,-52,-36,-20,6,34,-34,13];
+ const [tk,hood,roof,rb,rx0,rx1,ws,belt,wr]=P;
+ // the body
+ q.fillStyle=col;q.strokeStyle=col;q.lineJoin='round';q.lineWidth=5;q.beginPath();q.moveTo(-62,-12);q.lineTo(-62,tk+4);q.lineTo(-58,tk);q.lineTo(rb,tk);q.lineTo(rx0,roof);q.lineTo(rx1,roof);q.lineTo(ws,hood);q.lineTo(58,hood+2);q.lineTo(64,hood+10);q.lineTo(64,-12);q.closePath();q.fill();q.stroke();
+ q.fillStyle=lt;q.fillRect(-60,belt+2,120,2);q.fillStyle=dk;q.fillRect(-62,-20,126,7);
+ // the windows, the pillar between them, and the driver behind the glass
+ const px=(rx0+rx1)/2,win=(a,b,c2,d2)=>{q.beginPath();q.moveTo(a,belt);q.lineTo(b,roof+4);q.lineTo(c2,roof+4);q.lineTo(d2,belt);q.closePath()};
+ q.fillStyle='#24323e';win(rb+(rx0-rb)*0.15+5,rx0+3,px-2,px-2);q.fill();win(px+2,px+2,rx1-2,ws-5);q.fill();
+ if(drv){q.save();win(px+2,px+2,rx1-2,ws-5);q.clip();head((px+rx1)/2+3,belt+1,22);q.restore()}
+ q.fillStyle='rgba(200,232,255,.28)';q.beginPath();q.moveTo(px+6,belt);q.lineTo(px+12,roof+4);q.lineTo(px+17,roof+4);q.lineTo(px+11,belt);q.fill();
+ q.beginPath();q.moveTo(rx0+8,belt);q.lineTo(rx0+12,roof+4);q.lineTo(rx0+16,roof+4);q.lineTo(rx0+12,belt);q.fill();
+ // the doors, the handles, the lights, the bumpers
+ q.strokeStyle=dk;q.lineWidth=1.5;q.beginPath();q.moveTo(px,belt);q.lineTo(px,-20);q.moveTo(ws-2,belt+2);q.lineTo(ws+4,-20);if(L!=='pickup'&&rx0>rb+8){q.moveTo(rx0-6,belt);q.lineTo(rx0-10,-20)}q.stroke();
+ q.fillStyle=dk;q.fillRect(px-12,belt+6,7,2);q.fillRect(ws-12,belt+6,7,2);
+ q.fillStyle='#ffe8a0';q.fillRect(58,hood+5,6,6);q.fillStyle='#fff8d8';q.fillRect(60,hood+6,3,3);q.fillStyle='#c8282c';q.fillRect(-63,tk+6,4,8);
+ q.fillStyle='#9a9aa4';q.fillRect(-66,-18,8,5);q.fillRect(60,-18,8,5);
+ if(L==='pickup'){q.fillStyle=dk;q.fillRect(-58,tk-1,44,3);q.fillStyle='#8a6a3a';q.fillRect(-54,tk-8,16,8);q.fillStyle='#a8844a';q.fillRect(-36,tk-6,14,6)}
+ if(L==='taxi'){q.fillStyle='#f2c040';q.fillRect(px-8,roof-8,18,8);q.fillStyle='#1d1420';q.fillRect(px-4,roof-6,10,2)}
+ if(L==='jeep'){q.fillStyle='#151312';q.beginPath();q.arc(-64,tk+16,11,0,7);q.fill();q.fillStyle='#2a2a2e';q.fillRect(rx0,roof-4,rx1-rx0,4)}
+ if(L==='rally'){q.fillStyle='#f4efe3';q.beginPath();q.arc(px+16,belt+13,7,0,7);q.fill();q.fillStyle='#1d1420';q.font='bold 9px sans-serif';q.textAlign='center';q.fillText('7',px+16,belt+16);q.fillStyle='#2b6dbc';q.fillRect(-60,belt+8,120,3)}
+ if(L==='super'||L==='sport2'||L==='rocket'){q.fillStyle='#1d1a18';q.fillRect(-64,tk-10,16,3);q.fillRect(-58,tk-8,3,8)}
+ if(L==='rocket'){q.fillStyle='rgba(255,150,60,.8)';q.beginPath();q.moveTo(-64,-30);q.lineTo(-80-Math.random()*8,-26);q.lineTo(-64,-22);q.fill()}
+ // the wheel arches, then the wheels
+ q.fillStyle='#1d1a18';for(const wx of [-38,40]){q.beginPath();q.arc(wx,-wr,wr+3,Math.PI,0);q.fill()}
+ wheel(-38,wr);wheel(40,wr);
+ q.restore()}
+// a hen, drawn: walks with her head bobbing, pecks at the ground when she stops. f = 1 looks right, -1 left; k = which hen (her colours)
+function fzHen(q,x,y,f,t,mv,k){q.save();q.translate(x,y);q.scale(f*1.25,1.25);
+ const C=[['#f4efe6','#dcd4c4','#c8beac'],['#b8642a','#8a4420','#5a2a14'],['#3a3634','#24201e','#14302a']][k%3],peck=!mv&&Math.sin(t*1.7+k*2.3)>0.7,st=mv?Math.sin(t*14+k)*3:0,bob=mv?Math.abs(Math.sin(t*14+k))*1.5:0;
+ q.fillStyle='rgba(0,0,0,.22)';q.beginPath();q.ellipse(0,0,12,2.5,0,0,7);q.fill();
+ q.strokeStyle='#e8902a';q.lineWidth=2;q.lineCap='round';q.beginPath();q.moveTo(-3,-8);q.lineTo(-3+st,0);q.lineTo(-1+st,0);q.moveTo(3,-8);q.lineTo(3-st,0);q.lineTo(5-st,0);q.stroke();
+ q.translate(0,-bob);
+ q.fillStyle=C[2];q.beginPath();q.moveTo(-8,-13);q.quadraticCurveTo(-20,-22,-15,-31);q.quadraticCurveTo(-11,-22,-4,-18);q.fill();
+ q.fillStyle=C[0];q.beginPath();q.ellipse(0,-14,12,8.5,0,0,7);q.fill();
+ q.fillStyle=C[1];q.beginPath();q.ellipse(-2,-14,7,4.5,-0.15,0,7);q.fill();q.strokeStyle=C[2];q.lineWidth=0.8;q.beginPath();q.moveTo(-6,-13);q.lineTo(2,-13);q.moveTo(-5,-11);q.lineTo(1,-11);q.stroke();
+ const hx=peck?12:8,hy=peck?-7:-25;
+ q.fillStyle=C[0];q.beginPath();q.moveTo(4,-19);q.lineTo(hx-4,hy);q.lineTo(hx+4,hy+2);q.lineTo(11,-15);q.fill();q.beginPath();q.arc(hx,hy,5,0,7);q.fill();
+ q.fillStyle='#d8282c';for(const [cx2,cy2,r] of [[-2.5,-4.5,2.2],[0,-5.8,2.5],[2.6,-4.6,2.2]]){q.beginPath();q.arc(hx+cx2,hy+cy2,r,0,7);q.fill()}
+ q.beginPath();q.ellipse(hx+3,hy+5,1.6,2.6,0,0,7);q.fill();
+ q.fillStyle='#f0a030';q.beginPath();q.moveTo(hx+4,hy-1.5);q.lineTo(hx+9,hy+0.5);q.lineTo(hx+4,hy+2);q.fill();
+ q.fillStyle='#1d1420';q.beginPath();q.arc(hx+1.5,hy-1,1.3,0,7);q.fill();q.fillStyle='#fff';q.fillRect(hx+1.6,hy-1.9,0.8,0.8);
  q.restore()}
 function fzDrawRoad(q,f,W,Hh){const tr=f.trip,u=Math.max(0,Math.min(1,1-(tr.end-fnow())/(tr.dur))),sc=SC2.city,off=F2.t*260;
  const g=q.createLinearGradient(0,0,0,Hh);g.addColorStop(0,sc.sky[0]);g.addColorStop(1,sc.sky[1]);q.fillStyle=g;q.fillRect(0,0,W,Hh);
  for(const [k,col,amp,yy] of [[0.15,'#86a2bc',60,FY-60],[0.35,'#7a9a6a',36,FY-40]]){q.fillStyle=col;q.beginPath();q.moveTo(0,Hh);for(let x=0;x<=W;x+=20){const wx=x+off*k;q.lineTo(x,yy-Math.abs(Math.sin(wx/170))*amp-Math.sin(wx/63)*8)}q.lineTo(W,Hh);q.fill()}q.fillStyle='#6aa84a';q.fillRect(0,FY-40,W,Hh);q.fillStyle='#55555c';q.fillRect(0,FY-14,W,46);q.fillStyle='#f0ece0';for(let x=-(off%80);x<W;x+=80)q.fillRect(x,FY+8,40,4);
  for(let k=0;k<8;k++){const x=((k*190-off*0.8)%(W+300)+W+300)%(W+300)-150;drawObj2(q,{t:['palm','house','lamp','sign','flag'][k%5],v:k*37,off:-1},x,FY-16,0.3,false,sc)}
- fzCar(q,curCar(),W/2,FY+30,tr.to==='shop'?1:-1,F2.t*12);
+ fzCar(q,curCar(),W/2,FY+30,tr.to==='shop'?1:-1,F2.t*12,true);
  q.fillStyle='rgba(12,9,24,.65)';q.fillRect(W/2-200,30,400,64);q.font='bold 22px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#fff6d8';q.fillText(tr.to==='shop'?'🚗 فالطريق للحانوت...':'🚗 راجع للفيرمة...',W/2,58);
  q.fillStyle='#3a3270';q.fillRect(W/2-170,72,340,8);q.fillStyle='#f2b33d';q.fillRect(W/2-170,72,340*u,8);q.font='bold 14px Tajawal,sans-serif';q.fillStyle='#e8e0f8';const s=Math.ceil((tr.end-fnow())/1000);q.fillText('باقي '+(s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):s+' ث'),W/2,104)}
 function fzDrawShop(q,f,W,Hh){q.fillStyle='#e8d8b8';q.fillRect(0,0,W,Hh);q.fillStyle='#d8c4a0';for(let x=0;x<W;x+=60)q.fillRect(x,0,2,FY);q.fillStyle='#8a6a4a';q.fillRect(0,FY,W,Hh-FY);
