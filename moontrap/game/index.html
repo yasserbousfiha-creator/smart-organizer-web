@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=70;
+const GAME_VERSION=71;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -12032,6 +12032,145 @@ function collide3(d){if(!F3.ok||!d||d.t<0)return;const pz=d.pos+PZ,ml=L3(d.car)*
 const SD70=stepDrive;stepDrive=function(dt){SD70(dt);try{collide3(D)}catch(e){}};
 const DD69=drawDrive;drawDrive=function(){if(!F3.ok){f3Load();return DD69()}try{d3Frame()}catch(e){console.error(e);F3.ok=false;F3.fail=9;DD69()}};
 const RN69=render;render=function(){RC.drawn=false;RN69();const st=$('stage');if(F3.cv&&st&&F3.cv.parentNode===st){F3.cv.style.visibility=RC.drawn?'visible':'hidden';st.classList.toggle('d3',RC.drawn)}};
+// ---- v71: the map of Morocco in 3D: the country raised out of the sea, its mountains and its cities; the car (or the dragon)
+// travels on it. In a city the street is 3D too: the houses, the people, the friends. With no three.js the drawn map stays ----
+{const st=document.createElement('style');st.textContent='#mapScr #mapCv{position:relative}.fwrap.m3 #mapCv{background:transparent}';document.head.appendChild(st)}
+const M3={K:0.05,TOP:0.5,map:null,st:null,on:null};
+const mw=(lo,la)=>[MPX(lo)*M3.K,MPY(la)*M3.K];
+const M3PAL={city:['#f2ede0','#e8d0a8','#f4e4c4'],coast:['#f6f6f2','#e4eef4','#f2ede0'],mount:['#4a8ad0','#6aa8e8','#eef2f6'],snow:['#f2f2f2','#e8e0d8','#f4f0ea'],night:['#d8d4e8','#c8c4d8','#a8a4c0'],palm:['#c8704a','#d88a5a','#b8603a'],desert:['#d8a868','#c89058','#e0b478']};
+const m3Rnd=id=>{let h=[...id].reduce((a,ch)=>a*31+ch.charCodeAt(0),7)>>>0;return()=>(h=(Math.imul(h,1103515245)+12345)>>>0,(h>>>8)/16777216)};
+function m3Attach(){const c=$('mapCv'),pp=c.parentNode;if(F3.cv.parentNode!==pp){pp.insertBefore(F3.cv,c);F3.w=0}F3.cv.style.visibility='visible';pp.classList.add('m3')}
+function m3Off(){const c=$('mapCv');if(c&&F3.cv&&F3.cv.parentNode===c.parentNode){F3.cv.style.visibility='hidden';c.parentNode.classList.remove('m3')}M3.on=null}
+function m3Land(par,pts,col,dep,map){const T=F3.T,sh=new T.Shape();pts.forEach(([lo,la],k)=>{const [x,z]=mw(lo,la);sh[k?'lineTo':'moveTo'](x,-z)});
+ const m=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:dep,bevelEnabled:false}),new T.MeshStandardMaterial({color:map?'#ffffff':col,map:map||null,roughness:0.95}));m.rotation.x=-Math.PI/2;m.receiveShadow=m.castShadow=true;par.add(m);return m}
+// the face of the country, painted once: sand, the green north and the Atlantic plain, the Sahara, the roads, the border
+function m3Tex(){const WX=MAPW*M3.K,HZ=MAPH*M3.K,t=texCv(1024,1024,(q,w,h)=>{q.scale(w/MAPW,h/MAPH);q.fillStyle='#d8c08a';q.fillRect(0,0,MAPW,MAPH);
+  const blob=(lo,la,rx,ry,a,c)=>{q.fillStyle=c;q.beginPath();q.ellipse(MPX(lo),MPY(la),rx,ry,a,0,7);q.fill()};
+  q.globalAlpha=0.55;const sg=q.createLinearGradient(0,MPY(30.5),0,MPY(27));sg.addColorStop(0,'rgba(232,168,96,0)');sg.addColorStop(1,'#e8a860');q.fillStyle=sg;q.fillRect(0,MPY(30.5),MAPW,MAPH);q.globalAlpha=1;
+  blob(-5.4,34.7,150,62,0.2,'#86b060');blob(-4.4,35,80,30,0,'#6e9e50');blob(-6.6,33.6,90,55,-0.6,'#9ab868');blob(-8,32.6,60,40,-0.5,'#b0b870');blob(-5.2,33.4,55,35,0,'#7aa458');blob(-9.3,30.6,40,26,0,'#a8b070');
+  blob(-4,31,60,40,0,'#e8a860');blob(-6,23.5,170,90,0.3,'#e4a85c');
+  for(let i=0;i<5000;i++){q.fillStyle=Math.random()<0.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.06)';q.fillRect(Math.random()*MAPW,Math.random()*MAPH,2+Math.random()*4,2+Math.random()*4)}
+  const rd=[['tangier','tetouan','chaouen'],['tangier','rabat','casa','jadida'],['casa','marrakech','agadir','laayoune','dakhla'],['rabat','meknes','fes','taza','oujda'],['taza','hoceima'],['fes','ifrane'],['marrakech','ouarzazate','merzouga'],['marrakech','essaouira','agadir'],['tetouan','hoceima']];
+  q.strokeStyle='rgba(90,80,70,.55)';q.lineWidth=2.5;q.setLineDash([]);for(const r of rd){q.beginPath();r.forEach((id,k)=>{const c=cityOf(id);q[k?'lineTo':'moveTo'](c.x,c.y)});q.stroke()}
+  q.beginPath();MOROCCO.forEach(([lo,la],k)=>q[k?'lineTo':'moveTo'](MPX(lo),MPY(la)));q.closePath();q.strokeStyle='#c8282c';q.lineWidth=4;q.stroke()});
+ t.repeat.set(1/WX,1/HZ);t.offset.set(0,1);t.anisotropy=4;return t}
+function m3Peak(par,lo,la,r,h,col,snow){const [x,z]=mw(lo,la);if(!GEO.pk)GEO.pk=new F3.T.ConeGeometry(1,1,6);const mk=(c,yy,rr,hh)=>{const m=new F3.T.Mesh(GEO.pk,mat(c,{flatShading:true}));m.position.set(x,yy,z);m.scale.set(rr,hh,rr*0.8);m.rotation.y=lo*7;m.castShadow=m.receiveShadow=true;par.add(m);return m};const m=mk(col,M3.TOP+h/2-0.02,r,h);if(snow)mk('#f4f6fa',M3.TOP+h*0.86-0.02,r*0.29,h*0.29);return m}
+function m3City(par,c){const g=GR(par,c.x*M3.K,M3.TOP,c.y*M3.K),pal=M3PAL[c.sc]||M3PAL.city,rnd=m3Rnd(c.id),tall=c.sc==='night';
+ for(let i=0;i<(tall?10:8);i++){const a=rnd()*Math.PI*2,r=0.1+rnd()*0.3,w=0.08+rnd()*0.08,hh=tall?0.18+rnd()*0.55:0.07+rnd()*0.09;B(g,pal[i%3],w,hh,w*(0.8+rnd()*0.5),Math.cos(a)*r,0,Math.sin(a)*r)}
+ if(c.sc==='city'||c.sc==='mount'||c.sc==='palm'){B(g,'#e8dcc0',0.05,0.34,0.05,0.06,0,-0.14);B(g,'#1f7a5a',0.065,0.035,0.065,0.06,0.31,-0.14)}
+ if(c.sc==='palm'||c.sc==='desert'||c.sc==='coast')for(let k=0;k<3;k++){const px=-0.32+k*0.16;CY(g,'#7a5a32',0.012,0.24,px,0,0.32);SP(g,'#2f8a3a',px,0.25,0.32,0.08,0.025,0.08)}
+ if(c.sc==='snow'||c.sc==='mount')for(let k=0;k<4;k++)CO(g,'#2f6a3a',0.05,0.2,-0.35+k*0.12,0,0.3+(k%2)*0.08);
+ const head=new F3.T.Mesh(geo('sph'),new F3.T.MeshStandardMaterial({color:'#8a6a4a',roughness:0.35,metalness:0.1}));head.scale.setScalar(c.home?0.12:0.095);head.position.y=0.78;head.castShadow=true;g.add(head);CY(g,'#eeeae0',0.014,0.72,0,0,0);
+ return{g,head,c}}
+function m3Cloud(par,x,z){const g=GR(par,x,4.2,z);for(let k=0;k<5;k++)SP(g,'#ffffff',(k-2)*0.55,Math.sin(k*2)*0.12,Math.cos(k*3)*0.25,0.6-Math.abs(k-2)*0.1,0.38,0.45);return g}
+function m3MapBuild(){const T=F3.T,S=new T.Scene(),Z={S,cities:[],clouds:[]};M3.map=Z;const K=M3.K;
+ S.background=new T.Color('#a8d2ee');S.fog=new T.Fog('#c4e0f2',40,85);
+ S.add(hemi3('#e4f2ff','#3a5a7a',1.15));const sun=sun3('#fff2d6',1.8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const shc=sun.shadow.camera;shc.left=-28;shc.right=28;shc.top=28;shc.bottom=-28;shc.near=1;shc.far=90;sun.shadow.bias=-0.0012;S.add(sun);S.add(sun.target);Z.sun=sun;
+ Z.cam=new T.PerspectiveCamera(40,960/420,0.3,250);
+ const sea=new T.Mesh(new T.PlaneGeometry(500,500),new T.MeshStandardMaterial({color:'#2a6cb8',roughness:0.18,metalness:0.15,envMapIntensity:1.3}));sea.rotation.x=-Math.PI/2;sea.position.set(25,0.02,25);sea.receiveShadow=true;S.add(sea);
+ // the waves: small bright crests that come and go
+ const wv=[];for(let k=0;k<500;k++)wv.push(Math.random()*80-15,0.05,Math.random()*80-15);const wg=new T.BufferGeometry();wg.setAttribute('position',new T.Float32BufferAttribute(wv,3));Z.waves=new T.Points(wg,new T.PointsMaterial({color:'#e8f4ff',size:0.09,transparent:true,opacity:0.7}));S.add(Z.waves);
+ // the neighbours: Algeria and the south, Spain across the strait
+ m3Land(S,MOROCCO.slice(4,20).concat([[-17.1,19],[4,19],[4,36.9],[2,36.8],[-1.3,35.4]]),'#e2d4b2',0.3);
+ m3Land(S,[[-7.4,37.3],[-6.3,36.7],[-5.6,36.02],[-5.3,36.2],[-4.4,36.72],[-2.1,36.75],[-1.6,37.4],[0.2,38.9],[-7.4,38.9]],'#c8c898',0.3);
+ m3Land(S,MOROCCO,'#d8c08a',M3.TOP,m3Tex());
+ // the mountains: the Rif, the Middle Atlas, the High Atlas with its snow, the Anti-Atlas
+ for(let k=0;k<6;k++)m3Peak(S,-5.6+k*0.4,35.05-Math.abs(k-2.5)*0.06,0.45,0.42+(k%2)*0.12,'#6a8a4a',false);for(let k=0;k<8;k++)m3Peak(S,-5.8+k*0.33,34.8+((k*5)%3)*0.08,0.3,0.3+(k%3)*0.08,'#7a9a5a',false);
+ for(let k=0;k<5;k++)m3Peak(S,-5.4+k*0.35,33.3-k*0.25,0.5,0.5+(k%2)*0.15,'#8a7a5a',k%2===0);
+ for(let k=0;k<11;k++){m3Peak(S,-8.9+k*0.55,31.05+k*0.28,0.55,1+((k*7)%4)*0.2,'#9a7250',true);m3Peak(S,-8.65+k*0.55,30.85+k*0.28,0.4,0.6+((k*3)%4)*0.12,'#a8805a',k%3===0)}
+ for(let k=0;k<5;k++)m3Peak(S,-8.8+k*0.6,30.05+k*0.1,0.5,0.35+(k%2)*0.1,'#b0805a',false);
+ // the dunes of the Sahara
+ const rn=m3Rnd('dunes');for(let k=0;k<26;k++){const lo=k<6?-4.3+rn()*0.8:-14+rn()*8,la=k<6?30.9+rn()*0.5:23+rn()*5,[x,z]=mw(lo,la),d=SP(S,'#e4aa62',x,M3.TOP,z,0.4+rn()*0.4,0.1+rn()*0.06,0.25+rn()*0.2);d.rotation.y=0.6}
+ for(const c of CITIES)Z.cities.push(m3City(S,c));
+ for(let k=0;k<7;k++)Z.clouds.push(m3Cloud(S,k*7-4,8+((k*13)%40)));
+ Z.path=null;Z.pk=null}
+function m3MapFrame(q,w,W,Hh){if(!M3.map)m3MapBuild();const Z=M3.map,T=F3.T,K=M3.K,TOP=M3.TOP,now=performance.now(),dt=Math.min(0.05,(now-(Z.last||now))/1000);Z.last=now;const t=now/1000;
+ const loc=wLoc(w),cur=cityOf(w.city);let px,py,a,b;if(loc==='trip'){const tr=w.trip;a=cityOf(tr.from);b=cityOf(tr.to);const u=Math.max(0,Math.min(1,1-(tr.end-Date.now())/tr.dur));px=a.x+(b.x-a.x)*u;py=a.y+(b.y-a.y)*u}else{px=cur.x;py=cur.y}
+ if(WM.panX==null||loc==='trip'){WM.panX=px;WM.panY=py}WM.panX=Math.max(0,Math.min(MAPW,WM.panX));WM.panY=Math.max(0,Math.min(MAPH,WM.panY));
+ const tx=WM.panX*K,tz=WM.panY*K;if(Z.cx==null||WM.drag){Z.cx=tx;Z.cz=tz}else{Z.cx+=(tx-Z.cx)*Math.min(1,dt*5);Z.cz+=(tz-Z.cz)*Math.min(1,dt*5)}
+ Z.cam.position.set(Z.cx,11.5,Z.cz+8.5);Z.cam.lookAt(Z.cx,TOP,Z.cz+0.5);Z.sun.position.set(Z.cx-14,30,Z.cz+12);Z.sun.target.position.set(Z.cx,0,Z.cz);
+ for(const P of Z.cities){const st=w.stamps[P.c.id];P.head.material.color.set(P.c.home?'#d0302c':st?'#1f9a6a':'#8a6a4a');P.head.position.y=0.78+(P.c.id===w.city&&loc!=='trip'?Math.sin(t*3)*0.04:0)}
+ Z.clouds.forEach((c,k)=>{c.position.x+=dt*(0.25+k*0.03);if(c.position.x>60)c.position.x=-12});
+ {const a2=Z.waves.geometry.attributes.position;Z.waves.material.opacity=0.45+Math.sin(t*1.3)*0.25;if(((t*2)|0)!==Z.wt){Z.wt=(t*2)|0;for(let k=0;k<40;k++){const i=(Math.random()*a2.count)|0;a2.setX(i,Math.random()*80-15);a2.setZ(i,Math.random()*80-15)}a2.needsUpdate=true}}
+ // the dotted road of the trip
+ const pk=loc==='trip'?a.id+'>'+b.id:null;if(pk!==Z.pk){Z.pk=pk;if(Z.path)Z.S.remove(Z.path);Z.path=null;if(pk){Z.path=GR(Z.S);const n=Math.max(2,Math.round(Math.hypot(b.x-a.x,b.y-a.y)*K/0.3));for(let k=0;k<=n;k++){const u=k/n;const d=SP(Z.path,'#fff2b0',(a.x+(b.x-a.x)*u)*K,TOP+0.03,(a.y+(b.y-a.y)*u)*K,0.04,0.02,0.04,GLOW('#a89040'));d.castShadow=false}}}
+ // the traveller: the car (or the dragon) on a trip, the hero standing by the city otherwise
+ const sp=wSpeed(),cc=curCar(),vs=sp.em+'|'+cc.id+'|'+cc.col+'|'+heroSig()+'|'+(loc==='trip');
+ if(Z.vs!==vs){Z.vs=vs;if(Z.veh)Z.S.remove(Z.veh.root);const root=GR(Z.S);if(loc==='trip'){if(sp.em==='🐉'){const P=f3Dragon(root);P.g.scale.setScalar(0.75);Z.veh={root,dr:P}}else{const g=f3Car(root,cc,1);g.scale.setScalar(0.34);Z.veh={root,car:g}}}
+  else{Z.hs=null;const H=heroIn(Z,root);H.g.scale.setScalar(0.55);H.g.rotation.y=-0.45;const mk=CO(root,'#e8282c',0.1,0.24,0,0,0);mk.rotation.x=Math.PI;Z.veh={root,H,mk}}}
+ const V=Z.veh;if(loc==='trip'){const yaw=Math.atan2(-(b.y-a.y),b.x-a.x);V.root.position.set(px*K,V.dr?TOP+1.3+Math.sin(t*3)*0.12:TOP+Math.abs(Math.sin(t*14))*0.015,py*K);V.root.rotation.y=yaw;
+  if(V.dr)V.dr.wings.forEach((wg,k)=>wg.rotation.x=Math.sin(t*6)*0.55*(k?1:-1))}
+ else{V.root.position.set(cur.x*K+0.3,TOP,cur.y*K+0.28);V.H.arms.forEach((am,k)=>am.rotation.z=Math.sin(t*1.5+k)*0.04);V.mk.position.set(0,1.3+Math.sin(t*4)*0.08,0);V.mk.rotation.y=t*2}
+ m3Attach();show3(F3.R,Z.S,Z.cam);
+ // on top: the names of the cities, the friends online, the line that says where you are
+ q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,W,Hh);
+ for(const P of Z.cities){const c=P.c,st=w.stamps[c.id];tag(q,Z.cam,c.n+(c.home?' 🏠':st?' 📍':''),c.x*K,TOP,c.y*K+0.42,W,Hh,c.home?'#ffe27a':st?'#bff0d8':'#ffffff')}
+ const on=NET.onl||{},fr=(typeof friends==='function'?friends():[]).map(f=>f.id);let k2=0;for(const id in on){if(id===myId()||!fr.includes(id))continue;const m=on[id][0];if(!m||!m.city)continue;const c=cityOf(m.city),pp=projC(Z.cam,c.x*K,TOP+1,c.y*K,W,Hh);if(!pp)continue;
+  const fx=pp.x+18+(k2%3)*16,fy=pp.y-(k2/3|0)*16;k2++;q.fillStyle='#9ae8ff';q.beginPath();q.arc(fx,fy,9,0,7);q.fill();q.fillStyle='#1d1420';q.font='bold 11px Tajawal,sans-serif';q.textAlign='center';q.fillText((m.name||'')[0]||'؟',fx,fy+4);q.fillStyle='#e8f8ff';q.fillText(m.name||'',fx,fy-12)}
+ if(loc==='trip'){const s2=Math.ceil((w.trip.end-Date.now())/1000);q.fillStyle='rgba(12,9,24,.7)';q.fillRect(W/2-160,56,320,34);q.font='bold 18px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#ffe27a';q.fillText(sp.em+' غادي ل'+cityOf(w.trip.to).n+' · '+s2+' ث',W/2,79)}
+ else{q.fillStyle='rgba(12,9,24,.7)';q.fillRect(W/2-200,56,400,34);q.font='bold 16px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#e8e0f8';q.fillText('📍 نتا ف'+cur.n+' · ضغط على شي مدينة باش تمشي ليها · الطوابع: '+Object.keys(w.stamps).length+'/'+CITIES.length,W/2,78)}
+ M3.on='map';return{ox:0,oy:0}}
+// ---- the street of a city ----
+function m3Fac(par,cx,w,h,col,blue,night,rnd){const g=GR(par,cx,0,-2.3),nc=m=>{m.castShadow=false;return m};B(g,col,w,h,7,0,0,-3.5);B(g,mix(col,'#000000',0.14),w+0.06,0.28,7.06,0,h,-3.5);
+ const win=night?GLOW('#ffd480'):null,wc=night?'#ffd480':'#22242c',dx=(rnd()-0.5)*(w-1.8);
+ if(rnd()<0.4){nc(B(g,'#9a9aa4',w*0.62,2.3,0.06,0,0,0.03,{chrome:1}));const aw=B(g,['#c8282c','#1f7a5a','#2b5d9c','#e0a020'][(rnd()*4)|0],w*0.72,0.07,1.1,0,2.55,0.5);aw.rotation.x=0.3}
+ else{nc(B(g,blue?'#2b5d9c':rnd()<0.5?'#5a3a22':'#1f7a5a',1.05,2.2,0.08,dx,0,0.04));nc(B(g,mix(col,'#000000',0.25),1.3,0.15,0.12,dx,2.2,0.06))}
+ for(let fy=3.1;fy<h-1;fy+=2.8)for(let wx=-w/2+0.95;wx<=w/2-0.8;wx+=1.55){const lit=!night||rnd()<0.7;nc(B(g,lit?wc:'#1a1a28',0.72,1.1,0.06,wx,fy,0.03,lit?win:null));nc(B(g,blue?'#2b5d9c':'#3a3a40',0.92,0.08,0.2,wx,fy-0.08,0.09))}}
+function m3StBuild(c){const T=F3.T,S=new T.Scene(),sc=SC2[c.sc]||SC2.city,night=!!sc.night,cc=curCar(),Z={S,id:c.id,cs:cc.id+cc.col,others:{},people:[]};M3.st=Z;
+ S.background=new T.Color(sc.fog);S.fog=new T.Fog(sc.fog,55,night?150:280);
+ S.add(hemi3(night?'#5a6aa0':'#e4f2ff',night?'#1a1a2a':'#7a6a50',night?0.7:1.1));const sun=sun3(night?'#8a9ad0':'#fff2d6',night?0.45:1.75);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const shc=sun.shadow.camera;shc.left=-22;shc.right=22;shc.top=16;shc.bottom=-14;shc.near=1;shc.far=80;sun.shadow.bias=-0.0015;S.add(sun);S.add(sun.target);Z.sun=sun;
+ const keep=RC.far;raceSky(S,sc);Z.far=RC.far;RC.far=keep;Z.cam=new T.PerspectiveCamera(40,960/420,0.3,1300);
+ const W=GR(S),rnd=m3Rnd(c.id);
+ B(W,sc.grass[0],700,0.2,700,20,-0.25,0).castShadow=false;
+ {const m=B(W,'#cdbfa6',80,0.06,3.4,20,-0.04,-0.5);m.material=new T.MeshStandardMaterial({color:night?'#7a7480':'#d4c6ac',map:noiseTex(40,2),roughness:0.95});m.castShadow=false}
+ for(const z of [1.3,8.45])B(W,'#e8e4d8',80,0.16,0.22,20,-0.04,z).castShadow=false;
+ {const m=B(W,'#555555',80,0.06,7,20,-0.06,4.85);m.material=new T.MeshStandardMaterial({color:sc.road[0],map:noiseTex(40,4),roughness:0.93});m.castShadow=false}
+ for(let x=-18;x<60;x+=4)B(W,sc.lane||'#f0ece0',1.8,0.012,0.16,x,0,4.85).castShadow=false;
+ // the houses of the street, side by side, in the colours of the city
+ const pal=M3PAL[c.sc]||M3PAL.city,blue=c.sc==='mount'||c.sc==='coast',HX=335*S3,FX=515*S3,free=(a2,b2)=>!c.home||((b2<HX-2.5||a2>HX+2.5)&&(b2<FX-3||a2>FX+3));
+ let x=-16;while(x<58){const w2=3.2+rnd()*2.4;if(free(x,x+w2))m3Fac(W,x+w2/2,w2,(c.sc==='night'?9:4.3)+rnd()*(c.sc==='night'?12:3.6),pal[(rnd()*pal.length)|0],blue,night,rnd);x+=w2}
+ if(sc.obj.some(o=>o[0]==='minaret')){const g=raceObj(W,{t:'minaret',v:1},night,sc);g.position.set(26,0,-16)}
+ if(c.sc==='desert'||c.sc==='palm'){const g=raceObj(W,{t:'kasbah',v:1},night,sc);g.position.set(4,0,-18)}
+ // the things on the pavement
+ const SCL={palm:0.75,sign:0.45,lamp:0.6,flag:0.6,parasol:0.8,pine:0.7,spine:0.7,oak:0.7,rock:0.45,cactus:0.8,camel:0.8,argan:0.7,snowman:0.8};
+ const deco=sc.obj.map(o=>o[0]).filter(t=>SCL[t]);const pplX=wPeople(c).map(pp=>pp.x);
+ if(deco.length)for(let k=0;k<12;k++){const px=140+k*125;if(px<180||pplX.some(v=>Math.abs(v-px)<70)||(c.home&&(Math.abs(px-335)<90||Math.abs(px-515)<150)))continue;const t2=deco[k%deco.length],g=raceObj(W,{t:t2,v:k*31+c.id.length,off:-1},night,sc);g.position.set(px*S3,0,-1.75);g.scale.setScalar(SCL[t2])}
+ // in Taza: the home (a riad with its blue door) and the gate of the farm
+ if(c.home){const g=GR(W,HX,0,-2.3);B(g,'#f4efe4',4.8,5.2,7,0,0,-3.5);B(g,'#1f7a5a',5,0.35,1,0,4.85,0.1);B(g,'#1f7a5a',4.8,0.6,0.05,0,0,0.03);
+  B(g,'#2b5d9c',1.35,2.5,0.1,0,0,0.06);const ar=mesh('cyl','#2b5d9c',0,2.5,0.06,0.675,0.1,0.675,g);ar.rotation.x=Math.PI/2;SP(g,'#f2c040',0.4,1.3,0.13,0.06);
+  for(const wx of [-1.6,1.6]){B(g,'#22242c',0.7,1,0.05,wx,3,0.03);for(let k=0;k<4;k++)B(g,'#2b5d9c',0.05,1,0.08,wx-0.27+k*0.18,3,0.07)}
+  const ln=SP(g,'#ffd070',1.2,2.9,0.35,0.13,0.18,0.13,GLOW('#d09020'));ln.castShadow=false;
+  const f=GR(W,FX,0,-1.7);for(const s2 of [-1,1]){CY(f,'#8a5a2a',0.13,2.5,s2*1.7,0,0);for(const y of [0.4,0.9])B(f,'#9a6a3a',1.3,0.12,0.08,s2*2.45,y,0);CY(f,'#8a5a2a',0.08,1.1,s2*3.1,0,0)}
+  B(f,'#8a5a2a',3.8,0.28,0.25,0,2.3,0);B(f,'#f2e0b0',2.4,0.6,0.08,0,2.62,0.12);B(f,'#7aa85a',6.4,0.04,9,0,-0.02,-4.8).castShadow=false;
+  for(let k=0;k<5;k++)B(f,'#d8b040',5.6,0.35,0.3,0,0,-2-k*1.4);const hb=CY(f,'#e0c060',0.55,1.1,-2,0,-6.5);hb.rotation.z=Math.PI/2;hb.position.y=0.55}
+ // the car that takes you back to the map
+ const car=f3Car(W,cc,0);car.position.set(70*S3,0,2.6);
+ // the people of the city
+ wPeople(c).forEach(pp=>{const fem=/^(مي|لالة|خالتي)/.test(pp.n),P=f3Person(W,fem?{heroId:'fatna',cl:pp.col,cl2:mix(pp.col,'#000000',0.3)}:{man:1,cl:pp.col,cl2:'#3a3a44',cap:pp.hat,hair:'#2a1a10',beard:pp.k?'#3a2a1a':'#9a9a9a'});P.g.position.set(pp.x*S3,0,-1);P.g.rotation.y=0.15;Z.people.push(P)})}
+function m3StFrame(q,w,W,Hh){const c=cityOf(w.city),cc=curCar();if(!M3.st||M3.st.id!==c.id||M3.st.cs!==cc.id+cc.col)m3StBuild(c);const Z=M3.st,now=performance.now(),dt=Math.min(0.05,(now-(Z.last||now))/1000);Z.last=now;const t=now/1000;
+ Z.people.forEach((P,k)=>{P.arms.forEach((am,j)=>am.rotation.z=Math.sin(t*1.6+k*2+j)*0.06);P.body.rotation.y=Math.sin(t*0.7+k)*0.2});
+ const H=heroIn(Z,Z.S);rig(H,WM.x*S3,0.2,!!WM.run,WM.face,dt,t);pfStep(WM.x);
+ // friends in the same street
+ const nw=Date.now();for(const id in Z.others)if(!WM.others[id]||nw-WM.others[id].t>3500||Z.others[id].h!==(WM.others[id].hero||'hammadi')){Z.S.remove(Z.others[id].P.g);delete Z.others[id]}
+ for(const id in WM.others){const o=WM.others[id];if(nw-o.t>3500)continue;const ox=o.x;o.x+=(o.tx-o.x)*0.25;const hr=o.hero||'hammadi';if(!Z.others[id])Z.others[id]={P:f3Person(Z.S,{heroId:hr}),h:hr};rig(Z.others[id].P,o.x*S3,0.75,Math.abs(o.x-ox)>0.5,o.face||1,dt,t)}
+ const cx=Math.max(8,Math.min(32,WM.x*S3));Z.cx=Z.cx==null?cx:Z.cx+(cx-Z.cx)*Math.min(1,dt*4);
+ Z.cam.position.set(Z.cx,4.4,12.8);Z.cam.lookAt(Z.cx,1.5,-1.5);Z.sun.position.set(Z.cx-12,22,14);Z.sun.target.position.set(Z.cx,0,-2);Z.far.position.set(Z.cx,0,12.8);
+ m3Attach();show3(F3.R,Z.S,Z.cam);
+ q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,W,Hh);const cam=Z.cam;
+ tag(q,cam,'🗺️ الخريطة',70*S3+0.6,2.3,2.6,W,Hh,'#ffffff');if(c.home){tag(q,cam,'🏠 الدار',335*S3,3.9,-2.2,W,Hh,'#ffffff');tag(q,cam,'🌾 الفيرمة',515*S3,3.4,-1.6,W,Hh,'#ffffff')}
+ wPeople(c).forEach(pp=>{tag(q,cam,pp.n,pp.x*S3,2.15,-1,W,Hh);if(wMission(w,c,pp.k).ready){const p2=projC(cam,pp.x*S3,2.75+Math.sin(t*5)*0.08,-1,W,Hh);if(p2)fzEmoji(q,'❗',p2.x,p2.y,26)}});
+ for(const id in Z.others){const o=WM.others[id];tag(q,cam,o.name||'',o.x*S3,2.15,0.75,W,Hh,'#9ae8ff')}
+ q.fillStyle='rgba(12,9,24,.7)';q.fillRect(W/2-140,56,280,34);q.font='bold 20px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#ffe27a';q.fillText('🏙️ '+c.n+(w.stamps[c.id]?' · 📍':''),W/2,80);
+ M3.on='city'}
+const WDM71=wDrawMap;wDrawMap=function(q,w,W,Hh){if(!F3.ok){f3Load();m3Off();return WDM71(q,w,W,Hh)}try{return m3MapFrame(q,w,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;m3Off();return WDM71(q,w,W,Hh)}};
+const WDC71=wDrawCity;wDrawCity=function(q,w,W,Hh){if(!F3.ok){f3Load();m3Off();return WDC71(q,w,W,Hh)}try{return m3StFrame(q,w,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;m3Off();return WDC71(q,w,W,Hh)}};
+// taps: on the map, the nearest city on the screen; in the street, the spot on the ground
+(function(){const c=$('mapCv');if(!c)return;const pt=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*c.width/r.width,y:(e.clientY-r.top)*c.height/r.height,r}};
+ c.addEventListener('pointerdown',e=>{if(M3.on!=='city'||!M3.st||wLoc(wGet())!=='city')return;e.stopImmediatePropagation();const p2=pt(e),v=new F3.T.Vector2(p2.x/c.width*2-1,-(p2.y/c.height*2-1));F3.ray.setFromCamera(v,M3.st.cam);const hit=new F3.T.Vector3();if(F3.ray.ray.intersectPlane(F3.plane,hit))WM.tx=Math.max(30,Math.min(1570,hit.x/S3))},true);
+ c.addEventListener('pointerup',e=>{if(M3.on!=='map'||!M3.map)return;const d=WM.drag;e.stopImmediatePropagation();WM.drag=null;if(!d||d.moved)return;const w=wGet();if(wLoc(w)!=='map')return;const p2=pt(e);
+  let best=null,bd=36;for(const ct of CITIES)for(const y of [M3.TOP,M3.TOP+0.8]){const pp=projC(M3.map.cam,ct.x*M3.K,y,ct.y*M3.K,c.width,c.height);if(!pp)continue;const dd=Math.hypot(pp.x-p2.x,pp.y-p2.y);if(dd<bd){bd=dd;best=ct}}
+  if(!best)return;if(best.id===w.city){WM.inCity=true;WM.x=120;sfx('jump')}else wGo(best.id)},true)})();
+window.__M3=M3;
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
