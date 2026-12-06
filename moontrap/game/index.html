@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=77;
+const GAME_VERSION=78;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -11502,6 +11502,48 @@ const LM62=lbMeta;lbMeta=function(){return Object.assign(LM62(),{city:wGet().cit
 setInterval(()=>{const s=$('mapScr');if(s&&!s.hidden&&NET.on)netRetrack()},5000);
 window.__V62={wGo:id=>wGo(id),get WM(){return WM},wGet:()=>wGet(),wAct:()=>wAct(),wPanelDo:a=>wPanelDo(a)};
 
+// =============== v78: fishing. At the end of the street of every city by the sea: your boat, the rod, the float;
+// when the float goes under, pull, then stop the marker in the green. The fish go to your stock (sell them to Ba Allal, or cook them at home) ===============
+const FISH=[{id:'sardine',n:'السردين',em:'🐟',v:20,w:50,z:0.34,c:'#9ab0c0'},{id:'dorade',n:'الدوراد',em:'🐠',v:70,w:25,z:0.26,c:'#d8c060'},{id:'loup',n:'القاروص',em:'🐟',v:130,w:14,z:0.2,c:'#7a8a9a'},
+ {id:'octo',n:'الأخطبوط',em:'🐙',v:200,w:7,z:0.16,c:'#c86a8a'},{id:'tuna',n:'الطون',em:'🐟',v:450,w:3.5,z:0.12,c:'#2a3a5a'},{id:'gold',n:'الحوتة الذهبية',em:'🌟',v:2000,w:0.6,z:0.08,c:'#f2c040'}];
+for(const f of FISH)PRODS[f.id]={n:f.n,em:f.em,v:f.v};
+PRODS.tfish={n:'طاجين الحوت',em:'🍲',v:320};
+const FS={on:false,ph:'idle',t:0,bt:3,fish:null,mk:0,zone:[0.4,0.6],got:{},msg:'',city:null};
+const FSX=1450;
+function fsGo(w){if(!wGet().boat){fsBoatPanel();return}Object.assign(FS,{on:true,ph:'idle',t:0,got:{},msg:'',city:w.city});K.l=K.r=false;WM.hold=0;sfx('splash');toast('🎣 «رمي الصنارة»، تسنى حتى تغطس الكورة الحمرا، اجبد، ووقّف السهم فالخضر · ◀ ▶ باش ترجع',3600)}
+function fsBoatPanel(){const P=$('mapPanel'),btn=(a,t,dis,cl)=>'<button type="button" data-a="'+a+'" class="'+(cl||'cta')+' sm"'+(dis?' disabled':'')+'>'+t+'</button>';
+ P.innerHTML='<div class="fhd">⛵ المرسى</div><div class="fm note"><span class="em">🚣</span><b>«باش تصطاد خاصك الفلوكة ديالك»</b><small>الفلوكة الزرقا: 1500 درهم. كتبقى ليك فكاع المراسي ديال المغرب</small>'+btn('buyboat','🚣 شري الفلوكة · 1500',cashGet()<1500)+'</div><div class="fgo">'+btn('close','رجوع',0,'sec')+'</div>';P.hidden=false}
+function fsLabel(){return{idle:'🎣 رمي الصنارة',wait:'⏳ تسنى... (ما تجبدش دابا)',bite:'❗ اجبد دابا!',reel:'🎯 وقّف فالخضر!',got:'🎣 عاود رمي',lost:'🎣 عاود رمي'}[FS.ph]}
+function fsPick(){const tot=FISH.reduce((a,f)=>a+f.w,0);let r=Math.random()*tot;for(const f of FISH){r-=f.w;if(r<=0)return f}return FISH[0]}
+function fsAct(){startAudio();const ph=FS.ph;
+ if(ph==='idle'||ph==='got'||ph==='lost'){FS.ph='wait';FS.t=0;FS.bt=(wxNow().kind==='rain'?1.2:2)+Math.random()*3.5;FS.msg='';sfx('jump');return}
+ if(ph==='wait'){FS.ph='idle';FS.t=0;FS.msg='بكري! تسنى حتى تغطس الكورة الحمرا';sfx('bonk');return}
+ if(ph==='bite'){FS.fish=fsPick();const z=FS.fish.z,a=0.08+Math.random()*(0.84-z);FS.zone=[a,a+z];FS.ph='reel';FS.t=0;sfx('pop');return}
+ if(ph==='reel'){if(FS.mk>=FS.zone[0]&&FS.mk<=FS.zone[1]){const fi=FS.fish,f=fz();f.inv[fi.id]=(f.inv[fi.id]||0)+1;farmSet(f);FS.got[fi.id]=(FS.got[fi.id]||0)+1;FS.ph='got';FS.t=0;FS.msg=fi.em+' '+fi.n+'! (~'+fi.v+' درهم)';sfx(fi.id==='gold'?'win':'coin');if(fi.id==='gold'||fi.id==='tuna')zaghrouta()}
+  else{FS.ph='lost';FS.t=0;FS.msg='هربات الحوتة! 💨';sfx('bonk')}}}
+function fsStep(dt){FS.t+=dt;if(K.l||K.r||WM.hold){FS.on=false;return}
+ if(FS.ph==='wait'&&FS.t>FS.bt){FS.ph='bite';FS.t=0;sfx('splash')}
+ else if(FS.ph==='bite'&&FS.t>1.3){FS.ph='lost';FS.t=0;FS.msg='تعطلتي! كلات الطعم وهربات';sfx('bonk')}
+ else if(FS.ph==='reel'){const sp=1+(0.36-FS.fish.z)*4;FS.mk=0.5+0.5*Math.sin(FS.t*sp*Math.PI-Math.PI/2);if(FS.t>7){FS.ph='lost';FS.t=0;FS.msg='تقطع الخيط... هربات';sfx('bonk')}}}
+// on top of the sea: where, the catch, the words, the green bar
+function fsHud(q,W,Hh,c){q.textAlign='center';q.font='bold 18px Tajawal,sans-serif';const t='🎣 البحر ديال '+c.n+' · '+wxLabel(),tw=q.measureText(t).width+20;q.fillStyle='rgba(12,9,24,.65)';q.fillRect(W/2-tw/2,56,tw,32);q.fillStyle='#ffe27a';q.fillText(t,W/2,78);
+ const ks=Object.keys(FS.got);if(ks.length){const s2='صيّدتي: '+ks.map(k=>PRODS[k].em+'×'+FS.got[k]).join('  ');q.font='bold 15px Tajawal,sans-serif';const w2=q.measureText(s2).width+16;q.fillStyle='rgba(12,9,24,.6)';q.fillRect(W/2-w2/2,94,w2,24);q.fillStyle='#fff6d8';q.fillText(s2,W/2,111)}
+ if(FS.ph==='bite'){const sc=1+Math.abs(Math.sin(FS.t*12))*0.25;q.save();q.translate(W/2,Hh*0.42);q.scale(sc,sc);q.font='bold 46px Tajawal,sans-serif';q.fillStyle='#ff5a4a';q.fillText('❗ اجبد!',0,0);q.restore()}
+ if(FS.msg){q.font='bold 30px Tajawal,sans-serif';const w3=q.measureText(FS.msg).width+30;q.fillStyle='rgba(12,9,24,.7)';q.fillRect(W/2-w3/2,Hh*0.36-36,w3,50);q.fillStyle=FS.ph==='got'?'#ffd85a':'#fff6d8';q.fillText(FS.msg,W/2,Hh*0.36)}
+ if(FS.ph==='reel'){const bw=Math.min(380,W*0.6),bx=W/2-bw/2,by=Hh*0.6;q.fillStyle='rgba(12,9,24,.75)';q.fillRect(bx-8,by-8,bw+16,40);q.fillStyle='#3a3050';q.fillRect(bx,by,bw,24);q.fillStyle='#3ac070';q.fillRect(bx+bw*FS.zone[0],by,bw*(FS.zone[1]-FS.zone[0]),24);
+  q.fillStyle='#fff';q.fillRect(bx+bw*FS.mk-3,by-6,6,36);q.font='bold 14px Tajawal,sans-serif';q.fillStyle='#e8e0f8';q.fillText('ضغط ملي يكون الخط الأبيض فالخضر',W/2,by+52)}}
+// the drawn sea, when there is no 3D
+function fsDraw2(q,w,W,Hh){const c=cityOf(w.city),t=performance.now()/1000,g=q.createLinearGradient(0,0,0,Hh);g.addColorStop(0,'#8ec6ec');g.addColorStop(0.45,'#cfe6f2');g.addColorStop(0.46,'#2b7ac0');g.addColorStop(1,'#13406a');q.fillStyle=g;q.fillRect(0,0,W,Hh);
+ q.fillStyle='#e8d4a0';q.fillRect(0,Hh*0.42,W,Hh*0.04);fzEmoji(q,'🚣',W*0.3,Hh*0.7+Math.sin(t*2)*4,90);
+ if(FS.ph==='wait'||FS.ph==='bite'||FS.ph==='reel'){const fx=W*0.66,fy=Hh*0.66+Math.sin(t*2.4)*3+(FS.ph==='bite'?10:0);q.strokeStyle='rgba(255,255,255,.7)';q.lineWidth=1.5;q.beginPath();q.moveTo(W*0.36,Hh*0.48);q.lineTo(fx,fy);q.stroke();q.fillStyle='#e8282c';q.beginPath();q.arc(fx,fy,8,Math.PI,0);q.fill();q.fillStyle='#fff';q.beginPath();q.arc(fx,fy,8,0,Math.PI);q.fill()}
+ fsHud(q,W,Hh,c)}
+const WN78=wNear;wNear=function(w){if(FS.on)return{a:'fsh',b:fsLabel()};const r=WN78(w);if(r)return r;const c=cityOf(w.city);if(c.sc==='coast'&&Math.abs(WM.x-FSX)<80)return{a:'fishgo',b:'🎣 سير للبحر تصطاد'};return null};
+const WA78=wAct;wAct=function(){const w=wGet(),nr=wNear(w);if(nr&&nr.a==='fsh'){fsAct();return}if(nr&&nr.a==='fishgo'){fsGo(w);return}WA78()};
+const WP78=wPanelDo;wPanelDo=function(a){if(a==='buyboat'){const m=cashGet();if(m<1500){toast('خاصك '+(1500-m)+' درهم زايدين',1500);sfx('bonk');return}wset('moontrap.cash',String(m-1500));const w=wGet();w.boat=1;wSet(w);sfx('buy');zaghrouta();toast('🚣 الفلوكة ديالك!',1600);wPanel(null);fsGo(w);return}return WP78(a)};
+// the kitchen at home: two fish become a fish tajine (worth more at Ba Allal's)
+{const kf=ACTS.kitchen.fn;ACTS.kitchen.fn=function(){const f=fz(),ids=FISH.filter(x=>x.id!=='gold').map(x=>x.id).filter(id=>(f.inv[id]||0)>0).sort((a,b)=>PRODS[a].v-PRODS[b].v);let have=0;for(const id of ids)have+=f.inv[id];const said=kf();
+  if(have<2)return said+(have?' · جيب حوتة أخرى باش تطيب طاجين الحوت 🐟':'');let n=0;for(const id of ids){while(n<2&&f.inv[id]>0){f.inv[id]--;n++}if(!f.inv[id])delete f.inv[id]}f.inv.tfish=(f.inv.tfish||0)+1;farmSet(f);sfx('coin');return '🍲 طيبتي طاجين الحوت! بيعو عند با علال ب ~'+PRODS.tfish.v+' درهم'}}
+
 /* =============== LOOP =============== */
 let last=0,acc=0;
 function frame(now){const d=Math.min(0.05,(now-last)/1000);last=now;acc+=d*(SLOW>0?0.33:1);SLOW=Math.max(0,SLOW-d);const st=1/120;if(paused)acc=0;while(acc>=st){update(st);acc-=st}if(L)updCam(d);render();requestAnimationFrame(frame)}
@@ -12499,9 +12541,55 @@ function wxApply(S,cam,rain){const T=F3.T,wx=wxNow(),U=S.userData;if(!U.wx0){con
  if(rain){let P=U.rain;if(!P&&wx.kind==='rain'){const n=1600,a=new Float32Array(n*6);for(let i=0;i<n;i++){const x=(Math.random()-0.5)*50,y=Math.random()*18,z=(Math.random()-0.5)*26;a.set([x,y,z,x+0.04,y+0.55,z],i*6)}const g2=new T.BufferGeometry();g2.setAttribute('position',new T.BufferAttribute(a,3));
    P=U.rain=new T.LineSegments(g2,new T.LineBasicMaterial({color:'#dce8fa',transparent:true,opacity:0.55,depthWrite:false}));P.frustumCulled=false;S.add(P)}
   if(P){P.visible=wx.kind==='rain';if(P.visible){P.position.set(cam.position.x,0,cam.position.z-12);const ps=P.geometry.attributes.position;for(let i=0;i<ps.count;i+=2){let y=ps.getY(i)-0.42;if(y<0)y+=18;ps.setY(i,y);ps.setY(i+1,y+0.55)}ps.needsUpdate=true}}}}
-setInterval(()=>{if(!F3.R||F3.R.wx77)return;F3.R.wx77=1;const r0=F3.R.render.bind(F3.R);F3.R.render=function(S,cam){let m=0;if(S===F3.S||(M3.st&&S===M3.st.S)||S===RD.S)m=2;else if(M3.map&&S===M3.map.S)m=1;
+setInterval(()=>{if(!F3.R||F3.R.wx77)return;F3.R.wx77=1;const r0=F3.R.render.bind(F3.R);F3.R.render=function(S,cam){let m=0;if(S===F3.S||(M3.st&&S===M3.st.S)||S===RD.S||S===FSH.S)m=2;else if(M3.map&&S===M3.map.S)m=1;
  if(m){try{wxApply(S,cam,m===2)}catch(e){console.error(e)}}else F3.R.toneMappingExposure=1.08;return r0(S,cam)}},400);
 window.__WX={wxNow,wxApply};
+// ---- v78: the sea in 3D: the waves, the coast and its town far behind, my blue boat, me with the rod, the float, the fish that jumps ----
+const FSH={};
+const fwave=(x,z,t)=>Math.sin(x*0.35+t*1.4)*0.14+Math.cos(z*0.5+t*1.1)*0.11+Math.sin((x+z)*0.9+t*2.2)*0.04;
+function fsBuild(c){const T=F3.T,S=new T.Scene();FSH.S=S;FSH.city=c.id;S.background=new T.Color('#8ec6ec');S.fog=new T.Fog('#bfe0f2',45,150);
+ S.add(hemi3('#e8f4ff','#2a5a7a',1.1));const sun=sun3('#fff4dc',1.6);sun.position.set(-10,20,12);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const shc=sun.shadow.camera;shc.left=-10;shc.right=10;shc.top=10;shc.bottom=-10;S.add(sun);S.add(sun.target);
+ FSH.cam=new T.PerspectiveCamera(45,960/544,0.3,400);
+ const sg=new T.PlaneGeometry(220,140,72,46);sg.rotateX(-Math.PI/2);FSH.sea=new T.Mesh(sg,new T.MeshStandardMaterial({color:'#1f6aa8',roughness:0.28,metalness:0.15,flatShading:true}));FSH.sea.position.z=-20;FSH.sea.receiveShadow=true;S.add(FSH.sea);
+ // the coast: the beach, the white town, the minaret, the lighthouse, the hills
+ B(S,'#e8d4a0',260,1.4,16,0,-0.8,-66);B(S,'#6a9a4a',260,8,12,0,-0.8,-80);
+ for(let k=0;k<34;k++){const x=-70+k*4.2+Math.random()*2,h=1.5+Math.random()*3.5;B(S,k%6===0?'#4a8ac8':k%7===0?'#e8c890':'#f6f4ee',2.2+Math.random()*2.2,h,3,x,0.6,-66+Math.random()*5)}
+ {const g=GR(S,9,0.6,-68);B(g,'#e8dcc0',1.8,10,1.8,0,0,0);B(g,'#1f7a5a',2.1,0.45,2.1,0,10,0);B(g,'#e8dcc0',1,2,1,0,10.4,0);SP(g,'#f2c040',0,12.6,0,0.28)}
+ {const g=GR(S,-34,0.6,-60);CY(g,'#f4f4f0',1,11,0,0,0,0.72);CY(g,'#c8282c',0.8,1.5,0,11,0);SP(g,'#fff6c0',0,13.1,0,0.55,0.55,0.55,{emissive:'#fff0a0',emissiveIntensity:0.8})}
+ FSH.far=[];for(const [x,z] of [[-20,-30],[24,-40],[44,-24],[-46,-44]]){const g=GR(S,x,0,z);RB(g,'#2b6dbc',3,0.6,1.1,0,-0.2,0,0.25);B(g,'#f4efe3',0.1,2.6,0.1,0,0.3,0);const sl=B(g,'#f4efe3',0.04,1.8,1.2,0.1,0.9,0);FSH.far.push(g)}
+ // my boat
+ const bt=GR(S,0,0,0);FSH.boat=bt;RB(bt,'#2b6dbc',3.4,0.7,1.35,0,-0.35,0,0.3);for(const z of [-0.64,0.64])B(bt,'#f4efe3',3.4,0.1,0.1,0,0.3,z);for(const x of [-1.66,1.66])B(bt,'#f4efe3',0.1,0.1,1.3,x,0.3,0);for(const z of [-0.69,0.69])B(bt,'#c8282c',3.1,0.08,0.02,0,0.1,z);B(bt,'#8a6a44',3.1,0.04,1.15,0,0.33,0);B(bt,'#7a5a34',0.4,0.12,1.2,-0.6,0.33,0);
+ SP(bt,'#f2c040',1.62,0.05,0.7,0.09,0.09,0.02);SP(bt,'#1d1420',1.62,0.05,0.71,0.04,0.04,0.02);
+ for(const z of [-0.5,0.5]){const o=mesh('cyl','#a8784a',0.7,0.45,z*1.2,0.03,1.5,0.03,bt);o.rotation.x=z>0?1.1:-1.1}
+ FSH.hs=null;const H=heroIn(FSH,bt);H.g.position.set(-0.6,-0.12,0);H.g.rotation.y=-0.35;H.legs.forEach(l=>l.rotation.z=1.4);H.arms.forEach(a=>a.rotation.z=1.15);FSH.H=H;
+ // the rod, the line, the float, the rings on the water, the fish
+ const rd=GR(bt,-0.2,1.02,-0.12);FSH.rod=rd;mesh('cyl:0.3','#3a2a1a',0,1.5,0,0.035,3,0.035,rd);CY(rd,'#1d1420',0.06,0.35,0,0,0);rd.rotation.order='YXZ';rd.rotation.y=0.35;
+ const lg=new T.BufferGeometry();lg.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));FSH.line=new T.Line(lg,new T.LineBasicMaterial({color:'#f4f4f4'}));FSH.line.frustumCulled=false;S.add(FSH.line);
+ const fl=GR(S,6.5,0,-2.6);SP(fl,'#e8282c',0,0.06,0,0.12,0.1,0.12);SP(fl,'#f4f4f4',0,-0.03,0,0.11,0.08,0.11);CY(fl,'#1d1420',0.012,0.2,0,0.12,0);FSH.fl=fl;
+ FSH.ring=mesh('tor','#ffffff',6.5,0.02,-2.6,0.3,0.3,0.05,S,{transparent:true,opacity:0.7});FSH.ring.rotation.x=Math.PI/2;FSH.ring.castShadow=false;
+ const fi=GR(S);FSH.fish=fi;FSH.fbody=SP(fi,'#9ab0c0',0,0,0,0.32,0.12,0.08);const tl=mesh('cone','#9ab0c0',-0.36,0,0,0.12,0.2,0.04,fi);tl.rotation.z=Math.PI/2;FSH.ftail=tl;SP(fi,'#1d1420',0.22,0.04,0.06,0.025);fi.visible=false;FSH.fc=null}
+function fsFrame3(q,w,W,Hh){const c=cityOf(w.city);if(!FSH.S||FSH.city!==c.id)fsBuild(c);const T=F3.T,now=performance.now(),dt=Math.min(0.05,(now-(FSH.last||now))/1000);FSH.last=now;fsStep(dt);if(!FS.on)return null;const t=now/1000;
+ // the waves
+ const ps=FSH.sea.geometry.attributes.position;for(let i=0;i<ps.count;i++)ps.setY(i,fwave(ps.getX(i),ps.getZ(i)-20,t));ps.needsUpdate=true;
+ const bt=FSH.boat;bt.position.y=fwave(0,0,t)*0.9+0.04;bt.rotation.z=(fwave(1.5,0,t)-fwave(-1.5,0,t))*0.22;bt.rotation.x=(fwave(0,0.6,t)-fwave(0,-0.6,t))*0.3;
+ FSH.far.forEach((g,k)=>{g.position.y=fwave(g.position.x,g.position.z,t)*0.8;g.rotation.z=Math.sin(t+k)*0.05});
+ // the rod: up while waiting, bent when a fish pulls
+ const ph=FS.ph,inW=ph==='wait'||ph==='bite'||ph==='reel';FSH.rod.rotation.z=ph==='reel'?-0.75+Math.sin(t*9)*0.12:ph==='bite'?-0.7:inW?-0.95:-0.25;FSH.rod.rotation.x=-0.25;
+ const fx=6.5,fz2=-2.6,fy=fwave(fx,fz2,t)+(ph==='bite'?-0.2+Math.sin(t*28)*0.06:ph==='reel'?-0.12+Math.sin(t*13)*0.08:0);FSH.fl.position.set(fx+(ph==='reel'?Math.sin(t*5)*0.25:0),fy,fz2);FSH.fl.visible=inW;
+ FSH.ring.visible=ph==='bite'||ph==='reel';if(FSH.ring.visible){const u=(t*1.5)%1;FSH.ring.scale.set(0.3+u*1.2,0.3+u*1.2,0.05);FSH.ring.material.opacity=0.7*(1-u);FSH.ring.position.set(FSH.fl.position.x,fwave(fx,fz2,t)+0.02,fz2)}
+ const tip=FSH.rod.localToWorld(new T.Vector3(0,3,0)),la=FSH.line.geometry.attributes.position;la.setXYZ(0,tip.x,tip.y,tip.z);la.setXYZ(1,FSH.fl.position.x,FSH.fl.position.y+0.18,FSH.fl.position.z);la.needsUpdate=true;FSH.line.visible=inW;
+ // the fish jumps out of the water into the boat
+ const fi=FSH.fish;if(ph==='got'&&FS.fish&&FS.t<1){const u=FS.t;if(FSH.fc!==FS.fish.c){FSH.fc=FS.fish.c;FSH.fbody.material=mat(FS.fish.c,{metalness:0.4,roughness:0.3});FSH.ftail.material=FSH.fbody.material}
+  fi.visible=true;fi.position.set(fx+(0.2-fx)*u,0.2+Math.sin(u*Math.PI)*2.6,fz2+(0-fz2)*u);fi.rotation.z=Math.sin(t*25)*0.5+(0.5-u)*2;fi.scale.setScalar(FS.fish.id==='tuna'?2:FS.fish.id==='gold'?1.3:1)}else fi.visible=false;
+ // me: a little sway with the boat
+ FSH.H.body.rotation.z=ph==='reel'?0.18+Math.sin(t*9)*0.06:0;
+ // the camera
+ FSH.cam.position.set(-5.2+Math.sin(t*0.3)*0.3,3.3+bt.position.y*0.4,8);FSH.cam.lookAt(2.3,0.5,-1.6);
+ m3Attach();M3.on='fish';show3(F3.R,FSH.S,FSH.cam);
+ q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,W,Hh);fsHud(q,W,Hh,c);return null}
+const WDC78=wDrawCity;wDrawCity=function(q,w,W,Hh){if(FS.on){if(F3.ok){try{const r=fsFrame3(q,w,W,Hh);if(FS.on)return r}catch(e){console.error(e);F3.ok=false;F3.fail=9;FS.on=true}}else{m3Off();fsStep(1/60);if(FS.on)return fsDraw2(q,w,W,Hh)}}
+ const r=WDC78(q,w,W,Hh);const c=cityOf(w.city);if(c.sc==='coast'&&WM.x<FSX-250){q.setTransform(1,0,0,1,0,0);q.font='bold 16px Tajawal,sans-serif';q.textAlign='center';const s2='🎣 البحر ➡',w2=q.measureText(s2).width+16;q.fillStyle='rgba(12,9,24,.6)';q.fillRect(W-w2-10,Hh*0.42,w2,26);q.fillStyle='#9ae8ff';q.fillText(s2,W-10-w2/2,Hh*0.42+19)}return r};
+window.__FS={FS,FSH,fsAct:()=>fsAct()};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
