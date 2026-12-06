@@ -386,8 +386,8 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
         <button class="mode shopb" type="button" id="garBtn"><span class="em">🔧</span><b>الكراج</b><small>60 طوموبيل للبيع</small></button>
       </div>
       <div class="modes wgrp" data-group="sport" hidden>
-        <button class="mode" type="button" data-mode="pen"><b>البينالتي</b><small>10 ماتشات · كاس إفريقيا</small><i>جديد</i></button>
-        <button class="mode" type="button" data-mode="foot"><b>الماتش</b><small>3 ضد 3 · دقيقتين</small><i>جديد</i></button>
+        
+        <button class="mode" type="button" data-mode="foot"><b>الماتش</b><small>4 ضد 4 · 4 دقايق · 3D</small><i>جديد</i></button>
       </div>
       <div class="modes wgrp" data-group="ma" hidden>
         <button class="mode" type="button" data-mode="city"><b>تازة</b><small>20 مرحلة · كتقفز</small><i hidden>جديد</i></button>
@@ -541,7 +541,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
       <div id="netIn" hidden>
         <div class="code">الغرفة <b id="netRoom">-----</b><button class="sec" id="netCopy" type="button">نسخ</button></div>
         <div class="plist" id="netPl"></div>
-        <div class="tabs" id="netModes"><button type="button" data-m="race">سباق · 3 جولات</button><button type="button" data-m="elim">الإقصاء</button><button type="button" data-m="coop">🤝 ضد العسكر</button><button type="button" data-m="duel">⚔️ 1 ضد 1</button><button type="button" data-m="race" id="netCars">🏎️ الطوموبيلات</button><button type="button" data-m="pen">⚽ البينالتي</button><button type="button" data-m="foot">🏟️ الماتش</button></div>
+        <div class="tabs" id="netModes"><button type="button" data-m="race">سباق · 3 جولات</button><button type="button" data-m="elim">الإقصاء</button><button type="button" data-m="coop">🤝 ضد العسكر</button><button type="button" data-m="duel">⚔️ 1 ضد 1</button><button type="button" data-m="race" id="netCars">🏎️ الطوموبيلات</button><button type="button" data-m="foot">🏟️ الماتش</button></div>
         <select id="netSrc" aria-label="فين نلعبو"></select>
         <small class="net" id="netDesc"></small>
         <p class="sub" id="netWait"></p>
@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=75;
+const GAME_VERSION=76;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -10523,7 +10523,7 @@ const SL50=showLevels;showLevels=function(c){SL50(c);const gs=$('gridSub');if(!g
  if(mode==='pen'){gs.textContent='⭐ ربحتي · ⭐ ما دخلوش عليك أكثر من 2 · ⭐ ما ضيّعتي والو ولا ما دخلات حتى وحدة';gs.hidden=false}};
 const SH50=show;show=function(id){SH50(id);const lg=$('lvGar');if(lg&&id==='levelsScr'&&mode==='moto')lg.hidden=false;const pg=$('pGar');if(pg&&M.moto)pg.hidden=false};
 const MD50=menuDecor;menuDecor=function(){MD50();const g=document.querySelector('.mode.grp[data-group="car"] small:not(.pg)');if(g)g.textContent='طوموبيلات · موطورات · كراج';
- const s2=document.querySelector('.mode.grp[data-group="sport"] small:not(.pg)');if(s2)s2.textContent='البينالتي · 10 ماتشات'};
+ const s2=document.querySelector('.mode.grp[data-group="sport"] small:not(.pg)');if(s2)s2.textContent='الماتش 3D · 10 ماتشات'};
 const SM50=showMenu;showMenu=function(){SM50();if(M.moto||M.pen){let st=0;for(const k in (prog.stars||{}))st+=prog.stars[k];setText('menuStats',`${M.title}: كملتي ${Object.keys(prog.best).length} من ${LEVELS.length} · ⭐ ${st}${M.moto?' · الموطور: '+curBike().name:''} · الفلوس: ${cashGet()} درهم · الإصدار ${GAME_VERSION}`)}};
 // ---- the garage gets a second shelf: the motorbikes ----
 let garTab='car';
@@ -11209,7 +11209,7 @@ const FOOTS=PTEAMS.map((t,i)=>({name:'المغرب ضد '+t[0],team:t[0],c1:t[1]
 MODES.foot={key:'moontrap.foot.v1',levels:FOOTS,title:'الماتش',theme:'city',flip:false,foot:true,
  desc:'المنتخب المغربي 4 ضد 4 فكاس إفريقيا: 10 ديال الماتشات حتى للفينال. نتا كتلعب بالمهاجم، والثلاثة الآخرين كيعاونوك. ◀ ▶ للجري، ▲ للنقزة (وضرب الكورة بالراس)، و✸ للشوط. وأونلاين ضد صاحبك من 🌐.',
  keys:'<kbd>←</kbd> <kbd>→</kbd> للجري · <kbd>↑</kbd> للنقزة · <kbd>X</kbd> ولا <kbd>J</kbd> للشوط',end:'ربحتي كاس إفريقيا! 🏆',endT:'المنتخب المغربي بطل إفريقيا. الشعب كامل خرج للشارع.'};
-GROUPS.sport=['pen','foot'];MODE_EM.foot='🏟️';
+GROUPS.sport=['foot'];MODE_EM.foot='🏟️';
 const FG=470,FTW=2400,GL=70,GR=FTW-70,FMID=FTW/2,BAR=330,FB={g:1500,r:11};
 let FT=null;
 // a team: keeper, defender, striker; side -1 plays on the left and attacks to the right
@@ -11361,7 +11361,7 @@ const CITIES=[
  {id:'ifrane',n:'إفران',lon:-5.11,lat:33.53,sc:'snow',want:['honey',2],ch:['cars',24,'سباق إفران فالثلج']},
  {id:'rabat',n:'الرباط',lon:-6.84,lat:34.02,sc:'city',want:['milk',3],ch:['cars',30,'سباق الرباط']},
  {id:'casa',n:'كازا',lon:-7.6,lat:33.57,sc:'night',want:['egg',10],ch:['casa',0,'المرحلة 1 ديال كازا']},
- {id:'jadida',n:'الجديدة',lon:-8.5,lat:33.25,sc:'coast',want:['corn',3],ch:['pen',2,'ماتش البينالتي']},
+ {id:'jadida',n:'الجديدة',lon:-8.5,lat:33.25,sc:'coast',want:['corn',3],ch:['foot',2,'ماتش الكورة']},
  {id:'marrakech',n:'مراكش',lon:-8,lat:31.63,sc:'palm',want:['mint',8],ch:['marrakech',0,'المرحلة 1 ديال مراكش']},
  {id:'essaouira',n:'الصويرة',lon:-9.77,lat:31.51,sc:'coast',want:['melon',2],ch:['foot',1,'ماتش الكورة']},
  {id:'agadir',n:'أكادير',lon:-9.6,lat:30.42,sc:'coast',want:['tomato',8],ch:['moto',12,'الموطور فالشاطئ ديال أكادير']},
