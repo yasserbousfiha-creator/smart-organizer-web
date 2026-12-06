@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=72;
+const GAME_VERSION=73;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -12216,6 +12216,89 @@ const WDC71=wDrawCity;wDrawCity=function(q,w,W,Hh){if(!F3.ok){f3Load();m3Off();r
   let best=null,bd=36;for(const ct of CITIES)for(const y of [M3.TOP,M3.TOP+0.8]){const pp=projC(M3.map.cam,ct.x*M3.K,y,ct.y*M3.K,c.width,c.height);if(!pp)continue;const dd=Math.hypot(pp.x-p2.x,pp.y-p2.y);if(dd<bd){bd=dd;best=ct}}
   if(!best)return;if(best.id===w.city){WM.inCity=true;WM.x=120;sfx('jump')}else wGo(best.id)},true)})();
 window.__M3=M3;
+// ---- v73: the motorbike in 3D. The ride is the same (the bike moves in the plane z = 0, seen from the side);
+// the land is a long strip of earth with grass on top and its holes, the bike and its rider are 3D, the world stands behind ----
+const MT={};
+function mtLandMesh(L2,sc){const T=F3.T,ys=L2.ys,S=S3,pos=[],col=[],uv=[],Z0=-15,Z1=2.2,c1=new T.Color(sc.grass[0]),c2=new T.Color(sc.grass[1]||sc.grass[0]),dirt=new T.Color(mix(sc.grass[0],'#000000',0.45)),dirt2=new T.Color(mix(sc.grass[0],'#3a2410',0.6));
+ const bot=-Math.max(...ys.filter(v=>v!=null))*S-40;
+ const quad=(A,B,C,D,cl,u)=>{pos.push(...A,...B,...C,...A,...C,...D);for(let i=0;i<6;i++)col.push(cl.r,cl.g,cl.b);const q=[A,B,C,A,C,D];for(const v of q)uv.push(u==='y'?v[0]/3:v[0]/3,u==='y'?v[1]/3:v[2]/3)};
+ for(let k=0;k<ys.length-1;k++){const a=ys[k],b=ys[k+1];if(a==null||b==null){
+   if(a!=null&&b==null){const x=k*MG*S,y=-a*S;quad([x,y,Z1],[x,bot,Z1],[x,bot,Z0],[x,y,Z0],dirt2,'y')}
+   if(a==null&&b!=null){const x=(k+1)*MG*S,y=-b*S;quad([x,y,Z0],[x,bot,Z0],[x,bot,Z1],[x,y,Z1],dirt2,'y')}continue}
+  const x1=k*MG*S,x2=(k+1)*MG*S,y1=-a*S,y2=-b*S,tc=(k>>2)%2?c1:c2;
+  quad([x1,y1,Z0],[x1,y1,Z1],[x2,y2,Z1],[x2,y2,Z0],tc,'z');
+  quad([x1,y1,Z1],[x1,y1-0.28,Z1],[x2,y2-0.28,Z1],[x2,y2,Z1],tc,'y');
+  quad([x1,y1-0.28,Z1],[x1,bot,Z1],[x2,bot,Z1],[x2,y2-0.28,Z1],dirt,'y')}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.computeVertexNormals();
+ const m=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,map:noiseTex(1,1),roughness:0.95}));m.receiveShadow=true;m.castShadow=true;return m}
+// a bar from (x1,y1) to (x2,y2), in the 2D pixels of the bike (y down), as a 3D box
+function mtBar(par,c,x1,y1,x2,y2,th,z,o){const S=S3,ax=x1*S,ay=-y1*S,bx=x2*S,by=-y2*S,l=Math.hypot(bx-ax,by-ay);const m=mesh('box',c,(ax+bx)/2,(ay+by)/2,z||0,l,th,th,par,o);m.rotation.z=Math.atan2(by-ay,bx-ax);return m}
+// a box given by its 2D pixel rectangle (x, y = top-left, y down)
+function mtBox(par,c,x,y,w,h,d,o,r){const S=S3;return r?RB(par,c,w*S,h*S,d,(x+w/2)*S,-(y+h)*S,0,r,o):B(par,c,w*S,h*S,d,(x+w/2)*S,-(y+h)*S,0,o)}
+function mtBike(par,b){const g=GR(par),col=b.col,dk=mix(col,'#000000',0.4),P={g,wheels:[]},S=S3,r=MR*S;
+ for(const x of [-MLEN/2,MLEN/2]){const w=GR(g,x*S,0,0);const t=new F3.T.Mesh(geo('tor'),mat('#151312',{roughness:0.9}));t.scale.set(r/1.3,r/1.3,0.2);t.castShadow=true;w.add(t);
+  const hb=mesh('cyl','#b8b4aa',0,0,0,r*0.42,0.12,r*0.42,w,{chrome:1});hb.rotation.x=Math.PI/2;for(let k=0;k<3;k++){const sp=B(w,'#d0ccc4',r*1.5,0.025,0.03,0,-0.0125,0,{chrome:1});sp.rotation.z=k*Math.PI/3}
+  for(const z of [-0.07,0.07])mtBar(g,'#5a5a62',x>0?MLEN/2:-MLEN/2,0,x>0?14:-4,x>0?-22:-14,0.05,z,{chrome:1});P.wheels.push(w)}
+ const W2=0.3;
+ if(b.look==='scoot'||b.look==='moped'){mtBox(g,col,-22,-22,30,12,W2,{paint:1},0.08);mtBox(g,col,6,-32,9,26,W2*0.9,{paint:1},0.05);mtBox(g,dk,-23,-27,22,5,W2*0.8,null,0.04);mtBar(g,'#2a2a2e',10,-34,22,-34,0.04,0);
+  if(b.id==='deliv'){mtBox(g,'#c8282c',-32,-46,22,20,0.4);mtBox(g,'#f2ede0',-28,-40,14,3,0.41)}}
+ else if(b.look==='sport'){mtBox(g,col,-24,-27,48,16,W2,{paint:1},0.12);mtBox(g,col,10,-31,14,10,W2*0.85,{paint:1},0.08);mtBox(g,dk,-24,-31,18,5,W2*0.8,null,0.04);mtBox(g,'#2a2a2e',-14,-12,24,6,W2*0.6);
+  const ws=mtBox(g,'#9ad0e8',15,-39,6,9,W2*0.7,{glass:1});ws.rotation.z=-0.35;if(b.id==='policeb'){P.siren=mtBox(g,'#3a7aff',-26,-38,6,6,0.12,{emissive:'#3a7aff',emissiveIntensity:1})}}
+ else{mtBox(g,col,-16,-23,30,10,W2,{paint:1},0.08);mtBar(g,col,10,-22,27,-17,0.12,0,{paint:1});mtBox(g,dk,-26,-28,20,5,W2*0.8,null,0.04);mtBar(g,col,-36,-16,-20,-19,0.1,0,{paint:1});mtBox(g,'#2a2a2e',-12,-13,18,7,W2*0.5);mtBar(g,'#2a2a2e',12,-33,20,-33,0.04,0);
+  for(const z of [-0.2,0.2])mtBar(g,'#2a2a2e',16,-33,16,-33.01,0.045,z)}
+ {const hl=SP(g,'#fff4c0',24*S,22*S,0,0.06,0.07,0.08,GLOW('#ffe080'));hl.castShadow=false}
+ mtBar(g,'#8a8a92',-20,-6,-34,-10,0.07,0.1,{chrome:1});
+ if(b.jet){const j=mesh('cyl','#3a3a44',-28*S,16*S,0,0.1,0.4,0.1,g,{chrome:1});j.rotation.z=Math.PI/2;const f=mesh('cone','#6ad0ff',-46*S,16*S,0,0.09,0.55,0.09,g,{emissive:'#4ab0ff',emissiveIntensity:1.3});f.rotation.z=Math.PI/2;f.castShadow=false;P.flame=f}
+ // the rider, standing on the pegs, hands on the bars
+ P.rg=GR(g,-6*S,5*S,0);MT.hs=null;const H=heroIn(MT,P.rg);H.g.scale.setScalar(0.68);H.g.rotation.y=-Math.PI/2;H.legs.forEach(l=>l.rotation.z=-0.35);H.arms.forEach(a=>a.rotation.z=-1.1);H.body.rotation.z=0;P.H=H;
+ return P}
+function mtBuild(m){const T=F3.T,S=new T.Scene(),sc=m.sc,night=!!sc.night;Object.assign(MT,{S,m,coins:[],cps:[]});
+ S.background=new T.Color(sc.fog);S.fog=new T.Fog(sc.fog,60,night?160:320);
+ S.add(hemi3(night?'#5a6aa0':'#e4f2ff',night?'#1a1a2a':mix(sc.grass[0],'#000000',0.3),night?0.65:1.15));const sun=sun3(night?'#8a9ad0':'#fff2d6',night?0.45:1.75);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
+ const shc=sun.shadow.camera;shc.left=-18;shc.right=18;shc.top=14;shc.bottom=-14;shc.near=1;shc.far=90;sun.shadow.bias=-0.0015;S.add(sun);S.add(sun.target);MT.sun=sun;
+ const keep=RC.far;raceSky(S,sc);MT.far=RC.far;RC.far=keep;MT.cam=new T.PerspectiveCamera(42,960/544,0.3,1300);
+ S.add(mtLandMesh(m.land,sc));
+ // the decor on the land, behind the track
+ const SCL={palm:0.75,sign:0.5,lamp:0.6,flag:0.6,parasol:0.8,pine:0.75,spine:0.75,oak:0.75,rock:0.6,cactus:0.8,camel:0.8,argan:0.7,snowman:0.8,house:0.55,building:0.5,kasbah:0.5,minaret:0.45};
+ for(const d of m.land.deco){const gy=landY(m.land,d.x);if(gy>1e8)continue;const g=raceObj(S,{t:d.t,v:d.v,off:-1},night,sc);g.position.set(d.x*S3,-gy*S3-0.05,-4-(d.v%7));g.scale.setScalar(SCL[d.t]||0.6)}
+ // the dirhams
+ for(const c of m.land.coins){const g=GR(S,c.x*S3,-c.y*S3,0);const co=mesh('cyl','#f2c040',0,0,0,0.26,0.07,0.26,g,{chrome:1});co.rotation.x=Math.PI/2;MT.coins.push([c,g])}
+ // the checkpoints and the finish
+ for(const c of m.cps){const y=-landY(m.land,c)*S3,g=GR(S,c*S3,y,-0.6);CY(g,'#e8e4d8',0.05,1.9,0,0,0);const f=new T.Mesh(geo('box'),new T.MeshStandardMaterial({color:'#f2b33d',roughness:0.6}));f.scale.set(0.7,0.42,0.04);f.position.set(0.37,1.65,0);g.add(f);MT.cps.push([c,f])}
+ {const x=m.land.len*S3,y=-landY(m.land,m.land.len)*S3,g=GR(S,x,y,0);for(const z of [-2.4,2.4])CY(g,'#e8e4d8',0.09,3.6,0,0,z);
+  const tx=texCv(256,64,(q,w,h)=>{for(let r=0;r<4;r++)for(let c=0;c<16;c++){q.fillStyle=(r+c)%2?'#1a1a1a':'#f4f4f4';q.fillRect(c*16,r*16,16,16)}});tbox(g,tmat(tx),0.12,0.9,4.9,0,3.2,0)}
+ if(sc.fall){const fl=[];for(let k=0;k<900;k++)fl.push((Math.random()-0.5)*60,Math.random()*25,(Math.random()-0.5)*30);const g2=new T.BufferGeometry();g2.setAttribute('position',new T.Float32BufferAttribute(fl,3));MT.snow=new T.Points(g2,new T.PointsMaterial({color:'#ffffff',size:0.12}));S.add(MT.snow)}else MT.snow=null;
+ MT.bike=mtBike(S,m.bike);MT.bid=m.bike.id;MT.cx=null}
+function mtFrame(){const m=MO;if(MT.m!==m||!MT.S)mtBuild(m);if(MT.bid!==m.bike.id){MT.S.remove(MT.bike.g);MT.bike=mtBike(MT.S,m.bike);MT.bid=m.bike.id}
+ const T=F3.T,now=performance.now(),dt=Math.min(0.05,(now-(MT.last||now))/1000);MT.last=now;const t=now/1000;
+ // the bike where the physics put it
+ const [a,b]=m.w,P=MT.bike,bx=(a.x+b.x)/2,by=(a.y+b.y)/2;P.g.position.set(bx*S3,-by*S3,0);P.g.rotation.z=-motoAngle(m);
+ P.wheels[0].rotation.z=-a.x/MR;P.wheels[1].rotation.z=-b.x/MR;P.g.visible=!m.cr||!!(((m.t*10)|0)%2);P.rg.visible=!(m.cr>0);
+ if(P.flame){P.flame.visible=!!K.r&&!m.done;P.flame.scale.y=0.45+Math.random()*0.3}if(P.siren)P.siren.material=mat(((now/180)|0)%2?'#3a7aff':'#ff3a2a',{emissive:((now/180)|0)%2?'#3a7aff':'#ff3a2a',emissiveIntensity:1});
+ {const air=!(a.on||b.on);P.H.body.rotation.z=air?-0.15:K.r?-0.2:K.l?0.15:0}
+ for(const [c,g] of MT.coins){g.visible=!c.got;if(g.visible)g.rotation.y=t*3+c.x}
+ for(const [c,f] of MT.cps)f.material.color.set(m.cp>=c?'#7ad0a0':'#f2b33d');
+ // the camera: the same frame as the drawn ride, seen from the side and a little above
+ const vx=(a.x-a.px)*60*S3,gx=bx*S3+2.2+Math.max(-1,Math.min(2.5,vx*0.12)),gy=-by*S3+0.4;if(MT.cx==null||Math.abs(gx-MT.cx)>12){MT.cx=gx;MT.cy=gy}else{MT.cx+=(gx-MT.cx)*Math.min(1,dt*4);MT.cy+=(gy-MT.cy)*Math.min(1,dt*3)}const tx=MT.cx,ty=MT.cy,sh=shake&&!reduce?shake*0.015:0;
+ MT.cam.position.set(tx+(Math.random()-0.5)*sh,ty+3.6+(Math.random()-0.5)*sh,11.5);MT.cam.lookAt(tx,ty+0.2,-1.5);
+ MT.sun.position.set(bx*S3-14,-by*S3+26,16);MT.sun.target.position.set(bx*S3,-by*S3,0);MT.far.position.set(tx,ty-20,14.5);
+ if(MT.snow){MT.snow.position.set(tx,ty-8,0);const s2=MT.snow.geometry.attributes.position;for(let k=0;k<s2.count;k++){let y=s2.getY(k)-dt*3;if(y<0)y+=25;s2.setY(k,y)}s2.needsUpdate=true}
+ const st=$('stage');if(F3.cv.parentNode!==st){st.insertBefore(F3.cv,cv);F3.w=0}show3(F3.R,MT.S,MT.cam);
+ // on top: the sparks, the words, and the meter
+ const sc2=cv.height/H,RW=cv.width/sc2,cxm=RW/2;cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.setTransform(sc2,0,0,sc2,0,0);
+ const pj=(x,y,z)=>{const v=new T.Vector3(x*S3,-y*S3,z||0).project(MT.cam);return v.z>1?null:{x:(v.x+1)/2*RW,y:(1-v.y)/2*H}};
+ for(const p of m.fx){const q=pj(p.x,p.y,0.4);if(!q)continue;cx.globalAlpha=Math.max(0,Math.min(1,p.l*2));if(p.txt){cx.font='bold 24px Tajawal,sans-serif';cx.textAlign='center';cx.fillStyle='#ffe27a';cx.fillText(p.txt,q.x,q.y)}else{cx.fillStyle=p.col;cx.fillRect(q.x,q.y,p.sz*0.8,p.sz*0.8)}}cx.globalAlpha=1;
+ const box=(x,y,w,h)=>{cx.fillStyle='rgba(12,9,24,.62)';cx.fillRect(x,y,w,h)},y0=58;
+ const bw=Math.min(360,RW*0.4),bx2=cxm-bw/2;box(bx2-6,y0,bw+12,16);cx.fillStyle='#3a3270';cx.fillRect(bx2,y0+6,bw,4);for(const c of m.cps){cx.fillStyle=m.cp>=c?'#7ad0a0':'#c8c4d8';cx.fillRect(bx2+bw*c/m.land.len-2,y0+3,4,10)}
+ cx.fillStyle='#f2b33d';cx.fillRect(bx2+bw*Math.min(1,bx/m.land.len)-3,y0+1,6,14);cx.font='14px sans-serif';cx.textAlign='center';cx.fillText('🏁',bx2+bw+14,y0+13);
+ box(16,y0,128,30);cx.font='bold 20px Tajawal,sans-serif';cx.fillStyle='#ffd85a';cx.fillText('💰 '+m.got,80,y0+22);
+ box(RW-150,y0,134,30);cx.fillStyle=m.flipT>0?'#7ad0a0':'#fff6d8';cx.fillText('🔄 '+m.flips+' / '+m.def.fl,RW-83,y0+22);
+ if(m.t<0.4){cx.font='bold 80px Tajawal,sans-serif';cx.fillStyle='rgba(12,9,24,.6)';const tt=m.t<0?'استعد':'يلاه!';cx.fillText(tt,cxm+3,H*0.45+3);cx.fillStyle='#fff6d8';cx.fillText(tt,cxm,H*0.45)}
+ if(m.done&&m.prize!=null){const u=Math.min(1,(m.t-m.done)*3);cx.globalAlpha=u;box(cxm-190,H*0.28,380,140);cx.fillStyle='#ffd85a';cx.font='bold 40px Tajawal,sans-serif';cx.fillText('🏁 وصلتي!',cxm,H*0.28+46);cx.font='bold 34px sans-serif';cx.fillText(starTxt(m.stars),cxm,H*0.28+88);
+  cx.font='bold 18px Tajawal,sans-serif';cx.fillStyle='#e8e0f8';cx.fillText('الجايزة '+m.prize+' + '+m.got+' · القلبات '+m.flips+' · الطيحات '+m.crash,cxm,H*0.28+122);cx.globalAlpha=1}
+ cx.setTransform(1,0,0,1,0,0);RC.drawn=true}
+const DM73=drawMoto;drawMoto=function(){if(!F3.ok){f3Load();return DM73()}try{mtFrame()}catch(e){console.error(e);F3.ok=false;F3.fail=9;DM73()}};
+window.__MT3=MT;
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
