@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=71;
+const GAME_VERSION=72;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -9781,7 +9781,7 @@ function dOnline(){return !!(NET&&NET.r&&NET.r.key==='cars')}
 function startDrive(i){const def=LEVELS[i],road=buildRoad(def,i),R=rng2(i*977+(attempts[i]||0)*31),car=curCar(),need={top:TIER[def.need]};
  D={i,def,sc:SC2[def.sc],segs:road.segs,len:road.len,car,pos:0,x:0,vx:0,sp:0,t:-3.2,cdn:0,left:def.time,T:def.time,nit:car.nit,got:0,coins:0,place:0,done:0,fail:0,shk:0,hf:0,bgx:0,fx:[],rivals:[],traffic:[],brk:false,onl:false,go:false};
  // five rivals on the grid in front of the player, each set a little under the top of the car the race was set for
- for(let k=0;k<5;k++){const c=CARS2[R()*CARS2.length|0];
+ for(let k=0;k<5;k++){const c=CARS2[R()*(CARS2.length-(CARS2[CARS2.length-1].adm?1:0))|0];
   D.rivals.push({rv:1,name:RIVN[(i*3+k)%RIVN.length],look:c.look,col:c.col,deco:c.deco,z:PZ+(4+k*4)*SEGL,x:k%2?0.45:-0.45,lane:k%2?0.45:-0.45,sp:0,top:need.top*(0.84+0.02*k+R()*0.06),fin:null,hair:['#1d1420','#5a3a22','#2a2420'][k%3]})}
  for(let k=0;k<def.tr;k++){const t=TRAF[R()*TRAF.length|0];D.traffic.push({tr:1,look:t[0],col:t[1],z:(60+R()*(road.len/SEGL-120))*SEGL,x:((R()*3|0)-1)*0.62,sp:need.top*(t[2]+R()*0.12),w:t[3]})}
  state='drive';K.jp=false;{const cs=$('cashStat');if(cs)cs.hidden=false;setText('cash',String(cashGet()))}
@@ -10551,7 +10551,7 @@ async function admUnlock(pass){const S=crypto.subtle,base=await S.importKey('raw
  const aes=await S.deriveKey({name:'PBKDF2',salt:b64u8(ADM.salt),iterations:ADM.it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
  const pk8=await S.decrypt({name:'AES-GCM',iv:b64u8(ADM.iv)},aes,b64u8(ADM.ct));ADMK=await S.importKey('pkcs8',pk8,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);wset('moontrap.admk',u8b64(pk8));return true}
 async function admLoad(){if(ADMK)return true;const s=wget('moontrap.admk','');if(!s)return false;try{ADMK=await crypto.subtle.importKey('pkcs8',b64u8(s),{name:'ECDSA',namedCurve:'P-256'},false,['sign']);return true}catch(e){return false}}
-const admMsg=o=>[o.to,o.d,o.n,o.t,o.from].join('|');
+const admMsg=o=>[o.to,o.d,o.n,o.t,o.from].concat(o.g?[o.g]:[]).join('|');
 let ADMPUB=null;async function admVerify(o){try{if(!ADMPUB)ADMPUB=await crypto.subtle.importKey('jwk',ADM.pub,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
  return await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},ADMPUB,b64u8(o.s),new TextEncoder().encode(admMsg(o)))}catch(e){return false}}
 // a player's game: an order from the admin arrives on my own channel
@@ -10559,25 +10559,25 @@ async function admIn(o){if(!o||o.to!==myId()||typeof o.d!=='number'||!o.n||!o.s)
  let used=[];try{used=JSON.parse(wget('moontrap.admn','[]'))}catch(e){}if(used.includes(o.n)){admAck(o);return}
  if(!await admVerify(o))return;used.push(o.n);wset('moontrap.admn',JSON.stringify(used.slice(-300)));
  const after=Math.max(0,cashGet()+Math.round(o.d));wset('moontrap.cash',String(after));setText('cash',String(after));try{setText('topCash','💰 '+after.toLocaleString('en'))}catch(e){}
- sfx(o.d>=0?'coin':'bonk');toast(o.d>=0?'🎁 الأدمن زاد ليك '+o.d+' درهم':'الأدمن نقص ليك '+(-o.d)+' درهم',3000);admAck(o)}
+ if(o.g){const got=admGrant(o.g);sfx('win');try{zaghrouta()}catch(e){}toast('👑 الأدمن عطاك: '+got.join(' · '),4000);admAck(o);return}sfx(o.d>=0?'coin':'bonk');toast(o.d>=0?'🎁 الأدمن زاد ليك '+o.d+' درهم':'الأدمن نقص ليك '+(-o.d)+' درهم',3000);admAck(o)}
 function admAck(o){netSend('mt-u-'+o.from,'admack',{n:o.n,from:myId(),name:myName()}).catch(()=>{})}
 // the admin's game: orders wait in a queue until the player is online, then go out signed
 function admQ(){try{const a=JSON.parse(wget('moontrap.admq','[]'));return Array.isArray(a)?a:[]}catch(e){return[]}}
 const admQset=a=>wset('moontrap.admq',JSON.stringify(a.slice(-60)));
-async function admOrder(id,d){if(!ADMK&&!await admLoad())return false;const o={to:id,d,n:Math.random().toString(36).slice(2,12)+Date.now().toString(36),t:Date.now(),from:myId()};
+async function admOrder(id,d,g){if(!ADMK&&!await admLoad())return false;const o={to:id,d,n:Math.random().toString(36).slice(2,12)+Date.now().toString(36),t:Date.now(),from:myId()};if(g)o.g=g;
  o.s=u8b64(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},ADMK,new TextEncoder().encode(admMsg(o))));const q=admQ();q.push(Object.assign(o,{st:'wait'}));admQset(q);admFlush();return true}
 let admBusy=false;async function admFlush(){if(admBusy||!NET.sb)return;admBusy=true;try{const q=admQ();for(const o of q){if(o.st!=='wait'&&o.st!=='sent')continue;if(!isOn(o.to))continue;if(o.st==='sent'&&Date.now()-(o.at||0)<20000)continue;
-  try{await netSend('mt-u-'+o.to,'adm',{to:o.to,d:o.d,n:o.n,t:o.t,from:o.from,s:o.s});o.st='sent';o.at=Date.now()}catch(e){}}
+  try{await netSend('mt-u-'+o.to,'adm',{to:o.to,d:o.d,n:o.n,t:o.t,from:o.from,s:o.s,g:o.g});o.st='sent';o.at=Date.now()}catch(e){}}
   // an ack may have come in while sending: keep it
   const cur=admQ();for(const o of q){const c=cur.find(z=>z.n===o.n);if(c&&c.st==='done')o.st='done'}admQset(q)}finally{admBusy=false}admUI()}
-function admAckIn(a){const q=admQ(),o=q.find(z=>z.n===a.n);if(o&&o.st!=='done'){o.st='done';o.name=a.name||o.name;admQset(q);toast('✓ وصلات الفلوس ل '+(a.name||fmtId(a.from)),1800);admUI()}}
+function admAckIn(a){const q=admQ(),o=q.find(z=>z.n===a.n);if(o&&o.st!=='done'){o.st='done';o.name=a.name||o.name;admQset(q);toast('✓ وصل ل '+(a.name||fmtId(a.from)),1800);admUI()}}
 function admListen(){if(!NET.me||NET.me.a52)return;NET.me.a52=1;NET.me.on('broadcast',{event:'adm'},p=>admIn(p.payload)).on('broadcast',{event:'admack'},p=>admAckIn(p.payload||{}))}
 const NC52=netConnect;netConnect=function(){return NC52().then(sb=>{admListen();admFlush();return sb})};
 setInterval(()=>{if(NET.sb&&admQ().some(o=>o.st==='wait'||o.st==='sent'))admFlush()},5000);
 // ---- the admin panel, in the settings ----
 function admUI(){const box=$('admBox');if(!box||box.hidden)return;const on=!!ADMK;$('admLock').hidden=on;$('admTools').hidden=!on;if(!on)return;setText('admMine',String(cashGet()));
  const l=$('admList');l.innerHTML='';for(const o of admQ().slice().reverse().slice(0,12)){const d=document.createElement('div');d.className='admr';
-  d.textContent=(o.d>=0?'+':'')+o.d+' درهم ← '+(o.name||fmtId(o.to))+' · '+(o.st==='done'?'وصلات ✓':isOn(o.to)?'كتصيفط...':'كتسنى يتصل');l.appendChild(d)}}
+  d.textContent=(o.g?'👑 '+admGName(o.g):(o.d>=0?'+':'')+o.d+' درهم')+' ← '+(o.name||fmtId(o.to))+' · '+(o.st==='done'?'وصلات ✓':isOn(o.to)?'كتصيفط...':'كتسنى يتصل');l.appendChild(d)}}
 function admOpen(){const box=$('admBox');box.hidden=!box.hidden;if(!box.hidden){admLoad().then(()=>admUI())}}
 (function(){const q=id=>$(id);if(!q('admBtn'))return;q('admBtn').addEventListener('click',admOpen);
  q('admGo').addEventListener('click',async()=>{const p=q('admPass').value;if(!p.trim())return;setText('admErr','كنتأكد...');try{await admUnlock(p);q('admPass').value='';setText('admErr','');sfx('win');toast('🔑 نتا الأدمن دابا',1800);admUI()}catch(e){setText('admErr','كلمة السر غالطة');sfx('bonk')}});
@@ -11158,6 +11158,50 @@ PETDRAW.dragon=(q,R,t,o)=>{const fl=Math.sin(t*12)>0;R('#2f8a3a',-9,-5,16,8);R('
 const SA59=shopAct;shopAct=function(it){if(it&&it.id==='dragon'&&!owned('dragon')){toast('التنين ما كيتشراش: لقى البيضة الغريبة فالفيرمة 🥚 وكبّرو',2600);sfx('bonk');return}return SA59(it)};
 const RS59=renderShop;renderShop=function(){RS59();if(shopTab==='pet'&&!owned('dragon'))document.querySelectorAll('#shopList .item').forEach(c=>{const b=c.querySelector('b');if(b&&b.textContent==='التنين ديالك'){const bt=c.querySelector('button');if(bt){bt.textContent='🥚 كيكبر فالفيرمة';bt.className='own'}}})};
 
+// =============== v72: the admin's own things. One car, one motorbike, one weapon, one tank, one war pet and one house pet:
+// no money buys them (not even a million); only the admin gives them, to a player by ID or to himself, with a signed order ===============
+const ADMX=9999999,ADMIT={admcar:1,admbike:1,admgun:1,admtank:1,admpet:1,admhpet:1};
+CARS2.push({id:'admcar',name:'👑 طوموبيل الأدمن',look:'rocket',col:'#f2c040',deco:'gold',desc:'ما كتتشراش. غير الأدمن اللي كيعطيها',top:15000,acc:1.3,grip:1,nit:7,price:ADMX,adm:1});
+BIKES.push({id:'admbike',name:'👑 موطور الأدمن',look:'sport',col:'#f2c040',desc:'ما كيتشراش. غير الأدمن اللي كيعطيه',price:ADMX,top:760,pow:1800,lean:58,hop:400,jet:true,adm:1});
+WEAPONS.push({id:'admgun',name:'👑 سلاح الأدمن',desc:'ثلاثة ديال الرصاصات الذهبية كيدوزو من العسكر كاملين. ما كيتشراش',price:ADMX,cd:0.1,dmg:3,sp:1500,n:3,spr:0.07,life:0.8,pierce:true,col:'#f2c040',adm:1});
+GUNDRAW.admgun=p=>{p('#5a3a22',6,-14,3,4);p('#b8861c',0,-20,20,6);p('#f2c040',1,-19,18,2);p('#e02040',8,-18,2,2);p('#2a2a30',20,-19,4,4);return[24,-17]};
+VEHS.push({id:'admtank',name:'👑 دبابة الأدمن',desc:'كتحمّل 20 ضربة وزربانة. ما كتتشراش',price:ADMX,hp:20,sp:1.15,adm:1});
+PETS.push({id:'admpet',name:'👑 سبع الأدمن',desc:'السبع بالتاج: كيعضّ بزّاف. ما كيتشراش',price:ADMX,adm:1});
+PETBASE.admpet='dog';PETK.admpet=4;
+PETDRAW.admpet=(q,R,t,o)=>{PETDRAW.lion(q,R,t,o);R('#f2c040',7,-28,10,3);R('#f2c040',7,-31,2,3);R('#f2c040',11,-31,2,3);R('#f2c040',15,-31,2,3);R('#e02040',11,-27,2,1)};
+HPETS.push({id:'admhpet',n:'👑 العود ديال الأدمن',em:'🦄',p:ADMX,sp:180,adm:1});
+const VN72=vehNew;vehNew=function(){const v=VN72();if(v&&v.id==='admtank')v.id='tank';return v};
+const IP72=itemPic;itemPic=function(it,tab){if(it&&it.id==='admtank')return IP72(VEHS.find(v=>v.id==='tank'),tab);return IP72(it,tab)};
+// what the admin can give
+const ADMG={car:['admcar','🚗 طوموبيل الأدمن'],bike:['admbike','🏍️ موطور الأدمن'],gun:['admgun','🔫 سلاح الأدمن'],tank:['admtank','🪖 دبابة الأدمن'],pet:['admpet','🦁 سبع الأدمن'],hpet:['admhpet','🦄 العود ديال الأدمن']};
+function admGName(g){return g==='all'?'كلشي ديال الأدمن':(ADMG[g]||['',g])[1]}
+function admGrant(g){const got=[];for(const k of (g==='all'?Object.keys(ADMG):[g])){const d=ADMG[k];if(!d)continue;const id=d[0];
+  if(k==='car'){const a=carList();if(!a.includes(id)){a.push(id);wset('moontrap.cars',JSON.stringify(a))}}
+  else if(k==='bike'){const a=bikeList();if(!a.includes(id)){a.push(id);wset('moontrap.bikes',JSON.stringify(a))}}
+  else if(k==='hpet'){const a=hpOwned();if(!a.includes(id)){a.push(id);wset('moontrap.hpets',JSON.stringify(a))}}
+  else own(id);got.push(d[1])}return got}
+// in every shop: not for sale
+const admNo=()=>{toast('👑 هادي ما كتتشراش، وخا يكون عندك مليون. غير الأدمن اللي كيعطيها',2600);sfx('bonk')};
+function admLockCards(list,names){if(!list)return;list.querySelectorAll('.item').forEach(c=>{const b=c.querySelector('b'),bt=c.querySelector('button');if(!b||!bt||!names.includes(b.textContent))return;
+  const nb=document.createElement('button');nb.type='button';nb.className='own';nb.textContent='👑 غير من عند الأدمن';nb.addEventListener('click',admNo);bt.replaceWith(nb)})}
+const SA72=shopAct;shopAct=function(it){if(it&&ADMIT[it.id]&&!owned(it.id)){admNo();return}return SA72(it)};
+const RS72=renderShop;renderShop=function(){RS72();admLockCards($('shopList'),[].concat(WEAPONS,VEHS,PETS).filter(x=>x.adm&&!owned(x.id)).map(x=>x.name))};
+const GA72=garAct;garAct=function(c){if(c&&c.adm&&!carOwned(c.id)){admNo();return}return GA72(c)};
+const RG72=renderGarage;renderGarage=function(){RG72();admLockCards($('garList'),[].concat(CARS2.filter(c=>c.adm&&!carOwned(c.id)),BIKES.filter(b=>b.adm&&!bikeOwned(b.id))).map(x=>x.name))};
+const HL72=homeListUI;homeListUI=function(){HL72();if(homeTab==='pets')admLockCards($('homeList'),HPETS.filter(p=>p.adm&&!hpOwned().includes(p.id)).map(p=>p.n))};
+// the admin panel: pick a thing, give it to a player by ID or to yourself
+(function(){const t=$('admTools');if(!t)return;const st=document.createElement('style');st.textContent='#admItem{flex:1;min-width:0;padding:8px;border-radius:8px;font:inherit;background:#221a34;color:#f4ecff;border:1px solid #4a3e6a}';document.head.appendChild(st);
+ const box=document.createElement('div');box.style.cssText='display:flex;flex-direction:column;gap:6px';
+ box.innerHTML='<small>👑 الحوايج ديال الأدمن (ما كيتشراوش بالفلوس):</small><div class="frow"><select id="admItem">'+Object.keys(ADMG).map(k=>'<option value="'+k+'">'+ADMG[k][1]+'</option>').join('')+'<option value="all">👑 كلشي</option></select></div>'+
+  '<div class="row"><button class="cta sm" id="admGive" type="button">🎁 عطيه للـ ID</button><button class="sec sm" id="admGiveMe" type="button">🎁 عطيه ليا</button></div>';
+ t.insertBefore(box,$('admList'));
+ const give=async me=>{startAudio();const g=$('admItem').value;if(!ADMK&&!await admLoad())return;
+  const id=me?myId():normId($('admId').value);if(!me&&id.length!==8){toast('الـ ID فيه 8 ديال الحروف والأرقام',1800);sfx('bonk');return}
+  if(id===myId()){const got=admGrant(g);sfx('win');toast('👑 عندك دابا: '+got.join(' · '),3000);return}
+  try{await netConnect()}catch(e){toast('ما قدرتش نتصل',1600);return}await admOrder(id,0,g);toast(isOn(id)?'كتصيفط...':'غادي توصلو ملي يتصل (خلي اللعبة محلولة)',2200)};
+ $('admGive').addEventListener('click',()=>give(false));$('admGiveMe').addEventListener('click',()=>give(true))})();
+window.__ADM72={admGrant,ADMG};
+
 // =============== v60: the full match. Football 3 against 3 seen from the side: ◀ ▶ run, ▲ jump (and head the ball), ✸ shoot.
 // Ten matches against the teams of Africa, and online one against one (each with two players run by the computer) ===============
 const FOOTS=PTEAMS.map((t,i)=>({name:'المغرب ضد '+t[0],team:t[0],c1:t[1],c2:t[2],d:i/9,hype:i===9?'الفينال! 2 دقايق والكاس':'ماتش كامل: 3 ضد 3، دقيقتين',
@@ -11556,6 +11600,7 @@ function f3Pet(par,p){const g=GR(par),P={g,legs:[],fly:!!p.fly};const leg=(c,x,z
  if(p.id==='turtle'){for(const x of [-0.12,0.12])for(const z of [-0.1,0.1])leg('#8aa060',x,z,0.06,0.04);SP(g,'#4a7a3a',0,0.08,0,0.22,0.14,0.18);SP(g,'#6a9a4a',0,0.14,0,0.14,0.08,0.11);SP(g,'#8aa060',0.25,0.1,0,0.07,0.06,0.06);P.h=0.35}
  else if(p.id==='bunny'){SP(g,'#f4f0ea',0,0.18,0,0.18,0.15,0.14);const hd=GR(g,0.17,0.34,0);SP(hd,'#f4f0ea',0,0,0,0.1);for(const s of [-1,1]){const e=B(hd,'#f4f0ea',0.05,0.24,0.04,-0.02,0.06,s*0.04);e.rotation.z=-0.2;SP(hd,'#1d1420',0.08,0.02,s*0.05,0.015)}SP(hd,'#f0a0b0',0.1,-0.01,0,0.02);SP(g,'#ffffff',-0.18,0.2,0,0.06);P.h=0.75}
  else if(p.id==='parrot2'){SP(g,'#2a9a3a',0,0,0,0.12,0.16,0.11);SP(g,'#d8282c',0.04,0.18,0,0.09);const bk=mesh('cone','#f0c02c',0.13,0.17,0,0.03,0.08,0.03,g);bk.rotation.z=-Math.PI/2;for(const s of [-1,1]){SP(g,'#1d1420',0.09,0.21,s*0.06,0.014);const w=B(g,'#2b6dbc',0.18,0.03,0.22,-0.02,0,s*0.16);P.legs.push(w)}const t=B(g,'#2b6dbc',0.25,0.03,0.08,-0.2,-0.08,0);t.rotation.z=0.4;P.h=0.4}
+ else if(p.id==='admhpet'){for(const x of [-0.2,0.2])for(const z of [-0.1,0.1])leg('#f4f0ea',x,z,0.42,0.045);SP(g,'#f8f6f2',0,0.55,0,0.32,0.17,0.16);const nk=mesh('cyl','#f8f6f2',0.28,0.75,0,0.08,0.36,0.08,g);nk.rotation.z=-0.6;const hd=GR(g,0.42,0.92,0);P.head=hd;SP(hd,'#f8f6f2',0.06,0,0,0.15,0.09,0.09);for(const sd of [-1,1])SP(hd,'#1d1420',0.1,0.03,sd*0.07,0.018);const hn=mesh('cone','#f2c040',0.04,0.16,0,0.025,0.22,0.025,hd,{chrome:1});hn.rotation.z=-0.35;for(let k=0;k<5;k++)B(g,k%2?'#f2c040':'#e8a0d8',0.07,0.08,0.05,0.2-k*0.045,0.78+k*0.04,0);const tl=mesh('cyl','#f2c040',-0.33,0.55,0,0.04,0.3,0.04,g);tl.rotation.z=0.7;P.h=1.15}
  else{const c=p.id==='kitty'?'#e8903a':'#a8743a',big=p.id==='puppy'?1.25:1;g.scale.setScalar(big);for(const x of [-0.14,0.14])for(const z of [-0.07,0.07])leg(c,x,z,0.16,0.03);
   SP(g,c,0,0.24,0,0.22,0.11,0.11);const hd=GR(g,0.22,0.36,0);P.head=hd;SP(hd,c,0,0,0,0.1);SP(hd,mix(c,'#ffffff',0.5),0.08,-0.03,0,0.05,0.04,0.05);
   for(const s of [-1,1]){SP(hd,'#1d1420',0.08,0.02,s*0.045,0.015);if(p.id==='kitty')CO(hd,c,0.035,0.08,-0.01,0.07,s*0.06);else{const e=B(hd,mix(c,'#000000',0.35),0.05,0.12,0.03,-0.02,-0.08,s*0.09)}}
