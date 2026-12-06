@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=73;
+const GAME_VERSION=74;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -11574,33 +11574,64 @@ function f3Person(par,o){o=o||{};const h=o.man?{f:false}:o.heroId?(HEROES.find(z
   for(const [a,b,c] of [[-0.12,1.72,0.08],[-0.02,1.77,-0.07],[-0.15,1.58,-0.11],[-0.08,1.66,0.13],[-0.19,1.68,0.02]])SP(body,'#f0c02c',a,b,c,0.022)}
  return P}
 // ---- the animals of the pen ----
-function f3Animal(par,k,i){const g=GR(par),P={g,legs:[],k};const leg=(c,x,z,h,r)=>{const lg=GR(g,x,h,z);mesh('cyl',c,0,-h/2,0,r,h,r,lg);P.legs.push(lg)};
- if(k==='hen'){const C=[['#f4efe6','#c8beac'],['#b8642a','#5a2a14'],['#3a3634','#14302a']][i%3];
-  leg('#e8902a',0,-0.06,0.16,0.015);leg('#e8902a',0,0.06,0.16,0.015);
-  SP(g,C[0],0,0.3,0,0.22,0.16,0.15);const t=mesh('cone',C[1],-0.2,0.42,0,0.09,0.24,0.06,g);t.rotation.z=0.6;
-  const hd=GR(g,0.18,0.48,0);P.head=hd;SP(hd,C[0],0,0,0,0.085);for(let j=0;j<3;j++)SP(hd,'#d8282c',-0.03+j*0.03,0.08,0,0.03);SP(hd,'#d8282c',0.06,-0.06,0,0.02,0.035,0.02);
-  const bk=mesh('cone','#f0a030',0.1,0,0,0.03,0.08,0.03,hd);bk.rotation.z=-Math.PI/2;for(const s of [-1,1])SP(hd,'#1d1420',0.05,0.02,s*0.06,0.014);P.h=0.62}
- else if(k==='goat'){const c=i%2?'#e8e0d0':'#8a6244';for(const x of [-0.25,0.25])for(const z of [-0.12,0.12])leg(c,x,z,0.45,0.04);
-  SP(g,c,0,0.62,0,0.42,0.24,0.22);const hd=GR(g,0.45,0.85,0);P.head=hd;SP(hd,c,0,0,0,0.14,0.11,0.1);SP(hd,c,0.12,-0.04,0,0.08,0.06,0.07);B(hd,mix(c,'#000000',0.3),0.04,0.12,0.04,0.12,-0.2,0);
-  for(const s of [-1,1]){const hn=mesh('cone','#5a4a3a',-0.04,0.14,s*0.05,0.025,0.16,0.025,hd);hn.rotation.z=0.5;SP(hd,c,-0.04,0.02,s*0.11,0.05,0.02,0.04)}
-  for(const s of [-1,1])SP(hd,'#1d1420',0.08,0.03,s*0.08,0.016);const tl=mesh('cone',c,-0.42,0.75,0,0.04,0.14,0.04,g);tl.rotation.z=0.8;P.h=1.15}
- else if(k==='sheep'){for(const x of [-0.24,0.24])for(const z of [-0.13,0.13])leg('#2a2420',x,z,0.38,0.035);
-  for(const [a,b,c] of [[0,0.62,0],[-0.22,0.6,0],[0.2,0.62,0],[0,0.7,0.12],[0,0.7,-0.12],[-0.12,0.74,0],[0.12,0.74,0]])SP(g,'#f4f0e8',a,b,c,0.22);
-  const hd=GR(g,0.42,0.75,0);P.head=hd;SP(hd,'#2a2420',0,0,0,0.12,0.1,0.09);for(const s of [-1,1])SP(hd,'#2a2420',-0.03,0.02,s*0.11,0.06,0.025,0.04);SP(hd,'#f4f0e8',-0.04,0.08,0,0.08);P.h=1.1}
- else if(k==='cow'){for(const x of [-0.45,0.45])for(const z of [-0.2,0.2])leg('#f2ede4',x,z,0.6,0.06);
-  B(g,'#f2ede4',1.3,0.6,0.62,0,0.6,0);B(g,'#1d1a18',0.4,0.4,0.63,-0.2,0.7,0);B(g,'#1d1a18',0.3,0.3,0.63,0.35,0.75,0);SP(g,'#f0b0b0',0,0.58,0,0.14,0.08,0.12);
-  const hd=GR(g,0.75,1.05,0);P.head=hd;B(hd,'#f2ede4',0.36,0.34,0.36,0,-0.17,0);B(hd,'#e8a0a0',0.12,0.18,0.3,0.22,-0.26,0);B(hd,'#1d1a18',0.2,0.15,0.37,-0.05,-0.05,0);
-  for(const s of [-1,1]){const hn=mesh('cone','#e8e0c8',0,0.2,s*0.2,0.03,0.14,0.03,hd);hn.rotation.x=s*-0.9;B(hd,'#f2ede4',0.06,0.08,0.14,-0.08,0,s*0.24);SP(hd,'#1d1420',0.17,0.02,s*0.12,0.025)}
-  const tl=mesh('cyl','#1d1a18',-0.7,0.75,0,0.025,0.5,0.025,g);tl.rotation.z=-0.3;P.h=1.5}
+// a capsule (a long round body), lying along x unless turned
+function capGeo(r,l){const k='cap'+r.toFixed(3)+':'+l.toFixed(3);return GEO[k]||(GEO[k]=new F3.T.CapsuleGeometry(r,l,6,14))}
+function CAP(par,c,r,l,x,y,z,rz,o){const m=new F3.T.Mesh(capGeo(r,l),mat(c,o));m.position.set(x,y,z);m.rotation.z=rz==null?Math.PI/2:rz;m.castShadow=m.receiveShadow=true;par.add(m);return m}
+// a leg that swings from the hip: thigh, shin, hoof (or foot)
+function aLeg(P,par,c,hc,x,z,h,r){const lg=GR(par,x,h,z);SP(lg,c,0,-0.02,0,r*1.6,r*2.2,r*1.5);mesh('cyl:1.25',c,0,-h*0.5,0,r*0.8,h*0.9,r*0.8,lg);B(lg,hc,r*2.1,h*0.1,r*2.1,0.005,-h,0);P.legs.push(lg);return lg}
+function f3Animal(par,k,i){const g=GR(par),P={g,legs:[],k};
+ if(k==='hen'){const C=[['#f6f1e8','#d8cfbe','#ece4d6'],['#b8642a','#6a3214','#d4803a'],['#3a3634','#1a3a32','#5a5250']][i%3];
+  for(const z of [-0.045,0.045]){const lg=GR(g,0,0.19,z);mesh('cyl','#e8a030',0,-0.09,0,0.013,0.19,0.013,lg);for(const an of [-0.6,0,0.6]){const t=B(lg,'#e8a030',0.08,0.012,0.014,0.035,-0.19,0);t.rotation.y=an}P.legs.push(lg)}
+  const bd=SP(g,C[0],0,0.33,0,0.19,0.145,0.13);bd.rotation.z=0.3;SP(g,C[2],0.1,0.3,0,0.1,0.12,0.1);SP(g,C[0],-0.05,0.25,0,0.14,0.09,0.11);
+  for(const sd of [-1,1]){const w=SP(g,C[1],-0.02,0.34,sd*0.115,0.14,0.08,0.035);w.rotation.z=0.25}
+  for(let n=0;n<5;n++){const f=SP(g,n%2?C[1]:C[0],-0.17-n*0.012,0.44+n*0.035,(n-2)*0.022,0.035,0.12,0.022);f.rotation.z=0.45+n*0.13}
+  const nk=SP(g,C[0],0.14,0.43,0,0.065,0.1,0.065);nk.rotation.z=-0.3;
+  const hd=GR(g,0.18,0.53,0);P.head=hd;SP(hd,C[0],0,0,0,0.065,0.062,0.058);for(let n=0;n<4;n++)SP(hd,'#d8282c',-0.035+n*0.025,0.06-Math.abs(n-1.5)*0.008,0,0.024,0.03,0.012);
+  SP(hd,'#d8282c',0.045,-0.06,0,0.016,0.03,0.014);const bk=mesh('cone','#f0b040',0.08,-0.01,0,0.022,0.06,0.02,hd);bk.rotation.z=-Math.PI/2;
+  for(const sd of [-1,1]){SP(hd,'#f4e070',0.03,0.015,sd*0.045,0.014);SP(hd,'#1d1420',0.036,0.016,sd*0.052,0.008)}P.h=0.66}
+ else if(k==='goat'){const c=i%2?'#ece4d4':'#7a5236',d=mix(c,'#000000',0.4);
+  for(const x of [-0.24,0.24])for(const z of [-0.11,0.11])aLeg(P,g,c,'#2a2420',x,z,0.46,0.032);
+  CAP(g,c,0.19,0.46,0,0.66,0);SP(g,c,-0.04,0.6,0,0.3,0.17,0.17);
+  const nk=mesh('cyl:0.75',c,0.33,0.83,0,0.08,0.3,0.075,g);nk.rotation.z=-0.55;
+  const hd=GR(g,0.44,0.98,0);P.head=hd;SP(hd,c,0,0,0,0.1,0.095,0.085);const mz=SP(hd,c,0.12,-0.05,0,0.085,0.055,0.06);mz.rotation.z=-0.35;SP(hd,'#2a2420',0.19,-0.07,0,0.025,0.02,0.035);
+  const br=mesh('cone',d,0.12,-0.15,0,0.03,0.12,0.03,hd);br.rotation.z=Math.PI;
+  for(const sd of [-1,1]){const hn=mesh('cone','#6a5a48',-0.06,0.13,sd*0.04,0.022,0.2,0.022,hd);hn.rotation.z=0.8;hn.rotation.x=-sd*0.15;
+   const er=SP(hd,c,-0.02,0.02,sd*0.12,0.06,0.022,0.03);er.rotation.x=sd*0.3;SP(hd,'#d8b030',0.05,0.03,sd*0.07,0.018);SP(hd,'#1d1420',0.058,0.03,sd*0.078,0.008)}
+  const tl=mesh('cone',c,-0.4,0.8,0,0.035,0.13,0.03,g);tl.rotation.z=0.6;P.h=1.2}
+ else if(k==='sheep'){const W='#f4f0e6',W2='#e8e2d4',F='#2a2420';
+  for(const x of [-0.22,0.22])for(const z of [-0.12,0.12])aLeg(P,g,F,'#151210',x,z,0.38,0.028);
+  const rn=(n=>()=>(n=(n*16807)%2147483647)/2147483647)(77+i*13);
+  for(let n=0;n<16;n++){const u=n/16*Math.PI*2,x=Math.cos(u)*0.24*(n%2?1:0.7),z=Math.sin(u)*0.15;SP(g,n%3?W:W2,x,0.6+rn()*0.12,z,0.15+rn()*0.05)}SP(g,W,0,0.66,0,0.3,0.22,0.2);
+  const hd=GR(g,0.38,0.78,0);P.head=hd;const sk=SP(hd,F,0.03,-0.03,0,0.1,0.075,0.07);sk.rotation.z=-0.35;SP(hd,W,-0.03,0.06,0,0.075,0.05,0.07);
+  for(const sd of [-1,1]){const er=SP(hd,F,-0.02,0.0,sd*0.1,0.06,0.022,0.028);er.rotation.x=sd*0.4;SP(hd,'#e8e0c8',0.06,0.02,sd*0.055,0.014);SP(hd,'#1d1420',0.068,0.02,sd*0.062,0.007)}
+  SP(g,W,-0.3,0.68,0,0.06);P.h=1.12}
+ else if(k==='cow'){const c='#f4efe6',dk='#1d1a18',pk='#eab0a8';
+  for(const x of [-0.45,0.45])for(const z of [-0.19,0.19])aLeg(P,g,c,'#2a2420',x,z,0.62,0.055);
+  RB(g,c,1.35,0.62,0.6,0,0.6,0,0.24);SP(g,c,0.42,0.95,0,0.24,0.2,0.27);
+  for(const [x,y,z,r] of [[-0.25,0.92,0.3,0.2],[0.25,0.82,-0.3,0.17],[-0.4,0.8,-0.29,0.14],[0.05,1.2,0,0.16],[0.4,0.75,0.29,0.12]])SP(g,dk,x,y,z,r,r*0.75,0.03+Math.abs(z)*0.02);
+  SP(g,pk,-0.25,0.55,0,0.15,0.08,0.13);for(const x of [-0.31,-0.19])for(const z of [-0.05,0.05])CY(g,pk,0.018,0.07,x,0.45,z);
+  const nk=mesh('cyl:0.8',c,0.68,0.98,0,0.17,0.32,0.17,g);nk.rotation.z=-1.1;
+  const hd=GR(g,0.86,1.05,0);P.head=hd;RB(hd,c,0.32,0.3,0.3,0,-0.15,0,0.1);RB(hd,dk,0.2,0.18,0.31,-0.03,-0.02,0,0.06);RB(hd,pk,0.14,0.16,0.26,0.2,-0.27,0,0.06);
+  for(const sd of [-1,1]){SP(hd,'#4a2a2a',0.27,-0.18,sd*0.05,0.02);const hn=mesh('cone','#eae2c8',0,0.14,sd*0.2,0.028,0.16,0.028,hd);hn.rotation.x=-sd*1.1;
+   const er=SP(hd,c,-0.06,0.02,sd*0.22,0.1,0.04,0.05);er.rotation.x=sd*0.2;SP(hd,'#1d1420',0.12,0.02,sd*0.14,0.025)}
+  const tl=mesh('cyl',c,-0.7,0.6,0,0.02,0.6,0.02,g);tl.rotation.z=-0.15;SP(g,dk,-0.75,0.3,0,0.04,0.08,0.04);P.h=1.6}
  else{CY(g,'#8a6a44',0.04,0.5,-0.2,0,0);CY(g,'#8a6a44',0.04,0.5,0.2,0,0);for(let j=0;j<3;j++)B(g,j%2?'#f2c040':'#f4efe3',0.6,0.22,0.5,0,0.5+j*0.22,0);B(g,'#c8a050',0.68,0.06,0.58,0,1.16,0);B(g,'#5a3a22',0.2,0.04,0.03,0,0.55,0.26);
   P.bees=[];for(let j=0;j<6;j++){const b=GR(g,0,1.4,0);SP(b,'#f2c040',0,0,0,0.05,0.04,0.04,GLOW('#a08020'));SP(b,'#ffffff',0,0.04,0,0.035,0.01,0.05);P.bees.push(b)}P.h=1.5}
  return P}
 // ---- the pet that follows you ----
 function f3Pet(par,p){const g=GR(par),P={g,legs:[],fly:!!p.fly};const leg=(c,x,z,h,r)=>{const lg=GR(g,x,h,z);mesh('cyl',c,0,-h/2,0,r,h,r,lg);P.legs.push(lg)};
  if(p.id==='turtle'){for(const x of [-0.12,0.12])for(const z of [-0.1,0.1])leg('#8aa060',x,z,0.06,0.04);SP(g,'#4a7a3a',0,0.08,0,0.22,0.14,0.18);SP(g,'#6a9a4a',0,0.14,0,0.14,0.08,0.11);SP(g,'#8aa060',0.25,0.1,0,0.07,0.06,0.06);P.h=0.35}
- else if(p.id==='bunny'){SP(g,'#f4f0ea',0,0.18,0,0.18,0.15,0.14);const hd=GR(g,0.17,0.34,0);SP(hd,'#f4f0ea',0,0,0,0.1);for(const s of [-1,1]){const e=B(hd,'#f4f0ea',0.05,0.24,0.04,-0.02,0.06,s*0.04);e.rotation.z=-0.2;SP(hd,'#1d1420',0.08,0.02,s*0.05,0.015)}SP(hd,'#f0a0b0',0.1,-0.01,0,0.02);SP(g,'#ffffff',-0.18,0.2,0,0.06);P.h=0.75}
+ else if(p.id==='bunny'){const c='#f4f0ea';for(const sd of [-1,1]){const f=SP(g,c,-0.08,0.04,sd*0.08,0.12,0.04,0.05);P.legs.push(f);SP(g,c,0.1,0.05,sd*0.05,0.035,0.05,0.035)}SP(g,c,0,0.18,0,0.18,0.15,0.14);const hd=GR(g,0.17,0.34,0);SP(hd,'#f4f0ea',0,0,0,0.1);for(const s of [-1,1]){const e=B(hd,'#f4f0ea',0.05,0.24,0.04,-0.02,0.06,s*0.04);e.rotation.z=-0.2;SP(hd,'#1d1420',0.08,0.02,s*0.05,0.015)}SP(hd,'#f0a0b0',0.1,-0.01,0,0.02);SP(g,'#ffffff',-0.18,0.2,0,0.06);P.h=0.75}
  else if(p.id==='parrot2'){SP(g,'#2a9a3a',0,0,0,0.12,0.16,0.11);SP(g,'#d8282c',0.04,0.18,0,0.09);const bk=mesh('cone','#f0c02c',0.13,0.17,0,0.03,0.08,0.03,g);bk.rotation.z=-Math.PI/2;for(const s of [-1,1]){SP(g,'#1d1420',0.09,0.21,s*0.06,0.014);const w=B(g,'#2b6dbc',0.18,0.03,0.22,-0.02,0,s*0.16);P.legs.push(w)}const t=B(g,'#2b6dbc',0.25,0.03,0.08,-0.2,-0.08,0);t.rotation.z=0.4;P.h=0.4}
  else if(p.id==='admhpet'){for(const x of [-0.2,0.2])for(const z of [-0.1,0.1])leg('#f4f0ea',x,z,0.42,0.045);SP(g,'#f8f6f2',0,0.55,0,0.32,0.17,0.16);const nk=mesh('cyl','#f8f6f2',0.28,0.75,0,0.08,0.36,0.08,g);nk.rotation.z=-0.6;const hd=GR(g,0.42,0.92,0);P.head=hd;SP(hd,'#f8f6f2',0.06,0,0,0.15,0.09,0.09);for(const sd of [-1,1])SP(hd,'#1d1420',0.1,0.03,sd*0.07,0.018);const hn=mesh('cone','#f2c040',0.04,0.16,0,0.025,0.22,0.025,hd,{chrome:1});hn.rotation.z=-0.35;for(let k=0;k<5;k++)B(g,k%2?'#f2c040':'#e8a0d8',0.07,0.08,0.05,0.2-k*0.045,0.78+k*0.04,0);const tl=mesh('cyl','#f2c040',-0.33,0.55,0,0.04,0.3,0.04,g);tl.rotation.z=0.7;P.h=1.15}
+ else if(p.id==='kitty'||p.id==='puppy'){const cat=p.id==='kitty',c=cat?'#e8903a':'#a8743a',lt=mix(c,'#ffffff',0.55),dk=mix(c,'#000000',0.4);if(!cat)g.scale.setScalar(1.3);
+  for(const x of [-0.13,0.13])for(const z of [-0.06,0.06])aLeg(P,g,c,cat?lt:dk,x,z,0.2,0.022);
+  CAP(g,c,0.1,0.22,0,0.27,0);SP(g,lt,0.04,0.23,0,0.15,0.07,0.08);if(cat)for(let n=0;n<3;n++){const st=SP(g,dk,-0.08+n*0.08,0.36,0,0.025,0.012,0.09);st.rotation.x=0}
+  const hd=GR(g,0.22,0.4,0);P.head=hd;SP(hd,c,0,0,0,0.1,0.09,0.095);const mz=SP(hd,lt,0.08,-0.03,0,cat?0.045:0.08,0.045,0.05);SP(hd,'#2a1a1a',cat?0.12:0.16,-0.02,0,0.018);
+  for(const sd of [-1,1]){SP(hd,cat?'#9ad040':'#3a2a1a',0.075,0.03,sd*0.045,0.017);SP(hd,'#0a0a0a',0.088,0.03,sd*0.048,0.008);
+   if(cat){const e=CO(hd,c,0.04,0.08,-0.01,0.06,sd*0.055);e.rotation.x=sd*0.25;CO(hd,'#f0a0a0',0.022,0.05,0.0,0.065,sd*0.055)}else{const e=SP(hd,dk,-0.02,-0.03,sd*0.1,0.035,0.08,0.02);e.rotation.x=sd*0.2}}
+  if(!cat)CY(g,'#c8282c',0.06,0.03,0.17,0.36,0);
+  if(cat){for(let n=0;n<6;n++)SP(g,n%2?c:dk,-0.2-Math.sin(n*0.3)*0.05,0.3+n*0.05,0,0.025)}else{const tl=mesh('cone',c,-0.22,0.36,0,0.025,0.16,0.025,g);tl.rotation.z=0.7}P.h=cat?0.62:0.75}
  else{const c=p.id==='kitty'?'#e8903a':'#a8743a',big=p.id==='puppy'?1.25:1;g.scale.setScalar(big);for(const x of [-0.14,0.14])for(const z of [-0.07,0.07])leg(c,x,z,0.16,0.03);
   SP(g,c,0,0.24,0,0.22,0.11,0.11);const hd=GR(g,0.22,0.36,0);P.head=hd;SP(hd,c,0,0,0,0.1);SP(hd,mix(c,'#ffffff',0.5),0.08,-0.03,0,0.05,0.04,0.05);
   for(const s of [-1,1]){SP(hd,'#1d1420',0.08,0.02,s*0.045,0.015);if(p.id==='kitty')CO(hd,c,0.035,0.08,-0.01,0.07,s*0.06);else{const e=B(hd,mix(c,'#000000',0.35),0.05,0.12,0.03,-0.02,-0.08,s*0.09)}}
@@ -12250,7 +12281,8 @@ function mtBike(par,b){const g=GR(par),col=b.col,dk=mix(col,'#000000',0.4),P={g,
  mtBar(g,'#8a8a92',-20,-6,-34,-10,0.07,0.1,{chrome:1});
  if(b.jet){const j=mesh('cyl','#3a3a44',-28*S,16*S,0,0.1,0.4,0.1,g,{chrome:1});j.rotation.z=Math.PI/2;const f=mesh('cone','#6ad0ff',-46*S,16*S,0,0.09,0.55,0.09,g,{emissive:'#4ab0ff',emissiveIntensity:1.3});f.rotation.z=Math.PI/2;f.castShadow=false;P.flame=f}
  // the rider, standing on the pegs, hands on the bars
- P.rg=GR(g,-6*S,5*S,0);MT.hs=null;const H=heroIn(MT,P.rg);H.g.scale.setScalar(0.68);H.g.rotation.y=-Math.PI/2;H.legs.forEach(l=>l.rotation.z=-0.35);H.arms.forEach(a=>a.rotation.z=-1.1);H.body.rotation.z=0;P.H=H;
+ const SEAT={scoot:[-12,27],moped:[-12,27],sport:[-14,31],dirt:[-15,28]}[b.look]||[-14,28],sc=0.68;P.rg=GR(g,SEAT[0]*S,SEAT[1]*S-0.55*sc,0);MT.hs=null;const H=heroIn(MT,P.rg);H.g.scale.setScalar(sc);H.g.rotation.y=0;
+ H.body.position.y=0;H.legs.forEach(l=>l.rotation.z=1.3);H.arms.forEach(a=>a.rotation.z=1.0);P.lean0=-0.3;H.body.rotation.z=P.lean0;P.H=H;
  return P}
 function mtBuild(m){const T=F3.T,S=new T.Scene(),sc=m.sc,night=!!sc.night;Object.assign(MT,{S,m,coins:[],cps:[]});
  S.background=new T.Color(sc.fog);S.fog=new T.Fog(sc.fog,60,night?160:320);
@@ -12275,7 +12307,7 @@ function mtFrame(){const m=MO;if(MT.m!==m||!MT.S)mtBuild(m);if(MT.bid!==m.bike.i
  const [a,b]=m.w,P=MT.bike,bx=(a.x+b.x)/2,by=(a.y+b.y)/2;P.g.position.set(bx*S3,-by*S3,0);P.g.rotation.z=-motoAngle(m);
  P.wheels[0].rotation.z=-a.x/MR;P.wheels[1].rotation.z=-b.x/MR;P.g.visible=!m.cr||!!(((m.t*10)|0)%2);P.rg.visible=!(m.cr>0);
  if(P.flame){P.flame.visible=!!K.r&&!m.done;P.flame.scale.y=0.45+Math.random()*0.3}if(P.siren)P.siren.material=mat(((now/180)|0)%2?'#3a7aff':'#ff3a2a',{emissive:((now/180)|0)%2?'#3a7aff':'#ff3a2a',emissiveIntensity:1});
- {const air=!(a.on||b.on);P.H.body.rotation.z=air?-0.15:K.r?-0.2:K.l?0.15:0}
+ {const air=!(a.on||b.on);P.H.body.rotation.z=P.lean0+(air?0.06:K.r?-0.12:K.l?0.14:0)}
  for(const [c,g] of MT.coins){g.visible=!c.got;if(g.visible)g.rotation.y=t*3+c.x}
  for(const [c,f] of MT.cps)f.material.color.set(m.cp>=c?'#7ad0a0':'#f2b33d');
  // the camera: the same frame as the drawn ride, seen from the side and a little above
@@ -12298,7 +12330,7 @@ function mtFrame(){const m=MO;if(MT.m!==m||!MT.S)mtBuild(m);if(MT.bid!==m.bike.i
   cx.font='bold 18px Tajawal,sans-serif';cx.fillStyle='#e8e0f8';cx.fillText('الجايزة '+m.prize+' + '+m.got+' · القلبات '+m.flips+' · الطيحات '+m.crash,cxm,H*0.28+122);cx.globalAlpha=1}
  cx.setTransform(1,0,0,1,0,0);RC.drawn=true}
 const DM73=drawMoto;drawMoto=function(){if(!F3.ok){f3Load();return DM73()}try{mtFrame()}catch(e){console.error(e);F3.ok=false;F3.fail=9;DM73()}};
-window.__MT3=MT;
+window.__MT3=MT;F3.build={f3Animal:(p2,k,i)=>f3Animal(p2,k,i),f3Pet:(p2,q)=>f3Pet(p2,q),GR:(...x)=>GR(...x),lights:(S,bg)=>lights(S,bg),mtBike:(p2,b)=>mtBike(p2,b)};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
