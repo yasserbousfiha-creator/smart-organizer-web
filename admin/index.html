@@ -13,8 +13,13 @@
     .github/workflows/send-broadcast.yml (يقرأ مفتاح Firebase من أسرار المستودع
     FIREBASE_SERVICE_ACCOUNT ويشغّل tool/send_broadcast.dart). هذه الصفحة
     تشغّله عبر GitHub API بمفتاح GitHub شخصي (fine-grained، صلاحية Actions
-    على هذا المستودع فقط) يُحفَظ في هذا المتصفح وحده (localStorage) - لا
-    يوجد أي سر في هذا الملف.
+    على هذا المستودع فقط).
+
+    الدخول باسم مستخدم وكلمة مرور: لا كلمة المرور ولا المفتاح مكتوبان في
+    الموقع. المفتاح محفوظ مشفّراً في admin/vault.json (AES-GCM، والمفتاح
+    مشتق من الاسم+كلمة المرور بـ PBKDF2-SHA256، 600 ألف دورة). الدخول = فك
+    التشفير في المتصفح؛ اسم أو كلمة مرور خاطئة = فشل الفك. المفتاح المفكوك
+    يبقى في sessionStorage فقط (يُمحى عند إغلاق التبويب).
   -->
   <style>
     :root {
@@ -90,12 +95,25 @@
       <div class="sub">منظمك الذكي · يصل لكل الأجهزة المشتركة (نسخة الموقع ونسخة Play)</div>
     </div>
     <div class="spacer"></div>
-    <button class="ghost" id="logoutBtn" hidden>نسيان المفتاح</button>
+    <button class="ghost" id="logoutBtn" hidden>تسجيل الخروج</button>
   </header>
 
-  <!-- إعداد المفتاح، مرة واحدة على كل جهاز -->
+  <!-- تسجيل الدخول -->
+  <section id="login" hidden>
+    <h2>🔒 تسجيل الدخول</h2>
+    <form id="loginForm" autocomplete="on">
+      <label for="userInput">اسم المستخدم</label>
+      <input type="text" id="userInput" class="ltr" autocomplete="username" autocapitalize="off" spellcheck="false">
+      <label for="passInput">كلمة المرور</label>
+      <input type="password" id="passInput" class="ltr" autocomplete="current-password">
+      <div style="margin-top:14px"><button class="btn" id="loginBtn" type="submit">دخول</button></div>
+    </form>
+    <div class="status" id="loginStatus"></div>
+  </section>
+
+  <!-- إعداد المفتاح، مرة واحدة فقط (حين لا يوجد vault.json بعد) -->
   <section id="setup" hidden>
-    <h2>🔑 ربط اللوحة بحسابك على GitHub (مرة واحدة)</h2>
+    <h2>🔑 ربط اللوحة بحسابك على GitHub (مرة واحدة فقط)</h2>
     <p class="hint" style="margin-top:0">الإرسال يتم عبر أداة الإشعارات الموجودة في مستودع الموقع. تحتاج مفتاحًا شخصيًا يسمح بتشغيلها فقط:</p>
     <ol>
       <li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">إنشاء مفتاح جديد (Fine-grained token)</a>.</li>
@@ -106,9 +124,14 @@
     </ol>
     <label for="tokenInput">المفتاح</label>
     <input type="password" id="tokenInput" class="ltr" placeholder="github_pat_..." autocomplete="off">
-    <p class="hint">يُحفَظ في هذا المتصفح فقط، ولا يُرسَل إلا إلى GitHub.</p>
+    <p class="hint">سيُشفَّر باسم المستخدم وكلمة المرور اللذين أدخلتهما في شاشة الدخول، ولا يُرسَل إلا إلى GitHub.</p>
     <div style="margin-top:12px"><button class="btn" id="saveTokenBtn">حفظ والتحقق</button></div>
     <div class="status" id="setupStatus"></div>
+    <div id="vaultOut" hidden>
+      <label for="vaultText">المفتاح المشفّر - أرسل هذا النص كاملاً ليُوضَع في الموقع (admin/vault.json)، وبعدها تدخل من أي جهاز باسم المستخدم وكلمة المرور فقط:</label>
+      <textarea id="vaultText" class="ltr" readonly style="min-height:110px;font-size:12px"></textarea>
+      <div style="margin-top:8px"><button class="ghost" id="copyVault" type="button">نسخ</button></div>
+    </div>
   </section>
 
   <div id="main" hidden>
@@ -201,9 +224,42 @@
   var WORKFLOW = 'send-broadcast.yml';
   var API = 'https://api.github.com/repos/' + REPO + '/actions/workflows/' + WORKFLOW;
   var TOKEN_KEY = 'so_notify_gh_token';
+  var ITER = 600000;
   var $ = function (id) { return document.getElementById(id); };
 
-  function token() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  // المفتاح المفكوك يعيش في هذا التبويب فقط.
+  function token() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function setToken(t) { try { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  // مفتاح النسخة القديمة من اللوحة كان في localStorage: لا نُبقيه.
+  try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+
+  // ---------- التشفير ----------
+  function b64(buf) { var s = '', a = new Uint8Array(buf); for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
+  function unb64(s) { var r = atob(s), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+  function deriveKey(user, pass, salt, iter) {
+    var enc = new TextEncoder();
+    return crypto.subtle.importKey('raw', enc.encode(user.trim().toLowerCase() + '\n' + pass), 'PBKDF2', false, ['deriveKey'])
+      .then(function (base) {
+        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      });
+  }
+  function seal(user, pass, tok) {
+    var salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    return deriveKey(user, pass, salt, ITER).then(function (k) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(tok));
+    }).then(function (ct) {
+      return JSON.stringify({ v: 1, kdf: 'PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) }, null, 2);
+    });
+  }
+  function unseal(user, pass, vault) {
+    return deriveKey(user, pass, unb64(vault.salt), vault.iter).then(function (k) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(vault.iv) }, k, unb64(vault.ct));
+    }).then(function (pt) { return new TextDecoder().decode(pt); });
+  }
+
+  var vault = null;          // محتوى vault.json إن وُجد
+  var pendingCreds = null;   // {user, pass} أثناء الإعداد الأول
   function gh(url, opts) {
     opts = opts || {};
     opts.headers = Object.assign({
@@ -222,33 +278,81 @@
   }
 
   // ---------- المفتاح ----------
-  function showScreen() {
-    var has = !!token();
-    $('setup').hidden = has;
-    $('main').hidden = !has;
-    $('logoutBtn').hidden = !has;
-    if (has) loadHistory();
+  // الشاشات: login ← (setup مرة واحدة إن لم يوجد vault.json) ← main
+  function show(which) {
+    $('login').hidden = which !== 'login';
+    $('setup').hidden = which !== 'setup';
+    $('main').hidden = which !== 'main';
+    $('logoutBtn').hidden = which !== 'main';
+    if (which === 'main') loadHistory();
+    if (which === 'login') setTimeout(function () { $('userInput').focus(); }, 0);
   }
+
+  $('loginForm').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var user = $('userInput').value, pass = $('passInput').value;
+    if (!user.trim() || !pass) return;
+    if (!window.crypto || !crypto.subtle) {
+      setStatus($('loginStatus'), 'bad', 'هذا المتصفح لا يدعم التشفير المطلوب. افتح الصفحة عبر https في متصفح حديث.');
+      return;
+    }
+    $('loginBtn').disabled = true;
+    setStatus($('loginStatus'), 'info', '⏳ جارٍ التحقق…');
+    if (!vault) {
+      // لا يوجد مفتاح مشفّر في الموقع بعد: إعداد أول مرة بهذا الاسم وكلمة المرور.
+      pendingCreds = { user: user, pass: pass };
+      $('loginBtn').disabled = false;
+      $('loginStatus').className = 'status';
+      show('setup');
+      return;
+    }
+    unseal(user, pass, vault).then(function (t) {
+      setToken(t);
+      $('passInput').value = '';
+      $('loginStatus').className = 'status';
+      show('main');
+    }).catch(function () {
+      setStatus($('loginStatus'), 'bad', 'اسم المستخدم أو كلمة المرور غير صحيحة.');
+    }).then(function () { $('loginBtn').disabled = false; });
+  });
+
   $('saveTokenBtn').addEventListener('click', function () {
     var t = $('tokenInput').value.trim();
-    if (!t) return;
-    try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+    if (!t || !pendingCreds) return;
+    setToken(t);
     setStatus($('setupStatus'), 'info', 'جارٍ التحقق…');
     gh(API).then(function (r) {
-      if (r.ok) { $('tokenInput').value = ''; showScreen(); return; }
-      try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
-      setStatus($('setupStatus'), 'bad', r.status === 401
-        ? 'المفتاح غير صحيح أو منتهي.'
-        : 'المفتاح لا يملك صلاحية على مستودع smart-organizer-web (HTTP ' + r.status + '). راجع الخطوتين 3 و4.');
+      if (!r.ok) {
+        setToken('');
+        setStatus($('setupStatus'), 'bad', r.status === 401
+          ? 'المفتاح غير صحيح أو منتهي.'
+          : 'المفتاح لا يملك صلاحية على مستودع smart-organizer-web (HTTP ' + r.status + '). راجع الخطوتين 3 و4.');
+        return;
+      }
+      return seal(pendingCreds.user, pendingCreds.pass, t).then(function (blob) {
+        pendingCreds = null;
+        $('tokenInput').value = '';
+        $('vaultText').value = blob;
+        $('vaultOut').hidden = false;
+        setStatus($('setupStatus'), 'ok', '✅ المفتاح صحيح. يمكنك الإرسال الآن من هذا التبويب. لتدخل من أي جهاز، أرسل النص المشفّر أدناه ليُضاف إلى الموقع.');
+        $('main').hidden = false;
+        $('logoutBtn').hidden = false;
+        loadHistory();
+      });
     }).catch(function () {
-      try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      setToken('');
       setStatus($('setupStatus'), 'bad', 'تعذّر الاتصال بـ GitHub. تحقق من الإنترنت.');
     });
   });
+  $('copyVault').addEventListener('click', function () {
+    $('vaultText').select();
+    try { navigator.clipboard.writeText($('vaultText').value); } catch (e) { document.execCommand('copy'); }
+    $('copyVault').textContent = 'تم النسخ ✓';
+  });
   $('logoutBtn').addEventListener('click', function () {
-    if (!confirm('نسيان المفتاح من هذا المتصفح؟')) return;
-    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
-    showScreen();
+    setToken('');
+    $('vaultOut').hidden = true;
+    show('login');
   });
 
   // ---------- اللغات والرموز ----------
@@ -395,7 +499,12 @@
   }
 
   updatePreview();
-  showScreen();
+  fetch('vault.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+    .catch(function () { return null; })
+    .then(function (v) {
+      vault = v && v.ct ? v : null;
+      show(token() ? 'main' : 'login');
+    });
 })();
 </script>
 </body>
