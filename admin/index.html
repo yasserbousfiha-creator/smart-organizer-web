@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#061A22">
+  <title>لوحة التحكم - إشعارات منظمك الذكي</title>
+  <link rel="icon" type="image/png" href="../favicon.png"/>
+  <!--
+    إرسال إشعار جماعي لمستخدمي «منظمك الذكي» بلا فتح GitHub Actions.
+    الموقع ثابت (GitHub Pages) بلا خادم، فالإرسال نفسه يبقى في سير العمل
+    .github/workflows/send-broadcast.yml (يقرأ مفتاح Firebase من أسرار المستودع
+    FIREBASE_SERVICE_ACCOUNT ويشغّل tool/send_broadcast.dart). هذه الصفحة
+    تشغّله عبر GitHub API بمفتاح GitHub شخصي (fine-grained، صلاحية Actions
+    على هذا المستودع فقط) يُحفَظ في هذا المتصفح وحده (localStorage) - لا
+    يوجد أي سر في هذا الملف.
+  -->
+  <style>
+    :root {
+      --bg: #061A22; --card: #0C2733; --card2: #0F3140; --ink: #E8F4F8;
+      --muted: rgba(232,244,248,0.65); --accent: #06B6D4; --border: rgba(255,255,255,0.08);
+      --ok: #34D399; --bad: #F87171; --warn: #FBBF24;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Tajawal', 'Segoe UI', sans-serif;
+      line-height: 1.7; padding: 24px 16px 60px; }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+    header img { width: 44px; height: 44px; border-radius: 12px; }
+    h1 { font-size: 19px; margin: 0; }
+    header .sub { font-size: 12.5px; color: var(--muted); }
+    header .spacer { flex: 1; }
+    section { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+    h2 { font-size: 14.5px; color: var(--accent); margin: 0 0 12px; }
+    label { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; }
+    input[type=text], input[type=password], input[type=time], textarea {
+      width: 100%; background: var(--card2); border: 1px solid var(--border); color: var(--ink);
+      border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; }
+    textarea { min-height: 84px; resize: vertical; }
+    input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    .ltr { direction: ltr; text-align: left; }
+    button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--border); }
+    .btn { background: var(--accent); color: #032530; font-weight: 700; padding: 11px 18px; border: 0; font-size: 14.5px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .ghost { background: transparent; color: var(--muted); padding: 7px 12px; font-size: 12.5px; }
+    .ghost:hover { color: var(--ink); }
+    .tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+    .tabs button { background: var(--card2); color: var(--muted); padding: 6px 14px; font-size: 13px; font-weight: 700; }
+    .tabs button.active { color: var(--accent); border-color: var(--accent); }
+    .tabs .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-inline-start: 6px; vertical-align: middle; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chips button { background: var(--card2); color: var(--ink); padding: 4px 10px; font-size: 12px; }
+    .chips button:hover { border-color: var(--accent); }
+    .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+    .row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+    .row > * { flex: 1; min-width: 180px; }
+    .preview { background: #f2f4f5; color: #1b1b1b; border-radius: 14px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; }
+    .preview img { width: 26px; height: 26px; border-radius: 7px; }
+    .preview .app { font-size: 11.5px; color: #5f6368; }
+    .preview .t { font-weight: 700; font-size: 14px; margin-top: 2px; }
+    .preview .b { font-size: 13.5px; color: #333; white-space: pre-wrap; }
+    .status { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 13.5px; display: none; }
+    .status.show { display: block; }
+    .status.info { background: rgba(6,182,212,.12); color: var(--ink); }
+    .status.ok { background: rgba(52,211,153,.14); color: var(--ok); }
+    .status.bad { background: rgba(248,113,113,.14); color: var(--bad); }
+    .status a { color: inherit; text-decoration: underline; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    td, th { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: start; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; }
+    .pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; }
+    .pill.ok { background: rgba(52,211,153,.15); color: var(--ok); }
+    .pill.bad { background: rgba(248,113,113,.15); color: var(--bad); }
+    .pill.run { background: rgba(251,191,36,.15); color: var(--warn); }
+    ol { padding-inline-start: 20px; margin: 6px 0; font-size: 13px; }
+    a { color: var(--accent); }
+    [hidden] { display: none !important; }
+    dialog { background: var(--card); color: var(--ink); border: 1px solid var(--border); border-radius: 16px; padding: 20px; max-width: 420px; }
+    dialog::backdrop { background: rgba(0,0,0,.6); }
+    dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="../icons/Icon-192.png" alt="">
+    <div>
+      <h1>إرسال إشعار للمستخدمين</h1>
+      <div class="sub">منظمك الذكي · يصل لكل الأجهزة المشتركة (نسخة الموقع ونسخة Play)</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="ghost" id="logoutBtn" hidden>نسيان المفتاح</button>
+  </header>
+
+  <!-- إعداد المفتاح، مرة واحدة على كل جهاز -->
+  <section id="setup" hidden>
+    <h2>🔑 ربط اللوحة بحسابك على GitHub (مرة واحدة)</h2>
+    <p class="hint" style="margin-top:0">الإرسال يتم عبر أداة الإشعارات الموجودة في مستودع الموقع. تحتاج مفتاحًا شخصيًا يسمح بتشغيلها فقط:</p>
+    <ol>
+      <li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">إنشاء مفتاح جديد (Fine-grained token)</a>.</li>
+      <li>Token name: <b class="ltr">smart-organizer-notify</b> · Expiration: سنة واحدة.</li>
+      <li>Repository access: <b>Only select repositories</b> ← <b class="ltr">smart-organizer-web</b>.</li>
+      <li>Permissions ← Repository permissions ← <b>Actions: Read and write</b> (ولا شيء غيرها).</li>
+      <li>Generate token، ثم انسخه والصقه هنا.</li>
+    </ol>
+    <label for="tokenInput">المفتاح</label>
+    <input type="password" id="tokenInput" class="ltr" placeholder="github_pat_..." autocomplete="off">
+    <p class="hint">يُحفَظ في هذا المتصفح فقط، ولا يُرسَل إلا إلى GitHub.</p>
+    <div style="margin-top:12px"><button class="btn" id="saveTokenBtn">حفظ والتحقق</button></div>
+    <div class="status" id="setupStatus"></div>
+  </section>
+
+  <div id="main" hidden>
+    <section>
+      <h2>✍️ نص الإشعار</h2>
+      <div class="tabs" id="langTabs">
+        <button data-lang="ar" class="active">العربية</button>
+        <button data-lang="fr">Français</button>
+        <button data-lang="en">English</button>
+      </div>
+      <div data-pane="ar">
+        <label for="title_ar">العنوان (مطلوب)</label>
+        <input type="text" id="title_ar" maxlength="120">
+        <label for="body_ar">النص (مطلوب)</label>
+        <textarea id="body_ar" maxlength="600"></textarea>
+      </div>
+      <div data-pane="fr" hidden>
+        <label for="title_fr">Titre (facultatif)</label>
+        <input type="text" id="title_fr" class="ltr" maxlength="120">
+        <label for="body_fr">Texte (facultatif)</label>
+        <textarea id="body_fr" class="ltr" maxlength="600"></textarea>
+      </div>
+      <div data-pane="en" hidden>
+        <label for="title_en">Title (optional)</label>
+        <input type="text" id="title_en" class="ltr" maxlength="120">
+        <label for="body_en">Text (optional)</label>
+        <textarea id="body_en" class="ltr" maxlength="600"></textarea>
+      </div>
+      <p class="hint">إن تركت الفرنسية أو الإنجليزية فارغة، يصل النص العربي لمستخدمي تلك اللغة.</p>
+      <div class="chips" id="chips">
+        <button data-insert="{name}">{name} اسم المستخدم</button>
+        <button data-insert="{city}">{city} مدينته</button>
+        <button data-insert="{temp}">{temp} الحرارة الآن</button>
+        <button data-insert="{temp_tomorrow}">{temp_tomorrow} أعلى حرارة غدًا</button>
+        <button data-insert="{temp_tomorrow_min}">{temp_tomorrow_min} أدنى حرارة غدًا</button>
+        <button data-insert="{temp_tomorrow_range}">{temp_tomorrow_range} حرارة الغد (أدنى-أعلى)</button>
+      </div>
+      <p class="hint">هذه الرموز يستبدلها تطبيق كل مستخدم ببياناته هو. مثال: «{name} لا تنس قيام الليل».</p>
+    </section>
+
+    <section>
+      <h2>⏰ وقت الوصول</h2>
+      <div class="row">
+        <div>
+          <label for="time">الساعة بتوقيت كل مستخدم (اختياري)</label>
+          <input type="time" id="time" class="ltr">
+        </div>
+        <div><button class="ghost" id="clearTime" type="button">فوراً (مسح الوقت)</button></div>
+      </div>
+      <p class="hint">فارغ = يصل فورًا. مع وقت: كل جوال يعرضه في تلك الساعة بتوقيته المحلي (اليوم، أو غدًا إن فاتت).</p>
+    </section>
+
+    <section>
+      <h2>👁️ معاينة</h2>
+      <div class="preview">
+        <img src="../icons/Icon-192.png" alt="">
+        <div>
+          <div class="app">منظمك الذكي · <span id="pvWhen">الآن</span></div>
+          <div class="t" id="pvTitle">العنوان</div>
+          <div class="b" id="pvBody">النص</div>
+        </div>
+      </div>
+      <p class="hint">المعاينة تعرض «{name}» كـ «ياسر» و«{city}» كـ «مكة المكرمة» للتوضيح فقط.</p>
+      <div style="margin-top:14px"><button class="btn" id="sendBtn">إرسال لكل المستخدمين</button></div>
+      <div class="status" id="sendStatus"></div>
+    </section>
+
+    <section>
+      <h2>🕘 آخر الإرسالات</h2>
+      <table>
+        <thead><tr><th>التاريخ</th><th>الحالة</th><th></th></tr></thead>
+        <tbody id="history"><tr><td colspan="3" class="hint">…</td></tr></tbody>
+      </table>
+    </section>
+  </div>
+</div>
+
+<dialog id="confirmDlg">
+  <div style="font-weight:700;margin-bottom:8px">إرسال الإشعار؟</div>
+  <div id="confirmText" style="font-size:13.5px"></div>
+  <div class="actions">
+    <button class="ghost" value="cancel" id="confirmNo">إلغاء</button>
+    <button class="btn" id="confirmYes">نعم، أرسل</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  var REPO = 'yasserbousfiha-creator/smart-organizer-web';
+  var WORKFLOW = 'send-broadcast.yml';
+  var API = 'https://api.github.com/repos/' + REPO + '/actions/workflows/' + WORKFLOW;
+  var TOKEN_KEY = 'so_notify_gh_token';
+  var $ = function (id) { return document.getElementById(id); };
+
+  function token() { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
+  function gh(url, opts) {
+    opts = opts || {};
+    opts.headers = Object.assign({
+      'Authorization': 'Bearer ' + token(),
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    }, opts.headers || {});
+    return fetch(url, opts);
+  }
+  function setStatus(el, kind, html) { el.className = 'status show ' + kind; el.innerHTML = html; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function fmtDate(iso) {
+    var d = new Date(iso);
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    return two(d.getDate()) + '/' + two(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + two(d.getHours()) + ':' + two(d.getMinutes());
+  }
+
+  // ---------- المفتاح ----------
+  function showScreen() {
+    var has = !!token();
+    $('setup').hidden = has;
+    $('main').hidden = !has;
+    $('logoutBtn').hidden = !has;
+    if (has) loadHistory();
+  }
+  $('saveTokenBtn').addEventListener('click', function () {
+    var t = $('tokenInput').value.trim();
+    if (!t) return;
+    try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+    setStatus($('setupStatus'), 'info', 'جارٍ التحقق…');
+    gh(API).then(function (r) {
+      if (r.ok) { $('tokenInput').value = ''; showScreen(); return; }
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      setStatus($('setupStatus'), 'bad', r.status === 401
+        ? 'المفتاح غير صحيح أو منتهي.'
+        : 'المفتاح لا يملك صلاحية على مستودع smart-organizer-web (HTTP ' + r.status + '). راجع الخطوتين 3 و4.');
+    }).catch(function () {
+      try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+      setStatus($('setupStatus'), 'bad', 'تعذّر الاتصال بـ GitHub. تحقق من الإنترنت.');
+    });
+  });
+  $('logoutBtn').addEventListener('click', function () {
+    if (!confirm('نسيان المفتاح من هذا المتصفح؟')) return;
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    showScreen();
+  });
+
+  // ---------- اللغات والرموز ----------
+  var lastField = $('body_ar');
+  document.querySelectorAll('#langTabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var lang = b.getAttribute('data-lang');
+      document.querySelectorAll('#langTabs button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      document.querySelectorAll('[data-pane]').forEach(function (p) { p.hidden = p.getAttribute('data-pane') !== lang; });
+      lastField = $('body_' + lang);
+      updatePreview();
+    });
+  });
+  ['title_ar', 'body_ar', 'title_fr', 'body_fr', 'title_en', 'body_en'].forEach(function (id) {
+    $(id).addEventListener('focus', function () { lastField = $(id); });
+    $(id).addEventListener('input', updatePreview);
+  });
+  document.querySelectorAll('#chips button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = lastField, ins = b.getAttribute('data-insert');
+      var s = f.selectionStart != null ? f.selectionStart : f.value.length;
+      var e = f.selectionEnd != null ? f.selectionEnd : f.value.length;
+      f.value = f.value.slice(0, s) + ins + f.value.slice(e);
+      f.focus();
+      f.selectionStart = f.selectionEnd = s + ins.length;
+      updatePreview();
+    });
+  });
+  $('time').addEventListener('input', updatePreview);
+  $('clearTime').addEventListener('click', function () { $('time').value = ''; updatePreview(); });
+
+  function currentLang() {
+    var a = document.querySelector('#langTabs button.active');
+    return a ? a.getAttribute('data-lang') : 'ar';
+  }
+  function sample(s) {
+    return s.replace(/\{name\}/g, 'ياسر').replace(/\{city\}/g, 'مكة المكرمة').replace(/\{temp\}/g, '31')
+      .replace(/\{temp_tomorrow\}/g, '38').replace(/\{temp_tomorrow_min\}/g, '24').replace(/\{temp_tomorrow_range\}/g, '24-38');
+  }
+  function updatePreview() {
+    var lang = currentLang();
+    var t = $('title_' + lang).value.trim() || $('title_ar').value.trim();
+    var b = $('body_' + lang).value.trim() || $('body_ar').value.trim();
+    $('pvTitle').textContent = t ? sample(t) : 'العنوان';
+    $('pvBody').textContent = b ? sample(b) : 'النص';
+    $('pvWhen').textContent = $('time').value ? $('time').value : 'الآن';
+    ['fr', 'en'].forEach(function (l) {
+      var btn = document.querySelector('#langTabs button[data-lang="' + l + '"]');
+      var filled = $('title_' + l).value.trim() || $('body_' + l).value.trim();
+      btn.innerHTML = (l === 'fr' ? 'Français' : 'English') + (filled ? '<span class="dot"></span>' : '');
+    });
+  }
+
+  // ---------- الإرسال ----------
+  function collect() {
+    var v = function (id) { return $(id).value.trim(); };
+    var inputs = { title_ar: v('title_ar'), body_ar: v('body_ar') };
+    ['title_fr', 'body_fr', 'title_en', 'body_en'].forEach(function (k) { if (v(k)) inputs[k] = v(k); });
+    if (v('time')) inputs.time = v('time');
+    return inputs;
+  }
+  $('sendBtn').addEventListener('click', function () {
+    var inputs = collect();
+    if (!inputs.title_ar || !inputs.body_ar) {
+      setStatus($('sendStatus'), 'bad', 'العنوان والنص بالعربية مطلوبان.');
+      return;
+    }
+    if ((inputs.title_fr && !inputs.body_fr) || (!inputs.title_fr && inputs.body_fr) ||
+        (inputs.title_en && !inputs.body_en) || (!inputs.title_en && inputs.body_en)) {
+      setStatus($('sendStatus'), 'bad', 'أكمل العنوان والنص معًا في الفرنسية أو الإنجليزية، أو اتركهما فارغين.');
+      return;
+    }
+    $('confirmText').innerHTML = 'سيصل إلى <b>كل مستخدمي التطبيق</b> ' +
+      (inputs.time ? 'في الساعة <b>' + esc(inputs.time) + '</b> بتوقيت كل مستخدم' : '<b>فورًا</b>') +
+      '.<br>لا يمكن التراجع بعد الإرسال.<br><br><b>' + esc(sample(inputs.title_ar)) + '</b><br>' + esc(sample(inputs.body_ar));
+    $('confirmDlg').showModal();
+  });
+  $('confirmNo').addEventListener('click', function () { $('confirmDlg').close(); });
+  $('confirmYes').addEventListener('click', function () {
+    $('confirmDlg').close();
+    send(collect());
+  });
+
+  function send(inputs) {
+    var btn = $('sendBtn');
+    btn.disabled = true;
+    var started = Date.now();
+    setStatus($('sendStatus'), 'info', '⏳ جارٍ تشغيل أداة الإرسال…');
+    gh(API + '/dispatches', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: 'main', inputs: inputs })
+    }).then(function (r) {
+      if (r.status === 204) {
+        setStatus($('sendStatus'), 'info', '⏳ أداة الإرسال تعمل الآن، تستغرق عادة أقل من دقيقة…');
+        watch(started, 0);
+        return;
+      }
+      return r.text().then(function (t) {
+        btn.disabled = false;
+        setStatus($('sendStatus'), 'bad', '❌ رفض GitHub التشغيل (HTTP ' + r.status + '). ' +
+          (r.status === 401 || r.status === 403 ? 'المفتاح انتهى أو لا يملك صلاحية Actions: Read and write.' : esc(t.slice(0, 200))));
+      });
+    }).catch(function () {
+      btn.disabled = false;
+      setStatus($('sendStatus'), 'bad', '❌ تعذّر الاتصال بـ GitHub. لم يُرسَل شيء.');
+    });
+  }
+
+  // نتابع التشغيل الذي بدأ بعد ضغط الزر حتى ينتهي، ونعرض نتيجته.
+  function watch(started, tries) {
+    if (tries > 60) {
+      $('sendBtn').disabled = false;
+      setStatus($('sendStatus'), 'info', 'ما زال يعمل بعد 5 دقائق. راجع «آخر الإرسالات» بعد قليل.');
+      return;
+    }
+    setTimeout(function () {
+      gh(API + '/runs?event=workflow_dispatch&per_page=5').then(function (r) { return r.json(); }).then(function (d) {
+        var run = (d.workflow_runs || []).filter(function (x) { return new Date(x.created_at).getTime() >= started - 15000; })[0];
+        if (!run || run.status !== 'completed') { watch(started, tries + 1); return; }
+        $('sendBtn').disabled = false;
+        loadHistory();
+        if (run.conclusion === 'success') {
+          setStatus($('sendStatus'), 'ok', '✅ تم الإرسال لكل المستخدمين المشتركين.');
+        } else {
+          setStatus($('sendStatus'), 'bad', '❌ فشل الإرسال (' + esc(run.conclusion) + '). <a href="' + esc(run.html_url) + '" target="_blank" rel="noopener">تفاصيل الخطأ</a>');
+        }
+      }).catch(function () { watch(started, tries + 1); });
+    }, 5000);
+  }
+
+  function loadHistory() {
+    gh(API + '/runs?per_page=10').then(function (r) { return r.json(); }).then(function (d) {
+      var rows = (d.workflow_runs || []).map(function (x) {
+        var pill = x.status !== 'completed' ? '<span class="pill run">يعمل…</span>'
+          : x.conclusion === 'success' ? '<span class="pill ok">أُرسل</span>'
+          : '<span class="pill bad">فشل</span>';
+        return '<tr><td>' + fmtDate(x.created_at) + '</td><td>' + pill + '</td><td><a href="' + esc(x.html_url) + '" target="_blank" rel="noopener">السجل</a></td></tr>';
+      });
+      $('history').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="3" class="hint">لا توجد إرسالات بعد.</td></tr>';
+    }).catch(function () {
+      $('history').innerHTML = '<tr><td colspan="3" class="hint">تعذّر التحميل.</td></tr>';
+    });
+  }
+
+  updatePreview();
+  showScreen();
+})();
+</script>
+</body>
+</html>
