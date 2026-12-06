@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=76;
+const GAME_VERSION=77;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -10862,7 +10862,7 @@ function fzDrawFarm(q,f,W,Hh){const cam=Math.max(0,Math.min(FZW-W,F2.x-W*0.45));
   q.fillStyle='#c8a878';for(let x=2170;x<FZW-20;x+=34){q.fillRect(x,FY-34,6,34)}q.fillRect(2170,FY-28,FZW-2190,4);q.fillRect(2170,FY-14,FZW-2190,4)}
  else{fzEmoji(q,'🚩',2150,FY,34);q.font='bold 14px Tajawal,sans-serif';q.fillStyle='#fff';q.textAlign='center';q.fillText('هنا الحظيرة',2150,FY-40)}
  fzAnimals(f);f.animals.forEach((a,i)=>{const A=ANIMALS.find(z=>z.id===a.k),m=F2.an[i];if(!A)return;const ready=(a.fed>0||!A.feed)&&fnow()-a.t>=A.P*MIN,hungry=A.feed&&a.fed<=0;
-  const bob=Math.abs(Math.sin(F2.t*8+i))*(m.vx?3:0),fly=A.id==='bees'?-30-Math.sin(F2.t*3+i)*10:0;if(A.id==='hen')fzHen(q,m.x,FY+6,m.face>0?1:-1,F2.t,!!m.vx,i);else fzEmoji(q,A.em,m.x,FY+6-bob+fly,A.id==='cow'?52:A.id==='bees'?24:40,m.face>0);
+  const bob=Math.abs(Math.sin(F2.t*8+i))*(m.vx?3:0),fly=A.id==='bees'?-30-Math.sin(F2.t*3+i)*10:0;if(A.id==='hen')fzHen(q,m.x,FY+6,m.face>0?1:-1,F2.t,!!m.vx,i);else fzEmoji(q,A.em,m.x,FY+6-bob+fly,(A.id==='cow'||A.id==='camel')?56:A.id==='bees'?24:40,m.face>0);
   if(ready)fzEmoji(q,PRODS[A.pr].em,m.x,FY-38+fly-Math.sin(F2.t*4)*3,22);else if(hungry)fzEmoji(q,'💭',m.x+14,FY-38,20)});
  fzHero(q);for(const p of F2.fx){q.globalAlpha=Math.max(0,Math.min(1,p.l));fzEmoji(q,p.e,p.x,p.y,24);q.globalAlpha=1}
  q.restore();return cam}
@@ -11202,6 +11202,41 @@ const HL72=homeListUI;homeListUI=function(){HL72();if(homeTab==='pets')admLockCa
  $('admGive').addEventListener('click',()=>give(false));$('admGiveMe').addEventListener('click',()=>give(true))})();
 window.__ADM72={admGrant,ADMG};
 
+// =============== v77: the camel, the farm worker, and the weather ===============
+// the camel: a farm animal (camel's milk), and a ride: to the cities of the desert it carries you faster than any car
+ANIMALS.push({id:'camel',n:'الجمل',em:'🐪',p:2500,P:8,pr:'cmilk',sell:1800,feed:true});
+PRODS.cmilk={n:'حليب الناقة',em:'🍼',v:240};
+FITEMS.push({id:'worker',n:'الخدام',em:'👨‍🌾',p:5000,d:'كيسقي، كيوكّل، كيجمع البيض والحليب، كيجني وكيعاود يزرع. حتى ملي ما تكونش فاللعبة'});
+const CAMEL={v:420,em:'🐪',n:'الجمل'};
+function hasCamel(){const f=farmGet();return f.animals.some(a=>a.k==='camel')&&!(f.dragon&&f.dragon.st==='adult')}
+let camelGo=0;
+const WS77=wSpeed;wSpeed=function(){if(camelGo)return CAMEL;const w=wGet();if(w.trip&&w.trip.camel)return CAMEL;return WS77()};
+const WG77=wGo;wGo=function(id){const b=cityOf(id);if(!(b.sc==='desert'&&hasCamel()))return WG77(id);camelGo=1;try{WG77(id)}finally{camelGo=0}const w=wGet();if(w.trip&&w.trip.to===id){w.trip.camel=1;wSet(w)}};
+// the weather: a new sky every 4 minutes, a day of 20 minutes (the same for everybody, it follows the clock)
+function wxNow(){const now=Date.now(),slot=Math.floor(now/240000);let h=Math.imul(slot,2654435761)>>>0;h=(h^(h>>>13))>>>0;h=Math.imul(h,1274126177)>>>0;const r=(h>>>8)%20;
+ const kind=r<5?'rain':r<7?'fog':r<10?'cloud':'sun',ph=(now/1200000)%1,day=Math.max(0,Math.min(1,0.5+Math.sin(ph*Math.PI*2)*1.4));return{kind,ph,day}}
+const WXN={rain:'🌧️ الشتا',fog:'🌫️ الضباب',cloud:'☁️ مغيّم',sun:'☀️ الشمس'};
+function wxLabel(){const w=wxNow();return(w.day<0.35?'🌙 الليل · ':'')+(w.day<0.35&&w.kind==='sun'?'✨ صافي':WXN[w.kind])}
+// the worker and the rain on the farm (every 2 seconds, even when the farm is closed; the worker catches up on the time away)
+function wkTick(){let f;try{f=fz()}catch(e){return}const now=fnow(),wx=wxNow();let ch=false;
+ if(wx.kind==='rain'){const el=Math.min(4000,now-(f.rainT||now));for(const p of f.plots){const sd=p&&p.s&&SEEDS.find(z=>z.id===p.s);if(!sd)continue;if(plotThirsty(p)){p.t0=now-sd.T*MIN*p.w/sd.w;p.w++;ch=true}else if(plotProg(p)<1&&el>0){p.t0-=el*0.5;ch=true}}f.rainT=now;ch=true}else if(f.rainT){delete f.rainT;ch=true}
+ if(f.items.worker){const W=f.wk||(f.wk={t:now,log:{}});let n=Math.min(400,Math.floor((now-W.t)/10000));if(n>0){W.t+=n*10000;ch=true;const add=k=>W.log[k]=(W.log[k]||0)+1;
+  while(n-->0){let did=false;
+   for(let i=0;i<f.plots.length&&!did;i++){const pl=f.plots[i];if(pl&&pl.s&&plotProg(pl)>=1){const sd=pl.s;f.inv[sd]=(f.inv[sd]||0)+1;add(sd);if(Math.random()<0.5)f.seeds[sd]=(f.seeds[sd]||0)+1;if((f.seeds[sd]||0)>0){f.seeds[sd]--;f.plots[i]={s:sd,t0:now,w:0}}else f.plots[i]={s:null};did=true}}
+   if(!did)for(const a of f.animals){const A=ANIMALS.find(z=>z.id===a.k);if(A&&(a.fed>0||!A.feed)&&now-a.t>=A.P*MIN){f.inv[A.pr]=(f.inv[A.pr]||0)+1;add(A.pr);if(A.feed)a.fed--;a.t=now;did=true;break}}
+   if(!did&&f.feed>0)for(const a of f.animals){const A=ANIMALS.find(z=>z.id===a.k);if(A&&A.feed&&a.fed<=0){a.t=now;a.fed++;f.feed--;add('feed');did=true;break}}
+   if(!did&&f.water>0)for(const pl of f.plots){const sd=pl&&pl.s&&SEEDS.find(z=>z.id===pl.s);if(sd&&plotThirsty(pl)){pl.t0=now-sd.T*MIN*pl.w/sd.w;pl.w++;f.water--;add('water');did=true;break}}
+   if(!did){W.t=now;break}}}}
+ if(ch)farmSet(f);
+ // a word when the sky changes, if the farm or the map is open
+ const k=wx.kind+(wx.day<0.35?'n':'d');if(WXK.k&&WXK.k!==k){const fs2=$('farmScr'),ms=$('mapScr');if((fs2&&!fs2.hidden)||(ms&&!ms.hidden)){const nt=wx.day<0.35;
+   toast(WXK.k.slice(-1)!==k.slice(-1)?(nt?'🌙 طاح الليل':'🌅 صباح الخير! طلع النهار'):wx.kind==='rain'?'🌧️ الشتا! الزرع كيتسقى بوحدو وكيكبر بالزربة':wx.kind==='fog'?'🌫️ طلع الضباب':wx.kind==='cloud'?'☁️ تغيّم الجو':'☀️ طلعات الشمس',2400)}}WXK.k=k}
+const WXK={k:null};setInterval(wkTick,2000);setTimeout(wkTick,1500);
+function wkReport(){const f=fz(),W=f.wk;if(!f.items.worker||!W||!W.log)return;const ks=Object.keys(W.log);if(!ks.length)return;
+ const em=k=>k==='feed'?'🌽':k==='water'?'💧':(PRODS[k]||{em:'?'}).em;toast('👨‍🌾 الخدام خدم: '+ks.map(k=>em(k)+'×'+W.log[k]).join(' '),3200);W.log={};farmSet(f)}
+const FO77=farmOpen;farmOpen=function(){FO77();setTimeout(()=>{try{wkTick();wkReport()}catch(e){}},300)};
+{const tf=$('topFarm');if(tf)tf.addEventListener('click',()=>setTimeout(()=>{try{wkTick();wkReport()}catch(e){}},300))}
+
 // =============== v60: the full match. Football 4 against 4 seen from the side: ◀ ▶ run, ▲ jump (and head the ball), ✸ shoot.
 // Ten matches against the teams of Africa, and online one against one (each with two players run by the computer) ===============
 const FOOTS=PTEAMS.map((t,i)=>({name:'المغرب ضد '+t[0],team:t[0],c1:t[1],c2:t[2],d:i/9,hype:i===9?'الفينال! 4 دقايق والكاس':'ماتش كامل: 4 ضد 4، 4 دقايق',
@@ -11428,7 +11463,7 @@ function wTick(now){requestAnimationFrame(wTick);const s=$('mapScr');if(!s||s.hi
  const w=wGet(),loc=wLoc(w),c=$('mapCv'),q=c.getContext('2d');q.setTransform(1,0,0,1,0,0);
  if(loc==='city'){const want=(K.r||WM.hold>0?1:0)-(K.l||WM.hold<0?1:0);let mv=0;if(want){mv=want;WM.tx=null}else if(WM.tx!=null){const d=WM.tx-WM.x;if(Math.abs(d)<5)WM.tx=null;else mv=Math.sign(d)}if(mv){WM.face=mv;WM.x=Math.max(30,Math.min(1570,WM.x+mv*230*dt))}WM.run=!!mv;
   wDrawCity(q,w,c.width,c.height);wChan(w.city)}else{WM.view=wDrawMap(q,w,c.width,c.height);wChan(null)}
- const nr=loc==='city'?wNear(w):null,d=$('mapDo');d.disabled=!nr;d.textContent=nr?nr.b:loc==='trip'?'🚗 فالطريق...':'ضغط على مدينة فالخريطة';$('mapMv').style.visibility=loc==='city'?'visible':'hidden';
+ const nr=loc==='city'?wNear(w):null,d=$('mapDo');d.disabled=!nr;d.textContent=nr?nr.b:loc==='trip'?wSpeed().em+' فالطريق...':'ضغط على مدينة فالخريطة';$('mapMv').style.visibility=loc==='city'?'visible':'hidden';
  setText('mapCash',String(cashGet()));setText('mapStamps',Object.keys(w.stamps).length+'/'+CITIES.length);
  if(WM.ch&&performance.now()-WM.lastSend>150){WM.lastSend=performance.now();WM.ch.send({type:'broadcast',event:'wp',payload:{i:myId(),n:myName(),h:curHero().id,x:Math.round(WM.x),f:WM.face}})}}
 requestAnimationFrame(wTick);
@@ -11612,6 +11647,14 @@ function f3Animal(par,k,i){const g=GR(par),P={g,legs:[],k};
   const hd=GR(g,0.38,0.78,0);P.head=hd;const sk=SP(hd,F,0.03,-0.03,0,0.1,0.075,0.07);sk.rotation.z=-0.35;SP(hd,W,-0.03,0.06,0,0.075,0.05,0.07);
   for(const sd of [-1,1]){const er=SP(hd,F,-0.02,0.0,sd*0.1,0.06,0.022,0.028);er.rotation.x=sd*0.4;SP(hd,'#e8e0c8',0.06,0.02,sd*0.055,0.014);SP(hd,'#1d1420',0.068,0.02,sd*0.062,0.007)}
   SP(g,W,-0.3,0.68,0,0.06);P.h=1.12}
+ else if(k==='camel'){const c='#c89a62',dk='#9a7044',ft='#6a4a2a';
+  for(const x of [-0.5,0.5])for(const z of [-0.2,0.2])aLeg(P,g,c,ft,x,z,1.05,0.06);
+  RB(g,c,1.45,0.55,0.6,0,1.0,0,0.25);SP(g,c,-0.05,1.55,0,0.42,0.38,0.28);SP(g,'#c8282c',-0.05,1.74,0,0.36,0.2,0.31);
+  for(const sd of [-1,1]){B(g,'#f2c040',0.72,0.1,0.02,-0.05,1.3,sd*0.31);for(let k2=0;k2<4;k2++)SP(g,'#1f7a5a',-0.32+k2*0.18,1.27,sd*0.32,0.03)}
+  const nk=mesh('cyl:0.75',c,0.85,1.65,0,0.13,0.62,0.13,g);nk.rotation.z=-0.73;
+  const hd=GR(g,1.08,1.92,0);P.head=hd;RB(hd,c,0.42,0.2,0.22,0.08,-0.1,0,0.08);SP(hd,c,0,0.02,0,0.14,0.13,0.13);SP(hd,dk,0.28,-0.05,0,0.05,0.06,0.09);
+  for(const sd of [-1,1]){SP(hd,'#1d1420',0.07,0.06,sd*0.11,0.025);SP(hd,c,-0.06,0.12,sd*0.09,0.03,0.05,0.025)}
+  const tl=mesh('cyl',c,-0.76,1.2,0,0.025,0.5,0.025,g);tl.rotation.z=-0.25;SP(g,dk,-0.82,0.95,0,0.04,0.08,0.04);P.h=2.25}
  else if(k==='cow'){const c='#f4efe6',dk='#1d1a18',pk='#eab0a8';
   for(const x of [-0.45,0.45])for(const z of [-0.19,0.19])aLeg(P,g,c,'#2a2420',x,z,0.62,0.055);
   RB(g,c,1.35,0.62,0.6,0,0.6,0,0.24);SP(g,c,0.42,0.95,0,0.24,0.2,0.27);
@@ -12179,9 +12222,10 @@ function m3MapFrame(q,w,W,Hh){if(!M3.map)m3MapBuild();const Z=M3.map,T=F3.T,K=M3
  const pk=loc==='trip'?a.id+'>'+b.id:null;if(pk!==Z.pk){Z.pk=pk;if(Z.path)Z.S.remove(Z.path);Z.path=null;if(pk){Z.path=GR(Z.S);const n=Math.max(2,Math.round(Math.hypot(b.x-a.x,b.y-a.y)*K/0.3));for(let k=0;k<=n;k++){const u=k/n;const d=SP(Z.path,'#fff2b0',(a.x+(b.x-a.x)*u)*K,TOP+0.03,(a.y+(b.y-a.y)*u)*K,0.04,0.02,0.04,GLOW('#a89040'));d.castShadow=false}}}
  // the traveller: the car (or the dragon) on a trip, the hero standing by the city otherwise
  const sp=wSpeed(),cc=curCar(),vs=sp.em+'|'+cc.id+'|'+cc.col+'|'+heroSig()+'|'+(loc==='trip');
- if(Z.vs!==vs){Z.vs=vs;if(Z.veh)Z.S.remove(Z.veh.root);const root=GR(Z.S);if(loc==='trip'){if(sp.em==='🐉'){const P=f3Dragon(root);P.g.scale.setScalar(0.75);Z.veh={root,dr:P}}else{const g=f3Car(root,cc,1);g.scale.setScalar(0.34);Z.veh={root,car:g}}}
+ if(Z.vs!==vs){Z.vs=vs;if(Z.veh)Z.S.remove(Z.veh.root);const root=GR(Z.S);if(loc==='trip'){if(sp.em==='🐪'){const P=f3Animal(root,'camel',0);P.g.scale.setScalar(0.42);const H=f3Person(P.g);H.g.position.set(-0.05,1.4,0);H.legs.forEach(l=>l.rotation.z=1.25);H.arms.forEach(a=>a.rotation.z=0.5);Z.veh={root,cm:P}}else if(sp.em==='🐉'){const P=f3Dragon(root);P.g.scale.setScalar(0.75);Z.veh={root,dr:P}}else{const g=f3Car(root,cc,1);g.scale.setScalar(0.34);Z.veh={root,car:g}}}
   else{Z.hs=null;const H=heroIn(Z,root);H.g.scale.setScalar(0.55);H.g.rotation.y=-0.45;const mk=CO(root,'#e8282c',0.1,0.24,0,0,0);mk.rotation.x=Math.PI;Z.veh={root,H,mk}}}
  const V=Z.veh;if(loc==='trip'){const yaw=Math.atan2(-(b.y-a.y),b.x-a.x);V.root.position.set(px*K,V.dr?TOP+1.3+Math.sin(t*3)*0.12:TOP+Math.abs(Math.sin(t*14))*0.015,py*K);V.root.rotation.y=yaw;
+  if(V.cm)V.cm.legs.forEach((l,k)=>l.rotation.z=Math.sin(t*7+[0,Math.PI,Math.PI,0][k])*0.45);
   if(V.dr)V.dr.wings.forEach((wg,k)=>wg.rotation.x=Math.sin(t*6)*0.55*(k?1:-1))}
  else{V.root.position.set(cur.x*K+0.3,TOP,cur.y*K+0.28);V.H.arms.forEach((am,k)=>am.rotation.z=Math.sin(t*1.5+k)*0.04);V.mk.position.set(0,1.3+Math.sin(t*4)*0.08,0);V.mk.rotation.y=t*2}
  m3Attach();show3(F3.R,Z.S,Z.cam);
@@ -12435,6 +12479,29 @@ function ftFrame3(){const f=FT;if(!FT3.S)ftBuild();const T=F3.T,now=performance.
 function gkDive(p,f){if(p.role!=='gk')return false;const b=f.ball;return Math.abs(b.x-p.x)<90&&b.y<FG-60}
 const DF75=drawFoot;drawFoot=function(){if(!F3.ok){f3Load();return DF75()}try{ftFrame3()}catch(e){console.error(e);F3.ok=false;F3.fail=9;DF75()}};
 window.__FT3=FT3;
+// ---- v77: the worker walks the farm and does the work; the sky of the farm, the street, the road and the map follows the weather ----
+const FB77=f3Build;f3Build=function(f){FB77(f);F3.wk=null;if((f.items||{}).worker){const H=f3Person(F3.dyn,{man:true,cl:'#3a6a9a',cl2:'#2a3a5a',cap:'#e8c040',beard:'#7a7a7a'});F3.wk={H,x:20,tx:null,wait:1,face:1}}};
+const FF77=f3Frame;f3Frame=function(q,f,W,Hh){const r=FF77(q,f,W,Hh);try{wk3(q,f,W,Hh)}catch(e){console.error(e)}return r};
+function wk3(q,f,W,Hh){const K2=F3.wk,now=performance.now(),dt=Math.min(0.05,(now-(F3.wkl||now))/1000),t=F3.t;F3.wkl=now;
+ // the sky in the corner
+ q.font='bold 15px Tajawal,sans-serif';q.textAlign='center';const sl=wxLabel(),sw=q.measureText(sl).width+16;q.fillStyle='rgba(12,9,24,.55)';q.fillRect(W-sw-10,52,sw,24);q.fillStyle='#e8e0f8';q.fillText(sl,W-10-sw/2,69);
+ if(!K2)return;const H=K2.H;
+ if(K2.tx==null&&K2.wait<=0){const spots=F3.plots.filter(p=>!p.sale).map(p=>p.x);if((f.items||{}).barn)spots.push(53.1,56,60);K2.tx=spots.length?spots[Math.random()*spots.length|0]+(Math.random()-0.5):20}
+ let run=false;if(K2.tx!=null){const d=K2.tx-K2.x;if(Math.abs(d)<0.1){K2.tx=null;K2.wait=2.5+Math.random()*2.5}else{run=true;K2.face=Math.sign(d);K2.x+=Math.sign(d)*Math.min(Math.abs(d),1.4*dt)}}else K2.wait-=dt;
+ rig(H,K2.x,-0.15,run,K2.face,dt,t);if(!run){H.body.rotation.z=-0.45;H.arms.forEach((a,k)=>a.rotation.z=1.0+Math.sin(t*6+k)*0.3);H.g.rotation.y=-Math.PI/2+0.3}else H.body.rotation.z=0;
+ const p=proj(K2.x,2.15,-0.15,W,Hh);if(p){q.font='bold 13px Tajawal,sans-serif';const s='👨‍🌾 الخدام',w2=q.measureText(s).width+10;q.fillStyle='rgba(12,9,24,.5)';q.fillRect(p.x-w2/2,p.y-16,w2,20);q.fillStyle='#ffe27a';q.fillText(s,p.x,p.y-1)}}
+function wxApply(S,cam,rain){const T=F3.T,wx=wxNow(),U=S.userData;if(!U.wx0){const L=[];S.traverse(o=>{if(o.isLight)L.push([o,o.intensity])});U.wx0={bg:S.background&&S.background.isColor?S.background.clone():null,fog:S.fog?[S.fog.color.clone(),S.fog.near,S.fog.far]:null,L}}
+ const W0=U.wx0,night=1-wx.day,dim=wx.kind==='rain'?0.62:wx.kind==='cloud'?0.82:wx.kind==='fog'?0.8:1,k=(0.3+0.7*wx.day)*dim;
+ F3.R.toneMappingExposure=1.08*(0.22+0.78*k);for(const [o,i0] of W0.L)o.intensity=i0*Math.sqrt(k)*(o.isDirectionalLight?(0.25+0.75*wx.day)*(dim<0.9?0.6:1):1);
+ const grey=new T.Color('#7a8490'),nc=new T.Color('#0b1230');
+ if(W0.bg){const c=W0.bg.clone();if(dim<1)c.lerp(grey,Math.min(1,(1-dim)*1.6));c.lerp(nc,night*0.85);S.background=c}
+ if(W0.fog&&S.fog){const c=W0.fog[0].clone();if(dim<1)c.lerp(grey,Math.min(1,(1-dim)*1.6));c.lerp(nc,night*0.85);S.fog.color.copy(c);const fg=wx.kind==='fog';S.fog.near=fg?5:W0.fog[1]*(wx.kind==='rain'?0.6:1);S.fog.far=fg?38:W0.fog[2]*(wx.kind==='rain'?0.7:1)}
+ if(rain){let P=U.rain;if(!P&&wx.kind==='rain'){const n=1600,a=new Float32Array(n*6);for(let i=0;i<n;i++){const x=(Math.random()-0.5)*50,y=Math.random()*18,z=(Math.random()-0.5)*26;a.set([x,y,z,x+0.04,y+0.55,z],i*6)}const g2=new T.BufferGeometry();g2.setAttribute('position',new T.BufferAttribute(a,3));
+   P=U.rain=new T.LineSegments(g2,new T.LineBasicMaterial({color:'#dce8fa',transparent:true,opacity:0.55,depthWrite:false}));P.frustumCulled=false;S.add(P)}
+  if(P){P.visible=wx.kind==='rain';if(P.visible){P.position.set(cam.position.x,0,cam.position.z-12);const ps=P.geometry.attributes.position;for(let i=0;i<ps.count;i+=2){let y=ps.getY(i)-0.42;if(y<0)y+=18;ps.setY(i,y);ps.setY(i+1,y+0.55)}ps.needsUpdate=true}}}}
+setInterval(()=>{if(!F3.R||F3.R.wx77)return;F3.R.wx77=1;const r0=F3.R.render.bind(F3.R);F3.R.render=function(S,cam){let m=0;if(S===F3.S||(M3.st&&S===M3.st.S)||S===RD.S)m=2;else if(M3.map&&S===M3.map.S)m=1;
+ if(m){try{wxApply(S,cam,m===2)}catch(e){console.error(e)}}else F3.R.toneMappingExposure=1.08;return r0(S,cam)}},400);
+window.__WX={wxNow,wxApply};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
