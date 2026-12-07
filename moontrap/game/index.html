@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=89;
+const GAME_VERSION=90;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -6990,7 +6990,7 @@ function stepPlayer(dt){
  // the sea: under the water line Hammadi swims (slow sink, every press of jump is a stroke; near the top it leaps out)
  const sy=L.sea!=null?seaAt(P.x+P.w/2):null,wet=sy!=null&&P.y+P.h*0.55>sy;
  if(wet!==P.wet){if(wet||P.vy<-200)wsplash(P.x+P.w/2,sy,Math.min(1.3,Math.abs(P.vy)/600+0.25));P.wet=wet}
- P.vx+=(dir*SPEED*(P.sand?0.45:wet?0.75:1)*(L.war&&L.war.veh?L.war.veh.sp:xo('boots')?1.08:1)-P.vx)*Math.min(1,dt*(ice?1.6:wet?7:P.on?18:10));
+ P.vx+=(dir*SPEED*(P.sand?0.45:wet?0.75:1)*(L.war&&L.war.veh?L.war.veh.sp:(xo('boots')?1.08:1)*(L.war&&self.__admF||1))-P.vx)*Math.min(1,dt*(ice?1.6:wet?7:P.on?18:10));
  if(dir)P.face=dir;
  if(K.jp){P.buf=0.12;K.jp=false}
  P.buf-=dt;P.coy-=dt;P.stk-=dt;
@@ -13237,6 +13237,51 @@ function wGunSet(){const w=L.war;if(!w||!w.gun||!WR.gun||!WR.fl)return;const id=
  const RR=F3.R,old=new T.Vector2();RR.getSize(old);const ex=RR.toneMappingExposure;RR.toneMappingExposure=1.08;RR.setSize(180,120,false);RR.render(S,cam);const url=F3.cv.toDataURL('image/png');RR.setSize(old.x,old.y,false);RR.toneMappingExposure=ex;F3.w=0;return SHT[k]=url}}
 {const RS89=renderShop;renderShop=function(){RS89();if(!['gun','veh','pet'].includes(shopTab))return;if(!F3.ok){try{f3Load()}catch(e){}if(!WR.shw){WR.shw=1;const t0=Date.now(),iv=setInterval(()=>{if(F3.ok||Date.now()-t0>20000){clearInterval(iv);WR.shw=0;const l=$('shopList');if(F3.ok&&l&&l.offsetParent)renderShop()}},400)}return}if(shopTab!=='gun')return;const cards=document.querySelectorAll('#shopList .item');
  WEAPONS.forEach((it,i)=>{if(!cards[i])return;let u=null;try{u=shopThumb('gun',it.id)}catch(e){console.error(e)}if(!u)return;const pic=cards[i].querySelector('.pic');if(!pic)return;const im=new Image();im.src=u;im.className='pic veh';im.style.width='90px';im.style.height='60px';pic.replaceWith(im)})}}
+// ---- v90: four more things only the admin gives ----
+HATS.push({id:'admhat',name:'👑 طربوش الأدمن',desc:'ذهبي بالشرّابة الحمرا. ما كيتشراش',price:ADMX,pal:{r:'#f2c040',R:'#b8861c',k:'#e02040'},adm:1});
+ARMS.push({id:'admarm',name:'👑 درع الأدمن',desc:'كيحميك من 5 ضربات فكل ساحة، وكيرجع من بعد 6 ثواني. ما كيتشراش',price:ADMX,hits:5,regen:6,c:'#f2c040',c2:'#b8861c',adm:1});
+FITS.push({id:'admfit',name:'👑 جلابة الأدمن',desc:'جلابة ذهبية. ما كتتشراش',price:ADMX,pal:{w:'#f2c040',W:'#b8861c'},adm:1});
+TRAILS.push({id:'admtrl',name:'👑 أثر الأدمن',desc:'الذهب والنجوم موراك. ما كيتشراش',price:ADMX,cols:['#f2c040','#fff6c0','#e02040'],up:-40,adm:1});
+Object.assign(ADMIT,{admhat:1,admarm:1,admfit:1,admtrl:1});
+Object.assign(ADMG,{hat:['admhat','🎩 طربوش الأدمن'],arm:['admarm','🛡 درع الأدمن'],fit:['admfit','🥻 جلابة الأدمن'],trl:['admtrl','✨ أثر الأدمن']});
+{const sel=$('admItem');if(sel){const all=sel.querySelector('option[value=all]');for(const k of ['hat','arm','fit','trl']){const o=document.createElement('option');o.value=k;o.textContent=ADMG[k][1];sel.insertBefore(o,all)}}}
+{const RS90=renderShop;renderShop=function(){RS90();admLockCards($('shopList'),[].concat(HATS,ARMS,FITS,TRAILS).filter(x=>x.adm&&!owned(x.id)).map(x=>x.name))}}
+// ---- a message from the admin to one player: signed like the gifts, shown in a box on the player's screen ----
+function admMsgBox(txt){let b=$('admMsgBox');if(!b){b=document.createElement('div');b.id='admMsgBox';b.style.cssText='position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:9999;max-width:min(420px,88vw);background:#241c3a;border:2px solid #f2c040;border-radius:14px;padding:16px 18px;color:#fff6d8;font:bold 17px Tajawal,sans-serif;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.5)';document.body.appendChild(b)}
+ b.innerHTML='';const h=document.createElement('div');h.textContent='📩 رسالة من الأدمن 👑';h.style.cssText='color:#f2c040;margin-bottom:8px';const t=document.createElement('div');t.textContent=txt;t.style.cssText='white-space:pre-wrap;margin-bottom:12px;font-weight:normal';
+ const ok=document.createElement('button');ok.type='button';ok.className='cta sm';ok.textContent='واخا';ok.addEventListener('click',()=>{b.hidden=true});b.append(h,t,ok);b.hidden=false;sfx('chest')}
+{const AG90=admGrant;admGrant=function(g){if(typeof g==='string'&&g.startsWith('msg:')){admMsgBox(g.slice(4).slice(0,300));return['📩 رسالة']}return AG90(g)}}
+{const AN90=admGName;admGName=function(g){if(typeof g==='string'&&g.startsWith('msg:'))return'📩 «'+g.slice(4,40)+'»';return AN90(g)}}
+// ---- the admin's own game: switches, kept on this device, working only while the admin key is open, never in an online game ----
+const admT=()=>{try{return JSON.parse(wget('moontrap.admt','{}'))||{}}catch(e){return{}}};
+const admOn=k=>!!ADMK&&!!admT()[k]&&!NET.r;
+const admF=()=>{self.__admF=admOn('fast')?1.4:1};setInterval(admF,1000);
+{const WSH90=warShield;warShield=function(){if(admOn('god')&&L&&L.war&&P.y<=H-10){L.war.inv=Math.max(L.war.inv,0.6);return true}return WSH90()}}
+{const WI90=warInit;warInit=function(){WI90();if(admOn('dmg')&&L.war.gun)L.war.gun=Object.assign({},L.war.gun,{dmg:L.war.gun.dmg*3})}}
+(function(){const t=$('admTools');if(!t)return;const box=document.createElement('div');box.style.cssText='display:flex;flex-direction:column;gap:6px;margin-top:6px';
+ box.innerHTML='<small>📩 رسالة للـ ID اللي فوق:</small><div class="frow"><input id="admMsgT" maxlength="300" placeholder="كتب الرسالة" autocomplete="off"><button class="cta sm" id="admMsgGo" type="button">صيفط</button></div>'+
+  '<div class="row"><button class="sec sm" id="admOnl" type="button">👥 شكون متصل دابا</button></div><div id="admOnlL" style="display:flex;flex-wrap:wrap;gap:4px"></div>'+
+  '<small>🛠 أدوات الأدمن فاللعب ديالك (ماشي فالأونلاين):</small><div class="row" id="admSw" style="flex-wrap:wrap"></div>'+
+  '<div class="row" style="flex-wrap:wrap"><button class="sec sm" id="admUnl" type="button">🔓 حلّ كاع المراحل</button><button class="sec sm" id="admAllShop" type="button">🛍 كلشي فالحانوت ليا</button><button class="sec sm" id="admMaxUp" type="button">⬆ رقّي كلشي للآخر</button><button class="sec sm" id="admMeds" type="button">🏅 كاع الميداليات</button></div>';
+ t.insertBefore(box,$('admList'));
+ const SW=[['god','🛡 ما كنموتش فالحرب'],['dmg','💥 الضربة ×3'],['fast','⚡ السرعة ×1.4'],['skip','⏭ زر ربح المرحلة']];
+ const swUI=()=>{const a=admT(),r=$('admSw');r.innerHTML='';for(const [k,n] of SW){const b=document.createElement('button');b.type='button';b.className=a[k]?'cta sm':'sec sm';b.textContent=(a[k]?'✓ ':'')+n;
+   b.addEventListener('click',()=>{const x=admT();x[k]=!x[k];wset('moontrap.admt',JSON.stringify(x));admF();sfx('jump');swUI()});r.appendChild(b)}};swUI();
+ const need=()=>{if(!ADMK){toast('دخل كلمة السر ديال الأدمن',1600);return false}return true};
+ $('admMsgGo').addEventListener('click',async()=>{if(!need())return;const txt=($('admMsgT').value||'').trim(),id=normId($('admId').value);if(!txt){toast('كتب الرسالة',1400);return}if(id.length!==8){toast('كتب الـ ID ديال اللاعب فوق',1800);sfx('bonk');return}
+  if(id===myId()){admMsgBox(txt);return}try{await netConnect()}catch(e){toast('ما قدرتش نتصل',1600);return}await admOrder(id,0,'msg:'+txt);$('admMsgT').value='';toast(isOn(id)?'كتصيفط...':'غادي توصلو ملي يتصل',2000)});
+ $('admOnl').addEventListener('click',async()=>{if(!need())return;const l=$('admOnlL');l.textContent='كنقلّب...';try{await netConnect()}catch(e){l.textContent='ما قدرتش نتصل';return}
+  setTimeout(()=>{l.innerHTML='';const ids=Object.keys(NET.onl||{}).filter(id=>id!==myId()&&NET.onl[id]&&NET.onl[id].length);if(!ids.length){l.textContent='حتى واحد ما متصل دابا';return}
+   for(const id of ids.slice(0,40)){const n=(NET.onl[id][0]&&NET.onl[id][0].name)||'';const b=document.createElement('button');b.type='button';b.className='sec sm';b.textContent=(n||'لاعب')+' · '+fmtId(id);b.addEventListener('click',()=>{$('admId').value=fmtId(id);sfx('jump')});l.appendChild(b)}},1200)});
+ $('admUnl').addEventListener('click',()=>{if(!need())return;prog.unlocked=LEVELS.length-1;save();sfx('win');toast('🔓 تحلّو كاع المراحل ديال هاد اللعبة',1800)});
+ $('admAllShop').addEventListener('click',()=>{if(!need())return;let n=0;for(const x of [].concat(WEAPONS,HATS,VEHS,PETS,FITS,TRAILS,ARMS,EXTRAS))if(x&&x.price>0&&!x.adm&&!x.rep&&!owned(x.id)){own(x.id);n++}sfx('win');toast('🛍 زدت ليك '+n+' ديال الحوايج',1800)});
+ $('admMaxUp').addEventListener('click',()=>{if(!need())return;for(const x of WEAPONS)if(owned(x.id))wset('moontrap.up.gun.'+x.id,'3');for(const x of VEHS)if(owned(x.id)&&x.id!=='feet')wset('moontrap.up.veh.'+x.id,'3');sfx('win');toast('⬆ كلشي مرقّي للآخر ★★★',1800)});
+ $('admMeds').addEventListener('click',()=>{if(!need())return;for(const m of MEDS)medGive(m.id)})})();
+// the skip button, in the corner, while the admin plays
+(function(){const b=document.createElement('button');b.type='button';b.id='admSkip';b.textContent='⏭ ربح';b.hidden=true;b.style.cssText='position:fixed;left:10px;bottom:10px;z-index:60;padding:8px 12px;border-radius:10px;border:2px solid #f2c040;background:#241c3a;color:#f2c040;font:bold 15px Tajawal,sans-serif';document.body.appendChild(b);
+ b.addEventListener('click',e=>{e.stopPropagation();if(!admOn('skip')||!L)return;sfx('win');if(state==='race'&&RACE){RACE.t=Math.max(RACE.t,RACE.T+2);RACE.sp=0;return}if(state!=='play')return;
+  if(L.war){L.war.pend=0;L.timers.length=0;L.zones.length=0;for(const f of L.saws.slice())if(f.kind==='foe'&&f.cnt&&!f.dead&&!f.dying)killFoe(f)}else winLevel()});
+ setInterval(()=>{b.hidden=!(admOn('skip')&&L&&(state==='play'||state==='race'))},400)})();
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
