@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=86;
+const GAME_VERSION=87;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13016,7 +13016,7 @@ function r3Jeep(S){const pc=GR(S),wh=[];pc.userData.wh=wh;
  for(const x of [-0.92,0.92])B(pc,'#4a4a4a',0.08,1.0,0.08,x,1.2,0.95);B(pc,'#4a4a4a',1.92,0.08,0.08,0,2.2,0.95);
  B(pc,'#3a2a1a',0.75,0.25,0.7,-0.45,1.15,0.3);B(pc,'#3a2a1a',0.75,0.4,0.15,-0.45,1.3,0.62);B(pc,'#3a2a1a',0.75,0.25,0.7,0.45,1.15,0.3);B(pc,'#3a2a1a',0.75,0.4,0.15,0.45,1.3,0.62);
  const stw=mesh('tor','#2a2a2e',-0.45,1.75,-0.35,0.22,0.22,0.22,pc);stw.rotation.x=-0.5;
- const H=f3Person(pc);H.g.scale.setScalar(0.92);H.g.position.set(-0.45,0.5,0.25);H.g.rotation.y=Math.PI/2;seat(H);H.arms.forEach(a=>a.rotation.z=-1.25);pc.userData.H=H;
+ const H=f3Person(pc);H.g.scale.setScalar(0.92);H.g.position.set(-0.45,0.5,0.25);H.g.rotation.y=Math.PI/2;seat(H);H.arms.forEach(a=>a.rotation.z=1.15);pc.userData.H=H;
  return pc}
 // the dust behind the wheels (the snow falls in the cold chapter)
 function r3Dust(R,dt,jx,hh){const S=RW3.S;if(!RW3.du){RW3.du=[];const c=R.ch===1?'#e8eef4':R.ch===0||R.ch===2?'#d8b888':'#b8b0a4';for(let k=0;k<36;k++){const m=SP(S,c,0,-5,0,0.3,0.3,0.3,{transparent:true,opacity:0});m.castShadow=false;m.material=m.material.clone();RW3.du.push({m,l:0})}RW3.dk=0;
