@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=85;
+const GAME_VERSION=86;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -12736,7 +12736,7 @@ function war3Frame(cX,cY,k){if(WR.L!==L||!WR.S)w3Build();const T=F3.T,now=perfor
  if(!WR.heroOK)drawPlayer();else{if(NET.r&&NET.r.war)netDrawShots();goldDraw();wTags()}
  drawWar();if(L.sea!=null){if(!L.uw)drawSeaFront();drawBreath()}if(L.sand.length)drawSand();
  for(const p2 of parts){cx.globalAlpha=Math.max(0,Math.min(1,p2.l*2));cx.fillStyle=p2.col;cx.fillRect(p2.x|0,p2.y|0,p2.sz,p2.sz)}cx.globalAlpha=1;
- if(fez&&fez.y<H+40){cx.save();cx.translate(fez.x,fez.y);cx.rotate(fez.rot);cx.drawImage(SPR.fez,-12,-4,24,8);cx.restore()}
+ if(!WR.fz3&&fez&&fez.y<H+40){cx.save();cx.translate(fez.x,fez.y);cx.rotate(fez.rot);cx.drawImage(SPR.fez,-12,-4,24,8);cx.restore()}
  cx.setTransform(1,0,0,1,0,0);if(L.dark||L.flash)drawDark(cX,cY,k);if(vig)cx.drawImage(vig,0,0);
  if(wipe>0){cx.fillStyle='rgba(10,8,6,'+Math.min(1,wipe)+')';cx.fillRect(0,0,cv.width,cv.height)}RC.drawn=true}
 const RN80=render;render=function(){if(war3On()&&bgCanvas){const k=DPR*Z,sx=shake?(Math.random()-0.5)*shake:0,sy=shake?(Math.random()-0.5)*shake:0,cX=Math.round((camX+sx)*k)/k,cY=Math.round((camY+sy)*k)/k;
@@ -12993,17 +12993,59 @@ function wPet3(t,dt){const w=L.war,p=w&&w.pet;
  if(p.id==='drone'){M.rot.forEach((r,k)=>r.rotation.y=t*40+k);M.led.visible=((t*3)|0)%2===0;M.gun.visible=p.fl>0;g.rotation.z=0}
  else if(p.id==='parrot'){M.legs.forEach((w2,k)=>w2.rotation.x=Math.sin(t*24)*0.7*(k?1:-1))}
  else{const sw=p.mv?Math.sin(p.t*22)*0.7:0;M.legs.forEach((l,k)=>l.rotation.z=(k%2?1:-1)*sw*(k<2?1:-1));g.rotation.z=p.on===false?0.25*-1:0}
- if(M.head)M.head.position.x=M.h0+(p.bite>0?0.08:0)}
+ if(M.head)M.head.position.x=M.h0+(p.bite>0?0.08:0);
+ if(w.open){if(!WR.petWin)WR.petWin=t;const u=t-WR.petWin;if(u<2.4){g.position.y+=Math.abs(Math.sin(u*8))*0.8;g.rotation.y+=Math.sin(u*Math.PI/1.2)*Math.PI}}else WR.petWin=0}
 // ---- v85: the fallen of the war stay 3D: the same soldier (or dog...) flies off spinning, then shrinks away ----
-function wCorpse3(){if(WR.cpS!==WR.S){WR.cp=new Map();WR.cpS=WR.S}const seen=new Set();
+function wCorpse3(){{const n=performance.now();WR.cpdt=(n-(WR.cpl||n))/1000;WR.cpl=n}if(WR.cpS!==WR.S){WR.cp=new Map();WR.cpS=WR.S}const seen=new Set();
  for(const c of L.saws){if(c.kind!=='corpse'||!c.src||c.dead)continue;const f=c.src;if(!(W3H[f.type]||f.type==='dog'||f.type==='fbat'))continue;seen.add(c);let C=WR.cp.get(c);
   if(!C){let M2;try{M2=wFoeModel(f)}catch(e){continue}const pv=GR(WR.S);pv.add(M2.g);M2.g.position.set(0,-14*WSC,0);
    if(M2.k==='man'){M2.g.rotation.y=(c.face||-1)>0?-0.3:Math.PI+0.3;if(M2.arms){M2.arms[0].rotation.z=2.4;M2.arms[1].rotation.z=-0.6}if(M2.legs){M2.legs[0].rotation.z=0.5;M2.legs[1].rotation.z=-0.4}}
-   else{M2.g.rotation.y=0;M2.g.scale.x*=(c.face||-1)>0?1:-1}C={pv,M2};WR.cp.set(c,C)}
+   else{M2.g.rotation.y=0;M2.g.scale.x*=(c.face||-1)>0?1:-1}C={pv,M2};if(M2.k==='man'&&M2.body){const hl=M2.body.children.find(m=>m.isMesh&&Math.abs(m.position.y-1.7)<0.05&&Math.abs(m.position.x)<0.05);if(hl){hl.visible=false;const fh=hl.clone();fh.visible=true;WR.S.add(fh);C.h={m:fh,x:c.x,y:c.y-30,vx:(c.vx||0)*0.5+(Math.random()-0.5)*90,vy:-560,r:0}}}WR.cp.set(c,C)}
+  if(C.h){const h=C.h,dt2=Math.min(0.05,WR.cpdt||0.016);h.vy+=1500*dt2;h.x+=h.vx*dt2;h.y+=h.vy*dt2;h.r+=dt2*12;h.m.position.set(wX(h.x),wY(h.y),-0.2);h.m.rotation.set(0,0,-h.r)}
   C.pv.position.set(wX(c.x),wY(c.y-14),-0.3);C.pv.rotation.z=-(c.rot||0);C.pv.scale.setScalar(Math.max(0.01,Math.min(1,(2-c.t)*2)))}
- for(const [c,C] of WR.cp)if(!seen.has(c)){WR.S.remove(C.pv);WR.cp.delete(c)}}
+ for(const [c,C] of WR.cp)if(!seen.has(c)){WR.S.remove(C.pv);if(C.h)WR.S.remove(C.h.m);WR.cp.delete(c)}}
 {const DS85=drawSaw;drawSaw=function(s2){if(WR.p3&&s2&&s2.kind==='corpse'&&WR.cp&&WR.cp.has(s2))return;return DS85.apply(this,arguments)}}
-{const WF85=war3Frame;war3Frame=function(cX,cY,k){if(WR.L!==L||!WR.S)w3Build();try{wPet3(performance.now()/1000)}catch(e){}try{wCorpse3()}catch(e){console.error(e)}WR.p3=1;try{return WF85(cX,cY,k)}finally{WR.p3=0}}}
+// ---- v86: Hammadi's jeep for the money run, open (no roof), so he shows at the wheel with his fez ----
+function r3Jeep(S){const pc=GR(S),wh=[];pc.userData.wh=wh;
+ RB(pc,'#a88448',2.0,0.75,4.0,0,0.5,0,0.15);B(pc,'#c8a05a',2.02,0.1,4.02,0,1.2,0);B(pc,'#c0302a',2.04,0.08,4.04,0,0.95,0);B(pc,'#1f7a5a',2.04,0.08,4.04,0,0.86,0);
+ B(pc,'#3a3a32',1.9,0.25,3.7,0,0.3,0);B(pc,'#2a2620',2.1,0.2,0.25,0,0.45,2.05);B(pc,'#2a2620',2.1,0.2,0.25,0,0.45,-2.05);
+ for(const x of [-1.0,1.0])for(const z of [-1.3,1.3]){const w=GR(pc,x,0.45,z);const t=mesh('cyl','#1d1a18',0,0,0,0.45,0.36,0.45,w);t.rotation.z=Math.PI/2;const hb=mesh('cyl','#8a8a80',0,0,0,0.2,0.38,0.2,w);hb.rotation.z=Math.PI/2;B(w,'#5a5a52',0.39,0.08,0.5,-0.19,-0.04,-0.25);wh.push(w)}
+ const sp=mesh('cyl','#2a2620',0,1.05,2.12,0.42,0.22,0.42,pc);sp.rotation.x=Math.PI/2;const sh=mesh('cyl','#6a6050',0,1.05,2.24,0.18,0.04,0.18,pc);sh.rotation.x=Math.PI/2;
+ for(const x of [-0.8,0.8])B(pc,'#ff4a3a',0.32,0.2,0.05,x,0.98,2.01,GLW('#ff3a2a'));
+ B(pc,'#4a4a4a',1.9,0.08,0.08,0,2.0,-0.75);for(const x of [-0.92,0.92])B(pc,'#4a4a4a',0.08,0.82,0.08,x,1.2,-0.75);const gl=B(pc,'#9ad0e8',1.8,0.7,0.03,0,1.28,-0.75,{glass:1});gl.castShadow=false;
+ for(const x of [-0.92,0.92])B(pc,'#4a4a4a',0.08,1.0,0.08,x,1.2,0.95);B(pc,'#4a4a4a',1.92,0.08,0.08,0,2.2,0.95);
+ B(pc,'#3a2a1a',0.75,0.25,0.7,-0.45,1.15,0.3);B(pc,'#3a2a1a',0.75,0.4,0.15,-0.45,1.3,0.62);B(pc,'#3a2a1a',0.75,0.25,0.7,0.45,1.15,0.3);B(pc,'#3a2a1a',0.75,0.4,0.15,0.45,1.3,0.62);
+ const stw=mesh('tor','#2a2a2e',-0.45,1.75,-0.35,0.22,0.22,0.22,pc);stw.rotation.x=-0.5;
+ const H=f3Person(pc);H.g.scale.setScalar(0.92);H.g.position.set(-0.45,0.5,0.25);H.g.rotation.y=Math.PI/2;seat(H);H.arms.forEach(a=>a.rotation.z=-1.25);pc.userData.H=H;
+ return pc}
+// the dust behind the wheels (the snow falls in the cold chapter)
+function r3Dust(R,dt,jx,hh){const S=RW3.S;if(!RW3.du){RW3.du=[];const c=R.ch===1?'#e8eef4':R.ch===0||R.ch===2?'#d8b888':'#b8b0a4';for(let k=0;k<36;k++){const m=SP(S,c,0,-5,0,0.3,0.3,0.3,{transparent:true,opacity:0});m.castShadow=false;m.material=m.material.clone();RW3.du.push({m,l:0})}RW3.dk=0;
+  if(R.ch===1){const T=F3.T,fl=[];for(let k=0;k<700;k++)fl.push((Math.random()-0.5)*50,Math.random()*22,-Math.random()*90+10);const g2=new T.BufferGeometry();g2.setAttribute('position',new T.Float32BufferAttribute(fl,3));RW3.snow=new T.Points(g2,new T.PointsMaterial({color:'#ffffff',size:0.16}));S.add(RW3.snow)}}
+ const v=R.t>0?R.sp*ZK3:0;RW3.dk-=dt;if(v>4&&hh<0.2&&RW3.dk<=0){RW3.dk=0.03;for(const x of [-0.95,0.95]){const d=RW3.du.find(q=>q.l<=0);if(!d)break;d.l=0.7;d.x=jx+x;d.y=0.2;d.z=2.0;d.vy=0.8+Math.random()*0.8;d.vx=(Math.random()-0.5)*1.5}}
+ for(const d of RW3.du){if(d.l<=0){d.m.visible=false;continue}d.l-=dt;d.z+=v*0.35*dt;d.y+=d.vy*dt;d.x+=d.vx*dt;d.m.visible=true;d.m.position.set(d.x,d.y,d.z);d.m.scale.setScalar(0.35+(0.7-d.l)*0.9);d.m.material.opacity=Math.max(0,d.l)*0.3}
+ if(RW3.snow){const a=RW3.snow.geometry.attributes.position;for(let k=0;k<a.count;k++){let y=a.getY(k)-dt*3,z=a.getZ(k)+v*dt;if(y<0)y+=22;if(z>12)z-=100;a.setY(k,y);a.setZ(k,z)}a.needsUpdate=true}}
+{const RB86=r3Build;r3Build=function(R){RW3.du=null;RW3.snow=null;return RB86(R)}}
+// ---- v86: the fez that flies off Hammadi when he falls, in 3D, in the colour of his hat ----
+function wFez3(){const on=typeof fez!=='undefined'&&fez&&fez.y<H+40;if(WR.fzS!==WR.S){WR.fzS=WR.S;const g=GR(WR.S),pal=curHat().pal||{};const c=pal.r||'#c8282c';
+  const b=mesh('cyl:0.8',c,0,0,0,0.32,0.42,0.32,g);B(g,pal.R||'#8a1a22',0.62,0.06,0.62,0,-0.21,0);CY(g,pal.k||'#1d1420',0.03,0.04,0,0.21,0);const ts=B(g,pal.k||'#1d1420',0.05,0.3,0.05,0.22,-0.05,0);ts.rotation.z=0.3;WR.fz=g}
+ WR.fz.visible=!!on;WR.fz3=!!on;if(on){WR.fz.position.set(wX(fez.x),wY(fez.y),0.4);WR.fz.rotation.set(0,0,-fez.rot)}}
+// ---- v86: the dirhams of the war in 3D: copper 1, silver 5, gold 10, turning as they fall ----
+function wCoins3(){const w=L.war;if(WR.cnS!==WR.S){WR.cn=new Map();WR.cnS=WR.S}if(!w){WR.cn3=0;return}const t=performance.now()/1000,seen=new Set();
+ for(const c of w.coins){seen.add(c);let m=WR.cn.get(c);if(!m){const k=c.v>=10?2:c.v>=5?1:0,r=[5,6,7][k]*WSC,g=GR(WR.S);const d=mesh('cyl',['#c87a3a','#d8d8e4','#f2c040'][k],0,0,0,r,0.1,r,g,{chrome:1,emissive:['#5a2a10','#4a4a58','#a07810'][k],emissiveIntensity:0.5});d.rotation.x=Math.PI/2;d.castShadow=false;m=g;WR.cn.set(c,m)}
+  m.position.set(wX(c.x),wY(c.y),0.35);m.rotation.y=t*6+c.x*0.1;m.visible=!(c.t>11&&((c.t*10)|0)%2)}
+ for(const [c,m] of WR.cn)if(!seen.has(c)){WR.S.remove(m);WR.cn.delete(c)}WR.cn3=1}
+// ---- v86: in the shop, the rides and the pets as 3D pictures ----
+const SHT={};
+function shopThumb(tab,id){const k=tab+':'+id+':'+heroSig();if(SHT[k])return SHT[k];const T=F3.T,S=new T.Scene();S.background=new T.Color('#241c3a');S.add(hemi3('#e4f2ff','#5a4a6a',1.3));const sn=sun3('#fff2d6',1.3);sn.position.set(4,9,8);S.add(sn);S.environment=F3.env;
+ const M2=tab==='veh'?wPV(S,id):wPetM(S,id);if(!M2||!M2.g)return null;M2.g.rotation.y=-0.5;M2.g.updateMatrixWorld(true);
+ const bx=new T.Box3().setFromObject(M2.g),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()),r=Math.max(sz.x,sz.z,sz.y*1.5)*0.72+0.1;
+ const cam=new T.PerspectiveCamera(32,1.5,0.05,200);cam.position.set(c.x+r*0.5,c.y+r*0.45,c.z+r*1.6);cam.lookAt(c);
+ const RR=F3.R,old=new T.Vector2();RR.getSize(old);const ex=RR.toneMappingExposure;RR.toneMappingExposure=1.08;RR.setSize(180,120,false);RR.render(S,cam);const url=F3.cv.toDataURL('image/png');RR.setSize(old.x,old.y,false);RR.toneMappingExposure=ex;F3.w=0;
+ return SHT[k]=url}
+{const RS86=renderShop;renderShop=function(){RS86();if(shopTab!=='veh'&&shopTab!=='pet')return;if(!F3.ok){try{f3Load()}catch(e){}return}
+ const items=shopTab==='veh'?VEHS:PETS,cards=document.querySelectorAll('#shopList .item');
+ items.forEach((it,i)=>{if(it.id==='feet'||it.id==='none'||!cards[i])return;let u=null;try{u=shopThumb(shopTab,it.id)}catch(e){u=null}if(!u)return;const pic=cards[i].querySelector('.pic');if(!pic)return;const im=new Image();im.src=u;im.className='pic veh';im.style.width='90px';im.style.height='60px';pic.replaceWith(im)})}}
+{const WF85=war3Frame;war3Frame=function(cX,cY,k){if(WR.L!==L||!WR.S)w3Build();try{wPet3(performance.now()/1000)}catch(e){}try{wCorpse3()}catch(e){console.error(e)}try{wFez3();wCoins3()}catch(e){console.error(e)}const w9=L.war,cs=w9?w9.coins:null;if(w9&&WR.cn3)w9.coins=[];WR.p3=1;try{return WF85(cX,cY,k)}finally{WR.p3=0;if(w9&&cs)w9.coins=cs}}}
 {const DP85=drawPet;drawPet=function(){if(WR.p3&&WR.pet)return;return DP85()}}
 // ---- v85: the money run in 3D. The same three lanes, the same rows of dirhams, barrels, sandbags and jeeps, the same bombs:
 // the road is laid out ahead of Hammadi's jeep, seen from behind it ----
@@ -13018,7 +13060,7 @@ function r3Build(R){const T=F3.T,S=new T.Scene(),d=R.d,nt=d.night>0.5;RW3.S=S;RW
  const rd=B(S,MX('#4a4450',d.top,0.25),LW3*3+1.4,0.1,600,0,-0.09,-200);rd.castShadow=false;
  RW3.kerb=[new T.MeshStandardMaterial({color:'#f0ece0',roughness:0.8}),new T.MeshStandardMaterial({color:'#c0302a',roughness:0.8})];
  // Hammadi's jeep, from behind, Hammadi at the wheel
- const pc=GR(S);const inner=f3Car(pc,{look:'jeep',col:'#a88448'},1);inner.rotation.y=Math.PI/2;pc.scale.setScalar(1.3);RW3.me=pc;
+ const pc=r3Jeep(S);RW3.me=pc;
  if(nt){const sl=new T.SpotLight('#fff0c8',200,70,0.5,0.5,1.4);sl.position.set(0,1.2,-2);sl.target.position.set(0,0,-25);pc.add(sl);pc.add(sl.target)}
  // the big run: the helicopter over the road
  if(R.big){RW3.heli=wHeli(S,8,'#4a5a3a')}else RW3.heli=null;
@@ -13060,7 +13102,7 @@ function race3Frame(){const R=RACE;if(RW3.R!==R||!RW3.S)r3Build(R);const T=F3.T,
  if(RW3.heli){const h=RW3.heli;h.g.position.set(xOf(R.hx),6.2+Math.sin(R.t*2)*0.4,zOf(0.75));h.g.rotation.set(0,-Math.PI/2+0.45,Math.sin(R.t*1.3)*0.08,'ZYX');h.rt.rotation.y=t*25;h.tr.rotation.z=t*30}
  // the jeep: its lane, its hop, its lean
  const jx=xOf(R.lx),hh=R.hop>0?Math.sin(Math.PI*R.hop/0.62)*2.2:0;RW3.me.position.set(jx,hh,0);RW3.me.rotation.set(0,0,-(R.lane-R.lx)*0.18);RW3.me.visible=!(R.inv>0&&((R.t*14)|0)%2);
- const wh=RW3.me.children[0]&&RW3.me.children[0].userData.wh;if(wh)wh.forEach(q=>q.rotation.z=-R.dist*40);
+ RW3.me.userData.wh.forEach(q=>q.rotation.x=-R.dist*40);if(R.inv>0){RW3.me.rotation.z+=Math.sin(R.t*45)*0.12*R.inv;RW3.me.rotation.x=Math.sin(R.t*38)*0.06*R.inv}else RW3.me.rotation.x=0;r3Dust(R,dt,jx,hh);
  // the camera: behind and above, follows the lane a little
  const sh=R.sh&&!reduce?R.sh*0.02:0,cam=RW3.cam,cxm=jx*0.55;cam.position.set(cxm+(Math.random()-0.5)*sh,5.2+(Math.random()-0.5)*sh,9.5);cam.lookAt(cxm,0.8,-18);
  const rc=F3.cv.getBoundingClientRect();if(rc.width>0)cam.aspect=rc.width/rc.height;cam.updateProjectionMatrix();RW3.far.position.set(cam.position.x,0,cam.position.z);
