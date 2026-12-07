@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=88;
+const GAME_VERSION=89;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13190,6 +13190,53 @@ function wZoom88(){const st=$('stage');if(!st)return;const bo=L.saws.find(f=>BOS
  else if(WR.zm){st.style.transform='';WR.zm=0}}
 {const WF88=war3Frame;war3Frame=function(cX,cY,k){WR.vvNext=L.war&&L.war.veh?L.war.veh.vv:null;try{wSky88()}catch(e){}let r;try{r=WF88(cX,cY,k)}finally{WR.vvNext=null}try{wRain88();wZoom88()}catch(e){console.error(e)}return r}}
 {const RW88=render;render=function(){const r=RW88();if(WR.zm&&!(typeof war3On==='function'&&war3On())){const st=$('stage');if(st)st.style.transform='';WR.zm=0}return r}}
+// ---- v89: the weapons, each its own shape. Local frame: the hand at 0,0,0, the barrel along +x; userData.mz = the muzzle ----
+function wGunM(par,id){const g=GR(par),bx=(c,w,h,d,x,y,z,o)=>B(g,c,w,h,d,x,y,z,o),
+ br=(c,r,l,x0,y,z,o)=>{const m=mesh('cyl',c,x0+l/2,y,z,r,l,r,g,o);m.rotation.z=Math.PI/2;return m},
+ grip=(c,x,a)=>{const q=bx(c,0.07,0.18,0.06,x,-0.17,0);q.rotation.z=a==null?-0.25:a;return q},
+ BK='#24242a',DK='#3a3a42',WD='#7a4a24',WL='#a0683a',ST='#b8bcc4',GO='#f2c040',GN='#4e5e2a',CH={chrome:1};let mz=0.6;
+ switch(id){
+ case'pistol':bx(BK,0.3,0.09,0.06,0.12,0,0);bx(DK,0.3,0.02,0.062,0.12,0.09,0);grip(BK,0.02);mz=0.28;break;
+ case'magnum':bx(ST,0.16,0.1,0.07,0.04,0,0,CH);br(ST,0.065,0.11,0.0,0.05,0,CH);br(ST,0.032,0.32,0.12,0.06,0,CH);grip(WD,-0.02);mz=0.45;break;
+ case'uzi':bx(BK,0.3,0.11,0.07,0.1,-0.01,0);br(BK,0.025,0.12,0.25,0.05,0,null);bx(DK,0.05,0.26,0.05,0.08,-0.27,0);grip(BK,-0.02,0);mz=0.38;break;
+ case'mg':bx(WD,0.28,0.12,0.06,-0.2,-0.04,0);bx(BK,0.36,0.12,0.07,0.15,-0.01,0);br(BK,0.025,0.42,0.33,0.05,0,null);bx(BK,0.03,0.05,0.03,0.68,0.07,0);{const m=bx(DK,0.07,0.22,0.05,0.16,-0.22,0);m.rotation.z=0.25}grip(BK,0.02);mz=0.75;break;
+ case'admgun':bx(GO,0.3,0.12,0.06,-0.2,-0.04,0,CH);bx(GO,0.38,0.13,0.08,0.15,-0.01,0,CH);br('#fff0b0',0.03,0.45,0.33,0.05,0,GLW('#ffd040'));{const m=bx(GO,0.07,0.22,0.05,0.16,-0.22,0,CH);m.rotation.z=0.25}SP(g,'#e02040',0.1,0.15,0,0.05,0.05,0.05,GLW('#ff2050'));grip(GO,0.02);mz=0.8;break;
+ case'dbl':bx(WD,0.26,0.11,0.06,-0.2,-0.05,0);bx(BK,0.2,0.12,0.08,0.06,-0.01,0);for(const z of [-0.025,0.025])br(BK,0.025,0.5,0.15,0.06,z,null);grip(WD,0.0);mz=0.66;break;
+ case'shot':bx(WD,0.3,0.12,0.06,-0.22,-0.05,0);bx(BK,0.22,0.11,0.07,0.06,-0.01,0);br(BK,0.035,0.55,0.15,0.08,0,null);br(WL,0.045,0.18,0.3,0.0,0,null);grip(WD,0.0);mz=0.72;break;
+ case'mokh':bx(WL,0.36,0.09,0.06,-0.22,-0.04,0);br(WD,0.04,0.5,-0.04,0.03,0,null);br('#5a5a62',0.022,0.9,0.0,0.06,0,CH);for(let k=0;k<5;k++)br(ST,0.046,0.025,0.05+k*0.15,0.03,0,CH);SP(g,GO,-0.4,0.0,0,0.05,0.06,0.04,CH);grip(WL,-0.02);mz=0.92;break;
+ case'snip':bx(WD,0.32,0.12,0.06,-0.24,-0.05,0);bx(DK,0.3,0.1,0.07,0.08,-0.01,0);br(BK,0.022,0.7,0.22,0.05,0,null);br(BK,0.04,0.32,0.0,0.16,0,null);for(const x of [0.0,0.32])br('#5ab0f0',0.035,0.01,x,0.16,0,GLW('#3a90e0'));grip(WD,0.0);mz=0.94;break;
+ case'minigun':bx(DK,0.3,0.2,0.16,0.02,-0.08,0);for(let k=0;k<6;k++){const a=k/6*Math.PI*2;br(BK,0.02,0.55,0.17,0.03+Math.cos(a)*0.06,Math.sin(a)*0.06,null)}br(ST,0.09,0.03,0.6,0.03,0,CH);bx(GO,0.12,0.12,0.1,-0.08,-0.22,0.1);grip(BK,0.0,0);mz=0.78;break;
+ case'laser':bx('#e8ecf4',0.36,0.12,0.08,0.1,-0.02,0,{paint:1});br('#7af0ff',0.03,0.3,0.25,0.05,0,GLW('#40e0ff'));bx('#7af0ff',0.2,0.02,0.082,0.1,0.06,0,GLW('#40e0ff'));grip('#e8ecf4',0.0);mz=0.58;break;
+ case'plasma':bx('#3a2a5a',0.32,0.16,0.1,0.08,-0.05,0);SP(g,'#c070ff',0.2,0.03,0,0.08,0.08,0.08,GLW('#a040ff'));br('#3a2a5a',0.045,0.2,0.3,0.03,0,null);br('#e0a0ff',0.05,0.02,0.5,0.03,0,GLW('#c060ff'));grip('#3a2a5a',0.0);mz=0.55;break;
+ case'rail':bx(DK,0.4,0.11,0.08,0.06,-0.03,0);br(DK,0.02,0.65,0.25,0.03,0,null);for(let k=0;k<5;k++){const m=mesh('tor','#7af0ff',0.32+k*0.11,0.03,0,0.05,0.05,0.05,g,GLW('#40e0ff'));m.rotation.y=Math.PI/2}grip(DK,0.0);mz=0.92;break;
+ case'zap':bx('#6a5a3a',0.24,0.12,0.08,0.06,-0.03,0);br('#c88a3a',0.03,0.2,0.18,0.03,0,CH);for(let k=0;k<3;k++){const m=mesh('tor','#e0a050',0.24+k*0.05,0.03,0,0.04,0.04,0.04,g,CH);m.rotation.y=Math.PI/2}SP(g,'#bfe8ff',0.43,0.03,0,0.07,0.07,0.07,GLW('#80c0ff'));grip('#6a5a3a',0.0);mz=0.48;break;
+ case'rocket':br(GN,0.08,0.85,-0.3,0.12,0,null);br('#3a4420',0.09,0.06,0.5,0.12,0,null);bx('#3a4420',0.08,0.08,0.06,0.02,0.2,0.09);SP(g,'#c0302a',0.58,0.12,0,0.05,0.05,0.05);grip(GN,0.0,0);mz=0.6;break;
+ case'gl':br(DK,0.06,0.42,0.0,0.06,0,null);br(GN,0.1,0.14,0.02,0.04,0,null);bx(WD,0.22,0.1,0.06,-0.15,-0.02,0);grip(DK,0.0);mz=0.46;break;
+ case'cluster':bx(GN,0.5,0.22,0.18,0.12,-0.02,0);for(const y of [0.04,0.13])for(const z of [-0.045,0.045])br('#2a2e1e',0.035,0.03,0.37,y,z,null);grip(GN,0.0,0);mz=0.42;break;
+ case'flame':br('#c0302a',0.08,0.3,-0.35,-0.02,-0.06,{paint:1});br('#7a7a80',0.03,0.5,0.0,0.04,0,null);bx(DK,0.12,0.12,0.07,0.04,-0.02,0);SP(g,'#5ab0ff',0.5,0.04,0,0.025,0.025,0.025,GLW('#3a90ff'));grip(DK,0.0);mz=0.52;break;
+ case'nail':bx('#f2c040',0.3,0.16,0.08,0.08,-0.05,0,{paint:1});bx(DK,0.06,0.18,0.06,0.22,-0.2,0);br(DK,0.02,0.06,0.23,0.05,0,null);grip(DK,0.0,0);mz=0.32;break;
+ case'knife':bx(WD,0.14,0.05,0.04,-0.04,-0.02,0);bx(ST,0.03,0.08,0.06,0.04,-0.03,0,CH);{const b2=bx('#e8eef4',0.3,0.06,0.012,0.2,-0.02,0,CH);b2.rotation.z=0.04}mz=0.36;break;
+ case'dagger':bx(WD,0.12,0.05,0.04,-0.04,-0.02,0);bx(GO,0.03,0.07,0.07,0.03,-0.03,0,CH);for(let k=0;k<5;k++){const b2=bx('#e8eef4',0.07,0.05-k*0.006,0.012,0.08+k*0.06,-0.02+k*k*0.007,0,CH);b2.rotation.z=0.12+k*0.06}mz=0.36;break;
+ case'saif':bx('#3a2010',0.16,0.05,0.04,-0.06,-0.02,0);SP(g,GO,-0.15,0.0,0,0.03,0.03,0.03,CH);bx(GO,0.03,0.04,0.16,0.04,-0.02,0,CH);for(let k=0;k<6;k++){const b2=bx('#e8eef4',0.13,0.055,0.012,0.12+k*0.12,-0.02+k*k*0.004,0,CH);b2.rotation.z=0.04+k*0.02}mz=0.8;break;
+ case'boomer':{const a=bx(WL,0.32,0.06,0.025,0.1,0.0,0);a.rotation.z=0.5;const b2=bx(WL,0.32,0.06,0.025,0.1,0.0,0);b2.rotation.z=-0.5;b2.position.set(0.25,0.07,0)}mz=0.4;break;
+ case'sling':bx(WD,0.05,0.16,0.04,0,-0.17,0);for(const z of [-0.06,0.06]){const a=bx(WD,0.04,0.16,0.04,0.02,-0.02,z);a.rotation.x=z>0?-0.35:0.35}bx('#c8282c',0.02,0.02,0.15,-0.04,0.11,0);bx('#8a6a4a',0.05,0.04,0.05,-0.08,0.1,0);mz=0.15;break;
+ case'bow':for(let k=0;k<9;k++){const a=-1.0+k*0.25,m=bx(WD,0.04,0.11,0.035,-0.05+Math.cos(a)*0.12,Math.sin(a)*0.4-0.05,0);m.rotation.z=a}bx('#f0ece0',0.006,0.68,0.006,-0.08,-0.38,0);{const ar=br('#c8b090',0.01,0.5,-0.1,0.0,0,null);bx('#c8282c',0.05,0.04,0.006,-0.08,-0.02,0)}mz=0.4;break;
+ case'star':for(let k=0;k<4;k++){const m=bx(ST,0.26,0.06,0.012,0.1,0.0,0,CH);m.rotation.z=k*Math.PI/4;m.position.set(0.1,0.03,0)}SP(g,DK,0.1,0.03,0,0.03,0.03,0.015);mz=0.2;break;
+ default:bx(BK,0.36,0.12,0.07,0.12,-0.01,0);br(BK,0.025,0.35,0.3,0.05,0,null);bx(WD,0.22,0.11,0.06,-0.16,-0.04,0);grip(BK,0.02);mz=0.66}
+ g.traverse(m=>{if(m.isMesh)m.castShadow=false});g.userData.mz=mz;return g}
+// in the war: the weapon in Hammadi's hands is the one he carries
+function wGunSet(){const w=L.war;if(!w||!w.gun||!WR.gun||!WR.fl)return;const id=w.gun.id;if(WR.gunG===WR.gun&&WR.gunId===id)return;
+ if(WR.gm&&WR.gm.parent)WR.gm.parent.remove(WR.gm);for(const c of WR.gun.children)if(c!==WR.fl)c.visible=false;
+ const m=wGunM(WR.gun,id);m.position.set(0.32,1.2,0.22);m.scale.setScalar(1.3);WR.gm=m;WR.fl.position.set(0.32+m.userData.mz*1.3,1.25,0.22);WR.gunG=WR.gun;WR.gunId=id}
+{const WF89=war3Frame;war3Frame=function(cX,cY,k){try{wGunSet()}catch(e){console.error(e)}const r=WF89(cX,cY,k);try{wGunSet()}catch(e){}return r}}
+// in the shop: the weapons as 3D pictures too
+{const ST89=shopThumb;shopThumb=function(tab,id){if(tab!=='gun')return ST89(tab,id);const k='gun:'+id;if(SHT[k])return SHT[k];
+ const T=F3.T,S=new T.Scene();S.background=new T.Color('#241c3a');S.add(hemi3('#e4f2ff','#5a4a6a',1.3));const sn=sun3('#fff2d6',1.3);sn.position.set(3,8,8);S.add(sn);S.environment=F3.env;
+ const g=wGunM(S,id);g.rotation.y=-0.35;g.updateMatrixWorld(true);const bx=new T.Box3().setFromObject(g),c=bx.getCenter(new T.Vector3()),sz=bx.getSize(new T.Vector3()),r=Math.max(sz.x,sz.y*1.5)*0.62+0.02;
+ const cam=new T.PerspectiveCamera(32,1.5,0.01,50);cam.position.set(c.x+r*0.15,c.y+r*0.25,c.z+r*1.75);cam.lookAt(c);
+ const RR=F3.R,old=new T.Vector2();RR.getSize(old);const ex=RR.toneMappingExposure;RR.toneMappingExposure=1.08;RR.setSize(180,120,false);RR.render(S,cam);const url=F3.cv.toDataURL('image/png');RR.setSize(old.x,old.y,false);RR.toneMappingExposure=ex;F3.w=0;return SHT[k]=url}}
+{const RS89=renderShop;renderShop=function(){RS89();if(!['gun','veh','pet'].includes(shopTab))return;if(!F3.ok){try{f3Load()}catch(e){}if(!WR.shw){WR.shw=1;const t0=Date.now(),iv=setInterval(()=>{if(F3.ok||Date.now()-t0>20000){clearInterval(iv);WR.shw=0;const l=$('shopList');if(F3.ok&&l&&l.offsetParent)renderShop()}},400)}return}if(shopTab!=='gun')return;const cards=document.querySelectorAll('#shopList .item');
+ WEAPONS.forEach((it,i)=>{if(!cards[i])return;let u=null;try{u=shopThumb('gun',it.id)}catch(e){console.error(e)}if(!u)return;const pic=cards[i].querySelector('.pic');if(!pic)return;const im=new Image();im.src=u;im.className='pic veh';im.style.width='90px';im.style.height='60px';pic.replaceWith(im)})}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
