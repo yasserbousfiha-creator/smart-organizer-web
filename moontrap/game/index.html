@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=82;
+const GAME_VERSION=83;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -3256,6 +3256,8 @@ function warTiles(d,base,i){i=VI(i);const ZEL=i>=40&&i<50,TRN=i>=50&&i<60,UW=i>=
 
 // ---------- the fight ----------
 const pcx=()=>P.x+P.w/2,pcy=()=>P.y+P.h/2;
+// v83: is a shop helper this helper on now? (cached when the screen starts; never in a duel)
+function xo(id){const w=L&&L.war;return !!(w&&w.x83&&w.x83[id])&&!(NET.r&&NET.r.duel)}
 function warInit(){
  L.war={pb:[],coins:[],pops:[],pend:0,open:false,cash:0,cd:0,flash:0,inv:0,hs:0,kills:0,gun:LEVELS[L.i]&&LEVELS[L.i].gun?WEAPONS.find(g=>g.id===LEVELS[L.i].gun):curGun(),veh:LEVELS[L.i]&&LEVELS[L.i].noveh?null:vehNew(),pet:null,ck:0,shield:owned('amulet')?1:0,mag:owned('magnet')?260:70,
   ez:attempts[L.i]>=6?1.35:attempts[L.i]>=3?1.15:1};
@@ -3451,7 +3453,7 @@ function shotSnd(id){if(!ac)return;try{const t=ac.currentTime,len=id==='shot'?0.
 // the nearest enemy in front of Hammadi, within reach: the gun turns to it (up to about 65 degrees)
 function aimAt(mx,my){let best=null,bd=1e9;
  for(const f of L.saws){if(f.kind!=='foe'||(!f.cnt&&f.type!=='missile'&&!AIM_EXTRA[f.type])||f.dying||f.dead)continue;const bb=fbody(f),tx=bb.x+bb.w/2,ty=f.type==='rifle'||f.type==='gren'||f.type==='knife'||f.type==='sniper'||f.type==='shield'||f.type==='flamer'||f.type==='frog'||f.type==='ninja'||f.type==='axe'?f.y-18:f.type==='dog'?f.y-9:f.type==='mortar'?f.y-14:f.type==='boat'?f.y-38:bb.y+bb.h*0.45;
-  const dx=tx-mx,dy=ty-my;if(dx*P.face<-6)continue;const d=Math.hypot(dx,dy);if(d>640||Math.abs(Math.atan2(dy,Math.abs(dx)))>(f.type==='plane'||f.type==='drone'||f.type==='chinook'?1.4:1.15))continue;if(d<bd){bd=d;best={x:tx+(f.vx||0)*d/800,y:ty}}}
+  const dx=tx-mx,dy=ty-my;if(dx*P.face<-6)continue;const d=Math.hypot(dx,dy);if(d>(xo('scope')?760:640)||Math.abs(Math.atan2(dy,Math.abs(dx)))>(f.type==='plane'||f.type==='drone'||f.type==='chinook'?1.4:1.15))continue;if(d<bd){bd=d;best={x:tx+(f.vx||0)*d/800,y:ty}}}
  return best}
 function fire(g,ox,oy){const w=L.war,mx=ox!=null?ox:P.x+P.w/2+P.face*4,my=oy!=null?oy:P.y+14;
  if(g.melee)return slash(g);if(g.zap)return zapFire(g);
@@ -3469,7 +3471,7 @@ function fire(g,ox,oy){const w=L.war,mx=ox!=null?ox:P.x+P.w/2+P.face*4,my=oy!=nu
 function stepWar(dt){const w=L.war;if(!w)return;const play=state==='play';
  w.cd-=dt;w.flash=Math.max(0,w.flash-dt);if(w.kt>0)w.kt-=dt;if(w.slash){w.slash.t+=dt;if(w.slash.t>0.15)w.slash=null}if(w.bolt){w.bolt.t+=dt;if(w.bolt.t>0.14)w.bolt=null}w.inv=Math.max(0,w.inv-dt);w.hs-=dt;
  vehStep(dt);stepTrain(dt);petStep(dt);survStep(dt);uwStep(dt);if(play){RUN.tt=(RUN.tt||0)+dt;w.ck-=dt;if(w.ck<=0){w.ck=0.25;clockTick()}}
- if(play&&K.f){if(w.veh)vehFire(w);else if(w.cd<=0){fire(w.gun);w.cd=w.gun.cd}}
+ if(play&&K.f){if(w.veh)vehFire(w);else if(w.cd<=0){fire(w.gun);w.cd=w.gun.cd*(xo('gloves')?0.9:1)}}
  for(const f of L.saws)if(f.hf>0)f.hf-=dt;
  // Hammadi's bullets
  for(const b of w.pb){const st=b.id==='laser'?2:b.id==='snip'?4:1;
@@ -6988,7 +6990,7 @@ function stepPlayer(dt){
  // the sea: under the water line Hammadi swims (slow sink, every press of jump is a stroke; near the top it leaps out)
  const sy=L.sea!=null?seaAt(P.x+P.w/2):null,wet=sy!=null&&P.y+P.h*0.55>sy;
  if(wet!==P.wet){if(wet||P.vy<-200)wsplash(P.x+P.w/2,sy,Math.min(1.3,Math.abs(P.vy)/600+0.25));P.wet=wet}
- P.vx+=(dir*SPEED*(P.sand?0.45:wet?0.75:1)*(L.war&&L.war.veh?L.war.veh.sp:1)-P.vx)*Math.min(1,dt*(ice?1.6:wet?7:P.on?18:10));
+ P.vx+=(dir*SPEED*(P.sand?0.45:wet?0.75:1)*(L.war&&L.war.veh?L.war.veh.sp:xo('boots')?1.08:1)-P.vx)*Math.min(1,dt*(ice?1.6:wet?7:P.on?18:10));
  if(dir)P.face=dir;
  if(K.jp){P.buf=0.12;K.jp=false}
  P.buf-=dt;P.coy-=dt;P.stk-=dt;
@@ -6998,7 +7000,7 @@ function stepPlayer(dt){
    sfx(top?'leap':'swim');for(let k=0;k<4;k++)parts.push({x:P.x+P.w/2+(Math.random()-0.5)*12,y:P.y+P.h,vx:(Math.random()-0.5)*40,vy:20+Math.random()*30,l:0.6,col:'rgba(225,248,255,.8)',sz:3,g:-0.12})}}
  else if(P.buf>0&&(P.on||P.coy>0||(P.sand&&P.vy>=0))){
   // flip mode: the jump button turns gravity over instead of jumping
-  if(M.flip){P.gd=-P.gd;P.vy=P.gd*160;sfx('flip')}else{P.vy=-JUMP*(M.jumpK||1)*(P.sand?0.8:1);sfx(P.sand?'sand':'jump')}
+  if(M.flip){P.gd=-P.gd;P.vy=P.gd*160;sfx('flip')}else{P.vy=-JUMP*(M.jumpK||1)*(P.sand?0.8:1)*(xo('spring')?1.06:1);sfx(P.sand?'sand':'jump')}
   P.on=false;P.coy=0;P.buf=0;P.sq=-0.6;P.air=0;
  }else if(P.buf>0&&M.jumps&&(P.air||0)<M.jumps-1){
   // desert: a second jump in the air
@@ -12954,6 +12956,29 @@ function wSeaPose(f,M,t,dt,face){const g=M.g,k=f.type;
  if(k==='boat'){g.rotation.z=-(f.rot||0);return{z:-0.8}}
  if(k==='ship'){g.rotation.y=0;g.rotation.z=-(f.rot||0);M.sm.forEach((m,i)=>{m.position.x=6.8+((t*0.6+i*0.33)%1)*1.6;m.position.y=13.5+((t*0.6+i*0.33)%1)*3});return{z:-0.5}}
  return{}}
+// ---- v83: ten small helpers, bought once in the shop, each one a little push in the war (not in a duel) ----
+const X83=[
+ {id:'boots',name:'صبّاط الجري',desc:'كتجري شوية أسرع فالحرب',price:180,ico:'👟'},
+ {id:'spring',name:'النابض',desc:'كتنقز شوية أعلى فالحرب',price:220,ico:'🦘'},
+ {id:'gloves',name:'الليڭات',desc:'السلاح كيعاود يضرب بشوية ديال السرعة',price:350,ico:'🧤'},
+ {id:'purse',name:'الشكارة',desc:'+10% على الفلوس اللي كتجمع فكل ساحة',price:400,ico:'💰'},
+ {id:'hglass',name:'الساعة الرملية',desc:'ملي كتّضرب، كتبقى محمي نص ثانية كثر',price:300,ico:'⏳'},
+ {id:'wrench',name:'الساروت ديال الميكانيك',desc:'المركبة كتصلح راسها: +1 كل 20 ثانية',price:450,ico:'🔧'},
+ {id:'o2',name:'قرعة الأوكسجين',desc:'كتبقى تحت الما مدة أطول',price:200,ico:'🫁'},
+ {id:'clover',name:'الخميسة',desc:'شي مرات العدو كيطيح 5 دراهم زايدين',price:260,ico:'🍀'},
+ {id:'scope',name:'النظارة',desc:'السلاح كيشد العدو من بعيد شوية',price:320,ico:'🔭'},
+ {id:'treat',name:'الماكلة ديال الصاحب',desc:'الصاحب ديالك كيضرب أقوى شوية',price:240,ico:'🦴'}];
+EXTRAS.splice(Math.max(0,EXTRAS.findIndex(e=>e.id==='box')),0,...X83);
+const WI83=warInit;warInit=function(){WI83();const x={};for(const e of X83)if(owned(e.id))x[e.id]=1;L.war.x83=x;if(x.o2)L.o2*=1.3};
+const SW83=stepWar;stepWar=function(dt){SW83(dt);const w=L.war;if(!w)return;
+ // the wrench: the vehicle mends itself, a little
+ const v=w.veh;if(state==='play'&&v&&v.hp<v.max&&xo('wrench')){w.vt83=(w.vt83||0)+dt;if(w.vt83>=20){w.vt83=0;v.hp++;spark(pcx(),P.y+P.h-20,'#9af07a',10);sfx('coin');w.pops.push({x:pcx(),y:P.y-10,t:0,txt:'🔧 +1'})}}else w.vt83=0;
+ // the pet's food: its bullets hit a bit harder
+ if(w.pet&&xo('treat'))for(const b of w.pb)if(b.id==='pet'&&!b.k83){b.k83=1;b.dmg*=1.2}};
+const PS83=petStep;petStep=function(dt){if(!xo('treat'))return PS83(dt);const h0=hurtFoe;hurtFoe=(f,d)=>h0(f,d*1.2);try{PS83(dt)}finally{hurtFoe=h0}};
+const WSH83=warShield;warShield=function(){const w=L&&L.war,b=w?w.inv:0,r=WSH83();if(r&&w&&b<=0&&w.inv>0&&xo('hglass'))w.inv+=0.5;return r};
+const OK83=onKill;onKill=function(f){OK83(f);if(f&&L&&L.war&&xo('clover')&&Math.random()<0.12)coins(f.x,f.y-16,5)};
+const WB83=warBank;warBank=function(){const w=L&&L.war;if(w&&w.cash>0&&xo('purse')){const b=Math.max(1,Math.round(w.cash*0.1));w.cash+=b;setTimeout(()=>toast('💰 الشكارة: +'+b+' درهم',1200),500)}return WB83()};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
