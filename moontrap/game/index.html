@@ -459,7 +459,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
     <div class="screen" id="shopScr" hidden>
       <h2>الحانوت</h2>
       <div class="shopTop"><div class="purse">عندك <span id="shopCash">0</span> درهم <small>· الفلوس كتجمعهم فجميع المراحل</small></div></div>
-      <div class="tabs" id="shopTabs"><button type="button" data-tab="gun" class="on">السلاح</button><button type="button" data-tab="hat">الطرابش</button><button type="button" data-tab="fit">اللبسة</button><button type="button" data-tab="trl">الأثر</button><button type="button" data-tab="veh">المركبات</button><button type="button" data-tab="pet">الصحاب</button><button type="button" data-tab="arm">الدروع</button><button type="button" data-tab="xtra">الحروز</button></div>
+      <div class="tabs" id="shopTabs"><button type="button" data-tab="gun" class="on">السلاح</button><button type="button" data-tab="med">🏅 الميداليات</button><button type="button" data-tab="hat">الطرابش</button><button type="button" data-tab="fit">اللبسة</button><button type="button" data-tab="trl">الأثر</button><button type="button" data-tab="veh">المركبات</button><button type="button" data-tab="pet">الصحاب</button><button type="button" data-tab="arm">الدروع</button><button type="button" data-tab="xtra">الحروز</button></div>
       <div class="shop" id="shopList"></div>
       <button class="sec" id="shopBack" type="button">رجوع</button>
     </div>
@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=87;
+const GAME_VERSION=88;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13117,6 +13117,79 @@ function race3Frame(){const R=RACE;if(RW3.R!==R||!RW3.S)r3Build(R);const T=F3.T,
  if(R.t<0.5){const n=R.t<0?Math.ceil(-R.t/0.53):0;cx.font='bold 72px Tajawal,sans-serif';cx.fillStyle='rgba(20,12,24,.6)';const tt=n?String(n):'يلاه!';cx.fillText(tt,cxr+3,H*0.62+3);cx.fillStyle='#fff6d8';cx.fillText(tt,cxr,H*0.62)}
  cx.setTransform(1,0,0,1,0,0);RC.drawn=true}
 {const DR85=drawRace;drawRace=function(){if(!F3.ok){try{f3Load()}catch(e){}return DR85()}try{race3Frame();return}catch(e){console.error(e);F3.ok=false;F3.fail=9}return DR85()}}
+// ---- v88: three new weapons ----
+addGun({id:'star',name:'النجمة ديال النينجا',desc:'كتدوز من جوج ديال العسكر مرة وحدة',price:700,cd:0.28,dmg:1.6,sp:900,n:1,spr:0,life:0.8,pierce:true,pn:2,col:'#d8e0ec'});
+addGun({id:'saif',name:'السيف',desc:'سيف مغربي: من قريب كيضرب أقوى من السكين',price:950,cd:0.32,dmg:5,melee:62,col:'#f0f4f8'});
+addGun({id:'mokh',name:'المكحلة',desc:'البارود ديال التبوريدة: بزاف ديال الشظايا مع الدخان، من قريب',price:1300,cd:0.9,dmg:1.3,sp:900,n:6,spr:0.13,life:0.45,col:'#ffd070',snd:'shot'});
+{const F88=fire;fire=function(g,ox,oy){const r=F88(g,ox,oy);if(g&&g.id==='mokh'){const mx=ox!=null?ox:P.x+P.w/2+P.face*14,my=oy!=null?oy:P.y+14;sfx('cannon');for(let k=0;k<10;k++)parts.push({x:mx+P.face*10,y:my,vx:P.face*(40+Math.random()*90),vy:-20-Math.random()*40,l:0.9,col:'rgba(225,220,210,.7)',sz:4,g:-0.04})}return r}}
+// ---- v88: two new rides, built on the taxi and the tank, each with its own look ----
+const VBASE={police:'taxi',goldtank:'tank'};
+VEHS.push({id:'police',name:'طوموبيل البوليس',desc:'زرقا وبيضا بالضو فوق: زربانة وكتحمّل 5 ضربات',price:1500,hp:5,sp:1.4},
+ {id:'goldtank',name:'الدبابة الذهبية',desc:'دبابة ديال الملوك: كتحمّل 9 ضربات',price:6000,hp:9,sp:0.9});
+function vRecolor(g,col){const T=F3.T,c=new T.Color(col),hc={};c.getHSL(hc);g.traverse(m=>{if(!m.isMesh||!m.material||Array.isArray(m.material)||!m.material.color)return;const h={};m.material.color.getHSL(h);if(h.s>0.22&&h.l>0.12&&h.l<0.85){m.material=m.material.clone();m.material.color.setHSL(hc.h,hc.s,Math.min(0.75,h.l*1.05))}})}
+const VSTY={police(V){vRecolor(V.g,'#2b5dbc');const T=F3.T;V.g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(V.g),top=b.max.y-V.g.position.y,cx2=(b.min.x+b.max.x)/2-V.g.position.x;
+  V.sir=[B(V.g,'#ff2a2a',0.35,0.2,0.35,cx2-0.22,top,0,GLW('#ff2a2a')),B(V.g,'#2a6aff',0.35,0.2,0.35,cx2+0.22,top,0,GLW('#2a6aff'))];V.sir.forEach(m=>m.castShadow=false)},
+ goldtank(V){vRecolor(V.g,'#e0b030')}};
+{const WPV88=wPV;wPV=function(S,id){const vv=VBASE[id]?id:WR.vvNext;const V=WPV88(S,VBASE[id]||id);if(V&&vv&&VSTY[vv])try{VSTY[vv](V)}catch(e){}return V}}
+{const DPV88=drawPV;drawPV=function(q,id,tr,o){return DPV88(q,VBASE[id]||id,tr,o)}}
+// ---- v88: upgrades, bought with dirhams: a weapon hits harder and faster, a ride takes more hits (3 steps each) ----
+const upLv=(t,id)=>Math.max(0,Math.min(3,parseInt(wget('moontrap.up.'+t+'.'+id,'0'),10)||0));
+const upCost=(it,lv)=>Math.max(80,Math.round((it.price||0)*0.4/10)*10)*(lv+1);
+{const VN88=vehNew;vehNew=function(){const v=VN88();if(!v||v.id==='wing')return v;if(VBASE[v.id]){v.vv=v.id;v.id=VBASE[v.id]}const lv=upLv('veh',v.vv||v.id);if(lv){v.hp+=lv;v.max+=lv;v.sp*=1+0.03*lv}return v}}
+{const WI88=warInit;warInit=function(){WI88();const w=L.war,g=w.gun;if(g){const lv=upLv('gun',g.id);if(lv)w.gun=Object.assign({},g,{dmg:g.dmg*(1+0.12*lv),cd:g.cd*(1-0.06*lv)})}w.hit88=0;
+ const v=VI(L.i);L.rain88=(v<50&&[2,5,7].includes(v%10))&&L.sea==null&&!L.uw&&!L.fly?1:0;if(L.rain88)setTimeout(()=>{if(L&&L.rain88)toast('🌧 كتصب الشتا والريح كتهبّ',1300)},900)}}
+function upBtn(card,tab,it){const lv=upLv(tab,it.id),b=document.createElement('button');b.type='button';b.style.marginTop='4px';
+ const st='★'.repeat(lv)+'☆'.repeat(3-lv);if(lv>=3){b.textContent='مرقّي للآخر '+st;b.disabled=true;b.className='own'}
+ else{const c=upCost(it,lv);b.textContent='⬆ رقّي '+st+' · '+c+' درهم';b.className='buy'+(cashGet()<c?' poor':'');
+  b.addEventListener('click',e=>{e.stopPropagation();startAudio();const cs=cashGet();if(cs<c){toast('خاصك '+(c-cs)+' درهم زايدين',1500);sfx('bonk');return}wset('moontrap.cash',String(cs-c));wset('moontrap.up.'+tab+'.'+it.id,String(lv+1));sfx('buy');
+   toast(it.name+(tab==='gun'?': كيضرب أقوى وأسرع ':': كتتحمّل ضربة زايدة ')+'★'.repeat(lv+1),1500);renderShop()})}
+ card.appendChild(b)}
+// ---- v88: medals ----
+const MEDS=[{id:'k50',ico:'🎖',name:'الجندي',desc:'قتل 50 عسكري',cash:100},{id:'k300',ico:'🏅',name:'البطل',desc:'قتل 300 عسكري',cash:300},{id:'k1000',ico:'🏆',name:'الأسطورة',desc:'قتل 1000 عسكري',cash:800},
+ {id:'clean',ico:'🛡',name:'بلا خدش',desc:'نقّي ساحة بلا ما تّضرب',cash:150},{id:'boss',ico:'👑',name:'قاهر الرؤساء',desc:'قتل رئيس ديال شي فصل',cash:300},{id:'host',ico:'🤝',name:'المنقذ',desc:'فكّ 10 ديال الرهائن',cash:200},
+ {id:'run',ico:'💰',name:'مول الفلوس',desc:'جمع 100 درهم فجولة فلوس وحدة',cash:150},{id:'daily',ico:'📅',name:'الوفي',desc:'ربح 3 ديال مراحل اليوم',cash:250},{id:'pet',ico:'🐾',name:'صاحب وفي',desc:'وصّل شي صاحب للمستوى 5',cash:300}];
+const medGot=()=>{try{return JSON.parse(wget('moontrap.meds','{}'))||{}}catch(e){return{}}};
+function medGive(id){const g=medGot();if(g[id])return;const m=MEDS.find(x=>x.id===id);if(!m)return;g[id]=Date.now();wset('moontrap.meds',JSON.stringify(g));cashAdd(m.cash);sfx('chest');setTimeout(()=>toast(m.ico+' ميدالية جديدة: «'+m.name+'»! +'+m.cash+' درهم',2400),400)}
+const cntAdd=(k,n)=>{const v=(parseInt(wget('moontrap.cnt.'+k,'0'),10)||0)+n;wset('moontrap.cnt.'+k,String(v));return v};
+// ---- v88: the pet grows: every kill made while it is with Hammadi; 5 levels, each a little stronger (+5%) ----
+const PETXP=[0,30,90,200,400];const petLvl=id=>{const x=parseInt(wget('moontrap.petxp.'+id,'0'),10)||0;let l=1;for(let k=1;k<5;k++)if(x>=PETXP[k])l=k+1;return l};
+const petK=()=>{const p=L&&L.war&&L.war.pet;return p&&!(NET.r&&NET.r.duel)?1+0.05*(petLvl(p.id)-1):1};
+{const OK88=onKill;onKill=function(f){OK88(f);if(!f||!L||!L.war)return;const t=f.type;if(t==='missile'||t==='crate'||t==='barrel'||t==='hostage')return;
+ const n=cntAdd('kills',1);if(n>=50)medGive('k50');if(n>=300)medGive('k300');if(n>=1000)medGive('k1000');if(BOSSN[t])medGive('boss');
+ const p=L.war.pet;if(p){const l0=petLvl(p.id),x=(parseInt(wget('moontrap.petxp.'+p.id,'0'),10)||0)+1;wset('moontrap.petxp.'+p.id,String(x));const l1=petLvl(p.id);
+  if(l1>l0){const nm=(PETS.find(q=>q.id===p.id)||{}).name||'الصاحب';setTimeout(()=>toast('🐾 '+nm+' طلع للمستوى '+l1+'!',1800),300);sfx('chest');if(l1>=5)medGive('pet')}}}}
+{const PS88=petStep;petStep=function(dt){const k=petK();if(k===1)return PS88(dt);const h0=hurtFoe;hurtFoe=(f,d)=>h0(f,d*k);try{PS88(dt)}finally{hurtFoe=h0}}}
+{const SW88=stepWar;stepWar=function(dt){SW88(dt);const w=L.war;if(!w||!w.pet)return;const k=petK();if(k>1)for(const b of w.pb)if(b.id==='pet'&&!b.k88){b.k88=1;b.dmg*=k}}}
+{const DL88=dly;dly=function(k,v){const r=DL88.apply(this,arguments);try{if(k==='host'&&cntAdd('host',1)>=10)medGive('host');if(k==='race'&&(v||0)>=100)medGive('run')}catch(e){}return r}}
+{const WSH88=warShield;warShield=function(){const w=L&&L.war,b=w?w.inv:1,r=WSH88();if(w&&b<=0)w.hit88=1;return r}}
+{const WB88=warBank;warBank=function(){const w=L&&L.war;if(w&&!w.hit88&&w.kills>=3&&!NET.r)medGive('clean');if(w)w.hit88=0;return WB88()}}
+// ---- v88: the level of the day: one war level, the same for everybody on that day; win it for 150 dirhams ----
+function dailyLv(){if(mode!=='war'||M.secret||M.surv)return -1;const n=Math.max(1,Math.min(LEVELS.length,(prog.unlocked||0)+1)),d=today()+'';let h=7;for(const ch of d)h=(h*31+ch.charCodeAt(0))%100003;return h%n}
+{const WW88=warWin;warWin=function(i){const r=WW88(i);try{if(i===dailyLv()&&wget('moontrap.dlv','')!==today()+''){wset('moontrap.dlv',today()+'');cashAdd(150);setTimeout(()=>toast('📅 ربحتي مرحلة اليوم! +150 درهم',2200),1500);if(cntAdd('daily',1)>=3)medGive('daily')}}catch(e){}return r}}
+{const SL88=showLevels;showLevels=function(c){SL88(c);let b=$('dailyBan');const i=dailyLv();if(i<0){if(b)b.hidden=true;return}
+ if(!b){b=document.createElement('button');b.type='button';b.id='dailyBan';b.className='mode';b.style.cssText='display:block;margin:6px auto;padding:8px 16px;font-weight:bold';const scr=$('levelsScr');scr.insertBefore(b,scr.firstChild);
+  b.addEventListener('click',()=>{const k=dailyLv();if(k>=0&&k<=prog.unlocked){sfx('jump');startLevel(k)}})}
+ b.hidden=false;const done=wget('moontrap.dlv','')===today()+'';b.textContent=done?'📅 مرحلة اليوم ('+(i+1)+'): ربحتيها اليوم ✓ · رجع غدا':'📅 مرحلة اليوم: المرحلة '+(i+1)+' · ربحها وخود 150 درهم ▶'}}
+// ---- v88: the shop: the medals page; upgrades under the weapons and the rides you own; the pet's level ----
+{const RS88=renderShop;renderShop=function(){if(shopTab!=='med'){RS88();const cards=document.querySelectorAll('#shopList .item');
+   if(shopTab==='gun'||shopTab==='veh'){const items=shopTab==='gun'?WEAPONS:VEHS;items.forEach((it,i)=>{if(!cards[i]||!owned(it.id)||it.id==='feet'||it.adm)return;upBtn(cards[i],shopTab,it)})}
+   if(shopTab==='pet')PETS.forEach((it,i)=>{if(!cards[i]||it.id==='none'||!owned(it.id))return;const l=petLvl(it.id),x=parseInt(wget('moontrap.petxp.'+it.id,'0'),10)||0,sm=document.createElement('small');sm.style.color='#9ae8ff';sm.textContent='🐾 المستوى '+l+(l<5?' · '+x+'/'+PETXP[l]:' (الآخر)');cards[i].insertBefore(sm,cards[i].querySelector('button'))});
+   return}
+ const list=$('shopList');if(!list)return;list.innerHTML='';setText('shopCash',String(cashGet()));document.querySelectorAll('#shopTabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===shopTab));
+ const g=medGot(),kl=parseInt(wget('moontrap.cnt.kills','0'),10)||0;
+ for(const m of MEDS){const card=document.createElement('div');card.className='item'+(g[m.id]?' on':'');const ic=document.createElement('span');ic.className='ico';ic.textContent=m.ico;if(!g[m.id])ic.style.filter='grayscale(1) opacity(.45)';card.appendChild(ic);
+  const b=document.createElement('b');b.textContent=m.name;card.appendChild(b);const sm=document.createElement('small');sm.textContent=m.desc+(m.id[0]==='k'&&!g[m.id]?' ('+kl+')':'');card.appendChild(sm);
+  const st=document.createElement('button');st.type='button';st.disabled=true;st.className=g[m.id]?'own':'buy poor';st.textContent=g[m.id]?'عندك ✓':'+'+m.cash+' درهم';card.appendChild(st);list.appendChild(card)}}}
+// ---- v88: day and night inside a war level (a slow turn of the light), rain and wind on some levels, the boss falls in close-up ----
+function wSky88(){if(!WR.S)return;if(WR.ltS!==WR.S){WR.ltS=WR.S;WR.lt=[];WR.S.traverse(o=>{if(o.isLight)WR.lt.push([o,o.intensity])})}const n=(1-Math.cos(Math.PI*2*(L.t||0)/150))/2,f=1-0.38*n;for(const [o,i] of WR.lt)o.intensity=i*f;WR.night88=n}
+function wRain88(){if(!L.rain88)return;const Wc=cv.width,Hc=cv.height,t=performance.now()/1000,wd=Math.sin(t*0.35)*0.5+0.6;if(!WR.rn||WR.rnW!==Wc){WR.rnW=Wc;WR.rn=[];for(let k=0;k<160;k++)WR.rn.push({x:Math.random()*Wc,y:Math.random()*Hc,v:0.8+Math.random()*0.5})}
+ const now=performance.now(),dt=Math.min(0.05,(now-(WR.rnl||now))/1000);WR.rnl=now;const sp=Hc*1.6;cx.setTransform(1,0,0,1,0,0);cx.fillStyle='rgba(40,50,70,.12)';cx.fillRect(0,0,Wc,Hc);cx.strokeStyle='rgba(200,215,235,.55)';cx.lineWidth=Math.max(1,Wc/900);cx.beginPath();
+ for(const d of WR.rn){d.y+=sp*d.v*dt;d.x+=sp*d.v*dt*wd*0.35;if(d.y>Hc){d.y-=Hc+20;d.x=Math.random()*Wc*1.2-Wc*0.2}if(d.x>Wc)d.x-=Wc;const l=Hc*0.035*d.v;cx.moveTo(d.x,d.y);cx.lineTo(d.x-l*wd*0.35,d.y-l)}cx.stroke()}
+function wZoom88(){const st=$('stage');if(!st)return;const bo=L.saws.find(f=>BOSSN[f.type]&&f.dying>0&&!f.dead);
+ if(bo&&!reduce){const rc=cv.getBoundingClientRect(),kk=DPR*Z,bb=fbody(bo),x=((bb.x+bb.w/2)-camX)*kk/cv.width*rc.width,y=((bb.y+bb.h/2)-camY)*kk/cv.height*rc.height;st.style.transition='transform .6s ease';st.style.transformOrigin=Math.round(x)+'px '+Math.round(y)+'px';st.style.transform='scale(1.35)';WR.zm=1}
+ else if(WR.zm){st.style.transform='';WR.zm=0}}
+{const WF88=war3Frame;war3Frame=function(cX,cY,k){WR.vvNext=L.war&&L.war.veh?L.war.veh.vv:null;try{wSky88()}catch(e){}let r;try{r=WF88(cX,cY,k)}finally{WR.vvNext=null}try{wRain88();wZoom88()}catch(e){console.error(e)}return r}}
+{const RW88=render;render=function(){const r=RW88();if(WR.zm&&!(typeof war3On==='function'&&war3On())){const st=$('stage');if(st)st.style.transform='';WR.zm=0}return r}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
