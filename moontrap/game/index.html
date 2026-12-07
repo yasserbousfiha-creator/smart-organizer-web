@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=91;
+const GAME_VERSION=92;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -11646,7 +11646,7 @@ function f3Car(par,c,drv){const L=c.look,col=c.col||'#c8282c',dk=mix(col,'#00000
  for(const x of [-len*0.31,len*0.31])for(const z of [-wid/2,wid/2])wheel(x,z,r);
  return g}
 // ---- people: Hammadi in his white djellaba, red fez and yellow babouches; Fatna in her rose djellaba and flowered scarf ----
-function f3Person(par,o){o=o||{};const h=o.man?{f:false}:o.heroId?(HEROES.find(z=>z.id===o.heroId)||HEROES[0]):curHero(),hat=Object.assign({},PAL,o.man||o.heroId?{}:(curHat()||HATS[0]).pal||{}),g=GR(par),sk=o.skin||'#c8915e',cl=o.cl||(h.f?'#e8907a':'#f2ede0'),cl2=o.cl2||(h.f?'#c8705a':'#b9ad94'),P={g,legs:[],arms:[]};
+function f3Person(par,o){o=o||{};const h=o.man?{f:false}:o.heroId?(HEROES.find(z=>z.id===o.heroId)||HEROES[0]):curHero(),hat=Object.assign({},PAL,o.man||o.heroId?{}:(curHat()||HATS[0]).pal||{}),g=GR(par),sk=o.skin||'#c8915e',fp=o.man||o.heroId||o.cl?null:(curFit().pal||null),cl=o.cl||(fp&&fp.w)||(h.f?'#e8907a':'#f2ede0'),cl2=o.cl2||(fp&&fp.W)||(h.f?'#c8705a':'#b9ad94'),P={g,legs:[],arms:[]};
  const body=GR(g);P.body=body;
  for(const s of [-1,1]){const lg=GR(body,0,0.55,s*0.1);mesh('cyl',cl2,0,-0.27,0,0.065,0.55,0.065,lg);const ft=B(lg,hat.y||'#f0c02c',0.27,0.08,0.12,0.05,-0.56,0);P.legs.push(lg)}
  mesh('cyl:0.6',cl,0,0.88,0,0.3,1.1,0.27,body);B(body,cl2,0.02,0.9,0.05,0.215,0.42,0);
@@ -11655,9 +11655,10 @@ function f3Person(par,o){o=o||{};const h=o.man?{f:false}:o.heroId?(HEROES.find(z
  CY(body,sk,0.06,0.1,0,1.4,0);SP(body,sk,0,1.6,0,0.125,0.145,0.12);SP(body,sk,0.125,1.58,0,0.03);
  for(const s of [-1,1]){SP(body,'#1d1420',0.112,1.63,s*0.045,0.018);SP(body,sk,0,1.6,s*0.12,0.03,0.04,0.02)}
  if(!h.f){const hc=o.hair||'#2a1a12';SP(body,hc,-0.025,1.635,0,0.128,0.13,0.123);B(body,o.beard||hc,0.03,0.025,0.1,0.118,1.525,0);if(o.beard)SP(body,o.beard,0.075,1.49,0,0.07,0.075,0.095);
-  if(o.cap){CY(body,o.cap,0.13,0.1,-0.01,1.69,0);CY(body,mix(o.cap,'#000000',0.1),0.131,0.015,-0.01,1.73,0)}else if(!o.nohat){mesh('cyl:0.82',hat.r||'#c8282c',-0.01,1.81,0,0.11,0.17,0.11,body);B(body,hat.R||'#8e1a1f',0.23,0.03,0.23,-0.01,1.72,0);B(body,hat.k||'#1d1420',0.04,0.02,0.04,-0.01,1.895,0);B(body,hat.k||'#1d1420',0.02,0.14,0.02,-0.09,1.75,0.06)}}
+  if(o.cap){CY(body,o.cap,0.13,0.1,-0.01,1.69,0);CY(body,mix(o.cap,'#000000',0.1),0.131,0.015,-0.01,1.73,0)}else if(!o.nohat){f3Hat(body,o.man||o.heroId?null:(curHat()||HATS[0]),hat)}}
  else{SP(body,hat.r||'#c8282c',-0.05,1.63,0,0.155,0.17,0.145);B(body,hat.r||'#c8282c',0.14,0.32,0.27,-0.1,1.28,0);B(body,hat.R||'#8e1a1f',0.04,0.03,0.27,0.07,1.71,0);
   for(const [a,b,c] of [[-0.12,1.72,0.08],[-0.02,1.77,-0.07],[-0.15,1.58,-0.11],[-0.08,1.66,0.13],[-0.19,1.68,0.02]])SP(body,'#f0c02c',a,b,c,0.022)}
+ if(!o.man&&!o.heroId&&!o.cl&&curFit().id==='admfit')f3GoldRobe(P,body);
  return P}
 // ---- the animals of the pen ----
 // a capsule (a long round body), lying along x unless turned
@@ -11846,7 +11847,7 @@ function rig(H,x,z,run,face,dt,t){const ph=t*11;H.g.position.set(x,0,z);H.body.p
 const seat=H=>{H.legs.forEach(l=>l.rotation.z=-1.45);H.arms.forEach(a=>a.rotation.z=-0.9)};
 function lights(S,bg,fog){const T=F3.T;S.background=new T.Color(bg);if(fog)S.fog=new T.Fog(fog[0],fog[1],fog[2]);S.add(hemi3('#e4f2ff','#6a5a3a',1.1));
  const sun=sun3('#fff2d6',1.8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);const sc=sun.shadow.camera;sc.left=-18;sc.right=18;sc.top=14;sc.bottom=-12;sc.near=1;sc.far=70;sun.shadow.bias=-0.0015;S.add(sun);S.add(sun.target);return sun}
-function heroSig(){return curHero().id+'|'+curHat().id}
+function heroSig(){return curHero().id+'|'+curHat().id+'|'+curFit().id}
 function heroIn(Z,par){const s=heroSig();if(Z.hs!==s){if(Z.hero)Z.hero.g.parent.remove(Z.hero.g);Z.hero=f3Person(par||Z.S);Z.hs=s}return Z.hero}
 function show3(R,S,cam){if(!S.environment)S.environment=F3.env;const r=F3.cv.getBoundingClientRect();if(r.width>0&&(r.width!==F3.w||r.height!==F3.h)){F3.w=r.width;F3.h=r.height;F3.R.setSize(r.width,r.height,false)}
  if(r.width>0&&Math.abs(cam.aspect-r.width/r.height)>1e-3){cam.aspect=r.width/r.height;cam.updateProjectionMatrix()}F3.R.render(S,cam)}
@@ -13240,7 +13241,14 @@ function wGunSet(){const w=L.war;if(!w||!w.gun||!WR.gun||!WR.fl)return;const id=
 // ---- v90: four more things only the admin gives ----
 HATS.push({id:'admhat',name:'👑 طربوش الأدمن',desc:'ذهبي بالشرّابة الحمرا. ما كيتشراش',price:ADMX,pal:{r:'#f2c040',R:'#b8861c',k:'#e02040'},adm:1});
 ARMS.push({id:'admarm',name:'👑 درع الأدمن',desc:'كيحميك من 5 ضربات فكل ساحة، وكيرجع من بعد 6 ثواني. ما كيتشراش',price:ADMX,hits:5,regen:6,c:'#f2c040',c2:'#b8861c',adm:1});
-FITS.push({id:'admfit',name:'👑 جلابة الأدمن',desc:'جلابة ذهبية. ما كتتشراش',price:ADMX,pal:{w:'#f2c040',W:'#b8861c'},adm:1});
+FITS.push({id:'admfit',name:'👑 جلابة الأدمن',desc:'جلابة ذهبية تقيلة بالطرز والقب والسلهام. ما كتتشراش',price:ADMX,pal:{w:'#e0b040',W:'#9a6c14'},adm:1});
+// the admin's jellaba in 3D: heavier, all gold: the embroidery down the front and round the hem, the hood, and a selham on the shoulders
+function f3GoldRobe(P,body){const G='#f2c040',GD='#b8861c',E={chrome:1,emissive:'#a07810',emissiveIntensity:0.45};
+ mesh('cyl:0.6',GD,0,0.86,0,0.315,1.06,0.29,body);B(body,'#fff0a0',0.03,1.0,0.07,0.29,0.36,0,E);for(let k=0;k<6;k++)SP(body,'#fff0a0',0.3,0.45+k*0.15,0,0.022,0.022,0.022,E);
+ const hm=mesh('tor',G,0,0.36,0,0.3,0.28,0.12,body,E);hm.rotation.x=Math.PI/2;const nk=mesh('tor',G,0,1.38,0,0.13,0.12,0.1,body,E);nk.rotation.x=Math.PI/2;
+ SP(body,GD,-0.15,1.42,0,0.12,0.13,0.17);const tp=mesh('cone',GD,-0.2,1.22,0,0.06,0.22,0.06,body);tp.rotation.z=Math.PI;B(body,'#fff0a0',0.02,0.02,0.3,-0.2,1.5,0,E);
+ const cp=B(body,'#8a1a22',0.05,1.05,0.56,-0.25,0.33,0);cp.rotation.z=-0.06;B(body,G,0.055,0.05,0.57,-0.25,0.33,0,E);for(const sd of [-1,1])B(body,G,0.055,1.05,0.04,-0.25,0.33,sd*0.27,E);
+ for(const sd of [-1,1])SP(body,G,0.02,1.4,sd*0.2,0.06,0.04,0.06,E)}
 TRAILS.push({id:'admtrl',name:'👑 أثر الأدمن',desc:'الذهب والنجوم موراك. ما كيتشراش',price:ADMX,cols:['#f2c040','#fff6c0','#e02040'],up:-40,adm:1});
 Object.assign(ADMIT,{admhat:1,admarm:1,admfit:1,admtrl:1});
 Object.assign(ADMG,{hat:['admhat','🎩 طربوش الأدمن'],arm:['admarm','🛡 درع الأدمن'],fit:['admfit','🥻 جلابة الأدمن'],trl:['admtrl','✨ أثر الأدمن']});
@@ -13313,6 +13321,40 @@ function chatSend(txt){txt=String(txt||'').replace(/\s+/g,' ').trim().slice(0,12
  try{R.ch.send({type:'broadcast',event:'chat',payload:{id:myId(),n:myName(),x:txt,t:now}})}catch(e){toast('ما وصلاتش',1200);return}chatAdd(myName()||'أنا',txt,true);$('chatIn').value='';sfx('pop')}
 function chatIn(p){if(!p||typeof p.x!=='string'||p.id===myId())return;const R=NET.room;if(!R)return;const nm=String(p.n||fmtId(p.id||'')).slice(0,20);chatAdd(nm,p.x.slice(0,120),false);sfx('pop')}
 {const NJ91=netJoin;netJoin=async function(code,quiet){const r=await NJ91(code,quiet);const R=NET.room;if(R&&!R.chat91){R.chat91=1;R.ch.on('broadcast',{event:'chat'},m=>chatIn(m.payload))}return r}}
+// ---- v92: a hat on a head whose top is at about y=1.72 (the body's frame: +x = the face) ----
+function f3Hat(par,H,pal){const id=H?H.id:'red',r=pal.r||'#c8282c',dk=pal.R||mix(r,'#000000',0.35),k=pal.k||'#1d1420',g=GR(par,-0.01,1.7,0);
+ const fez=(col,o)=>{const f=mesh('cyl:0.78',col,0,0.115,0,0.128,0.2,0.128,g,o);B(g,mix(col,'#000000',0.28),0.262,0.035,0.262,0,0.02,0,o);
+   mesh('cyl',mix(col,'#000000',0.15),0,0.221,0,0.1,0.012,0.1,g,o);SP(g,k,0,0.228,0,0.022,0.014,0.022);
+   const cord=B(g,k,0.014,0.13,0.014,-0.06,0.12,0.04);cord.rotation.z=0.55;const ts=mesh('cone',k,-0.115,0.05,0.07,0.03,0.09,0.03,g);return f};
+ if(id==='camo'){const c='#5a7a3a';CY(g,c,0.135,0.13,0,0.0,0);CY(g,mix(c,'#000000',0.2),0.137,0.03,0,0.02,0);const br=B(g,'#3a4e22',0.17,0.02,0.24,0.13,0.025,0);br.rotation.z=-0.12;
+  for(const [a,b,cc] of [[0.05,0.08,0.09],[-0.07,0.1,-0.08],[0.09,0.05,-0.06],[-0.04,0.06,0.11],[0.0,0.13,0.0]])SP(g,'#9a8a50',a,b,cc,0.03,0.022,0.03);SP(g,'#3a4e22',0,0.13,0,0.135,0.015,0.135)}
+ else if(id==='turban'){const w='#f4f0e4',w2='#d8d0bc';for(let i=0;i<4;i++){const t=mesh('tor',i%2?w2:w,0,0.035+i*0.045,0,0.125-i*0.012,0.125-i*0.012,0.17,g);t.rotation.x=Math.PI/2;t.rotation.y=(i%2?0.12:-0.12)}SP(g,w,0,0.15,0,0.105,0.075,0.105);const tl=B(g,w2,0.05,0.16,0.02,-0.13,-0.02,0.08);tl.rotation.z=0.2}
+ else if(id==='crown'){const G=pal.r||'#f0c02c';const band=mesh('cyl',G,0,0.06,0,0.13,0.1,0.13,g,{chrome:1});CY(g,'#a01828',0.118,0.02,0,0.02,0);
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2,x=Math.cos(a)*0.125,z=Math.sin(a)*0.125;const sp=mesh('cone',G,x,0.15,z,0.025,0.09,0.025,g,{chrome:1});SP(g,i%2?'#e02040':'#2a8ad0',x*1.02,0.065,z*1.02,0.018,0.018,0.018,GLW(i%2?'#ff2050':'#40a0ff'));SP(g,'#fff6c0',x,0.2,z,0.012,0.012,0.012,{chrome:1})}
+  SP(g,'#a01828',0,0.09,0,0.11,0.06,0.11)}
+ else if(id==='admhat'){const G='#f2c040';fez(G,{chrome:1,emissive:'#a07810',emissiveIntensity:0.35});for(let i=0;i<10;i++){const a=i/10*Math.PI*2;mesh('cone',G,Math.cos(a)*0.132,0.065,Math.sin(a)*0.132,0.014,0.05,0.014,g,{chrome:1})}
+  SP(g,'#e02040',0.13,0.07,0,0.026,0.026,0.016,GLW('#ff2050'));for(let i=0;i<5;i++){const a=i/5*Math.PI*2;mesh('cone',G,Math.cos(a)*0.055,0.265,Math.sin(a)*0.055,0.016,0.06,0.016,g,{chrome:1})}mesh('cyl',G,0,0.238,0,0.065,0.02,0.065,g,{chrome:1});SP(g,'#e02040',0,0.27,0,0.02,0.02,0.02,GLW('#ff2050'))}
+ else if(id==='helmet'||id==='pilot'||id==='night'){const c=pal.r,d=SP(g,c,0,0.02,0,0.15,0.13,0.15);B(g,dk,0.31,0.025,0.31,0,-0.005,0);
+  if(id==='helmet'){for(const [a,b,cc] of [[0.06,0.1,0.08],[-0.08,0.08,-0.07],[0.02,0.13,-0.05]])SP(g,pal.c||'#8a9a5a',a,b,cc,0.03,0.02,0.03);const st=B(g,'#3a3a32',0.02,0.13,0.27,0.04,-0.12,0);st.visible=false}
+  if(id==='pilot'){const v=SP(g,pal.v||'#3a8ad0',0.1,0.0,0,0.07,0.07,0.13,{glass:1,emissive:'#1a4a80',emissiveIntensity:0.4});B(g,dk,0.2,0.03,0.04,-0.02,0.1,0)}
+  if(id==='night'){B(g,'#1a1a1a',0.06,0.05,0.12,0.12,0.06,0);for(const z of [-0.035,0.035]){const t=mesh('cyl','#2a2a2a',0.17,0.085,z,0.022,0.08,0.022,g);t.rotation.z=Math.PI/2;SP(g,pal.g||'#30e060',0.212,0.085,z,0.018,0.018,0.018,GLW('#30e060'))}}}
+ else if(id==='beret'){const b=SP(g,pal.r,-0.02,0.05,0,0.15,0.05,0.14);b.rotation.z=0.18;b.rotation.x=-0.15;B(g,dk,0.27,0.03,0.27,0,0.0,0);SP(g,'#f2c040',0.07,0.06,0.11,0.025,0.03,0.01,{chrome:1})}
+ else if(id==='capc'){const c=pal.r;SP(g,c,0,0.02,0,0.14,0.1,0.14);const br=B(g,dk,0.17,0.02,0.2,0.14,0.0,0);br.rotation.z=-0.1;for(const [a,b,cc] of [[0.05,0.07,0.08],[-0.07,0.06,-0.06],[0.03,0.1,-0.05]])SP(g,pal.c||'#9a8a50',a,b,cc,0.03,0.02,0.03);SP(g,dk,0,0.11,0,0.02,0.015,0.02)}
+ else if(id==='officer'){const c=pal.r;mesh('cyl:1.3',c,0,0.07,0,0.12,0.12,0.12,g);mesh('cyl',c,0,0.135,0,0.16,0.03,0.16,g);B(g,'#f2c040',0.25,0.025,0.25,0,0.02,0,{chrome:1});const v=B(g,'#141418',0.12,0.015,0.2,0.13,0.0,0);v.rotation.z=-0.25;SP(g,'#f2c040',0.15,0.09,0,0.01,0.035,0.03,{chrome:1})}
+ else if(id==='gold'){fez(pal.r||'#f2c040',{chrome:1,emissive:'#806010',emissiveIntensity:0.25})}
+ else fez(r);
+ g.traverse(m=>{if(m.isMesh)m.castShadow=false});return g}
+// in the shop: the hats as 3D pictures, on Hammadi's head
+{const ST92=shopThumb;shopThumb=function(tab,id){if(tab!=='hat')return ST92(tab,id);const k='hat:'+id+':'+curHero().id;if(SHT[k])return SHT[k];const H=HATS.find(x=>x.id===id);if(!H)return null;
+ const T=F3.T,S=new T.Scene();S.background=new T.Color('#241c3a');S.add(hemi3('#e4f2ff','#5a4a6a',1.3));const sn=sun3('#fff2d6',1.3);sn.position.set(4,8,8);S.add(sn);S.environment=F3.env;
+ const hd=GR(S),sk='#c8915e',pal=Object.assign({},PAL,H.pal||{});SP(hd,sk,0,1.6,0,0.125,0.145,0.12);SP(hd,sk,0.125,1.58,0,0.03);for(const sd of [-1,1]){SP(hd,'#1d1420',0.112,1.63,sd*0.045,0.018);SP(hd,sk,0,1.6,sd*0.12,0.03,0.04,0.02)}
+ SP(hd,'#2a1a12',-0.025,1.635,0,0.128,0.13,0.123);B(hd,'#2a1a12',0.03,0.025,0.1,0.118,1.525,0);CY(hd,sk,0.06,0.1,0,1.4,0);f3Hat(hd,H,pal);hd.rotation.y=-0.7;hd.updateMatrixWorld(true);
+ const bx=new T.Box3().setFromObject(hd),c=bx.getCenter(new T.Vector3());c.y+=0.03;const cam=new T.PerspectiveCamera(30,1.5,0.01,20);cam.position.set(c.x+0.15,c.y+0.12,c.z+1.15);cam.lookAt(c);
+ const RR=F3.R,old=new T.Vector2();RR.getSize(old);const ex=RR.toneMappingExposure;RR.toneMappingExposure=1.08;RR.setSize(180,120,false);RR.render(S,cam);const url=F3.cv.toDataURL('image/png');RR.setSize(old.x,old.y,false);RR.toneMappingExposure=ex;F3.w=0;return SHT[k]=url}}
+{const RS92=renderShop;renderShop=function(){RS92();if(shopTab!=='hat')return;if(!F3.ok){try{f3Load()}catch(e){}return}const cards=document.querySelectorAll('#shopList .item');
+ HATS.forEach((it,i)=>{if(!cards[i])return;let u=null;try{u=shopThumb('hat',it.id)}catch(e){console.error(e)}if(!u)return;const pic=cards[i].querySelector('.pic');if(!pic)return;const im=new Image();im.src=u;im.className='pic veh';im.style.width='90px';im.style.height='60px';pic.replaceWith(im)})}}
+// the halo of the admin's fez turns slowly
+setInterval(()=>{try{const H=WR.hero||HS.hero;if(!H)return;H.g.traverse(m=>{if(m.userData&&m.userData.halo)m.userData.halo.rotation.z=performance.now()/600})}catch(e){}},50);
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
