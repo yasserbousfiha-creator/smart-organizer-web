@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=90;
+const GAME_VERSION=91;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13282,6 +13282,37 @@ const admF=()=>{self.__admF=admOn('fast')?1.4:1};setInterval(admF,1000);
  b.addEventListener('click',e=>{e.stopPropagation();if(!admOn('skip')||!L)return;sfx('win');if(state==='race'&&RACE){RACE.t=Math.max(RACE.t,RACE.T+2);RACE.sp=0;return}if(state!=='play')return;
   if(L.war){L.war.pend=0;L.timers.length=0;L.zones.length=0;for(const f of L.saws.slice())if(f.kind==='foe'&&f.cnt&&!f.dead&&!f.dying)killFoe(f)}else winLevel()});
  setInterval(()=>{b.hidden=!(admOn('skip')&&L&&(state==='play'||state==='race'))},400)})();
+// ---- v91: the chat of the room. Messages go only to the players in the same room (its own channel) ----
+const CHAT={log:[],last:0,open:false};
+(function(){const st=document.createElement('style');st.textContent=
+ '#chatBtn{position:fixed;left:10px;top:54px;z-index:70;width:44px;height:44px;border-radius:50%;border:2px solid #9ae8ff;background:#241c3a;color:#fff;font-size:21px;line-height:1;padding:0}'+
+ '#chatBtn i{position:absolute;right:-3px;top:-3px;min-width:18px;height:18px;border-radius:9px;background:#e8403a;color:#fff;font:bold 12px/18px Tajawal,sans-serif;font-style:normal}'+
+ '#chatLog{position:fixed;left:62px;top:54px;z-index:69;max-width:min(360px,64vw);display:flex;flex-direction:column;gap:4px;pointer-events:none}'+
+ '#chatLog div{background:rgba(20,14,34,.78);color:#fff6d8;border-radius:10px;padding:4px 10px;font:15px Tajawal,sans-serif;transition:opacity .6s;word-break:break-word}'+
+ '#chatLog div b{color:#9ae8ff;margin-inline-end:6px}#chatLog div.me b{color:#ffd85a}'+
+ '#chatBar{position:fixed;left:50%;top:104px;transform:translateX(-50%);z-index:71;width:min(460px,92vw);background:#241c3a;border:2px solid #9ae8ff;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:6px}'+
+ '#chatBar .frow{display:flex;gap:6px}#chatIn{flex:1;min-width:0;padding:9px;border-radius:9px;border:1px solid #4a3e6a;background:#150f24;color:#fff;font:16px Tajawal,sans-serif}'+
+ '#chatQ{display:flex;flex-wrap:wrap;gap:4px}#chatQ button{padding:4px 9px;border-radius:8px;border:1px solid #4a3e6a;background:#30264a;color:#fff;font:14px Tajawal,sans-serif}';document.head.appendChild(st);
+ const btn=document.createElement('button');btn.type='button';btn.id='chatBtn';btn.innerHTML='💬<i hidden>0</i>';btn.hidden=true;btn.title='كتب لصحابك';document.body.appendChild(btn);
+ const log=document.createElement('div');log.id='chatLog';document.body.appendChild(log);
+ const bar=document.createElement('div');bar.id='chatBar';bar.hidden=true;
+ bar.innerHTML='<div class="frow"><input id="chatIn" maxlength="120" placeholder="كتب لصحابك..." autocomplete="off" enterkeyhint="send"><button type="button" class="cta sm" id="chatGo">صيفط</button><button type="button" class="sec sm" id="chatX">✕</button></div><div id="chatQ"></div>';document.body.appendChild(bar);
+ for(const q of ['يلاه! 🔥','مزيان 👍','عاوني! 🆘','ههههه 😂','تسنّاني ✋','ربحتك 😎','GG 🤝']){const b=document.createElement('button');b.type='button';b.textContent=q;b.addEventListener('click',e=>{e.stopPropagation();chatSend(q)});$('chatQ').appendChild(b)}
+ const inp=$('chatIn');
+ // while typing, the keys belong to the line, not to the game
+ for(const ev of ['keydown','keyup','keypress'])inp.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter'){e.preventDefault();chatSend(inp.value)}if(ev==='keydown'&&e.key==='Escape')chatShow(false)});
+ inp.addEventListener('focus',()=>{try{clearPads()}catch(e){}for(const k in K)if(typeof K[k]==='boolean')K[k]=false});
+ btn.addEventListener('click',e=>{e.stopPropagation();chatShow(!CHAT.open)});$('chatGo').addEventListener('click',e=>{e.stopPropagation();chatSend(inp.value)});$('chatX').addEventListener('click',e=>{e.stopPropagation();chatShow(false)});
+ for(const ev of ['pointerdown','touchstart','mousedown'])bar.addEventListener(ev,e=>e.stopPropagation());
+ window.addEventListener('keydown',e=>{if(e.key==='Enter'&&NET.room&&!CHAT.open&&document.activeElement!==inp){e.preventDefault();chatShow(true)}},true);
+ setInterval(()=>{const on=!!NET.room;btn.hidden=!on;if(!on&&CHAT.open)chatShow(false);const now=Date.now();for(const d of log.children){const age=now-(+d.dataset.t);d.style.opacity=CHAT.open||age<9000?'1':'0'}while(log.children.length>6)log.removeChild(log.firstChild)},300)})();
+function chatShow(on){CHAT.open=on;$('chatBar').hidden=!on;if(on){CHAT.unread=0;const i=$('chatBtn').querySelector('i');i.hidden=true;setTimeout(()=>{try{$('chatIn').focus()}catch(e){}},30)}else{try{$('chatIn').blur()}catch(e){}}}
+function chatAdd(name,txt,me){const log=$('chatLog');const d=document.createElement('div');if(me)d.className='me';d.dataset.t=Date.now();const b=document.createElement('b');b.textContent=name+':';d.append(b,document.createTextNode(txt));log.appendChild(d);
+ if(!me&&!CHAT.open){CHAT.unread=(CHAT.unread||0)+1;const i=$('chatBtn').querySelector('i');i.textContent=String(Math.min(9,CHAT.unread));i.hidden=false}}
+function chatSend(txt){txt=String(txt||'').replace(/\s+/g,' ').trim().slice(0,120);const R=NET.room;if(!txt||!R)return;const now=Date.now();if(now-CHAT.last<700)return;CHAT.last=now;
+ try{R.ch.send({type:'broadcast',event:'chat',payload:{id:myId(),n:myName(),x:txt,t:now}})}catch(e){toast('ما وصلاتش',1200);return}chatAdd(myName()||'أنا',txt,true);$('chatIn').value='';sfx('pop')}
+function chatIn(p){if(!p||typeof p.x!=='string'||p.id===myId())return;const R=NET.room;if(!R)return;const nm=String(p.n||fmtId(p.id||'')).slice(0,20);chatAdd(nm,p.x.slice(0,120),false);sfx('pop')}
+{const NJ91=netJoin;netJoin=async function(code,quiet){const r=await NJ91(code,quiet);const R=NET.room;if(R&&!R.chat91){R.chat91=1;R.ch.on('broadcast',{event:'chat'},m=>chatIn(m.payload))}return r}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
