@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=97;
+const GAME_VERSION=98;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13528,6 +13528,34 @@ function carLights(pc,me){for(const x of [-0.5,0.5]){SP(pc,'#fff8d8',x,0.5,-1.68
  if(sc.night){const P=MT.bike,S=S3,sl=new T.SpotLight('#fff0c8',160,40,0.5,0.5,1.4);sl.position.set(24*S,22*S,0);sl.target.position.set(24*S+10,-1,0);P.g.add(sl);P.g.add(sl.target);
   const b=beam(P.g,24*S,22*S,0,7,1);b.rotation.set(0,0,Math.PI/2);b.position.set(24*S+3.5,22*S-0.2,0);b.scale.set(1.7,7,0.9);MT.lamp=sl}
  if(sc.dusk){MT.sun.color.set('#ffb070');MT.sun.intensity=1.3;MT.S.children.forEach(o=>{if(o.isHemisphereLight){o.color.set('#ffd0b0');o.intensity=0.95}})}}}
+// ---- v98: the weather of each race: in every 7 races one is in the rain, one in the fog, one in the wind (not in the first ones, not on the snow) ----
+function wxOf(i,sc){if(!sc||i<3||sc.fall||sc.ice)return null;const k=i%7;return k===3?'rain':k===6?'fog':(k===1&&i>7)?'wind':null}
+function wxSc(sc,w,i){const n=Object.assign({},sc,{wx:w,wdir:i%2?1:-1});if(w==='rain'){n.sky=sc.sky.map(c=>mix(c,sc.night?'#05060c':'#5a606c',0.6));n.fog=mix(sc.fog,sc.night?'#0a0c14':'#7a808a',0.65);n.sun=0}
+ if(w==='fog'){n.fog=sc.night?'#2a2e3a':mix(sc.fog,'#c8ccd0',0.75);n.sky=[n.fog,n.fog];n.sun=0}return n}
+const wxMsg=w=>w==='rain'?'🌧 كتصب الشتا! الطريق كتزلق، شد مزيان':w==='fog'?'🌫 الضباب! ما كيبان والو من البعيد، رد بالك':w==='wind'?'💨 الريح قوية! كتدفعك للجنب':'';
+{const SD98=startDrive;startDrive=function(i){SD98(i);try{if(D&&D.i===i){const w=wxOf(i,D.sc);if(w){D.sc=wxSc(D.sc,w,i);setTimeout(()=>toast(wxMsg(w),2000),D.sc.tod?3000:900)}}}catch(e){console.error(e)}}}
+{const SM98=startMoto;startMoto=function(i){SM98(i);try{if(MO&&MO.i===i){const w=wxOf(i,MO.sc);if(w&&w!=='wind'){MO.sc=wxSc(MO.sc,w,i);setTimeout(()=>toast(wxMsg(w),2000),MO.sc.tod?3000:900)}}}catch(e){console.error(e)}}}
+// the car: wet road = the slippery hands of the ice; the wind pushes, in gusts
+{const ST98=stepDrive;stepDrive=function(dt){const d=D;if(!d||!d.sc.wx){ST98(dt);return}const wet=d.sc.wx==='rain'&&!d.sc.ice;if(wet)d.sc.ice=1;try{ST98(dt)}finally{if(wet)d.sc.ice=0}
+ if(d.sc.wx==='wind'&&d.go&&!d.done&&!d.fail&&d.t>0){const g=0.55+0.45*Math.sin(d.t*0.8)*Math.sin(d.t*0.31+1);d.wg=g;d.x+=d.sc.wdir*0.42*g*dt*Math.min(1,d.sp/d.car.top+0.35)}}}
+// the falling rain: streaks around the camera
+function rainMake(S,n){const T=F3.T,a=new Float32Array(n*6);for(let k=0;k<n;k++){const x=(Math.random()-0.5)*60,y=Math.random()*30-12,z=(Math.random()-0.5)*60;a.set([x,y,z,x+0.08,y-0.9,z],k*6)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));const m=new T.LineSegments(g,new T.LineBasicMaterial({color:'#b8c8e0',transparent:true,opacity:0.55,fog:false}));m.frustumCulled=false;S.add(m);return{m,a,n}}
+function rainStep(Rn,cam,dt){if(!Rn)return;const a=Rn.a;for(let k=0;k<Rn.n;k++){const i=k*6;let y=a[i+1]-dt*34;if(y<-12)y+=30;a[i+1]=y;a[i+4]=y-0.9}Rn.m.geometry.attributes.position.needsUpdate=true;Rn.m.position.set(cam.position.x,cam.position.y,cam.position.z)}
+function dustMake(S){const T=F3.T,a=new Float32Array(400*3);for(let k=0;k<400;k++)a.set([(Math.random()-0.5)*60,Math.random()*8-1,(Math.random()-0.5)*60],k*3);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));
+ const m=new T.Points(g,new T.PointsMaterial({color:'#c8b088',size:0.12}));m.frustumCulled=false;S.add(m);return{m,a}}
+function dustStep(Dn,cam,dt,dir,g){if(!Dn)return;const a=Dn.a;for(let k=0;k<400;k++){let x=a[k*3]+dir*dt*(10+16*g);if(x>30)x-=60;if(x<-30)x+=60;a[k*3]=x;a[k*3+1]+=Math.sin(x*0.7+k)*dt*0.6}Dn.m.geometry.attributes.position.needsUpdate=true;Dn.m.position.set(cam.position.x,cam.position.y-2,cam.position.z)}
+function wxBuild(Z,sc,near,far){Z.rain=Z.dust=null;Z.flash=0;Z.fnext=4+Math.random()*5;if(!sc.wx)return;
+ if(sc.wx==='rain'){Z.rain=rainMake(Z.S,1400);Z.S.fog.near=near*0.6;Z.S.fog.far=far*0.7}
+ if(sc.wx==='fog'){Z.S.fog.near=Z===MT?7:6;Z.S.fog.far=Z===MT?32:55;if(Z.far)Z.far.visible=false}
+ if(sc.wx==='wind')Z.dust=dustMake(Z.S);Z.hemi=Z.S.children.find(o=>o.isHemisphereLight);Z.hi=Z.hemi?Z.hemi.intensity:1}
+// a flash of lightning now and then, in the rain
+function wxStep(Z,sc,cam,dt,g){if(!sc.wx)return;rainStep(Z.rain,cam,dt);dustStep(Z.dust,cam,dt,sc.wdir,g||0.7);
+ if(sc.wx==='rain'){Z.fnext-=dt;if(Z.fnext<0){Z.fnext=5+Math.random()*8;Z.flash=0.35}if(Z.flash>0){Z.flash-=dt;const on=Z.flash>0.2||(Z.flash>0&&Z.flash<0.1);Z.S.background.set(on?'#e8ecf8':sc.fog);if(Z.hemi)Z.hemi.intensity=Z.hi*(on?2.6:1)}}}
+{const RB98=raceBuild;raceBuild=function(d){RB98(d);wxBuild(RC,d.sc,45,d.sc.night?120:175)}}
+{const DF98=d3Frame;d3Frame=function(){DF98();try{const d=D;if(d&&RC.d===d&&RC.cam){const now=performance.now(),dt=Math.min(0.05,(now-(RC.wl||now))/1000);RC.wl=now;wxStep(RC,d.sc,RC.cam,dt,d.wg)}}catch(e){}}}
+{const MB98=mtBuild;mtBuild=function(m){MB98(m);wxBuild(MT,m.sc,60,m.sc.night?160:320)}}
+{const MF98=mtFrame;mtFrame=function(){MF98();try{const m=MO;if(m&&MT.m===m&&MT.cam){const now=performance.now(),dt=Math.min(0.05,(now-(MT.wl||now))/1000);MT.wl=now;wxStep(MT,m.sc,MT.cam,dt)}}catch(e){}}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
