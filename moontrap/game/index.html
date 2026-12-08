@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=94;
+const GAME_VERSION=95;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -12178,7 +12178,7 @@ function d3Frame(){const d=D;if(RC.d!==d||!RC.S)raceBuild(d);const T=F3.T,now=pe
  RC.cp=cpos;const sh=d.shk&&!reduce?d.shk*0.012:0;
  RC.cam.position.set(RC.cp.x+(Math.random()-0.5)*sh,RC.cp.y+(Math.random()-0.5)*sh,RC.cp.z);RC.cam.lookAt(ahead.x,ahead.y+1.2,ahead.z);
  RC.cam.fov=60+Math.min(12,d.sp/d.car.top*8)+(d.nitOn?6:0);RC.cam.updateProjectionMatrix();
- RC.far.position.set(RC.cam.position.x,0,RC.cam.position.z);RC.ground.position.x=me.x;RC.ground.position.z=me.z;
+ RC.far.position.set(RC.cam.position.x,Math.min(0,RC.cam.position.y-12),RC.cam.position.z);RC.ground.position.x=me.x;RC.ground.position.z=me.z;
  RC.sun.position.set(me.x-20,me.y+40,me.z+15);RC.sun.target.position.set(me.x,me.y,me.z);
  if(RC.snow){RC.snow.position.set(me.x,me.y,me.z);const a=RC.snow.geometry.attributes.position;for(let k=0;k<a.count;k++){let y=a.getY(k)-dt*3;if(y<0)y+=25;a.setY(k,y)}a.needsUpdate=true}
  // draw: the 3D world on its canvas, then the meter, the clock and the rest on top
@@ -12396,7 +12396,7 @@ function mtBuild(m){const T=F3.T,S=new T.Scene(),sc=m.sc,night=!!sc.night;Object
  {const x=m.land.len*S3,y=-landY(m.land,m.land.len)*S3,g=GR(S,x,y,0);for(const z of [-2.4,2.4])CY(g,'#e8e4d8',0.09,3.6,0,0,z);
   const tx=texCv(256,64,(q,w,h)=>{for(let r=0;r<4;r++)for(let c=0;c<16;c++){q.fillStyle=(r+c)%2?'#1a1a1a':'#f4f4f4';q.fillRect(c*16,r*16,16,16)}});tbox(g,tmat(tx),0.12,0.9,4.9,0,3.2,0)}
  if(sc.fall){const fl=[];for(let k=0;k<900;k++)fl.push((Math.random()-0.5)*60,Math.random()*25,(Math.random()-0.5)*30);const g2=new T.BufferGeometry();g2.setAttribute('position',new T.Float32BufferAttribute(fl,3));MT.snow=new T.Points(g2,new T.PointsMaterial({color:'#ffffff',size:0.12}));S.add(MT.snow)}else MT.snow=null;
- MT.bike=mtBike(S,m.bike);MT.bid=m.bike.id;MT.cx=null}
+ MT.bike=mtBike(S,m.bike);MT.bid=m.bike.id;MT.cx=null;MT.lowC=-Math.max(...m.land.ys.filter(v=>v!=null))*S3-0.6}
 function mtFrame(){const m=MO;if(MT.m!==m||!MT.S)mtBuild(m);if(MT.bid!==m.bike.id){MT.S.remove(MT.bike.g);MT.bike=mtBike(MT.S,m.bike);MT.bid=m.bike.id}
  const T=F3.T,now=performance.now(),dt=Math.min(0.05,(now-(MT.last||now))/1000);MT.last=now;const t=now/1000;
  // the bike where the physics put it
@@ -12407,7 +12407,7 @@ function mtFrame(){const m=MO;if(MT.m!==m||!MT.S)mtBuild(m);if(MT.bid!==m.bike.i
  for(const [c,g] of MT.coins){g.visible=!c.got;if(g.visible)g.rotation.y=t*3+c.x}
  for(const [c,f] of MT.cps)f.material.color.set(m.cp>=c?'#7ad0a0':'#f2b33d');
  // the camera: the same frame as the drawn ride, seen from the side and a little above
- const vx=(a.x-a.px)*60*S3,gx=bx*S3+2.2+Math.max(-1,Math.min(2.5,vx*0.12)),gy=-by*S3+0.4;if(MT.cx==null||Math.abs(gx-MT.cx)>12){MT.cx=gx;MT.cy=gy}else{MT.cx+=(gx-MT.cx)*Math.min(1,dt*4);MT.cy+=(gy-MT.cy)*Math.min(1,dt*3)}const tx=MT.cx,ty=MT.cy,sh=shake&&!reduce?shake*0.015:0;
+ const vx=(a.x-a.px)*60*S3,gx=bx*S3+2.2+Math.max(-1,Math.min(2.5,vx*0.12)),gy=-by*S3+0.4;if(MT.cx==null||Math.abs(gx-MT.cx)>12){MT.cx=gx;MT.cy=gy}else{MT.cx+=(gx-MT.cx)*Math.min(1,dt*4);MT.cy+=(gy-MT.cy)*Math.min(1,dt*3)}{let lo=-1e9;for(let x=bx-420;x<=bx+420;x+=30){const g=landY(m.land,x);if(g<1e8&&g>lo)lo=g}const fl=lo>-1e9?-lo*S3+0.2:MT.lowC;if(fl!=null&&MT.cy<fl)MT.cy=fl}const tx=MT.cx,ty=MT.cy,sh=shake&&!reduce?shake*0.015:0;
  MT.cam.position.set(tx+(Math.random()-0.5)*sh,ty+3.6+(Math.random()-0.5)*sh,11.5);MT.cam.lookAt(tx,ty+0.2,-1.5);
  MT.sun.position.set(bx*S3-14,-by*S3+26,16);MT.sun.target.position.set(bx*S3,-by*S3,0);MT.far.position.set(tx,ty-20,14.5);
  if(MT.snow){MT.snow.position.set(tx,ty-8,0);const s2=MT.snow.geometry.attributes.position;for(let k=0;k<s2.count;k++){let y=s2.getY(k)-dt*3;if(y<0)y+=25;s2.setY(k,y)}s2.needsUpdate=true}
