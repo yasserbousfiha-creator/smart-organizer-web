@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=98;
+const GAME_VERSION=99;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -3147,6 +3147,8 @@ const wget=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(
 const wset=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function cashGet(){return Math.max(0,parseInt(wget('moontrap.cash','0'),10)||0)}
 function cashAdd(n){wset('moontrap.cash',String(cashGet()+n))}
+// money that is not a prize (a sale, a gift from a friend, a refund): never doubled
+function cashAdd0(n){wset('moontrap.cash',String(cashGet()+n))}
 function ownedList(){try{const a=JSON.parse(wget('moontrap.owned','[]'));return Array.isArray(a)?a:[]}catch(e){return[]}}
 function owned(id){if(id==='pistol'||id==='red'||id==='feet'||id==='none')return true;if(id==='gold'&&goldFez())return true;return ownedList().includes(id)}
 function own(id){const a=ownedList();if(!a.includes(id)){a.push(id);wset('moontrap.owned',JSON.stringify(a))}}
@@ -9608,7 +9610,7 @@ const NH47=netHudUI;netHudUI=function(){const R=NET.room,r=NET.r;if(!R||!r||!r.w
 const NJ47=netJoin;netJoin=async function(code,quiet){await NJ47(code,quiet);const R=NET.room;if(!R||R.w47)return;R.w47=1;
  R.ch.on('broadcast',{event:'snap'},p=>netSnapIn(p.payload)).on('broadcast',{event:'hit'},p=>netHitsIn(p.payload))
   .on('broadcast',{event:'wdead'},()=>{if(NET.room&&NET.room.isHost)netLife()}).on('broadcast',{event:'door'},()=>{const R=NET.room;if(R&&R.isHost&&NET.r&&NET.r.coop&&L&&L.war&&L.war.open)winLevel()})
-  .on('broadcast',{event:'cash'},p=>{if(p.payload.to===myId()){cashAdd(p.payload.v);if(L&&L.war)L.war.pops.push({x:pcx(),y:P.y-6,t:0,txt:'+'+p.payload.v});sfx('coin')}})
+  .on('broadcast',{event:'cash'},p=>{if(p.payload.to===myId()){cashAdd0(p.payload.v);if(L&&L.war)L.war.pops.push({x:pcx(),y:P.y-6,t:0,txt:'+'+p.payload.v});sfx('coin')}})
   .on('broadcast',{event:'dmg'},p=>netDmgIn(p.payload)).on('broadcast',{event:'kill'},p=>netKill(p.payload)).on('broadcast',{event:'wres'},p=>netWarRes(p.payload)).on('broadcast',{event:'wquit'},()=>{const R=NET.room;if(R&&R.isHost&&R.m&&!R.m.done)netWarEnd('left')})};
 // the host's choices: four kinds of match; what to play depends on the kind
 const NHS47=netHostStart;netHostStart=function(){const R=NET.room;if(R&&WMODE[R.cfg.mode])return netHostStartWar();return NHS47()};
@@ -10090,7 +10092,7 @@ const HOUSES=[
  {id:'flat',name:'الشقة فكازا',desc:'فالطابق العاشر، والمدينة كاملة من الشرجم',price:3000,w:9,wall:'#e4e8ec',band:'#5a6a8a',floor:'#9a9aa4',view:'city'},
  {id:'sea',name:'الدار ديال البحر',desc:'فالصويرة، والموج كتسمعو من الصالون',price:5000,w:10,wall:'#f4f4f0',band:'#2b6dbc',floor:'#d8c8a0',view:'sea'},
  {id:'riad',name:'الرياض فمراكش',desc:'بالزليج والنافورة فالوسط',price:7500,w:12,wall:'#e8b890',band:'#c8282c',floor:'zellij',view:'riad'},
- {id:'kasbah',name:'القصبة ديال الصحرا',desc:'أكبر دار: حيوط ديال الطين والصحرا من الشرجم',price:10000,w:14,wall:'#c8804a',band:'#5a2a12',floor:'#a86a3a',view:'desert'}];
+ {id:'kasbah',name:'القصبة ديال الصحرا',desc:'أكبر دار: حيوط ديال الطين والصحرا من الشرجم',price:50000,w:14,wall:'#c8804a',band:'#5a2a12',floor:'#a86a3a',view:'desert'}];
 // the furniture: k = floor (stands on the floor), wall (hangs on the wall), hang (from the ceiling)
 const FURN=[
  {id:'rug',name:'الزربية',price:80,k:'floor',w:170,h:12},
@@ -10728,7 +10730,7 @@ function farmPrice(id){const d=new Date(),k=d.getFullYear()*400+d.getMonth()*32+
 function plotProg(p){const s=SEEDS.find(z=>z.id===p.s);if(!s)return 0;const T=s.T*MIN,el=fnow()-p.t0,cap=T*Math.min(p.w,s.w)/s.w;return Math.max(0,Math.min(1,Math.min(el,cap)/T))}
 const plotThirsty=p=>{const s=SEEDS.find(z=>z.id===p.s);return s&&p.w<s.w&&plotProg(p)>=Math.min(p.w,s.w)/s.w-1e-6};
 function farmTickState(f){if(f.well){const n=Math.floor((fnow()-f.wellT)/30000);if(n>0){f.water=Math.min(80,f.water+n);f.wellT+=n*30000}}else f.wellT=fnow();
- if(f.trip&&fnow()>=f.trip.end){cashAdd(f.trip.cash);toast('🚚 رجعتي من السوق: +'+f.trip.cash+' درهم',2600);sfx('coin');f.trip=null;farmSet(f)}}
+ if(f.trip&&fnow()>=f.trip.end){cashAdd0(f.trip.cash);toast('🚚 رجعتي من السوق: +'+f.trip.cash+' درهم',2600);sfx('coin');f.trip=null;farmSet(f)}}
 function farmReady(){const f=farmGet();if(f.trip&&fnow()>=f.trip.end)return true;if(f.plots.some(p=>p.s&&plotProg(p)>=1))return true;
  return f.animals.some(a=>{const A=ANIMALS.find(z=>z.id===a.k);return A&&(a.fed>0||!A.feed)&&fnow()-a.t>=A.P*MIN})}
 let farmTab='land',farmPick=-1;
@@ -10771,7 +10773,7 @@ function farmDo(a){const f=farmGet(),[k,x,y]=a.split(':'),i=+x,pay=n=>{const m=c
  else if(k==='plot'){const pr=200*(f.plots.length-3);if(f.plots.length>=12||!pay(pr))return;f.plots.push({s:null});sfx('buy')}
  else if(k==='feed'){const an=f.animals[i];if(!an||an.fed>=3||f.feed<=0)return;if(an.fed<=0)an.t=fnow();f.feed--;an.fed++;sfx('jump')}
  else if(k==='collect'){const an=f.animals[i],A=ANIMALS.find(z=>z.id===an.k);if(!A)return;f.inv[A.pr]=(f.inv[A.pr]||0)+1;if(A.feed)an.fed--;an.t=fnow();sfx('coin')}
- else if(k==='sellA'){const an=f.animals[i],A=ANIMALS.find(z=>z.id===an.k);if(!A)return;f.animals.splice(i,1);cashAdd(A.sell);sfx('coin');toast('بعتي '+A.n+': +'+A.sell+' درهم',1600)}
+ else if(k==='sellA'){const an=f.animals[i],A=ANIMALS.find(z=>z.id===an.k);if(!A)return;f.animals.splice(i,1);cashAdd0(A.sell);sfx('coin');toast('بعتي '+A.n+': +'+A.sell+' درهم',1600)}
  else if(k==='barn'){if(!pay(800))return;f.barn+=6;sfx('buy')}
  else if(k==='seed'){const s=SEEDS.find(z=>z.id===x),n=+y;if(!pay(s.p*n))return;f.seeds[x]=(f.seeds[x]||0)+n;sfx('buy')}
  else if(k==='water10'){if(!pay(20))return;f.water+=10;sfx('buy')}else if(k==='feed10'){if(!pay(30))return;f.feed+=10;sfx('buy')}
@@ -10993,8 +10995,8 @@ function fzPanelDo(a){const f=fz(),[k,x,y]=a.split(':');
  if(k==='seed'){const s=SEEDS.find(z=>z.id===x),n=+y;if(!fzPay(s.p*n))return;f.seeds[x]=(f.seeds[x]||0)+n;sfx('buy')}
  else if(k==='water10'){if(!fzPay(20))return;f.water+=10;sfx('buy')}else if(k==='feed10'){if(!fzPay(30))return;f.feed+=10;sfx('buy')}
  else if(k==='animal'){const A=ANIMALS.find(z=>z.id===x);if(!f.items.barn||f.animals.length>=f.cap)return;if(!fzPay(A.p))return;f.animals.push({k:A.id,fed:A.feed?1:0,t:fnow()});sfx('buy');toast(A.em+' '+A.n+' غادي تلقاها فالحظيرة',1600)}
- else if(k==='sell'){const n=y==='all'?f.inv[x]:1,v=n*farmPrice(x);f.inv[x]-=n;if(f.inv[x]<=0)delete f.inv[x];cashAdd(v);sfx('coin');toast('+'+v+' درهم',1000)}
- else if(k==='sellA'){const a=f.animals[+x],A=ANIMALS.find(z=>z.id===a.k);f.animals.splice(+x,1);F2.an.splice(+x,1);cashAdd(A.sell);sfx('coin');toast('بعتي '+A.n+': +'+A.sell,1400)}
+ else if(k==='sell'){const n=y==='all'?f.inv[x]:1,v=n*farmPrice(x);f.inv[x]-=n;if(f.inv[x]<=0)delete f.inv[x];cashAdd0(v);sfx('coin');toast('+'+v+' درهم',1000)}
+ else if(k==='sellA'){const a=f.animals[+x],A=ANIMALS.find(z=>z.id===a.k);f.animals.splice(+x,1);F2.an.splice(+x,1);cashAdd0(A.sell);sfx('coin');toast('بعتي '+A.n+': +'+A.sell,1400)}
  else if(k==='item'){const it=FITEMS.find(z=>z.id===x);if(!it||(it.need&&!f.items[it.need]))return;if((f.items[x]||0)>=(it.rep?it.max:1))return;if(!fzPay(it.p))return;f.items[x]=(f.items[x]||0)+1;if(x==='well')f.wellT=fnow();sfx('buy');toast(it.em+' '+it.n+' غادي تلقاها فالفيرمة',1800)}
  farmSet(f);fzPanel(fzPT)}
 // ---- hooks ----
@@ -12083,8 +12085,14 @@ function racePath(d){const n=d.segs.length,P=[];let x=0,z=0,th=0;for(let i=0;i<=
 function roadAt(z,off){const P=RC.P;if(z<0){const a=P[0],w=off*RDW*U,e=z*U;return{x:a.x+Math.sin(a.th)*e+Math.cos(a.th)*w,z:a.z-Math.cos(a.th)*e+Math.sin(a.th)*w,y:a.y,th:a.th}}const f=Math.min(P.length-1.001,z/SEGL),i=Math.floor(f),u=f-i,a=P[i],b=P[i+1],th=a.th+(b.th-a.th)*u,cx=a.x+(b.x-a.x)*u,cz=a.z+(b.z-a.z)*u,y=a.y+(b.y-a.y)*u,w=off*RDW*U;
  return{x:cx+Math.cos(th)*w,z:cz+Math.sin(th)*w,y,th}}
 function roadMesh(d){const T=F3.T,P=RC.P,sc=d.sc,pos=[],col=[],c=new T.Color();const W=RDW*U;
- const uv=[];const quad=(i,o1,o2,dy,cl)=>{const a=P[i],b=P[i+1];c.set(cl);const p=(q,o)=>[q.x+Math.cos(q.th)*o,q.y+dy,q.z+Math.sin(q.th)*o];const A=p(a,o1),B=p(a,o2),C=p(b,o2),D2=p(b,o1);const v1=i*SEGL*U/3,v2=(i+1)*SEGL*U/3,u1=o1/3,u2=o2/3;uv.push(u1,v1,u2,v1,u2,v2,u1,v1,u2,v2,u1,v2);
+ const uv=[];const quad=(i,o1,o2,dy,cl)=>{const a=P[i],b=P[i+1];c.set(cl);const p=(q,o)=>{o=Math.sign(o)*Math.min(Math.abs(o),(o<0?q.limL:q.limR)||1e9);return[q.x+Math.cos(q.th)*o,q.y+dy,q.z+Math.sin(q.th)*o]};const A=p(a,o1),B=p(a,o2),C=p(b,o2),D2=p(b,o1);const v1=i*SEGL*U/3,v2=(i+1)*SEGL*U/3,u1=o1/3,u2=o2/3;uv.push(u1,v1,u2,v1,u2,v2,u1,v1,u2,v2,u1,v2);
   pos.push(...A,...B,...C,...A,...C,...D2);for(let k=0;k<6;k++)col.push(c.r,c.g,c.b)};
+ // the wide sand/grass on the sides used to cover the road like a wall in two cases: on a tight bend (it folded over the road)
+ // and where it reached over another, lower part of the same road (a valley under a hill). There it now stops short.
+ {const cs=W*3,G=new Map(),ck=(x,z)=>Math.floor(x/cs)+','+Math.floor(z/cs);P.forEach((q,j)=>{const k=ck(q.x,q.z);if(!G.has(k))G.set(k,[]);G.get(k).push(j)});
+  const hit=(i,x,z,y)=>{const gx=Math.floor(x/cs),gz=Math.floor(z/cs);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=G.get((gx+a)+','+(gz+b));if(l)for(const j of l){if(Math.abs(j-i)<25)continue;const q=P[j];if((q.x-x)*(q.x-x)+(q.z-z)*(q.z-z)<W*W*6.8&&y>q.y-1.5)return true}}return false};
+  for(let i=0;i<P.length;i++){const q=P[i];let r=1e9;for(let j=i-3;j<=i+2;j++){const s2=d.segs[j];if(s2&&s2.curve)r=Math.min(r,SEGL*SEGL*U/Math.abs(s2.curve))}const cl=Math.max(W*2.5,0.6*r);
+   for(const sd of [-1,1]){let lim=cl;for(let o=W*2.4;o<=Math.min(cl,W*9);o+=W*0.4){if(hit(i,q.x+Math.cos(q.th)*o*sd,q.z+Math.sin(q.th)*o*sd,q.y)){lim=Math.max(W*2.4,o-W*0.6);break}}if(sd<0)q.limL=lim;else q.limR=lim}}}
  for(let i=0;i<P.length-1;i++){const s=d.segs[i],alt=Math.floor(i/3)%2;
   quad(i,-W*9,-W*2.4,-0.06,sc.grass[0]);quad(i,W*2.4,W*9,-0.06,sc.grass[0]);quad(i,-W*2.4,-W*1.17,-0.03,sc.grass[alt]);quad(i,W*1.17,W*2.4,-0.03,sc.grass[alt]);
   quad(i,-W*1.17,-W,0,sc.rumble[alt]);quad(i,W,W*1.17,0,sc.rumble[alt]);
@@ -12977,7 +12985,7 @@ const SW83=stepWar;stepWar=function(dt){SW83(dt);const w=L.war;if(!w)return;
  if(w.pet&&xo('treat'))for(const b of w.pb)if(b.id==='pet'&&!b.k83){b.k83=1;b.dmg*=1.2}};
 const PS83=petStep;petStep=function(dt){if(!xo('treat'))return PS83(dt);const h0=hurtFoe;hurtFoe=(f,d)=>h0(f,d*1.2);try{PS83(dt)}finally{hurtFoe=h0}};
 // v84: the hourglass is gone; whoever bought it gets the 300 dirhams back, once
-if(owned('hglass')&&wget('moontrap.hgback','')!=='1'){wset('moontrap.hgback','1');cashAdd(300)}
+if(owned('hglass')&&wget('moontrap.hgback','')!=='1'){wset('moontrap.hgback','1');cashAdd0(300)}
 const OK83=onKill;onKill=function(f){OK83(f);if(f&&L&&L.war&&xo('clover')&&Math.random()<0.12)coins(f.x,f.y-16,5)};
 const WB83=warBank;warBank=function(){const w=L&&L.war;if(w&&w.cash>0&&xo('purse')){const b=Math.max(1,Math.round(w.cash*0.1));w.cash+=b;setTimeout(()=>toast('💰 الشكارة: +'+b+' درهم',1200),500)}return WB83()};
 // ---- v85: the pet that follows Hammadi in the war, in 3D (the dog, the cat, the parrot, the drone) ----
@@ -13556,6 +13564,12 @@ function wxStep(Z,sc,cam,dt,g){if(!sc.wx)return;rainStep(Z.rain,cam,dt);dustStep
 {const DF98=d3Frame;d3Frame=function(){DF98();try{const d=D;if(d&&RC.d===d&&RC.cam){const now=performance.now(),dt=Math.min(0.05,(now-(RC.wl||now))/1000);RC.wl=now;wxStep(RC,d.sc,RC.cam,dt,d.wg)}}catch(e){}}}
 {const MB98=mtBuild;mtBuild=function(m){MB98(m);wxBuild(MT,m.sc,60,m.sc.night?160:320)}}
 {const MF98=mtFrame;mtFrame=function(){MF98();try{const m=MO;if(m&&MT.m===m&&MT.cam){const now=performance.now(),dt=Math.min(0.05,(now-(MT.wl||now))/1000);MT.wl=now;wxStep(MT,m.sc,MT.cam,dt)}}catch(e){}}}
+// ---- v99: the shop costs three times more (the upgrades follow the price); the prizes are doubled, but not in the car races ----
+for(const it of [].concat(WEAPONS,HATS,VEHS,PETS,FITS,TRAILS,ARMS,EXTRAS))if(it&&it.price>0&&!it.adm&&!it.x3){it.price*=3;it.x3=1}
+const DBL=[];
+{const CA99=cashAdd;cashAdd=function(n){if(n>0&&!(M.cars&&D)){DBL.push([n,Date.now()]);n*=2}CA99(n)}}
+// the messages that tell the money tell the doubled money
+{const TO99=toast;toast=function(t,ms){try{if(typeof t==='string'){const now=Date.now();while(DBL.length&&now-DBL[0][1]>4000)DBL.shift();for(let k=0;k<DBL.length;k++){const n=DBL[k][0],re=new RegExp('\\+ ?'+n+'(?![0-9])');if(re.test(t)){t=t.replace(re,m=>m.replace(String(n),String(n*2)))+' (×2)';DBL.splice(k,1);break}}}}catch(e){}return TO99(t,ms)}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
