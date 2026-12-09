@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=128;
+const GAME_VERSION=129;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15432,6 +15432,25 @@ function cnGunShop(){ctPanel('<h3>🔫 محل السلاح</h3><div id="gsL"></d
 {const U0=cnUI;cnUI=function(){U0();const W=CNW[CN.wpn],a=$('ctAtk');if(a&&W&&W.buy){const s=W.em+(CN.ammo[W.k]||0);if(a.textContent!==s)a.textContent=s}}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnGunShopBuild(S)}catch(e){console.error(e)}}}
 try{CMAP.guns=[35,-100];CPLACES.push(['guns','🔫 محل السلاح'])}catch(e){}
+// ---- v129: the hideouts: sheds with an open front around the town. Hide inside (on foot or in a car), out of sight of the police, and the stars go out one by one ----
+CN.hides=[];
+function cnHideBuild(S){CN.hides=[];let n=0;for(const [x,z] of [[-100,-30],[95,-85],[-72,102],[20,-106],[-105,15],[-40,-108],[70,100]]){if(n>=4)break;if(ctHit(x,z,6)||ctHit(x+3,z+3,2)||ctHit(x-3,z-3,2))continue;n++;
+ const r=Math.atan2(-x,-z),g=GR(S);g.position.set(x,0,z);g.rotation.y=r;const W='#7a6a5a',cs=Math.cos(r),sn=Math.sin(r),wc=(lx,lz)=>[x+lx*cs+lz*sn,z-lx*sn+lz*cs];
+ B(g,W,7.4,3.4,0.3,0,0,-4);B(g,W,0.3,3.4,8.2,-3.6,0,0);B(g,W,0.3,3.4,8.2,3.6,0,0);const rf=B(g,'#5a4a3a',8,0.25,9,0,3.4,-0.2);rf.rotation.x=0.06;B(g,'#3a3a3a',7,0.04,7.6,0,0.04,0);
+ for(const k of [-1,1])B(g,'#8a7a5a',0.35,3.5,0.35,k*3.6,0,4);B(g,'#2a2a2a',1.2,0.7,0.6,-2.5,0,-3.4);CY(g,'#5a3a2a',0.4,1,2.6,0,-3.2);
+ const sg=ctSign(g,'🏚 المخبأ','#3a2a1a',0,3.9,4.1,4.5);
+ for(const [lx,lz,w,d] of [[0,-4,7.4,0.3],[-3.6,0,0.3,8.2],[3.6,0,0.3,8.2]]){const [cx,cz]=wc(lx,lz);ctCol(cx,cz,w,d,r,3.4)}
+ CN.hides.push({x,z,r,cs,sn})}}
+function cnHideIn(h,px,pz){const dx=px-h.x,dz=pz-h.z,lx=dx*h.cs-dz*h.sn,lz=dx*h.sn+dz*h.cs;return Math.abs(lx)<3.3&&lz>-3.8&&lz<3.8}
+function cnHideStep(dt){if(!CN.want){CN.hideT=0;CN.hideMsg=0;return}const me=CT.vp(),h=CN.hides.find(h=>cnHideIn(h,me.x,me.z));if(!h){if(CN.hideT>0)ctMsg('🏃 خرجتي من المخبأ',1000);CN.hideT=0;CN.hideMsg=0;return}
+ const seen=CN.pol.some(P=>P.st!=='leave'&&Math.hypot(P.x-me.x,P.z-me.z)<22)||CN.peds.some(e=>e.cop&&!e.inCar&&e.mode==='cop'&&Math.hypot(e.x-me.x,e.z-me.z)<16)||(CN.tanks&&CN.tanks.some(t=>Math.hypot(t.x-me.x,t.z-me.z)<25));
+ if(seen){CN.hideT=0;if(!CN.hideMsg||CN.hideMsg<CT.t-3){CN.hideMsg=CT.t;ctMsg('👮 البوليس قريبين وشافوك! بعّدهم عاد تخبّا',1800)}return}
+ if(!CN.hideT){ctMsg('🤫 تخبّيتي… ما تتحركش',1600);CN.hideMsg=CT.t}CN.hideT=(CN.hideT||0)+dt;if(CN.hideT>=3){CN.hideT=0.01;CN.want--;CN.calm=0;cnUI();sfx('tick');ctMsg(CN.want?'⭐ نجمة طفات… بقا '+CN.want:'😎 البوليس نساوك!',1400);if(!CN.want)for(const P of CN.pol)P.st='leave'}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnHideBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnHideStep(dt)}}
+try{CN.hides&&setTimeout(()=>{},0);CPLACES.push(['hide','🏚 المخبأ'])}catch(e){}
+{const B1=cnBuild;cnBuild=function(S){B1(S);try{if(CN.hides[0])CMAP.hide=[CN.hides[0].x,CN.hides[0].z]}catch(e){}}}
+CT.fn11={hides:()=>CN.hides};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
