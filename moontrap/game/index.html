@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=155;
+const GAME_VERSION=156;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15975,6 +15975,28 @@ function cnRampStep(dt){const v=CT.veh;if(!v||v.k!=='car'){CN.jmp=null;return}co
 {const H0=ctHit;ctHit=function(x,z,r,y){if(CN.jmp&&CT.veh&&CT.veh.k==='car'&&CN.jmp.y>1.5&&y==null){const q=CT.cp;if(Math.abs(x-q.x)<0.01&&Math.abs(z-q.z)<0.01)return false}return H0(x,z,r,y)}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnRampBuild(S)}catch(e){console.error(e)}}}
 CT.fn37={ramps:()=>CN.ramps,air:()=>CN.jmp};
+// ---- v156: a real five-a-side match in the stadium: you and four friends in green against five in red, two minutes, the keepers dive; win and the club pays you ----
+CN.fb=null;
+function cnFbStart(){if(CN.fb||CT.veh)return;ctPanel(null);const [sx,sz]=CMAP.stadium,mk=(team,i)=>{const P=f3Person(CT.S,{man:1,cl:team?'#c8282c':'#1f7a5a',cl2:'#f4f4f0',skin:CNS[(i+team*3)%CNS.length]});return{P,team,i,x:sx,z:sz,ph:0,kc:0}};
+ const L=[];const homeG=[[-13.5,0],[-7,-4],[-7,4],[-1,-5],[-1,5]];for(let t=0;t<2;t++)for(let i=0;i<(t?5:4);i++){const o=mk(t,i),h=t?homeG[i]:homeG[i+1];o.hx=t?-h[0]:h[0];o.hz=h[1];o.x=sx+o.hx;o.z=sz+o.hz;L.push(o)}
+ CN.fb={L,t:120,s:[0,0],sx,sz};const b=CT.ball;b.x=sx;b.z=sz;b.vx=b.vz=0;CT.p.x=sx-2;CT.p.z=sz;sfx('ding');ctMsg('⚽ الماتش بدا! نتا مع الخضر، دخّل فالكاج اليمين',2400)}
+function cnFbStep(dt){const F=CN.fb;if(!F)return;const b=CT.ball,{sx,sz}=F,p=CT.p;F.t-=dt;
+ if(Math.hypot(p.x-sx,p.z-sz)>40){cnFbEnd('🏃 خرجتي من الملعب');return}
+ const chase=[0,1].map(t=>{let best=null,bd=1e9;for(const o of F.L){if(o.team!==t||(o.i===0&&t===1))continue;const d=Math.hypot(o.x-b.x,o.z-b.z);if(d<bd){bd=d;best=o}}return best});
+ for(const o of F.L){let tx,tz,sp=4.6;const gk=o.team===1&&o.i===0;const dir=o.team?-1:1;
+  if(gk){tx=sx+o.hx;tz=sz+Math.max(-1.8,Math.min(1.8,b.z-sz));sp=7}
+  else if(o===chase[o.team]){tx=b.x-dir*0.5;tz=b.z;sp=o.team?6:5}
+  else{tx=sx+o.hx+(b.x-sx)*0.5;tz=sz+o.hz+(b.z-sz)*0.3}
+  const dx=tx-o.x,dz=tz-o.z,d=Math.hypot(dx,dz);if(d>0.2){const s=Math.min(sp,d*3);o.x+=dx/d*s*dt;o.z+=dz/d*s*dt;o.ph+=dt*s*2.4;o.P.g.rotation.y=Math.atan2(-dz,dx)}else o.ph*=0.8;
+  o.x=Math.max(sx-15,Math.min(sx+15,o.x));o.z=Math.max(sz-9.3,Math.min(sz+9.3,o.z));o.P.legs.forEach((l,k)=>l.rotation.z=Math.sin(o.ph+(k?Math.PI:0))*0.6);o.P.g.position.set(o.x,0,o.z);
+  o.kc-=dt;if(o.kc<=0&&Math.hypot(o.x-b.x,o.z-b.z)<0.85){o.kc=0.5;F.kk=F.kk||[0,0];F.kk[o.team]++;const gx=sx+dir*15,gz=sz+(Math.random()-0.5)*3,ex=gx-b.x,ez=gz-b.z,e=Math.hypot(ex,ez)||1,k=gk?11:7+Math.random()*4;b.vx=ex/e*k;b.vz=ez/e*k+(Math.random()-0.5)*3;sfx('boing');o.P.legs[0].rotation.z=-1}}
+ const m=$('ctMsg');if(m){m.textContent='⚽ الخضر '+F.s[0]+' - '+F.s[1]+' الحمر · ⏱ '+Math.ceil(F.t);m.style.opacity=1}
+ if(F.t<=0){const [a,c]=F.s,n=a>c?500:a===c?150:0;if(n){cashAdd(n);setText('ctCash','💰 '+cashGet())}sfx(a>c?'win':'bonk');if(a>c)try{zaghrouta()}catch(e){}cnFbEnd(a>c?'🏆 ربحتو '+a+'-'+c+'! +'+n+' درهم':a===c?'🤝 تعادل '+a+'-'+c+' · +150':'😢 خسرتو '+a+'-'+c)}}
+function cnFbEnd(msg){const F=CN.fb;if(!F)return;for(const o of F.L)CT.S.remove(o.P.g);CN.fb=null;ctMsg(msg,3000)}
+{const B0=ctBall;ctBall=function(dt,p){const F=CN.fb,b=CT.ball;if(!F||!b)return B0(dt,p);const lx=b.x+b.vx*dt-F.sx,lz=b.z+b.vz*dt-F.sz,g=Math.abs(lx)>15&&Math.abs(lz)<1.8;B0(dt,p);if(g){F.s[lx>0?0:1]++;ctMsg(lx>0?'⚽ گووول ديال الخضر!':'😩 الحمر ماركاو',1600)}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{const [x,z]=CMAP.stadium;ctPoint(x,z-8,2.4,'⚽ ماتش 5 ضد 5',()=>cnFbStart())}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnFbStep(dt)}}
+CT.fn38={go:()=>cnFbStart(),fb:()=>CN.fb};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
