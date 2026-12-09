@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=160;
+const GAME_VERSION=161;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16059,6 +16059,22 @@ function cnBarbPanel(){const o=cnBarbGet();ctPanel('<h3>💈 الحلاق</h3><s
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnBarbBuild(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(CN.bpole)CN.bpole.rotation.y+=dt*2}}
 CT.fn40={panel:cnBarbPanel};
+// ---- v161: your own dog (bought at the weekly souk): he follows you, bites thieves and enemy gang members, sits beside you in the car, and on the phone you tell him to stay or come ----
+function cnMyDogMake(){if(CN.myDog)return;const d=cnDogMake(CT.p.x-2,CT.p.z);CN.dogs.splice(CN.dogs.indexOf(d),1);d.g.traverse(m=>{if(m.isMesh&&m.material&&m.material.color&&m.material.color.getHexString()==='3a2a1a'){m.material=m.material.clone();m.material.color.set('#e8c890')}});d.st='mine';d.stay=false;CN.myDog=d}
+function cnMyDogStep(dt){const d=CN.myDog;if(!d)return;const v=CT.veh,p=CT.p;
+ if(v&&v.k==='car'&&!d.stay){const g=CT.carG;if(d.g.parent!==g){g.add(d.g)}d.g.position.set(-0.1,0.55,0.45);d.g.rotation.set(0,0,0);d.g.scale.setScalar(0.75);d.x=CT.cp.x;d.z=CT.cp.z;return}
+ if(d.g.parent!==CT.S){CT.S.add(d.g);d.g.scale.setScalar(1);d.x=p.x-1.5;d.z=p.z}d.g.visible=!v||d.stay;if(v&&!d.stay){d.x=CT.vp().x;d.z=CT.vp().z;return}
+ let tx=p.x,tz=p.z,near=1.8;d.cd=(d.cd||0)-dt;let foe=null,fd=9;for(const e of CN.peds){if(!(e.thief||e.gang&&e.gang!==CN.myGang)||e.mode==='dead'||e.mode==='ko')continue;const k=Math.hypot(e.x-d.x,e.z-d.z);if(k<fd&&Math.hypot(e.x-p.x,e.z-p.z)<14){fd=k;foe=e}}
+ if(d.stay&&!foe){d.ph*=0.8;d.legs.forEach(l=>l.rotation.z=0);return}if(foe){tx=foe.x;tz=foe.z;near=0.9}
+ const dx=tx-d.x,dz=tz-d.z,dist=Math.hypot(dx,dz);if(dist>60){d.x=p.x-2;d.z=p.z}else if(dist>near){const s=Math.min(dist>6?9:4,dist*2),nx=d.x+dx/dist*s*dt,nz=d.z+dz/dist*s*dt;if(!ctHit(nx,nz,0.35)){d.x=nx;d.z=nz}else{d.x+=dz/dist*s*dt;d.z-=dx/dist*s*dt}d.ph+=dt*s*2.2;d.h=Math.atan2(-dz,dx)}else d.ph*=0.7;
+ d.legs.forEach((l,k)=>l.rotation.z=Math.sin(d.ph+(k%2?Math.PI:0))*0.7);d.g.position.set(d.x,ctGround(d.x,d.z),d.z);d.g.rotation.y=d.h;
+ if(foe&&fd<1.2&&d.cd<=0){d.cd=1;CN.gHit=1;try{cnHit(foe,30,(foe.x-d.x)*2,(foe.z-d.z)*2,2)}finally{CN.gHit=0}sfx('bark');ctMsg('🐕 الكلب ديالك عضّو!',1000)}}
+CNSKI.push(['🐕 كلب (كيتبعك وكيحميك)',800,0,'dog']);
+{const P0=cnSoukPanel;cnSoukPanel=function(){P0();const L=$('skL');if(!L)return;const rows=[...L.children],r=rows[rows.length-1];if(!r)return;const b=r.querySelector('button');if(!b)return;const nb=ctBtn(CN.myDog?'✔ عندك':'💰 800',()=>{if(CN.myDog)return;const m=cashGet();if(m<800){sfx('bonk');ctMsg('خاصك 800 درهم',1300);return}wset('moontrap.cash',String(m-800));setText('ctCash','💰 '+cashGet());wset('moontrap.dog','1');cnMyDogMake();sfx('bark');ctMsg('🐕 مبروك الكلب! غادي يتبعك ويحميك',2400);ctPanel(null)});b.replaceWith(nb)}}
+{const P0=cnPhone;cnPhone=function(){P0();const G=$('phG');if(!G||!CN.myDog)return;const b=ctBtn(CN.myDog.stay?'🐕 أجي!':'🐕 گلس هنا',()=>{CN.myDog.stay=!CN.myDog.stay;ctMsg(CN.myDog.stay?'🐕 الكلب گلس كيتسناك':'🐕 الكلب جاي عندك',1400);ctPanel(null)},'sec');b.style.cssText='padding:14px 4px;font-size:15px';G.appendChild(b)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{CN.myDog=null;if(wget('moontrap.dog','')==='1')setTimeout(()=>{try{cnMyDogMake()}catch(e){}},500)}catch(e){}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnMyDogStep(dt)}}
+CT.fn41={make:cnMyDogMake,dog:()=>CN.myDog};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
