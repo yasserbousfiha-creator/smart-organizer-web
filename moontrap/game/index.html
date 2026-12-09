@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=140;
+const GAME_VERSION=141;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15731,6 +15731,18 @@ CT.fn21={sk:CNSK,panel:cnSoukPanel};
 {const U0=cnHurt;cnHurt=function(d,why){if(CN.fresh>Date.now())d*=0.7;return U0(d,why)}}
 {const H0=cnHpStep;cnHpStep=function(dt){if(CN.fresh>Date.now()&&CN.hurtT>3&&CN.hp<100&&!CN.dead)CN.hp=Math.min(100,CN.hp+dt*6);H0(dt);if(CN.fresh>Date.now()){const t=$('ctHpT');if(t&&!t.textContent.includes('♨'))t.textContent+=' ♨'}}}
 CT.fn22={go:()=>ctHammamGo()};
+// ---- v141: the corner shops (مول الحانوت): three little shops, the grocer behind his counter, cold drinks and snacks that bring the health back ----
+const CNHN=[];
+function cnHanoutBuild(S){const sets=[[[44,-66],[66,-66],[44,-40]],[[-140,8],[-140,64],[-196,8]],[[-60,-30],[-50,52],[30,-130]]];for(const L of sets)for(const [x,z] of L){if(ctHit(x,z,5)||cnOnRoad(x,z))continue;
+ const a=Math.atan2(-z,-x),g=ctBld(S,x,z,6,5,3.4,'#f0e6d0',{band:'#2b6dbc',ry:a+Math.PI/2,dw:2.6});ctSign(g,'🏪 حانوت','#2b6dbc',0,4,2.6,3.2);const f=g.userData.front;
+ B(g,'#8a6a4a',3,1,0.6,0,0,1.4);for(let k=0;k<5;k++)SP(g,['#e8402a','#f2c040','#3aa040','#2b6dbc','#e8902a'][k],0.13,-1.1+k*0.55,1.15,1.4);const P=f3Person(g,{man:1,cl:'#f4f4f0',cl2:'#4a3a2a',skin:CNS[CNHN.length%CNS.length],cap:'#c8282c'});P.g.position.set(0,0,0.6);P.g.rotation.y=-Math.PI/2;
+ CNHN.push({x,z,P});ctPoint(f[0],f[1],2.6,'🏪 مول الحانوت',()=>cnHanoutPanel());break}}
+const CNHNI=[['🥤 مونادا باردة',4,8],['🥖 خبزة',2,5],['🍫 شكلاط',3,6],['🥫 سردين وخبز',8,15],['🧃 عصير الليمون',5,10],['🍦 ݣلاص',6,10]];
+function cnHanoutPanel(){ctPanel('<h3>🏪 مول الحانوت</h3><small>«مرحبا آ خويا، شنو حب الخاطر؟»</small><div id="hnL" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>');const L=$('hnL');
+ for(const [n,p,hp] of CNHNI)L.appendChild(ctBtn(n+' · '+p+' DH',()=>{const m=cashGet();if(m<p){sfx('bonk');ctMsg('«سير جيب الفلوس آ خويا» 😅',1400);return}wset('moontrap.cash',String(m-p));setText('ctCash','💰 '+cashGet());sfx('coin');CN.hp=Math.min(100,CN.hp+hp);ctMsg('😋 '+n+' · ❤️ +'+hp,1300)},'sec'))}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnHanoutBuild(S)}catch(e){console.error(e)}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{if(CNHN[0]){CMAP.hanout=[CNHN[0].x,CNHN[0].z];CPLACES.push(['hanout','🏪 الحانوت'])}}catch(e){}}}
+CT.fn23={hn:()=>CNHN.map(h=>[h.x,h.z])};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
