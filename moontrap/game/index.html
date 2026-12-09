@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=109;
+const GAME_VERSION=110;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -14765,7 +14765,7 @@ function cnSwitch(){CN.wpn=(CN.wpn+1)%CNW.length;wset('moontrap.cwpn',String(CN.
 function cnUI(){const w=$('cityW');if(!w)return;let a=$('ctAtk');if(!a){a=document.createElement('button');a.type='button';a.className='ctb ctfast';a.id='ctAtk';a.title='ضرب';a.addEventListener('click',()=>cnAttack());
   const s=document.createElement('button');s.type='button';s.className='ctb';s.id='ctWpn';s.title='بدل السلاح';s.addEventListener('click',()=>cnSwitch());for(const ev of ['pointerdown','touchstart'])s.addEventListener(ev,e=>e.stopPropagation());
   const st=document.createElement('div');st.id='ctWant';w.append(a,s,st)}
- const s=$('ctWpn'),W=CNW[CN.wpn],show=CT.on&&!CT.veh&&!CF.on&&!CR.on&&!CT.panel&&!CT.flyA&&!CT.tbr&&!(CK&&CK.on);a.hidden=!show;s.hidden=!show;if(a.textContent!==W.em)a.textContent=W.em;const st='⇄ '+W.em;if(s.textContent!==st)s.textContent=st;
+ const s=$('ctWpn'),W=CNW[CN.wpn],show=CT.on&&!CT.veh&&!CN.swim&&!CF.on&&!CR.on&&!CT.panel&&!CT.flyA&&!CT.tbr&&!(CK&&CK.on);a.hidden=!show;s.hidden=!show;if(a.textContent!==W.em)a.textContent=W.em;const st='⇄ '+W.em;if(s.textContent!==st)s.textContent=st;
  const wt=$('ctWant'),ws=CN.want?'🚔 '+'⭐'.repeat(CN.want)+'☆'.repeat(5-CN.want):'';if(wt.textContent!==ws)wt.textContent=ws;wt.hidden=!ws}
 (function(){const st=document.createElement('style');st.textContent='#ctAtk{right:18px;bottom:114px;width:72px;height:72px;border-radius:50%!important;padding:0!important;font-size:32px!important;touch-action:none;background:rgba(140,30,30,.85)!important}#ctWpn{right:26px;bottom:194px;width:58px;height:44px;padding:0!important;font-size:17px!important}'+
  '#ctWant{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:3;background:rgba(20,14,34,.8);color:#ffd85a;border-radius:12px;padding:3px 12px;font:bold 18px Tajawal,sans-serif;pointer-events:none;white-space:nowrap}'+
@@ -14975,7 +14975,7 @@ const cnOnPier=(x,z)=>x<136.3&&x>110&&Math.abs(z-CMAP.pier[1])<2.1;
 const cnSea=(x,z)=>x>124.5&&!cnOnPier(x,z);
 {const G0=ctGround;ctGround=function(x,z){if(cnSea(x,z))return CN.dive?-2.6:-1.15;return G0(x,z)}}
 function cnSwimStep(dt){const p=CT.p,v=CT.veh,H=CT.hero;const sw=!v&&cnSea(p.x,p.z)&&p.y<-0.4;
- if(sw&&CN.lp&&CN.swim){p.x=CN.lp[0]+(p.x-CN.lp[0])*0.55;p.z=CN.lp[1]+(p.z-CN.lp[1])*0.55}
+ if(sw&&CN.lp&&CN.swim&&Math.hypot(p.x-CN.lp[0],p.z-CN.lp[1])<1){p.x=CN.lp[0]+(p.x-CN.lp[0])*0.55;p.z=CN.lp[1]+(p.z-CN.lp[1])*0.55}
  if(sw){const mv=CN.lp?Math.hypot(p.x-CN.lp[0],p.z-CN.lp[1]):0;CN.sw=(CN.sw||0)+dt*(mv>0.01?7:2.5);if(H&&!CT.anim){H.arms.forEach((a,i)=>{a.rotation.z=Math.PI/2+Math.sin(CN.sw+i*Math.PI)*1.3;a.rotation.x=0});H.legs.forEach((l,i)=>l.rotation.z=Math.sin(CN.sw*1.3+i*Math.PI)*0.4)}
   if(mv>0.01&&Math.random()<dt*1.5)sfx('swim');if(!CN.swim)sfx('splash')}
  if(CT.pet&&CT.pet.g)CT.pet.g.visible=!sw&&!v;CN.swim=sw;CN.lp=[p.x,p.z]}
@@ -15051,6 +15051,26 @@ function cnShipPush(o,r){if(!o)return;const dx=o.x-CNSHIP.x,dz=o.z-CNSHIP.z,ex=C
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnShipBuild(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;const v=CT.veh;if(v&&v.k==='boat'){cnShipPush(CT.bp,1.2);CT.boat.position.x=CT.bp.x;CT.boat.position.z=CT.bp.z}if(v&&v.k==='jet')cnShipPush(CT.jp,0.8);for(const o of CN.pboats.concat(CN.jets))if(o.st!=='player')cnShipPush(o,1.2);
  if(CN.shipP)CN.shipP.forEach((q,i)=>{q.arms[0].rotation.z=0.6+Math.sin(CT.t*2+i)*0.4})}}
+// ---- v110: diving: 🤿 down to the sand of the sea, chests of money, fish, and a breath that runs out ----
+Object.assign(CN,{dive:0,air:1,chests:[],fish:[]});
+function cnSeaBuild(S){CN.chests=[];CN.fish=[];const r=CSEED('chests'),day=new Date().toDateString();let got=[];try{const o=JSON.parse(wget('moontrap.chests','{}'));if(o.d===day)got=o.g||[]}catch(e){}
+ for(let i=0;i<6;i++){const x=140+r()*150,z=-140+r()*280;if(cnOnShip(x,z))continue;const g=GR(S,x,-2.95,z);B(g,'#7a4a24',0.9,0.55,0.6,0,0,0);B(g,'#f2c040',0.95,0.12,0.65,0,0.55,0,{chrome:1});SP(g,'#ffe070',0,0.75,0,0.15,0.15,0.15,GLOW('#ffd040'));
+  const c={g,x,z,i,got:got.includes(i)};g.visible=!c.got;CN.chests.push(c)}
+ for(let i=0;i<14;i++){const col=['#f2a040','#4ac8f0','#f05a8a','#f2e040'][i%4],g=GR(S);SP(g,col,0,0,0,0.35,0.18,0.1);mesh('cone',col,-0.42,0,0,0.16,0.3,0.12,g).rotation.z=Math.PI/2;CN.fish.push({g,cx:150+r()*120,cz:-100+r()*200,R:3+r()*8,a:r()*6,sp:0.4+r()*0.5,y:-1.6-r()*1.1})}}
+function cnDiveUI(){const w=$('cityW');if(!w)return;let b=$('ctDive');if(!b){b=document.createElement('button');b.type='button';b.className='ctb ctfast';b.id='ctDive';b.addEventListener('click',()=>{CN.dive=CN.dive?0:1;sfx('splash');if(CN.dive)ctMsg('🤿 غطستي! قلب على الصناديق ديال الكنز',1600)});w.appendChild(b);
+  const o=document.createElement('div');o.id='ctUw';w.insertBefore(o,$('ctTags'));const a=document.createElement('div');a.id='ctAir';a.innerHTML='<i></i>';w.appendChild(a)}
+ b.hidden=!CN.swim||!!CT.veh;const t=CN.dive?'⬆ طلع':'🤿 غطس';if(b.textContent!==t)b.textContent=t;$('ctUw').style.opacity=CT.cam&&CT.cam.position.y<-0.3?'1':'0';const A=$('ctAir');A.hidden=!(CN.dive&&CN.swim);A.firstChild.style.width=(CN.air*100)+'%'}
+(function(){const st=document.createElement('style');st.textContent='#ctDive{right:18px;bottom:114px;width:76px;height:72px;border-radius:36px!important;padding:0!important;font-size:16px!important;touch-action:none;background:rgba(30,90,150,.9)!important}#ctUw{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(40,140,200,.25),rgba(10,50,110,.6));opacity:0;transition:opacity .3s;z-index:1}'+
+ '#ctAir{position:absolute;left:50%;top:92px;transform:translateX(-50%);width:160px;height:12px;border-radius:6px;background:rgba(0,0,0,.4);border:2px solid #9ae8ff;z-index:3;overflow:hidden}#ctAir i{display:block;height:100%;background:#9ae8ff}@media (max-width:560px){#ctDive{right:auto;left:22px;bottom:172px}}';document.head.appendChild(st)})();
+function cnDiveStep(dt){const p=CT.p;if(!CN.swim&&!(CN.dive&&cnSea(p.x,p.z)&&!CT.veh))CN.dive=0;if(CN.dive){CN.air-=dt/22;if(CN.air<=0){CN.dive=0;ctMsg('💨 تقطع ليك النفس! طلعتي',1500);sfx('gulp')}}else CN.air=Math.min(1,CN.air+dt/4);
+ if(CN.dive&&CT.p.y<-2){for(const c of CN.chests){if(c.got)continue;if(Math.hypot(c.x-p.x,c.z-p.z)<2){c.got=true;c.g.visible=false;let o={};try{o=JSON.parse(wget('moontrap.chests','{}'))}catch(e){}const day=new Date().toDateString();if(o.d!==day)o={d:day,g:[]};o.g.push(c.i);wset('moontrap.chests',JSON.stringify(o));
+   const n=200+Math.floor(Math.random()*4)*100;cashAdd(n);setText('ctCash','💰 '+cashGet());sfx('chest');zaghrouta();ctMsg('💰 لقيتي كنز! +'+n+' درهم',2200)}}}
+ for(const f of CN.fish){f.a+=f.sp*dt;const x=f.cx+Math.cos(f.a)*f.R,z=f.cz+Math.sin(f.a)*f.R;f.g.position.set(x,f.y+Math.sin(CT.t*2+f.R)*0.1,z);f.g.rotation.y=-f.a-Math.PI/2+Math.PI;if(CN.dive&&Math.hypot(x-p.x,z-p.z)<1.2)f.cx+=Math.cos(f.a)*0.5}
+ for(const c of CN.chests)if(!c.got)c.g.children[2].position.y=0.75+Math.sin(CT.t*3+c.i)*0.08;cnDiveUI()}
+{const TG=ctTags;ctTags=function(){TG();if(!CN.dive)return;const box=$('ctTags'),r=box.getBoundingClientRect(),p=CT.p;for(const c of CN.chests){const key='ch'+c.i,el0=CT.tagEl[key];if(c.got||Math.hypot(c.x-p.x,c.z-p.z)>35){if(el0)el0.style.display='none';continue}const q=new F3.T.Vector3(c.x,-1.5,c.z).project(CT.cam);if(q.z>1)continue;
+ let el=el0;if(!el){el=document.createElement('div');el.className='emo';el.style.fontSize='22px';el.textContent='💎';CT.tagEl[key]=el;box.appendChild(el)}el.style.left=((q.x+1)/2*r.width)+'px';el.style.top=((1-q.y)/2*r.height)+'px';el.style.display=''}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnSeaBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnDiveStep(dt)}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
