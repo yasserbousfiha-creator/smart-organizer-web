@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=152;
+const GAME_VERSION=153;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15938,6 +15938,17 @@ function cnDisguise(cost){const me=CT.vp(),seen=CN.pol.some(P=>P.st!=='leave'&&M
 {const D0=cnRoomDraw;cnRoomDraw=function(){const g=D0();B(g,'#6a4a2a',0.8,2.6,1.8,6.5,0,1);B(g,'#4a3020',0.05,2.4,0.02,6.1,0.1,1);B(g,'#c8a040',0.05,0.2,0.05,6.08,1.3,0.8);return g}}
 {const W0=cnWasted;cnWasted=function(w){CN.disg=null;W0(w);setTimeout(()=>{try{ctRebuildHero()}catch(e){}},1800)}}
 CT.fn34={dis:c=>cnDisguise(c)};
+// ---- v153: be a policeman: sign up at the police station, wear the uniform, take the police car without stars, chase the thieves, knock them down and cuff them for 150 each ----
+function cnCopJob(){if(CN.job){ctMsg('عندك خدمة ديجا',1200);return}if(CN.want){ctMsg('👮 نتا مطلوب! ما يمكنش تخدم معانا',1600);return}ctPanel(null);CN.disg={cl:'#1a3a7a',cl2:'#0f1f4a',cap:'#1a2a5a'};ctRebuildHero();
+ const J={k:'copj',label:'👮 قلب على الشفار',earn:0,col:'#3060ff',th:null,step:dt=>cnCopJobStep(J,dt),end:()=>{const e=J.th;if(e&&CN.peds.includes(e)){CT.S.remove(e.P.g);CN.peds.splice(CN.peds.indexOf(e),1)}CN.disg=null;ctRebuildHero()}};CN.job=J;cnCopNextThief(J);sfx('ding');ctMsg('👮 مرحبا فالبوليس! ركب الطوموبيل ديال البوليس وشد الشفارة',2600);cnJobUI()}
+function cnCopNextThief(J){const me=CT.vp(),[x,z]=cnQSpot(me.x,me.z,60,110),e=cnPed(ctThief(CT.S,'#3a2a2a'),x,z,1,'walk',0);e.thief=1;e.hp=60;J.th=e;J.label='🦹 شد الشفار';ctMsg('📻 الراديو: كاين شفار سرق شي واحد! سير شدّو',2200)}
+function cnCopJobStep(J,dt){const e=J.th,me=CT.vp();if(J.wait>0){J.wait-=dt;J.tx=null;J.label='📻 تسنّا الراديو...';if(J.wait<=0)cnCopNextThief(J);return}if(!e||!CN.peds.includes(e)){cnCopNextThief(J);return}J.tx=e.x;J.tz=e.z;
+ if(e.mode==='ko'||e.mode==='down'||e.mode==='dead'){J.label='🔗 سير صفّدو';if(!CT.veh&&Math.hypot(me.x-e.x,me.z-e.z)<2.2){CT.S.remove(e.P.g);CN.peds.splice(CN.peds.indexOf(e),1);J.th=null;cnPay(150);sfx('win');ctMsg('🔗 صفّدتيه! +150 درهم 👮',2000);J.wait=4}return}
+ J.label='🦹 شد الشفار';if(Math.hypot(me.x-e.x,me.z-e.z)<16&&e.mode!=='flee'){e.mode='flee';e.t=3;e.thx=me.x;e.thz=me.z}if(e.mode==='flee'){e.thx=me.x;e.thz=me.z;e.t=Math.max(e.t,1)}}
+{const T0=cnTake;cnTake=function(c){if(c&&c.emg==='pol'&&CN.job&&CN.job.k==='copj')c.mine=1;return T0(c)}}
+{const W0=cnWant;cnWant=function(n,msg){if(CN.job&&CN.job.k==='copj'&&(CN.peds.some(e=>e.thief&&e.mode!=='walk'&&Math.hypot(e.x-CT.p.x,e.z-CT.p.z)<6)))return;return W0(n,msg)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{const f=cnStFront('pol');ctPoint(f[0]+3,f[1]+3,2.6,'👮 خدم بوليسي',()=>cnCopJob())}catch(e){console.error(e)}}}
+CT.fn35={go:()=>cnCopJob()};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
