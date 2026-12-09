@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=104;
+const GAME_VERSION=105;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13998,7 +13998,7 @@ function ctNet(dt){if(!CT.ch){if(NET.sb)ctChan();return}const p=CT.vp(),now=perf
  // the others: a body for each, their ride, the walk between two messages
  const nowD=Date.now();for(const id in CT.others){const o=CT.others[id];if(nowD-o.t>6000){if(o.P)CT.S.remove(o.P.g);if(o.V)CT.S.remove(o.V);delete CT.others[id];continue}
   if(!o.P||o.ph!==o.h){if(o.P)CT.S.remove(o.P.g);o.P=f3Person(CT.S,{heroId:o.h});o.ph=o.h}
-  if(o.vk!==o.v){if(o.V)CT.S.remove(o.V);o.V=null;o.vk=o.v;if(o.v==='car'){o.V=GR(CT.S);f3Car(o.V,{look:'sport',col:'#2b6dbc'},0)}else if(o.v==='plane')o.V=ctPlaneModel(CT.S);else if(o.v==='boat')o.V=ctBoatModel(CT.S);else if(o.v==='bike'){o.V=GR(CT.S);B(o.V,'#c8282c',1.6,0.5,0.3,0,0.4,0);for(const s of [-0.7,0.7]){const w=mesh('tor','#151312',s,0.35,0,0.3,0.3,0.25,o.V)}}}
+  if(o.vk!==o.v){if(o.V)CT.S.remove(o.V);o.V=null;o.vk=o.v;if(o.v==='car'){o.V=GR(CT.S);f3Car(o.V,{look:'sport',col:'#2b6dbc'},0)}else if(o.v==='plane')o.V=ctPlaneModel(CT.S);else if(o.v==='boat')o.V=ctBoatModel(CT.S);else if(o.v==='heli')o.V=cnHeliModel(CT.S,false).g;else if(o.v==='bike'){o.V=GR(CT.S);B(o.V,'#c8282c',1.6,0.5,0.3,0,0.4,0);for(const s of [-0.7,0.7]){const w=mesh('tor','#151312',s,0.35,0,0.3,0.3,0.25,o.V)}}}
   const k=Math.min(1,dt*8),ox=o.x,oz=o.z;o.x+=(o.tx-o.x)*k;o.z+=(o.tz-o.z)*k;o.y+=(o.ty-o.y)*k;let dr=o.tr-o.r;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.r+=dr*k;const mv=Math.hypot(o.x-ox,o.z-oz)/Math.max(dt,1e-3);
   if(o.V){o.V.position.set(o.x,o.y,o.z);o.V.rotation.y=o.r;o.P.g.visible=o.v==='bike';if(o.v==='bike'){o.P.g.position.set(o.x,o.y+0.2,o.z);o.P.g.rotation.y=o.r;o.P.legs.forEach(l=>l.rotation.z=1.2)}}
   else{o.P.g.visible=true;o.P.g.position.set(o.x,o.y,o.z);o.P.g.rotation.y=o.r;o.wk=(o.wk||0)+mv*dt*2;ctPose(o.P,o.a,CT.t,mv>0.4?Math.sin(o.wk*5)*0.7:0)}}}
@@ -14705,7 +14705,7 @@ function cnAmbStep(dt){let A=CN.amb;CN.ambQ=CN.ambQ.filter(e=>CN.peds.includes(e
 function cnPolSpawn(){const me=CT.vp(),f=cnFrom(me.x,me.z),P=Object.assign(cnVan('pol'),{x:f[0],z:f[1],h:f[2],st:'chase',cops:[]});P.g.position.set(P.x,0,P.z);
  for(let i=0;i<2;i++){const C2=f3Person(CT.S,{man:1,cl:'#1a3a7a',cl2:'#0f1f4a',skin:CNS[i*2],cap:'#1a2a5a'});B(C2.arms[0],'#1a1a1e',0.05,0.6,0.05,0.02,-1.05,0);const e=cnPed(C2,P.x,P.z,0,'hands',i);e.cop=P;e.inCar=true;e.mode='cop';e.hp=120;C2.g.visible=false;P.cops.push(e)}
  CN.pol.push(P);ctMsg('🚓 البوليس جاي!',1500)}
-function cnBust(){const v=CT.veh;if(v&&(v.k==='plane'||v.k==='boat'))return;if(v)ctExitVeh();const m=cashGet(),fine=Math.min(m,150+CN.want*250);wset('moontrap.cash',String(m-fine));CN.want=0;CN.arr=0;sfx('die');
+function cnBust(){const v=CT.veh;if(v&&(v.k==='plane'||v.k==='boat'||(v.k==='heli'&&CT.hp.y>1)))return;if(v)ctExitVeh();const m=cashGet(),fine=Math.min(m,150+CN.want*250);wset('moontrap.cash',String(m-fine));CN.want=0;CN.arr=0;sfx('die');
  ctFadeDo(()=>{const [x,z]=CMAP.home,d=Math.hypot(x,z)||1;CT.p.x=x-x/d*9;CT.p.z=z-z/d*9;CT.p.y=0;ctPush(CT.p,0.6);ctMsg('🚔 شدّوك البوليس! خلصتي '+fine+' درهم',3000);setText('ctCash','💰 '+cashGet())})}
 function cnPolStep(dt){const me=CT.vp(),v=CT.veh,fast=v&&Math.abs(me.sp||0)>5;
  // as many police cars as the stars ask, and they go home when the stars are gone
@@ -14790,7 +14790,7 @@ function cnStep(dt){if(!CN.peds.length||!(dt>0))return;const p=CT.p,v=CT.veh,rac
  for(const c of CN.cars){c.g.visible=!race;if(race||c.state==='player')continue;
   if(c.state==='drive'){let want=c.v0;c.stop-=dt;if(c.stop>0)want=0;const fx=Math.cos(c.h),fz=-Math.sin(c.h);
    const look=(ox,oz,R)=>{const dx=ox-c.x,dz=oz-c.z,ah=dx*fx+dz*fz,lat=Math.abs(dx*fz-dz*fx);if(ah>0&&ah<13&&lat<R){want=Math.min(want,ah<4.8?0:c.v0*(ah-4.8)/8.2);return ah}return 99};
-   const pa=look(vp.x,vp.z,v?2.4:1.7);for(const e of CN.peds)if(!e.inCar)look(e.x,e.z,1.4);for(const o of CN.cars)if(o!==c&&o.g.visible)look(o.x,o.z,2.1);for(const m of CT.trams)look(m.g.position.x,m.g.position.z,1.8);for(const o of emg)look(o.x,o.z,2.2);
+   const pa=v&&(v.k==='heli'||v.k==='plane')&&(vp.y||0)>2?99:look(vp.x,vp.z,v?2.4:1.7);for(const e of CN.peds)if(!e.inCar)look(e.x,e.z,1.4);for(const o of CN.cars)if(o!==c&&o.g.visible)look(o.x,o.z,2.1);for(const m of CT.trams)look(m.g.position.x,m.g.position.z,1.8);for(const o of emg)look(o.x,o.z,2.2);
    if(gun&&cnAimed(c.x,c.z,22))c.scared=2.5;if(c.scared>0){c.scared-=dt;want=0}if(c.drv)c.drv.arms.forEach(a=>a.rotation.z=c.scared>0?Math.PI-0.2:1.2);
    if(pa<7&&c.sp<0.5){c.honk-=dt;if(c.honk<0){c.honk=2.5;if(Math.hypot(c.x-p.x,c.z-p.z)<30)sfx('honk')}}else c.honk=Math.min(c.honk,1);
    c.sp+=Math.max(-14*dt,Math.min(5*dt,want-c.sp));c.a-=c.sp/c.r*dt;cnCarPos(c);if(c.inner.userData.wh)c.inner.userData.wh.forEach(w=>w.rotation.z-=c.sp*dt*2.5)}
@@ -14904,6 +14904,72 @@ function cnTramStep(dt){const T=F3.T,v=CT.veh,me=CT.vp(),tmp=new T.Vector3();
 {const TG=ctTags;ctTags=function(){TG();const box=$('ctTags');if(!box)return;const r=box.getBoundingClientRect(),me=CT.vp();for(const f of CN.fires){if(Math.hypot(f.x-me.x,f.z-me.z)>120)continue;const q=new F3.T.Vector3(f.x,f.y+(f.big?4:2.6),f.z).project(CT.cam);if(q.z>1||Math.abs(q.x)>1.1||Math.abs(q.y)>1.1)continue;
  const key='fi'+CN.fires.indexOf(f);let el=CT.tagEl[key];if(!el){el=document.createElement('div');el.className='emo';el.style.fontSize='26px';CT.tagEl[key]=el;box.appendChild(el)}el.textContent='🔥';el.style.left=((q.x+1)/2*r.width)+'px';el.style.top=((1-q.y)/2*r.height)+'px';el.style.display=''}}}
 CT.fn4={cnFireAt,cnStealEmg,cnTramStep};
+// ---- v105: helicopters (the police one, the people's ones), planes in the sky and at the airport; every one can be stolen ----
+Object.assign(CN,{helis:[],planes:[],sky:[],hu:0,hd:0});CT.hp={x:0,y:0,z:0,h:0};
+const CNPAD={pol:[100,20],a:[-40,-100],b:[-60,110],c:[-90,60],d:[80,-60]};
+function cnHeliModel(S,pol){const g=GR(S),col=pol?'#f4f4f0':['#c8282c','#2b6dbc','#f2c040','#1f7a5a','#7a3ac8'][Math.floor(Math.random()*5)],c2=pol?'#1a3a8a':mix(col,'#000000',0.3);
+ SP(g,col,0.2,1.35,0,1.5,0.95,0.9);SP(g,'#24323e',0.95,1.5,0,0.72,0.58,0.74,{glass:1});B(g,c2,3.4,0.32,0.32,-2.6,1.3,0);B(g,c2,0.6,1.0,0.1,-4.2,1.4,0);B(g,c2,1.6,0.25,1.84,0.2,0.9,0);
+ const TR=GR(g,-4.2,2.0,0.14);B(TR,'#2a2a30',0.1,1.2,0.05,0,-0.6,0);CY(g,'#2a2a30',0.08,0.45,0.2,2.15,0);const R=GR(g,0.2,2.6,0);B(R,'#2a2a30',7.2,0.06,0.32,0,0,0);B(R,'#2a2a30',0.32,0.06,7.2,0,0,0);
+ for(const s of [-0.8,0.8]){B(g,'#3a3a40',3,0.08,0.09,0.2,0.04,s);for(const x of [-0.5,0.9])B(g,'#3a3a40',0.08,0.5,0.08,x,0.08,s)}
+ const lt=[B(g,'#ff3030',0.2,0.12,0.3,0.4,2.3,0.25,GLOW('#ff2020')),B(g,'#3060ff',0.2,0.12,0.3,0.4,2.3,-0.25,GLOW('#2050ff'))];if(!pol)lt.forEach(l=>l.visible=false);return{g,R,TR,lt}}
+function cnPilot(par,o,x,y,z){const P=f3Person(par,o);P.g.scale.setScalar(0.55);P.g.position.set(x,y,z);P.legs.forEach(l=>l.rotation.z=1.3);P.arms.forEach(a=>a.rotation.z=1.2);return P}
+function cnPad(S,[x,z],pol){const g=GR(S,x,0,z);CY(g,'#4a4a52',5.5,0.08,0,0,0);CY(g,pol?'#3060c0':'#f2c040',5.6,0.05,0,0,0).scale.set(1,1,1);CY(g,'#4a4a52',5.0,0.1,0,0,0);
+ for(const s of [-1,1])B(g,'#f4f0e4',0.5,0.04,3.2,s*1.1,0.1,0);B(g,'#f4f0e4',1.8,0.04,0.5,0,0.1,0)}
+function cnHeliMake(kind,pad,pad2){const M=cnHeliModel(CT.S,kind==='pol'),c=Object.assign(M,{kind,pad,pad2,x:pad[0],y:0,z:pad[1],h:Math.random()*6,st:'park',t:10+Math.random()*25,sp:0,spin:0});
+ c.pil=cnPilot(c.g,kind==='pol'?{man:1,cl:'#1a3a7a',cl2:'#0f1f4a',cap:'#1a2a5a'}:{man:1,cl:'#f4f0e4',cl2:'#8a6a4a'},0.75,0.75,-0.3);c.g.position.set(c.x,0,c.z);CN.helis.push(c);return c}
+function cnBuildAir(S){Object.assign(CN,{helis:[],planes:[],sky:[]});for(const k in CNPAD)cnPad(S,CNPAD[k],k==='pol');
+ cnHeliMake('pol',CNPAD.pol);cnHeliMake('civ',CNPAD.a,CNPAD.b);cnHeliMake('civ',CNPAD.c,CNPAD.d);
+ // planes waiting at the airport, planes going round high in the sky
+ const ph=CT.planeHome||{x:-30,z:112};for(const [dx,dz] of [[0,16],[18,16]]){let x=ph.x+dx,z=ph.z+dz;for(let n=0;n<6&&ctHit(x,z,4);n++)z+=5;const g=ctPlaneModel(S);g.position.set(x,0,z);cnTint(g);CN.planes.push({g,x,z,h:0,home:[x,z],st:'park',ft:0})}
+ for(let k=0;k<2;k++){const g=ctPlaneModel(S);cnTint(g);CN.sky.push({g,a:k*Math.PI,r:150+k*40,y:55+k*20,sp:0.16-k*0.03})}}
+function cnTint(g){const col=new F3.T.Color(['#c8282c','#2b6dbc','#1f7a5a','#f2c040'][Math.floor(Math.random()*4)]);let n=0;g.traverse(m=>{if(m.isMesh&&m.material&&m.material.color&&n<3&&!m.material.transparent){n++;m.material=m.material.clone();m.material.color.lerp(col,0.6)}})}
+// fly towards a point: turn, go, climb or come down
+function cnHeliGo(c,tx,tz,ty,dt,vmax){const dx=tx-c.x,dz=tz-c.z,d=Math.hypot(dx,dz);if(d>0.5){let a=Math.atan2(-dz,dx)-c.h;a=Math.atan2(Math.sin(a),Math.cos(a));c.h+=Math.sign(a)*Math.min(Math.abs(a),dt*1.6)}
+ const vt=c.y>4?Math.min(vmax,d*0.8):0;c.sp+=Math.max(-12*dt,Math.min(6*dt,vt-c.sp));const k=d>0.01?Math.min(d,c.sp*dt)/d:0;c.x+=dx*k;c.z+=dz*k;c.y+=Math.max(-6*dt,Math.min(6*dt,ty-c.y));return d}
+function cnHeliPose(c,dt,tilt){c.spin=Math.min(1,Math.max(0,c.spin+(c.st==='park'?-0.4:0.8)*dt));c.R.rotation.y+=dt*28*c.spin;c.TR.rotation.z+=dt*34*c.spin;c.g.position.set(c.x,c.y,c.z);c.g.rotation.set(0,c.h,0);c.g.rotateZ(-tilt);
+ if(c.kind==='pol'&&c.st!=='park'){c.lt[0].visible=Math.floor(CT.t*4)%2===0;c.lt[1].visible=!c.lt[0].visible}}
+function cnAirStep(dt){const v=CT.veh,me=CT.vp();
+ for(const s of CN.sky){s.a+=s.sp*dt;s.g.position.set(Math.cos(s.a)*s.r-40,s.y,Math.sin(s.a)*s.r);s.g.rotation.set(0,0,0);s.g.rotateY(Math.PI/2-s.a+Math.PI);s.g.rotateX(0.25);if(s.g.userData.prop)s.g.userData.prop.rotation.x+=dt*25}
+ for(const c of CN.helis){if(c.st==='player')continue;let tilt=0;c.t-=dt;
+  if(c.kind==='pol'){const chase=CN.want>=3&&!CR.on;
+   if(chase&&c.st!=='free'){if(c.st==='park'&&c.pil)c.st='chase';if(c.st==='chase'||c.st==='home'){c.st='chase';cnHeliGo(c,me.x-Math.cos(c.h)*6,me.z+Math.sin(c.h)*6,Math.max(30,(me.y||0)+18),dt,30);tilt=Math.min(0.3,c.sp/60);if(Math.hypot(c.x-me.x,c.z-me.z)<70)CN.calm=0;
+     if(!c.beam){c.beam=new F3.T.Mesh(new F3.T.ConeGeometry(4,1,16,1,true),new F3.T.MeshBasicMaterial({color:'#fff6c0',transparent:true,opacity:0.16,depthWrite:false}));CT.S.add(c.beam)}c.beam.visible=true;c.beam.scale.set(1,c.y,1);c.beam.position.set((c.x+me.x)/2,c.y/2,(c.z+me.z)/2);c.beam.lookAt(c.x,c.y+5,c.z);c.beam.rotateX(Math.PI/2)}}
+   else if(c.st==='chase'||c.st==='home'){c.st='home';if(c.beam)c.beam.visible=false;const d=cnHeliGo(c,c.pad[0],c.pad[1],Math.hypot(c.x-c.pad[0],c.z-c.pad[1])<2?0:30,dt,26);tilt=Math.min(0.3,c.sp/60);if(d<2&&c.y<0.1){c.st='park';c.y=0}}}
+  else{if(c.st==='park'&&c.t<=0&&c.pil){c.st='up';const p=c.pad;c.pad=c.pad2;c.pad2=p}
+   if(c.st==='up'){c.y=Math.min(42,c.y+6*dt);if(c.y>=42)c.st='fly'}else if(c.st==='fly'){const d=cnHeliGo(c,c.pad[0],c.pad[1],42,dt,20);tilt=Math.min(0.3,c.sp/50);if(d<1.5){c.st='down'}}
+   else if(c.st==='down'){c.y=Math.max(0,c.y-5*dt);c.sp=0;if(c.y<=0){c.st='park';c.t=20+Math.random()*25}}}
+  if(c.st==='free'){c.ft+=dt;if(c.ft>60&&Math.hypot(c.x-me.x,c.z-me.z)>80){c.x=c.pad[0];c.z=c.pad[1];c.y=0;c.st='park';c.t=15;if(!c.pil)c.pil=cnPilot(c.g,c.kind==='pol'?{man:1,cl:'#1a3a7a',cl2:'#0f1f4a',cap:'#1a2a5a'}:{man:1,cl:'#f4f0e4',cl2:'#8a6a4a'},0.75,0.75,-0.3)}}
+  cnHeliPose(c,dt,tilt)}
+ for(const p of CN.planes)if(p.st==='free'){p.ft+=dt;if(p.ft>60&&Math.hypot(p.x-me.x,p.z-me.z)>80){p.x=p.home[0];p.z=p.home[1];p.h=0;p.st='park';p.g.position.set(p.x,0,p.z);p.g.rotation.set(0,0,0)}}
+ // Hammadi flying a helicopter: the stick moves it, ⬆ ⬇ (Space / Z) lift it and bring it down
+ if(v&&v.k==='heli'){const c=v.hc,q=CT.hp,I=ctIn(),K=CT.keys;if(!CT.colH)ctColH();const up=CN.hu||K.Space,dn=CN.hd||K.KeyZ||K.KeyX;q.y=Math.max(0,Math.min(120,q.y+((up?9:0)-(dn?9:0))*dt));
+  let mx=0,mz=0;if(q.y>0.4&&(I.f||I.s)){const fx=-Math.sin(CT.yaw),fz=-Math.cos(CT.yaw);mx=fx*I.f-fz*I.s;mz=fz*I.f+fx*I.s;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}}
+  const vmax=I.run?32:24;q.vx=(q.vx||0)+(mx*vmax-(q.vx||0))*Math.min(1,dt*1.5);q.vz=(q.vz||0)+(mz*vmax-(q.vz||0))*Math.min(1,dt*1.5);if(q.y<0.4){q.vx=0;q.vz=0}
+  const ox=q.x,oz=q.z;q.x+=q.vx*dt;q.z+=q.vz*dt;if(ctHit(q.x,q.z,2.6,q.y-0.5)){q.x=ox;q.z=oz;q.vx*=-0.3;q.vz*=-0.3;sfx('clang');CT.shk=0.2}
+  q.x=Math.max(-395,Math.min(370,q.x));q.z=Math.max(-290,Math.min(290,q.z));const spd=Math.hypot(q.vx,q.vz);if(spd>1){let a=Math.atan2(-q.vz,q.vx)-q.h;a=Math.atan2(Math.sin(a),Math.cos(a));q.h+=a*Math.min(1,dt*3)}
+  Object.assign(c,{x:q.x,y:q.y,z:q.z,h:q.h});cnHeliPose(c,dt,Math.min(0.32,spd/70));if(c.kind==='pol'){c.lt[0].visible=Math.floor(CT.t*4)%2===0;c.lt[1].visible=!c.lt[0].visible}}
+ cnAirUI()}
+function cnAirUI(){const w=$('cityW');if(!w)return;let u=$('ctHU');if(!u){for(const [id,t,k] of [['ctHU','⬆','hu'],['ctHD','⬇','hd']]){const b=document.createElement('button');b.type='button';b.className='ctb';b.id=id;b.textContent=t;
+  const on=e=>{e.preventDefault();e.stopPropagation();CN[k]=1},off=()=>{CN[k]=0};b.addEventListener('pointerdown',on);for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,off);w.appendChild(b)}u=$('ctHU')}
+ const show=!!(CT.veh&&CT.veh.k==='heli');u.hidden=!show;$('ctHD').hidden=!show;if(!show){CN.hu=0;CN.hd=0}}
+(function(){const st=document.createElement('style');st.textContent='#ctHU,#ctHD{right:22px;width:70px;height:62px;border-radius:16px!important;padding:0!important;font-size:30px!important;touch-action:none}#ctHU{bottom:196px}#ctHD{bottom:120px}';document.head.appendChild(st)})();
+{const VP=CT.vp;CT.vp=()=>CT.veh&&CT.veh.k==='heli'?CT.hp:VP()}
+// get in: pull the pilot out if he is there
+function cnTakeHeli(c){if(CT.veh)return;if(c.pil){c.g.remove(c.pil.g);c.pil=null;const P=cnPerson(CT.S,Math.floor(Math.random()*16),Math.random);const e=cnPed(P,c.x+Math.sin(c.h)*2.5,c.z+Math.cos(c.h)*2.5,0,'flee',0);cnKnock(e,Math.sin(c.h)*3,Math.cos(c.h)*3,2.5);if(c.beam)c.beam.visible=false}
+ if(!c.mine){c.mine=1;cnWant(c.kind==='pol'?3:1,c.kind==='pol'?'🚁 سرقتي هليكوبتر البوليس!':'🚁 سرقتي هليكوبتر!')}
+ c.st='player';Object.assign(CT.hp,{x:c.x,y:c.y,z:c.z,h:c.h,vx:0,vz:0});c.me=cnPilot(c.g,{},0.75,0.75,-0.3);CT.veh={k:'heli',hc:c};CT.anim=null;CT.sit=null;CT.hero.g.visible=false;if(CT.pet)CT.pet.g.visible=false;sfx('jet');ctMsg('🚁 ⬆ طلع · ⬇ هبط · الجويستيك كيحركها',2600)}
+function cnTakePlane(p){if(CT.veh)return;if(!p.mine){p.mine=1;cnWant(1,'✈ سرقتي طيارة!')}CN.ownP={plane:CT.plane,ap:CT.ap,pilot:CT.pilot};CT.plane=p.g;CT.ap={x:p.x,y:0,z:p.z,h:p.h,sp:0,pitch:0,roll:0};
+ if(!p.pil){p.pil=f3Person(p.g);p.pil.g.scale.setScalar(0.6);p.pil.g.position.set(0.6,1.25,0);p.pil.legs.forEach(l=>l.rotation.z=1.3)}CT.pilot=p.pil;p.st='player';ctEnterVeh('plane');if(CT.veh)CT.veh.cnp=p}
+{const EX=ctExitVeh;ctExitVeh=function(){const v=CT.veh;if(v&&v.k==='heli'){const c=v.hc,q=CT.hp;if(q.y>0.4){ctMsg('🚁 هبط للأرض قبل ما تنزل',1500);sfx('bonk');return}c.y=0;c.st='free';c.ft=0;if(c.me){c.g.remove(c.me.g);c.me=null}
+  CT.veh=null;CT.p.x=q.x+Math.sin(q.h)*3;CT.p.z=q.z+Math.cos(q.h)*3;ctPush(CT.p,0.5);CT.p.y=0;CT.hero.g.visible=true;if(CT.pet){CT.pet.g.visible=true;CT.pet.x=CT.p.x-1;CT.pet.z=CT.p.z}sfx('jump');cnAirUI();return}
+ if(v&&v.cnp){const p=v.cnp;EX();if(CT.veh)return;p.x=CT.ap.x;p.z=CT.ap.z;p.h=CT.ap.h;p.st='free';p.ft=0;if(CN.ownP){CT.plane=CN.ownP.plane;CT.ap=CN.ownP.ap;CT.pilot=CN.ownP.pilot;CN.ownP=null}return}EX()}}
+{const PR=ctPrompt;ctPrompt=function(){PR();if(CT.veh||CT.panel||CF.on||CR.on||(CK&&CK.on))return;const p=CT.p,b=$('ctAct');let best=null,bd=4.2,t='';
+ for(const c of CN.helis){if(c.y>0.5||c.st==='player')continue;const d=Math.hypot(c.x-p.x,c.z-p.z);if(d<bd){bd=d;best=()=>cnTakeHeli(c);t=c.pil?(c.kind==='pol'?'🚁 سرق هليكوبتر البوليس':'🚁 خرّج الطيار وركب'):'🚁 ركب الهليكوبتر'}}
+ for(const q of CN.planes){if(q.st==='player')continue;const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<Math.min(bd+1,5.2)){bd=d;best=()=>cnTakePlane(q);t=q.mine?'✈ ركب الطيارة':'✈ سرق الطيارة'}}
+ if(best){CT.near={x:p.x,z:p.z,t,f:best};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnBuildAir(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnAirStep(dt)}}
+CT.fn5={cnTakeHeli,cnTakePlane};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
