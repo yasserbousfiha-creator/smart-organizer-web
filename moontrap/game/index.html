@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=102;
+const GAME_VERSION=103;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -14631,102 +14631,196 @@ CT.fn2={p100m:m=>{setMode(m);p100Play()},win:()=>winLevel(),step:dt=>ctStep(dt),
 // while a race, a fight or the tbourida runs, the button of the places sleeps
 {const PR=ctPrompt;ctPrompt=function(){if(CT.tbr||CF.on||(CR.on&&!CR.done)||(CK.on&&CK.mode==='play')){CT.near=null;const b=$('ctAct');if(b)b.hidden=true;return}PR()}}
 
-// =============== v102: the living city: people on the pavements, cars with a driver at the wheel, taking a car, fists, a stick and a pistol ===============
-const CN={peds:[],cars:[],fx:[],wpn:0,cd:0,sw:0,kj:0,kq:0,id:0};CT.CN=CN;
-const CNW=[{k:'fist',em:'👊',n:'بيديك'},{k:'stick',em:'🏏',n:'الزرواطة'},{k:'gun',em:'🔫',n:'الفردي'}];
+// =============== v102: the living city: people on the pavements, cars with a driver at the wheel, taking a car, the weapons; v103: the police, the ambulance, sixty kinds of cars ===============
+const CN={peds:[],cars:[],fx:[],proj:[],pol:[],amb:null,ambQ:[],rq:[],wpn:0,cd:0,sw:0,kj:0,kq:0,id:0,want:0,calm:0,arr:0,polCd:0,burst:0,bt:0,sir:0};CT.CN=CN;
+const CNW=[{k:'fist',em:'👊',n:'بيديك',d:34,R:1.8},{k:'stick',em:'🏏',n:'الزرواطة',d:50,R:2.5},{k:'sword',em:'🗡',n:'السيف',d:75,R:2.7},{k:'gun',em:'🔫',n:'الفردي',d:50,gun:1},
+ {k:'shot',em:'💥',n:'الخماسية',d:90,gun:1},{k:'mg',em:'🎇',n:'الرشاش',d:24,gun:1},{k:'rocket',em:'🚀',n:'البازوكا',d:200,gun:1},{k:'nade',em:'💣',n:'القنبلة',d:180}];
 const CNC=[['#2b6dbc','#1a3a6a'],['#8a3a1a','#5a2a12'],['#1f7a5a','#12503a'],['#e8e4d8','#a8a090'],['#7a3ac8','#4a2080'],['#c8282c','#7a1a1a'],['#d8a040','#8a6020'],['#3a3a44','#1a1a22']];
 const CNS=['#c8915e','#a8744a','#e0b088','#7a5034'],CNPER=['flee','hands','crouch'];
-const CNEMO={flee:'😱',hands:'🙌',crouch:'😰',down:'💫'};
-{const w=+wget('moontrap.cwpn','0');CN.wpn=w>=0&&w<3?w:0}
+const CNEMO={flee:'😱',hands:'🙌',crouch:'😰',down:'💫',ko:'💤',dead:'💀'};
+const CNCARS=CARS2.filter(c=>c.look!=='f1');
+{const w=+wget('moontrap.cwpn','0');CN.wpn=w>=0&&w<CNW.length?w:0}
 // one person of the town: men with a cap or a beard, women in the scarf
 function cnPerson(par,i,r){const c=CNC[i%CNC.length],o={cl:c[0],cl2:c[1],skin:CNS[(i*3+1)%4]};if(i%3===1)o.heroId='fatna';else{o.man=1;if(r()<0.45)o.cap=['#c8282c','#2a2a32','#f4f0e4'][i%3];if(r()<0.4)o.beard='#2a1a12'}return f3Person(par,o)}
-function cnPed(P,x,z,zone,per,i){const e={P,x,z,y:0,h:Math.random()*6.28,zone,dir:Math.random()<0.5?-1:1,mode:'walk',t:0,per,sp:1.2+Math.random()*0.5,wk:Math.random()*6,vx:0,vz:0,vy:0,aim:0,id:++CN.id,i,stuck:0};cnNext(e);CN.peds.push(e);return e}
+function cnPed(P,x,z,zone,per,i){const e={P,x,z,y:0,h:Math.random()*6.28,zone,dir:Math.random()<0.5?-1:1,mode:'walk',t:0,per,sp:1.2+Math.random()*0.5,wk:Math.random()*6,vx:0,vz:0,vy:0,aim:0,id:++CN.id,i,stuck:0,hp:100};cnNext(e);CN.peds.push(e);return e}
 // where to walk next: along the pavement of the ring, or across the plaza
 function cnNext(e){if(e.zone<2){const R=(e.zone?76.5:60)+(Math.random()-0.5)*1.6,a=Math.atan2(e.z,e.x)+e.dir*(0.12+Math.random()*0.18);e.tx=Math.cos(a)*R;e.tz=Math.sin(a)*R}
  else{const a=Math.random()*Math.PI*2,d=10+Math.random()*13;e.tx=Math.cos(a)*d;e.tz=Math.sin(a)*d}e.tx=Math.min(106,e.tx);e.stuck=0}
-function cnBuild(S){CN.peds=[];CN.cars=[];CN.fx=[];const r=CSEED('peds');
+function cnSpawnPed(){const me=CT.vp();for(let n=0;n<12;n++){const zone=n%3,a=Math.random()*Math.PI*2,R=zone===0?60:zone===1?76.5:10+Math.random()*12,x=Math.min(106,Math.cos(a)*R),z=Math.sin(a)*R;
+  if(Math.hypot(x-me.x,z-me.z)<40||ctHit(x,z,0.5))continue;const i=Math.floor(Math.random()*16);cnPed(cnPerson(CT.S,i,Math.random),x,z,zone,CNPER[i%3],i);return}}
+// sixty kinds of cars from the garage drive the town
+function cnSeat(L){const tall=L==='jeep'||L==='van'||L==='pickup',low=['sport','sport2','super','rocket','rally'].includes(L),hb=tall?0.85:low?0.5:0.62,y0=tall?0.34:0.26,ch=tall?0.75:low?0.42:0.58,cx=L==='van'?-0.16:L==='pickup'?0.35:-0.15;return[cx+0.12,y0+hb+ch*0.76-1.08,-0.3]}
+function cnModel(c,def){if(c.inner)c.g.remove(c.inner);def=def||CNCARS[Math.floor(Math.random()*CNCARS.length)];c.def=def;c.L=def.look;c.inner=f3Car(c.g,def,0);c.seat=cnSeat(def.look);c.v0=7.5+Math.random()*4;if(c.drv)c.drv.g.position.set(c.seat[0],c.seat[1],c.seat[2])}
+function cnBuild(S){Object.assign(CN,{peds:[],cars:[],fx:[],proj:[],pol:[],amb:null,ambQ:[],rq:[],want:0,calm:0,arr:0});const r=CSEED('peds');
  // the taxis used to drive with nobody inside: the road now belongs to cars with someone at the wheel
  for(const c of CT.taxis)S.remove(c.g);CT.taxis=[];
  for(let i=0;i<16;i++){const P=cnPerson(S,i,r),zone=i<6?0:i<11?1:2;let x,z;if(zone<2){const a=r()*Math.PI*2,R=zone?76.5:60;x=Math.cos(a)*R;z=Math.sin(a)*R}else{const a=r()*Math.PI*2,d=10+r()*12;x=Math.cos(a)*d;z=Math.sin(a)*d}
   const e=cnPed(P,Math.min(106,x),z,zone,CNPER[i%3],i);ctPush(e,0.4)}
- const looks=[['taxi','#e8e4d8'],['sedan','#2b6dbc'],['van','#f4f0e4'],['taxi','#c8282c'],['pickup','#8a3a1a'],['sedan','#1f7a5a'],['jeep','#3a3a44'],['taxi','#e8e4d8']];
- looks.forEach(([L,col],k)=>{const g=GR(S),inner=f3Car(g,{look:L,col},0),tall=L==='jeep'||L==='van'||L==='pickup',hb=tall?0.85:0.62,y0=tall?0.34:0.26,ch=tall?0.75:0.58,cx=L==='van'?-0.16:L==='pickup'?0.35:-0.15;
-  const c={g,inner,L,col,a:k/looks.length*Math.PI*2+0.2,r:71,v0:8+r()*3,sp:0,x:0,z:0,h:0,state:'drive',seat:[cx+0.12,y0+hb+ch*0.76-1.08,-0.3],stop:0,honk:0,ft:0,scared:0,k};c.drv=cnDriver(c);cnCarPos(c);CN.cars.push(c)})}
+ const taxi=CNCARS.find(c=>c.look==='taxi')||{look:'taxi',col:'#e8e4d8'};
+ for(let k=0;k<10;k++){const c={g:GR(S),a:k/10*Math.PI*2+0.2,r:71,sp:0,x:0,z:0,h:0,state:'drive',stop:0,honk:0,ft:0,scared:0,k};cnModel(c,k%4===0?Object.assign({},taxi,{col:k%8?'#e8e4d8':'#c8282c'}):null);c.drv=cnDriver(c);cnCarPos(c);CN.cars.push(c)}
+ // cars parked by the roads: nobody inside, but taking one is still stealing
+ [[3,-35,Math.PI/2],[-3,40,-Math.PI/2],[35,3,0],[-38,-3,Math.PI]].forEach(([x,z,h],j)=>{const c={g:GR(S),a:0,r:71,sp:0,x,z,h,state:'free',parked:[x,z,h],stop:0,honk:0,ft:0,scared:0,k:10+j};cnModel(c);c.g.position.set(x,0,z);c.g.rotation.y=h;CN.cars.push(c)})}
 function cnDriver(c){const P=cnPerson(c.g,c.k+3,Math.random);P.g.scale.setScalar(0.55);P.g.position.set(c.seat[0],c.seat[1],c.seat[2]);P.legs.forEach(l=>l.rotation.z=1.3);P.arms.forEach(a=>a.rotation.z=1.2);return P}
 function cnCarPos(c){c.x=Math.cos(c.a)*c.r;c.z=Math.sin(c.a)*c.r;c.h=Math.PI/2-c.a;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h}
 function cnAimed(x,z,R){const p=CT.p,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);return d<R&&d>0.4&&(dx*Math.cos(p.h)-dz*Math.sin(p.h))/d>0.9}
-function cnKnock(e,vx,vz,vy){if(e.mode==='down')return;e.mode='down';e.t=4;e.vx=vx;e.vz=vz;e.vy=vy;sfx('grunt')}
+function cnKnock(e,vx,vz,vy){e.vx=vx;e.vz=vz;e.vy=vy;if(e.mode==='down'||e.mode==='ko'||e.mode==='dead')return;e.mode='down';e.t=4;sfx('grunt')}
+// a hit: knocked down, then out cold, then dead. Out cold or dead, the ambulance comes; the police come for the one who did it
+function cnHit(e,dmg,vx,vz,vy){if(e.mode==='dead'||e.inCar)return;const out=e.mode==='ko'||(e.mode==='down'&&e.hp<=0);e.hp-=dmg;
+ if(out||dmg>=150){e.mode='dead';e.vx=vx;e.vz=vz;e.vy=vy;sfx('die');cnWant(2,e.cop?'💀 قتلتي بوليسي!':'💀 قتلتي واحد! البوليس جاي');cnAmb(e);return}
+ if(e.hp<=0){e.mode='ko';e.vx=vx;e.vz=vz;e.vy=vy;sfx('grunt');cnWant(1,'💤 طيّحتي واحد! البوليس جاي');cnAmb(e);return}
+ cnKnock(e,vx,vz,vy);if(e.cop)cnWant(1,'👮 ضربتي البوليس!')}
 // a fright spreads: each one does what he does — runs, lifts his hands, or drops down
-function cnScare(x,z,R){for(const e of CN.peds){if(e.mode==='down'||Math.hypot(e.x-x,e.z-z)>R)continue;e.mode=e.per;e.t=e.per==='flee'?7:4;e.thx=CT.p.x;e.thz=CT.p.z}}
-// the driver gets out of his car (pulled out, or running from the pistol)
+function cnScare(x,z,R){for(const e of CN.peds){if(e.cop||e.mode==='down'||e.mode==='ko'||e.mode==='dead'||Math.hypot(e.x-x,e.z-z)>R)continue;e.mode=e.per;e.t=e.per==='flee'?7:4;e.thx=CT.p.x;e.thz=CT.p.z}}
+// the driver gets out of his car (pulled out, or running from the guns)
 function cnEject(c,down){if(!c.drv)return;c.g.remove(c.drv.g);c.drv=null;const S=CT.S,P=cnPerson(S,c.k+3,Math.random),sx=c.x+Math.sin(c.h)*2,sz=c.z+Math.cos(c.h)*2,R=Math.hypot(sx,sz);
  const e=cnPed(P,sx,sz,R<68?0:1,CNPER[(c.k+Math.floor(Math.random()*3))%3],c.k+3);e.car=c;c.ped=e;e.thx=CT.p.x;e.thz=CT.p.z;if(down)cnKnock(e,Math.sin(c.h)*3,Math.cos(c.h)*3,2.5);else{e.mode=e.per;e.t=e.per==='flee'?8:5}}
-function cnTake(c){if(CT.veh||CF.on||CR.on)return;if(c.state==='drive'){cnEject(c,true);ctMsg('🚗 خرّجتي السايق!',1500)}cnDrive(c)}
-function cnDrive(c){CN.own={cp:CT.cp,carG:CT.carG};c.state='player';CT.cp={x:c.x,z:c.z,h:c.h,sp:0};CT.carG=c.g;CT.veh={k:'car',max:c.L==='van'?20:24,cn:c};CT.anim=null;CT.sit=null;CT.hero.g.visible=false;
- if(CT.pet){CT.pet.g.visible=true}c.hd=f3Person(c.g);c.hd.g.scale.setScalar(0.55);c.hd.g.position.set(c.seat[0],c.seat[1],c.seat[2]);c.hd.legs.forEach(l=>l.rotation.z=1.3);c.hd.arms.forEach(a=>a.rotation.z=1.2);sfx('honk');ctMsg('🚗 ↑ زيد · ↓ فران · ← → دور',2000)}
-function cnRespawn(c){const me=CT.vp();let a=Math.atan2(me.z,me.x)+Math.PI;for(let n=0;n<8;n++){const x=Math.cos(a)*71,z=Math.sin(a)*71;if(!CN.cars.some(o=>o!==c&&Math.hypot(o.x-x,o.z-z)<12))break;a+=0.5}
- if(c.ped&&Math.hypot(c.ped.x-me.x,c.ped.z-me.z)>50){CT.S.remove(c.ped.P.g);CN.peds.splice(CN.peds.indexOf(c.ped),1)}c.ped=null;c.a=a;c.sp=0;c.state='drive';c.ft=0;if(!c.drv)c.drv=cnDriver(c);cnCarPos(c)}
+function cnTake(c){if(CT.veh||CF.on||CR.on)return;if(c.state==='drive'){cnEject(c,true);ctMsg('🚗 خرّجتي السايق!',1500)}if(!c.mine){c.mine=1;cnWant(1,'🚔 سرقتي طوموبيل! البوليس جاي')}cnDrive(c)}
+function cnDrive(c){CN.own={cp:CT.cp,carG:CT.carG};c.state='player';CT.cp={x:c.x,z:c.z,h:c.h,sp:0};CT.carG=c.g;CT.veh={k:'car',max:Math.min(34,14+(c.def.top||9000)/900),cn:c};CT.anim=null;CT.sit=null;CT.hero.g.visible=false;
+ if(CT.pet){CT.pet.g.visible=true}c.hd=f3Person(c.g);c.hd.g.scale.setScalar(0.55);c.hd.g.position.set(c.seat[0],c.seat[1],c.seat[2]);c.hd.legs.forEach(l=>l.rotation.z=1.3);c.hd.arms.forEach(a=>a.rotation.z=1.2);sfx('honk');ctMsg('🚗 '+(c.def.name||'')+' · ↑ زيد · ↓ فران',2000)}
+function cnRespawn(c){const me=CT.vp();if(c.parked){c.mine=0;cnModel(c);[c.x,c.z,c.h]=c.parked;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.ft=0;return}
+ let a=Math.atan2(me.z,me.x)+Math.PI;for(let n=0;n<8;n++){const x=Math.cos(a)*71,z=Math.sin(a)*71;if(!CN.cars.some(o=>o!==c&&Math.hypot(o.x-x,o.z-z)<12))break;a+=0.5}
+ c.ped=null;c.mine=0;c.a=a;c.sp=0;c.state='drive';c.ft=0;cnModel(c);if(!c.drv)c.drv=cnDriver(c);cnCarPos(c)}
+// ---- the stars of the police, the police cars, the ambulance ----
+function cnWant(n,msg){const w=CN.want;CN.want=Math.min(5,CN.want+n);CN.calm=0;if(msg&&CN.want>w)ctMsg(msg,1800);cnUI()}
+function cnSiren(x,z){if(typeof ac==='undefined'||!ac)return;const me=CT.vp(),d=Math.hypot(x-me.x,z-me.z),vol=0.03*Math.max(0,1-d/90);if(vol<0.002)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(680,t);o.frequency.linearRampToValueAtTime(980,t+0.22);o.frequency.linearRampToValueAtTime(680,t+0.45);g.gain.setValueAtTime(vol,t);g.gain.linearRampToValueAtTime(0,t+0.46);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+0.47)}catch(e){}}
+function cnVan(kind){const S=CT.S,g=GR(S),pol=kind==='pol',inner=f3Car(g,pol?{look:'sedan',col:'#f4f4f0'}:{look:'van',col:'#f4f4f0'},0),top=pol?1.46:1.94,lt=[];
+ if(pol){B(g,'#1a3a8a',3.24,0.2,1.64,0,0.5,0);B(g,'#1a3a8a',3.24,0.08,1.64,0,0.86,0)}else{B(g,'#c8282c',0.8,0.22,1.66,-0.3,1.2,0);B(g,'#c8282c',0.22,0.8,1.66,-0.3,0.91,0);B(g,'#c8282c',3.24,0.1,1.64,0,0.66,0)}
+ B(g,'#2a2a30',0.3,0.08,1.0,-0.15,top,0);lt.push(B(g,'#ff3030',0.28,0.14,0.42,-0.15,top+0.08,0.24,GLOW('#ff2020')),B(g,'#3060ff',0.28,0.14,0.42,-0.15,top+0.08,-0.24,GLOW('#2050ff')));
+ const seat=cnSeat(pol?'sedan':'van'),d=f3Person(g,pol?{man:1,cl:'#1a3a7a',cl2:'#0f1f4a',cap:'#1a2a5a'}:{man:1,cl:'#f4f4f0',cl2:'#c8282c',cap:'#f4f4f0'});d.g.scale.setScalar(0.55);d.g.position.set(seat[0],seat[1],seat[2]);d.legs.forEach(l=>l.rotation.z=1.3);d.arms.forEach(a=>a.rotation.z=1.2);
+ return{g,inner,lt,x:0,z:0,h:0,sp:0,stk:0,t:0}}
+// a spot on the ring, some way from where they must go
+function cnFrom(tx,tz){const me=CT.vp();let best=null,bs=1e9;for(let k=0;k<32;k++){const a=k/32*Math.PI*2,x=Math.cos(a)*71,z=Math.sin(a)*71,d=Math.hypot(x-tx,z-tz),s=Math.abs(d-55)+(Math.hypot(x-me.x,z-me.z)<25?100:0);if(s<bs){bs=s;best=[x,z,Math.atan2(-(tz-z),tx-x)]}}return best}
+// drive straight to a place, sliding along walls
+function cnGo(o,tx,tz,dt,vmax,stopAt){const dx=tx-o.x,dz=tz-o.z,d=Math.hypot(dx,dz);if(o.det>0)o.det-=dt;let a=(o.det>0?o.detH:Math.atan2(-dz,dx))-o.h;a=Math.atan2(Math.sin(a),Math.cos(a));o.h+=Math.sign(a)*Math.min(Math.abs(a),dt*2.6);
+ const vt=d<stopAt?0:Math.min(vmax,(d-stopAt)*1.6+2)*(Math.abs(a)>1.3?0.35:1);o.sp+=Math.max(-18*dt,Math.min(10*dt,vt-o.sp));const ox=o.x,oz=o.z;o.x+=Math.cos(o.h)*o.sp*dt;o.z-=Math.sin(o.h)*o.sp*dt;if(ctHit(o.x,o.z,1.3))ctPush(o,1.3);
+ o.x=Math.max(-245,Math.min(106,o.x));o.z=Math.max(-285,Math.min(285,o.z));const mv=Math.hypot(o.x-ox,o.z-oz);o.stk=o.sp>1.5&&mv<o.sp*dt*0.3?o.stk+dt:0;if(o.stk>0.8){o.stk=0;o.side=-(o.side||1);o.det=1.6;o.detH=Math.atan2(-dz,dx)+o.side*1.7;o.tot=(o.tot||0)+1;if(o.tot>=4){o.tot=0;for(let k=0;k<12;k++){const b=k/12*Math.PI*2,x=tx+Math.cos(b)*(stopAt+2),z=tz+Math.sin(b)*(stopAt+2);if(!ctHit(x,z,1.5)){o.x=x;o.z=z;o.h=Math.atan2(-(tz-z),tx-x);o.det=0;break}}}}
+ o.g.position.set(o.x,0,o.z);o.g.rotation.y=o.h;o.t+=dt;o.lt[0].visible=Math.floor(o.t*4)%2===0;o.lt[1].visible=!o.lt[0].visible;return d}
+function cnAmb(e){if(e.cop&&e.inCar)return;if(!CN.ambQ.includes(e))CN.ambQ.push(e)}
+function cnAmbStep(dt){let A=CN.amb;CN.ambQ=CN.ambQ.filter(e=>CN.peds.includes(e));
+ if(!A){if(!CN.ambQ.length)return;const e=CN.ambQ[0],f=cnFrom(e.x,e.z);A=CN.amb=Object.assign(cnVan('amb'),{x:f[0],z:f[1],h:f[2],st:'go',e});A.g.position.set(A.x,0,A.z);ctMsg('🚑 الإسعاف جاية',1500)}
+ const me=CT.vp();if(A.st==='go'){if(!CN.peds.includes(A.e)){A.st='leave';return}const d=cnGo(A,A.e.x,A.e.z,dt,15,3.2);if(d<4.2&&A.sp<1){A.st='load';A.t2=2.5;A.md=f3Person(CT.S,{man:1,cl:'#f4f4f0',cl2:'#c8282c',cap:'#f4f4f0'});A.md.g.position.set(A.e.x+0.9,0,A.e.z);A.md.g.rotation.y=Math.PI;A.md.arms.forEach(a=>a.rotation.z=1.2);A.md.body.rotation.z=0.5}}
+ else if(A.st==='load'){A.t2-=dt;A.t+=dt;A.lt[0].visible=Math.floor(A.t*4)%2===0;A.lt[1].visible=!A.lt[0].visible;if(A.t2<=0){const e=A.e;CT.S.remove(A.md.g);A.md=null;if(CN.peds.includes(e)){CT.S.remove(e.P.g);CN.peds.splice(CN.peds.indexOf(e),1);if(!e.cop)CN.rq.push(25)}
+   CN.ambQ=CN.ambQ.filter(q=>q!==e);const nx=CN.ambQ[0];if(nx&&Math.hypot(nx.x-A.x,nx.z-A.z)<70){A.e=nx;A.st='go'}else{A.st='leave';A.go=cnFrom(A.x+(A.x-me.x),A.z+(A.z-me.z))}}}
+ else{const g=A.go||[0,0];cnGo(A,g[0],g[1],dt,16,1);if(Math.hypot(A.x-me.x,A.z-me.z)>100||Math.hypot(A.x-g[0],A.z-g[1])<4){CT.S.remove(A.g);CN.amb=null}}}
+function cnPolSpawn(){const me=CT.vp(),f=cnFrom(me.x,me.z),P=Object.assign(cnVan('pol'),{x:f[0],z:f[1],h:f[2],st:'chase',cops:[]});P.g.position.set(P.x,0,P.z);
+ for(let i=0;i<2;i++){const C2=f3Person(CT.S,{man:1,cl:'#1a3a7a',cl2:'#0f1f4a',skin:CNS[i*2],cap:'#1a2a5a'});B(C2.arms[0],'#1a1a1e',0.05,0.6,0.05,0.02,-1.05,0);const e=cnPed(C2,P.x,P.z,0,'hands',i);e.cop=P;e.inCar=true;e.mode='cop';e.hp=120;C2.g.visible=false;P.cops.push(e)}
+ CN.pol.push(P);ctMsg('🚓 البوليس جاي!',1500)}
+function cnBust(){const v=CT.veh;if(v&&(v.k==='plane'||v.k==='boat'))return;if(v)ctExitVeh();const m=cashGet(),fine=Math.min(m,150+CN.want*250);wset('moontrap.cash',String(m-fine));CN.want=0;CN.arr=0;sfx('die');
+ ctFadeDo(()=>{const [x,z]=CMAP.home,d=Math.hypot(x,z)||1;CT.p.x=x-x/d*9;CT.p.z=z-z/d*9;CT.p.y=0;ctPush(CT.p,0.6);ctMsg('🚔 شدّوك البوليس! خلصتي '+fine+' درهم',3000);setText('ctCash','💰 '+cashGet())})}
+function cnPolStep(dt){const me=CT.vp(),v=CT.veh,fast=v&&Math.abs(me.sp||0)>5;
+ // as many police cars as the stars ask, and they go home when the stars are gone
+ const need=CN.want?Math.min(3,Math.ceil(CN.want/2)):0,act=CN.pol.filter(P=>P.st!=='leave');CN.polCd-=dt;
+ if(act.length<need&&CN.polCd<=0&&!CR.on){CN.polCd=4;cnPolSpawn()}if(act.length>need)for(const P of act.slice(need))P.st='leave';
+ let near=false;
+ for(const P of CN.pol.slice()){const d=Math.hypot(P.x-me.x,P.z-me.z);if(d<45)near=true;const up=P.cops.filter(e=>CN.peds.includes(e)&&e.mode!=='ko'&&e.mode!=='dead');
+  if(P.st==='chase'){cnGo(P,me.x,me.z,dt,v?26:18,5.5);if(d<11&&!fast&&(!v||v.k==='car'||v.k==='bike'||v.k==='ride')){P.st='foot';P.sp=0;up.forEach((e,i)=>{e.inCar=false;e.P.g.visible=true;e.x=P.x+Math.sin(P.h)*(i?2:-2);e.z=P.z+Math.cos(P.h)*(i?2:-2);e.mode='cop'});sfx('honk')}
+   // a police car that rams Hammadi's car
+   if(v&&d<2.8){const dx=me.x-P.x,dz=me.z-P.z,l=d||1;me.x=P.x+dx/l*2.8;me.z=P.z+dz/l*2.8;me.sp=(me.sp||0)*0.5;P.sp=0;sfx('crash');CT.shk=0.3}}
+  else if(P.st==='foot'){P.t+=dt;P.lt[0].visible=Math.floor(P.t*4)%2===0;P.lt[1].visible=!P.lt[0].visible;if(fast&&d>14||!up.length){P.st='board'}}
+  else{// board the car again, then chase or leave
+   let all=true;for(const e of up){if(e.inCar)continue;const dd=Math.hypot(P.x-e.x,P.z-e.z);if(dd<1.8){e.inCar=true;e.P.g.visible=false}else{all=false;e.mode='board'}}
+   if(all){if(P.st==='board')P.st=CN.want?'chase':'leave';else{if(!P.go)P.go=cnFrom(P.x+(P.x-me.x),P.z+(P.z-me.z));cnGo(P,P.go[0],P.go[1],dt,18,1);
+    if(d>110||Math.hypot(P.x-P.go[0],P.z-P.go[1])<4){CT.S.remove(P.g);for(const e of P.cops)if(CN.peds.includes(e)&&e.inCar){CT.S.remove(e.P.g);CN.peds.splice(CN.peds.indexOf(e),1)}CN.pol.splice(CN.pol.indexOf(P),1)}}}}
+  // far police cars come back closer
+  if(P.st==='chase'&&d>150){const f=cnFrom(me.x,me.z);P.x=f[0];P.z=f[1]}
+  for(const e of P.cops)if(e.inCar){e.x=P.x;e.z=P.z}}
+ // the stars fade when no police is near
+ if(CN.want>0){if(near)CN.calm=0;else{CN.calm+=dt;if(CN.calm>14){CN.calm=0;CN.want--;ctMsg(CN.want?'⭐ البوليس كيتلف ليك...':'😮‍💨 البوليس نساك',1600);cnUI()}}}
+ // caught
+ let caught=false;for(const P of CN.pol)for(const e of P.cops)if(e.mode==='cop'&&!e.inCar&&Math.hypot(e.x-me.x,e.z-me.z)<(v?2.8:1.25)&&!fast)caught=true;
+ CN.arr=caught?CN.arr+dt:Math.max(0,CN.arr-dt);if(CN.arr>0.9)cnBust();
+ // the siren of the nearest one
+ CN.sir-=dt;if(CN.sir<=0){CN.sir=0.5;let b=null,bd=1e9;for(const o of CN.pol.concat(CN.amb?[CN.amb]:[])){const d=Math.hypot(o.x-me.x,o.z-me.z);if(d<bd){bd=d;b=o}}if(b)cnSiren(b.x,b.z)}}
+// ---- the weapons ----
 function cnTracer(x,y,z,tx,ty,tz){const T=F3.T,g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([x,y,z,tx,ty,tz],3));const m=new T.Line(g,new T.LineBasicMaterial({color:'#ffe060'}));CT.S.add(m);
  const fl=new T.Mesh(geo('sph'),mat('#ffd040'));fl.scale.setScalar(0.16);fl.position.set(x,y,z);CT.S.add(fl);CN.fx.push({m,t:0.09},{m:fl,t:0.06})}
-// the fists, the stick, the pistol
-function cnAttack(){if(CT.veh||CT.panel||CF.on||CR.on||CN.cd>0)return;startAudio();const w=CNW[CN.wpn].k,p=CT.p;CT.anim=null;CT.sit=null;let fx=Math.cos(p.h),fz=-Math.sin(p.h);
- if(w==='gun'){CN.cd=0.35;CN.sw=0.15;try{shotSnd('pistol')}catch(e){}let best=null,car=null,bd=32;
-  for(const e of CN.peds){if(e.mode==='down')continue;const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d<bd&&d>0.3&&(dx*fx+dz*fz)/d>0.82){bd=d;best=e}}
-  for(const c of CN.cars){if(c.state==='player'||!c.g.visible)continue;const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx+dz*fz)/d>0.9){bd=d;car=c;best=null}}
-  const t=best||car,tx=t?t.x:p.x+fx*32,tz=t?t.z:p.z+fz*32;if(t){p.h=Math.atan2(-(tz-p.z),tx-p.x);fx=Math.cos(p.h);fz=-Math.sin(p.h)}
-  cnTracer(p.x+fx*0.7,(p.y||0)+1.3,p.z+fz*0.7,tx,best?1.1:t?0.9:1.3,tz);
-  if(best)cnKnock(best,fx*4,fz*4,3);if(car&&car.state==='drive'){car.state='free';car.sp=0;car.ft=0;cnEject(car,false);sfx('crash')}cnScare(p.x,p.z,30);return}
- CN.cd=w==='stick'?0.55:0.4;CN.sw=0.3;sfx(w==='stick'?'slash':'whoosh');const R=w==='stick'?2.5:1.8,k=w==='stick'?7:5;
- for(const e of CN.peds){if(e.mode==='down')continue;const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz)||1;if(d<R&&(dx*fx+dz*fz)/d>0.3){cnKnock(e,dx/d*k,dz/d*k,3.5);sfx('hit');CT.shk=0.12;cnScare(e.x,e.z,14);break}}}
-function cnSwitch(){CN.wpn=(CN.wpn+1)%3;wset('moontrap.cwpn',String(CN.wpn));const W=CNW[CN.wpn];ctMsg(W.em+' '+W.n,1200);sfx('clang');cnUI()}
-// the two buttons: hit (or shoot) and change the weapon
+const cnLive=e=>e.mode!=='dead'&&!e.inCar;
+// the nearest thing in front of the gun: a person, or a car with its driver
+function cnTarget(R,cone){const p=CT.p,fx=Math.cos(p.h),fz=-Math.sin(p.h);let best=null,car=null,bd=R;
+ for(const e of CN.peds){if(!cnLive(e))continue;const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d<bd&&d>0.3&&(dx*fx+dz*fz)/d>cone){bd=d;best=e}}
+ for(const c of CN.cars){if(c.state!=='drive'||!c.g.visible)continue;const dx=c.x-p.x,dz=c.z-p.z,d=Math.hypot(dx,dz);if(d<bd&&(dx*fx+dz*fz)/d>0.9){bd=d;car=c;best=null}}return{best,car}}
+function cnCarHit(c){if(c&&c.state==='drive'){c.state='free';c.sp=0;c.ft=0;cnEject(c,false);sfx('crash')}}
+function cnFire(dmg,spread){const p=CT.p,{best,car}=cnTarget(32,0.82),t=best||car;if(t)p.h=Math.atan2(-(t.z-p.z),t.x-p.x)+(Math.random()-0.5)*spread;const fx=Math.cos(p.h),fz=-Math.sin(p.h),tx=t?t.x:p.x+fx*32,tz=t?t.z:p.z+fz*32;
+ try{shotSnd('pistol')}catch(e){}cnTracer(p.x+fx*0.7,(p.y||0)+1.3,p.z+fz*0.7,tx,best?1.1:t?0.9:1.3,tz);if(best)cnHit(best,dmg,fx*4,fz*4,3);cnCarHit(car);cnScare(p.x,p.z,30)}
+function cnBoom(x,y,z,R,dmg){try{ctPuff({x,y:y+0.5,z,big:1});ctPuff({x:x+1,y:y+1.5,z:z-1,big:1})}catch(e){}sfx('cannon');const me=CT.vp();if(Math.hypot(x-me.x,z-me.z)<30)CT.shk=0.5;
+ for(const e of CN.peds.slice()){const d=Math.hypot(e.x-x,e.z-z);if(d<R&&cnLive(e)){const k=(e.x-x)/(d||1),l=(e.z-z)/(d||1);cnHit(e,dmg*(1-d/R*0.5),k*9,l*9,7)}}
+ for(const c of CN.cars){if(Math.hypot(c.x-x,c.z-z)<R+1)cnCarHit(c)}for(const P of CN.pol)if(Math.hypot(P.x-x,P.z-z)<R+1)P.sp=0;cnScare(x,z,40)}
+function cnAttack(){if(CT.veh||CT.panel||CF.on||CR.on||CN.cd>0)return;startAudio();const W=CNW[CN.wpn],w=W.k,p=CT.p;CT.anim=null;CT.sit=null;
+ if(w==='gun'){CN.cd=0.35;CN.sw=0.15;cnFire(W.d,0);return}
+ if(w==='mg'){CN.cd=0.75;CN.sw=0.6;CN.burst=6;CN.bt=0;return}
+ if(w==='shot'){CN.cd=0.8;CN.sw=0.2;try{shotSnd('shot')}catch(e){}const fx0=Math.cos(p.h),fz0=-Math.sin(p.h);let n=0;const L=CN.peds.filter(cnLive).map(e=>({e,d:Math.hypot(e.x-p.x,e.z-p.z)})).filter(o=>o.d<14&&o.d>0.3&&((o.e.x-p.x)*fx0+(o.e.z-p.z)*fz0)/o.d>0.75).sort((a,b)=>a.d-b.d);
+  for(const o of L.slice(0,3)){cnHit(o.e,W.d*(1-o.d/20),fx0*6,fz0*6,4);n++}for(let i=0;i<5;i++){const a=p.h+(i-2)*0.09;cnTracer(p.x+fx0*0.7,(p.y||0)+1.3,p.z+fz0*0.7,p.x+Math.cos(a)*14,1.1,p.z-Math.sin(a)*14)}const tc=cnTarget(14,0.85).car;cnCarHit(tc);cnScare(p.x,p.z,30);return}
+ if(w==='rocket'){CN.cd=1.4;CN.sw=0.3;const t=cnTarget(45,0.85),tg=t.best||t.car;if(tg)p.h=Math.atan2(-(tg.z-p.z),tg.x-p.x);const fx=Math.cos(p.h),fz=-Math.sin(p.h),m=new F3.T.Mesh(geo('sph'),mat('#5a6a3a'));m.scale.set(0.5,0.16,0.16);m.rotation.y=p.h;CT.S.add(m);
+  CN.proj.push({m,k:'rocket',x:p.x+fx,y:(p.y||0)+1.4,z:p.z+fz,vx:fx*38,vy:0,vz:fz*38,t:0});sfx('rocket');cnScare(p.x,p.z,25);return}
+ if(w==='nade'){CN.cd=1.2;CN.sw=0.3;const t=cnTarget(24,0.8),tg=t.best||t.car;if(tg)p.h=Math.atan2(-(tg.z-p.z),tg.x-p.x);const hs=tg?Math.max(5,Math.min(26,Math.hypot(tg.x-p.x,tg.z-p.z)/0.78)):14,fx=Math.cos(p.h),fz=-Math.sin(p.h),m=new F3.T.Mesh(geo('sph'),mat('#2a3a2a'));m.scale.setScalar(0.18);CT.S.add(m);CN.proj.push({m,k:'nade',x:p.x+fx*0.5,y:(p.y||0)+1.6,z:p.z+fz*0.5,vx:fx*hs,vy:6,vz:fz*hs,t:0});sfx('throw');return}
+ CN.cd=w==='fist'?0.4:0.55;CN.sw=0.3;sfx(w==='fist'?'whoosh':'slash');const fx=Math.cos(p.h),fz=-Math.sin(p.h);let best=null,bd=W.R;
+ for(const e of CN.peds){if(!cnLive(e))continue;const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz)||1;if(d<bd&&(dx*fx+dz*fz)/d>0.3){bd=d;best=e}}
+ if(best){const d=bd||1,k=w==='fist'?5:7;cnHit(best,W.d,(best.x-p.x)/d*k,(best.z-p.z)/d*k,3.5);sfx(w==='sword'?'clang':'hit');CT.shk=0.12;cnScare(best.x,best.z,14)}}
+function cnProjStep(dt){for(let i=CN.proj.length-1;i>=0;i--){const q=CN.proj[i];q.t+=dt;if(q.k==='nade')q.vy-=20*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;let boom=false;
+  if(q.k==='nade'){if(ctHit(q.x,q.z,0.2)){q.vx*=-0.4;q.vz*=-0.4}boom=q.y<0.15||q.t>2;q.m.rotation.x+=dt*8}
+  else{boom=q.t>1.3||q.y<0.1||ctHit(q.x,q.z,0.3,q.y)||CN.peds.some(e=>cnLive(e)&&Math.hypot(e.x-q.x,e.z-q.z)<1)||CN.cars.some(c=>c.state!=='player'&&c.g.visible&&Math.hypot(c.x-q.x,c.z-q.z)<1.8);if(Math.random()<0.6)try{ctPuff({x:q.x,y:q.y,z:q.z})}catch(e){}}
+  q.m.position.set(q.x,q.y,q.z);if(boom){CT.S.remove(q.m);CN.proj.splice(i,1);cnBoom(q.x,q.y,q.z,q.k==='nade'?6:5,CNW.find(w=>w.k===q.k).d)}}}
+function cnSwitch(){CN.wpn=(CN.wpn+1)%CNW.length;wset('moontrap.cwpn',String(CN.wpn));const W=CNW[CN.wpn];ctMsg(W.em+' '+W.n,1200);sfx('clang');cnUI()}
+// the buttons: hit (or shoot), change the weapon; the stars of the police
 function cnUI(){const w=$('cityW');if(!w)return;let a=$('ctAtk');if(!a){a=document.createElement('button');a.type='button';a.className='ctb ctfast';a.id='ctAtk';a.title='ضرب';a.addEventListener('click',()=>cnAttack());
-  const s=document.createElement('button');s.type='button';s.className='ctb';s.id='ctWpn';s.title='بدل السلاح';s.addEventListener('click',()=>cnSwitch());for(const ev of ['pointerdown','touchstart'])s.addEventListener(ev,e=>e.stopPropagation());w.append(a,s)}
- const s=$('ctWpn'),W=CNW[CN.wpn],show=CT.on&&!CT.veh&&!CF.on&&!CR.on&&!CT.panel&&!CT.flyA&&!CT.tbr&&!(CK&&CK.on);a.hidden=!show;s.hidden=!show;const at=W.k==='gun'?'🔫':W.em;if(a.textContent!==at)a.textContent=at;const st='⇄ '+W.em;if(s.textContent!==st)s.textContent=st}
+  const s=document.createElement('button');s.type='button';s.className='ctb';s.id='ctWpn';s.title='بدل السلاح';s.addEventListener('click',()=>cnSwitch());for(const ev of ['pointerdown','touchstart'])s.addEventListener(ev,e=>e.stopPropagation());
+  const st=document.createElement('div');st.id='ctWant';w.append(a,s,st)}
+ const s=$('ctWpn'),W=CNW[CN.wpn],show=CT.on&&!CT.veh&&!CF.on&&!CR.on&&!CT.panel&&!CT.flyA&&!CT.tbr&&!(CK&&CK.on);a.hidden=!show;s.hidden=!show;if(a.textContent!==W.em)a.textContent=W.em;const st='⇄ '+W.em;if(s.textContent!==st)s.textContent=st;
+ const wt=$('ctWant'),ws=CN.want?'🚔 '+'⭐'.repeat(CN.want)+'☆'.repeat(5-CN.want):'';if(wt.textContent!==ws)wt.textContent=ws;wt.hidden=!ws}
 (function(){const st=document.createElement('style');st.textContent='#ctAtk{right:18px;bottom:114px;width:72px;height:72px;border-radius:50%!important;padding:0!important;font-size:32px!important;touch-action:none;background:rgba(140,30,30,.85)!important}#ctWpn{right:26px;bottom:194px;width:58px;height:44px;padding:0!important;font-size:17px!important}'+
- '@media (max-width:560px){#ctAtk{right:auto;left:22px;bottom:172px}#ctWpn{right:auto;left:104px;bottom:186px}}';document.head.appendChild(st)})();
+ '#ctWant{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:3;background:rgba(20,14,34,.8);color:#ffd85a;border-radius:12px;padding:3px 12px;font:bold 18px Tajawal,sans-serif;pointer-events:none;white-space:nowrap}'+
+ '@media (max-width:560px){#ctAtk{right:auto;left:22px;bottom:172px}#ctWpn{right:auto;left:104px;bottom:186px}#ctWant{top:96px;font-size:15px}}';document.head.appendChild(st)})();
 // the weapon in Hammadi's hand
-function cnHand(dt){const H=CT.hero;if(!H||!H.arms)return;const a=H.arms[0];if(CN.hr!==H){CN.hr=H;CN.gunM=GR(a,0,-0.6,0);B(CN.gunM,'#2a2a30',0.08,0.38,0.08,0.03,-0.34,0);B(CN.gunM,'#5a3a22',0.07,0.09,0.2,0.03,-0.04,0.07);CN.stkM=GR(a,0,-0.6,0);CY(CN.stkM,'#8a5a2a',0.045,0.95,0,-0.95,0)}
- const w=CNW[CN.wpn].k,on=!CT.veh&&!CF.on&&!CR.on;CN.gunM.visible=on&&w==='gun';CN.stkM.visible=on&&w==='stick';if(!on||CT.anim||CT.sit)return;
- if(CN.sw>0){CN.sw-=dt;const u=1-Math.max(0,CN.sw)/0.3;a.rotation.z=w==='gun'?Math.PI/2+0.35*(1-u):w==='stick'?2.4-u*3:0.1+Math.PI/2*Math.sin(u*Math.PI);a.rotation.x=-0.2}else if(w==='gun'){a.rotation.z=Math.PI/2;a.rotation.x=0}}
+function cnHand(dt){const H=CT.hero;if(!H||!H.arms)return;const a=H.arms[0];if(CN.hr!==H){CN.hr=H;const M={};const g=k=>{const q=GR(a,0,-0.6,0);M[k]=q;return q};
+  {const q=g('gun');B(q,'#2a2a30',0.08,0.38,0.08,0.03,-0.34,0);B(q,'#5a3a22',0.07,0.09,0.2,0.03,-0.04,0.07)}
+  {const q=g('shot');B(q,'#3a3a44',0.07,0.75,0.07,0.03,-0.72,0);B(q,'#7a4a24',0.1,0.3,0.12,0.03,-0.05,0)}
+  {const q=g('mg');B(q,'#2a2a30',0.1,0.7,0.1,0.03,-0.66,0);B(q,'#2a2a30',0.06,0.22,0.16,0.03,-0.3,0.1);B(q,'#4a4a52',0.04,0.3,0.04,0.03,-0.95,0)}
+  {const q=g('rocket');CY(q,'#5a6a3a',0.09,1.1,0.03,-0.9,0)}{const q=g('nade');SP(q,'#2a3a2a',0.03,-0.08,0,0.11)}
+  {const q=g('stick');CY(q,'#8a5a2a',0.045,0.95,0,-0.95,0)}{const q=g('sword');B(q,'#d8dce4',0.03,0.9,0.09,0,-0.95,0,{chrome:1});B(q,'#c8a040',0.05,0.05,0.25,0,-0.08,0)}CN.wm=M}
+ const w=CNW[CN.wpn].k,on=!CT.veh&&!CF.on&&!CR.on;for(const k in CN.wm)CN.wm[k].visible=on&&k===w;if(!on||CT.anim||CT.sit)return;const gun=CNW[CN.wpn].gun;
+ if(CN.sw>0){CN.sw-=dt;const u=1-Math.max(0,Math.min(0.3,CN.sw))/0.3;a.rotation.z=gun?Math.PI/2+0.3*(1-u):w==='nade'?2.6-u*2.4:w==='fist'?0.1+Math.PI/2*Math.sin(u*Math.PI):2.4-u*3;a.rotation.x=-0.2}else if(gun){a.rotation.z=Math.PI/2;a.rotation.x=0}}
 // one step of the people and the cars
 function cnStep(dt){if(!CN.peds.length||!(dt>0))return;const p=CT.p,v=CT.veh,race=CR.on,vp=CT.vp(),K=CT.keys;CN.cd-=dt;cnUI();cnHand(dt);
  if(!CF.on){if(K.KeyJ&&!CN.kj)cnAttack();if(K.KeyQ&&!CN.kq&&!v)cnSwitch()}CN.kj=K.KeyJ;CN.kq=K.KeyQ;
+ if(CN.burst>0){CN.bt-=dt;if(CN.bt<=0){CN.bt=0.1;CN.burst--;if(!v)cnFire(CNW.find(w=>w.k==='mg').d,0.12)}}
  for(let i=CN.fx.length-1;i>=0;i--){const f=CN.fx[i];f.t-=dt;if(f.t<=0){CT.S.remove(f.m);CN.fx.splice(i,1)}}
- const gun=!v&&!CF.on&&CNW[CN.wpn].k==='gun',cam=CT.cam.position;
- // the cars on the ring: they keep their lane, stop for whoever stands in front, lift their hands at a pistol
+ cnProjStep(dt);cnPolStep(dt);cnAmbStep(dt);for(let i=CN.rq.length-1;i>=0;i--){CN.rq[i]-=dt;if(CN.rq[i]<=0){CN.rq.splice(i,1);cnSpawnPed()}}
+ const gun=!v&&!CF.on&&CNW[CN.wpn].gun,cam=CT.cam.position,emg=CN.pol.concat(CN.amb?[CN.amb]:[]);
+ // the cars on the ring: they keep their lane, stop for whoever stands in front, lift their hands at a gun
  for(const c of CN.cars){c.g.visible=!race;if(race||c.state==='player')continue;
   if(c.state==='drive'){let want=c.v0;c.stop-=dt;if(c.stop>0)want=0;const fx=Math.cos(c.h),fz=-Math.sin(c.h);
    const look=(ox,oz,R)=>{const dx=ox-c.x,dz=oz-c.z,ah=dx*fx+dz*fz,lat=Math.abs(dx*fz-dz*fx);if(ah>0&&ah<13&&lat<R){want=Math.min(want,ah<4.8?0:c.v0*(ah-4.8)/8.2);return ah}return 99};
-   const pa=look(vp.x,vp.z,v?2.4:1.7);for(const e of CN.peds)look(e.x,e.z,1.4);for(const o of CN.cars)if(o!==c&&o.g.visible)look(o.x,o.z,2.1);for(const m of CT.trams)look(m.g.position.x,m.g.position.z,1.8);
+   const pa=look(vp.x,vp.z,v?2.4:1.7);for(const e of CN.peds)if(!e.inCar)look(e.x,e.z,1.4);for(const o of CN.cars)if(o!==c&&o.g.visible)look(o.x,o.z,2.1);for(const m of CT.trams)look(m.g.position.x,m.g.position.z,1.8);for(const o of emg)look(o.x,o.z,2.2);
    if(gun&&cnAimed(c.x,c.z,22))c.scared=2.5;if(c.scared>0){c.scared-=dt;want=0}if(c.drv)c.drv.arms.forEach(a=>a.rotation.z=c.scared>0?Math.PI-0.2:1.2);
    if(pa<7&&c.sp<0.5){c.honk-=dt;if(c.honk<0){c.honk=2.5;if(Math.hypot(c.x-p.x,c.z-p.z)<30)sfx('honk')}}else c.honk=Math.min(c.honk,1);
    c.sp+=Math.max(-14*dt,Math.min(5*dt,want-c.sp));c.a-=c.sp/c.r*dt;cnCarPos(c);if(c.inner.userData.wh)c.inner.userData.wh.forEach(w=>w.rotation.z-=c.sp*dt*2.5)}
-  else if(c.state==='free'){c.ft+=dt;if(c.ft>45&&Math.hypot(c.x-vp.x,c.z-vp.z)>60)cnRespawn(c)}
+  else if(c.state==='free'){c.ft+=dt;const moved=c.parked&&Math.hypot(c.x-c.parked[0],c.z-c.parked[1])>1;if(c.ft>45&&Math.hypot(c.x-vp.x,c.z-vp.z)>60&&(!c.parked||moved||c.mine))cnRespawn(c)}
   // nobody walks or drives through a car
   const dx=vp.x-c.x,dz=vp.z-c.z,d=Math.hypot(dx,dz),R=v?(v.k==='car'?2.7:2.1):1.8;
   if(d<R&&d>0.01&&(!v||v.k==='car'||v.k==='bike'||v.k==='ride')){vp.x=c.x+dx/d*R;vp.z=c.z+dz/d*R;if(v){if(Math.abs(vp.sp||0)>3){sfx('crash');CT.shk=0.3}vp.sp=(vp.sp||0)*-0.3;c.stop=2.5;c.sp=0}}}
  // the people
  const rideV=v&&(v.k==='car'||v.k==='bike'||v.k==='ride')&&Math.abs(vp.sp||0)>4,vr=v&&v.k==='car'?1.9:1.3;
- for(const e of CN.peds){const P=e.P;let s=0;
-  if(rideV&&e.mode!=='down'&&Math.hypot(e.x-vp.x,e.z-vp.z)<vr){const h=vp.h||0;cnKnock(e,Math.cos(h)*vp.sp*0.6,-Math.sin(h)*vp.sp*0.6,5);vp.sp*=0.8;sfx('thud');CT.shk=0.15;cnScare(e.x,e.z,16)}
-  if(e.mode==='down'){e.t-=dt;e.vy-=20*dt;e.y=Math.max(0,e.y+e.vy*dt);e.x+=e.vx*dt;e.z+=e.vz*dt;const f=Math.pow(0.15,dt);e.vx*=f;e.vz*=f;ctPush(e,0.35);
+ for(const e of CN.peds.slice()){const P=e.P;let s=0;if(e.inCar)continue;
+  if(rideV&&e.mode!=='dead'&&Math.hypot(e.x-vp.x,e.z-vp.z)<vr){const h=vp.h||0;cnHit(e,60,Math.cos(h)*vp.sp*0.6,-Math.sin(h)*vp.sp*0.6,5);vp.sp*=0.8;sfx('thud');CT.shk=0.15;cnScare(e.x,e.z,16)}
+  if(e.mode==='down'||e.mode==='ko'||e.mode==='dead'){e.t-=dt;e.vy-=20*dt;e.y=Math.max(0,e.y+e.vy*dt);e.x+=e.vx*dt;e.z+=e.vz*dt;const f=Math.pow(0.15,dt);e.vx*=f;e.vz*=f;ctPush(e,0.35);
    P.body.rotation.z=Math.min(Math.PI/2,P.body.rotation.z+dt*9);P.body.position.y=0.12;
-   if(e.t<=0){P.body.rotation.z=0;P.body.position.y=0;e.y=0;e.mode=e.per==='flee'||Math.random()<0.5?'flee':e.per;e.t=e.mode==='flee'?7:4;e.thx=p.x;e.thz=p.z}}
-  else{if(gun&&!race&&cnAimed(e.x,e.z,18)){e.aim=1.6;e.thx=p.x;e.thz=p.z;if(e.mode==='walk'||e.mode==='idle'){e.mode=e.per;e.t=e.per==='flee'?7:0}}e.aim-=dt;e.t-=dt;
+   if(e.mode==='down'&&e.t<=0){P.body.rotation.z=0;P.body.position.y=0;e.y=0;if(e.cop)e.mode='cop';else{e.mode=e.per==='flee'||Math.random()<0.5?'flee':e.per;e.t=e.mode==='flee'?7:4;e.thx=p.x;e.thz=p.z}}
+   if(e.mode==='dead'&&!e.grey){e.grey=1;P.g.traverse(m=>{if(m.isMesh&&m.material){m.material=m.material.clone();m.material.color&&m.material.color.lerp(new F3.T.Color('#7a7a80'),0.55)}})}}
+  else{if(gun&&!race&&!e.cop&&cnAimed(e.x,e.z,18)){e.aim=1.6;e.thx=p.x;e.thz=p.z;if(e.mode==='walk'||e.mode==='idle'){e.mode=e.per;e.t=e.per==='flee'?7:0}}e.aim-=dt;e.t-=dt;
    if(e.mode==='walk'){s=e.sp;const dx=e.tx-e.x,dz=e.tz-e.z,d=Math.hypot(dx,dz);if(d<0.6){e.mode='idle';e.t=1+Math.random()*2.5;s=0}else{const ox=e.x,oz=e.z,k=Math.min(d,s*dt)/d;e.x+=dx*k;e.z+=dz*k;e.h=Math.atan2(-dz,dx);ctPush(e,0.35);if(Math.hypot(e.x-ox,e.z-oz)<s*dt*0.3){e.stuck+=dt;if(e.stuck>1.5){e.dir*=-1;cnNext(e)}}}}
    else if(e.mode==='idle'){if(e.t<=0){e.mode='walk';cnNext(e)}}
    else if(e.mode==='flee'){s=5.2;let dx=e.x-(e.thx==null?p.x:e.thx),dz=e.z-(e.thz==null?p.z:e.thz);const d=Math.hypot(dx,dz)||1;dx/=d;dz/=d;e.x+=dx*s*dt;e.z+=dz*s*dt;e.h=Math.atan2(-dz,dx);ctPush(e,0.35);if(e.t<=0){e.mode='walk';cnNext(e)}}
    else if(e.mode==='hands'||e.mode==='crouch'){e.h=Math.atan2(-(p.z-e.z),p.x-e.x);if(e.t<=0&&e.aim<=0){e.mode='walk';cnNext(e)}}
+   else if(e.mode==='cop'||e.mode==='board'){const tg=e.mode==='cop'?vp:e.cop;s=e.mode==='cop'?6.4:5;const dx=tg.x-e.x,dz=tg.z-e.z,d=Math.hypot(dx,dz)||1;if(d>(e.mode==='cop'?(v?2.2:0.9):0.5)){const k=Math.min(d,s*dt)/d;e.x+=dx*k;e.z+=dz*k;ctPush(e,0.35)}else s=0;e.h=Math.atan2(-dz,dx)}
    e.x=Math.max(-248,Math.min(107,e.x));e.z=Math.max(-288,Math.min(288,e.z));
-   if(!v){const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d<0.75&&d>0.01){e.x=p.x+dx/d*0.75;e.z=p.z+dz/d*0.75}}}
+   if(!v&&e.mode!=='cop'){const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d<0.75&&d>0.01){e.x=p.x+dx/d*0.75;e.z=p.z+dz/d*0.75}}}
   // far away people are not drawn
   const far=Math.hypot(e.x-cam.x,e.z-cam.z)>130;P.g.visible=!far;if(far)continue;
   P.g.position.set(e.x,e.y+ctGround(e.x,e.z),e.z);P.g.rotation.y=e.h;e.wk+=s*dt*(s>3?2.6:4.2);const sw=s>0?Math.sin(e.wk)*(s>3?0.9:0.55):0;
-  if(e.mode==='down')continue;P.body.position.y=e.mode==='crouch'?-0.45:0;
+  if(e.mode==='down'||e.mode==='ko'||e.mode==='dead')continue;P.body.position.y=e.mode==='crouch'?-0.45:0;
   if(e.mode==='crouch'){P.legs.forEach(l=>l.rotation.z=1.4);P.arms.forEach(a=>{a.rotation.z=2.7;a.rotation.x=0})}
   else if(e.mode==='hands'){P.legs.forEach(l=>l.rotation.z=0);P.arms.forEach((a,i)=>{a.rotation.z=Math.PI-0.15+Math.sin(CT.t*9+i)*0.06;a.rotation.x=(i?1:-1)*0.15})}
-  else{P.legs.forEach((l,i)=>l.rotation.z=i?sw:-sw);P.arms.forEach((a,i)=>{a.rotation.z=e.mode==='flee'?2.5+Math.sin(e.wk*1.3+i)*0.5:(i?-sw*0.8:sw*0.8);a.rotation.x=0})}}}
+  else{P.legs.forEach((l,i)=>l.rotation.z=i?sw:-sw);P.arms.forEach((a,i)=>{a.rotation.z=e.mode==='flee'?2.5+Math.sin(e.wk*1.3+i)*0.5:e.mode==='cop'&&i===0?1.4:(i?-sw*0.8:sw*0.8);a.rotation.x=0})}}}
 // the stolen car is left where it stands; Hammadi's own car comes back to him
 {const EX=ctExitVeh;ctExitVeh=function(){const v=CT.veh;if(!v||!v.cn)return EX();const c=v.cn,q=CT.cp;c.x=q.x;c.z=q.z;c.h=q.h;c.sp=0;c.state='free';c.ft=0;c.a=Math.atan2(q.z,q.x);if(c.hd){c.g.remove(c.hd.g);c.hd=null}
  CT.veh=null;CT.p.x=q.x+Math.sin(q.h)*2.6;CT.p.z=q.z+Math.cos(q.h)*2.6;ctPush(CT.p,0.5);CT.p.y=0;CT.hero.g.visible=true;if(CT.pet){CT.pet.g.visible=true;CT.pet.x=CT.p.x-1;CT.pet.z=CT.p.z}
@@ -14734,17 +14828,17 @@ function cnStep(dt){if(!CN.peds.length||!(dt>0))return;const p=CT.p,v=CT.veh,rac
 // the button: get into a parked car, or pull the driver out of his
 {const PR=ctPrompt;ctPrompt=function(){PR();if(CT.veh||CT.panel||CF.on||CR.on||(CK&&CK.on)||!CN.cars.length)return;const p=CT.p;let best=null,bd=3.6;
  for(const c of CN.cars){if(c.state==='player'||!c.g.visible)continue;const d=Math.hypot(c.x-p.x,c.z-p.z);if(d<bd){bd=d;best=c}}if(!best)return;
- if(CT.near&&CT.near.x!=null&&Math.hypot(CT.near.x-p.x,CT.near.z-p.z)<bd)return;const t=best.state==='drive'?'🚗 خرّج السايق وركب':'🚗 ركب الطوموبيل',b=$('ctAct'),c=best;
+ if(CT.near&&CT.near.x!=null&&Math.hypot(CT.near.x-p.x,CT.near.z-p.z)<bd)return;const t=best.state==='drive'?'🚗 خرّج السايق وركب':'🚗 ركب '+(best.def&&best.def.name||'الطوموبيل'),b=$('ctAct'),c=best;
  CT.near={x:c.x,z:c.z,t,f:()=>cnTake(c)};if(b.textContent!==t)b.textContent=t;b.hidden=false}}
-// faces over the heads: 😱 🙌 😰 💫
+// faces over the heads: 😱 🙌 😰 💫 💤 💀
 {const TG=ctTags;ctTags=function(){TG();const box=$('ctTags');if(!box||!CN.peds.length)return;const r=box.getBoundingClientRect(),W=r.width,Hh=r.height,me=CT.vp();if(!CT.tagEl)CT.tagEl={};
  const put=(key,txt,x,y,z)=>{const q=new F3.T.Vector3(x,y,z).project(CT.cam);if(q.z>1||Math.abs(q.x)>1.1||Math.abs(q.y)>1.1)return;let el=CT.tagEl[key];if(!el){el=document.createElement('div');el.className='emo';el.style.fontSize='24px';CT.tagEl[key]=el;box.appendChild(el)}
   if(el.textContent!==txt)el.textContent=txt;el.style.left=((q.x+1)/2*W)+'px';el.style.top=((1-q.y)/2*Hh)+'px';el.style.display=''};
- for(const e of CN.peds){const em=CNEMO[e.mode];if(em&&e.P.g.visible&&Math.hypot(e.x-me.x,e.z-me.z)<35)put('cn'+e.id,em,e.x,e.y+2.2,e.z)}
+ for(const e of CN.peds){const em=CNEMO[e.mode];if(em&&!e.inCar&&e.P.g.visible&&Math.hypot(e.x-me.x,e.z-me.z)<35)put('cn'+e.id,em,e.x,e.y+(e.mode==='ko'||e.mode==='dead'?0.9:2.2),e.z)}
  for(const c of CN.cars)if(c.scared>0&&c.drv&&c.g.visible)put('cc'+c.k,'🙌',c.x,2.2,c.z)}}
 {const CB=ctBuild;ctBuild=function(){CB();try{cnBuild(CT.S)}catch(e){console.error(e)}}}
 {const CS=ctStep;ctStep=function(dt){CS(dt);if(!CR.rep)cnStep(dt)}}
-CT.fn3={cnAttack,cnSwitch,cnTake,cnScare};
+CT.fn3={cnAttack,cnSwitch,cnTake,cnScare,cnHit,cnWant};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
