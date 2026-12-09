@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=163;
+const GAME_VERSION=164;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16133,6 +16133,31 @@ ctMapPanel=function(){const all=CN.mapAll,W=all?480:360,H=all?240:300,P=ctPanel(
  const p=CT.vp();q.fillStyle='#c8282c';q.beginPath();q.arc(mx(p.x),mz(p.z),all?5:6,0,Math.PI*2);q.fill();q.strokeStyle='#fff';q.lineWidth=2;q.stroke();
  $('ctMz').appendChild(ctBtn(all?'🔍 غير المدينة':'🌍 الدنيا كاملة',()=>{CN.mapAll=!CN.mapAll;ctMapPanel()},'sec'));
  for(const [k,t] of CPLACES)if(CMAP[k])P.querySelector('#ctMl').appendChild(ctBtn(t,()=>ctTaxiTo(k),'sec'))};
+// ---- v164: the map moves: drag it with the finger, zoom with ➕ ➖ (or two fingers / the mouse wheel), 📍 centres on you; names never pile up, and a tap on a place shows its name with the taxi button ----
+CN.mv=CN.mv||{cx:260,cz:0,s:2.6};
+ctMapPanel=function(){const P=ctPanel('<h3>🗺 الخريطة</h3><canvas id="ctMapC" width="480" height="300" style="width:100%;max-width:480px;background:#2b7ac0;border-radius:10px;touch-action:none;cursor:grab"></canvas><div class="row" id="ctMz"></div><div id="ctMi" style="min-height:22px"></div><div class="row" id="ctMl" style="flex-wrap:wrap;max-height:110px;overflow:auto"></div>');
+ const cv=P.querySelector('#ctMapC'),V=CN.mv;const draw=()=>cnMapDraw(cv);
+ const Z=$('ctMz');Z.appendChild(ctBtn('➕',()=>{V.s=Math.max(0.35,V.s/1.5);draw()},'sec'));Z.appendChild(ctBtn('➖',()=>{V.s=Math.min(3.2,V.s*1.5);draw()},'sec'));Z.appendChild(ctBtn('📍 فين أنا',()=>{const p=CT.vp();V.cx=p.x;V.cz=p.z;V.s=Math.min(V.s,1);draw()},'sec'));Z.appendChild(ctBtn('🌍 كلشي',()=>{V.cx=260;V.cz=0;V.s=2.6;draw()},'sec'));
+ const pts=new Map();let moved=0,pinch=0;const toW=(px,pz)=>{const r=cv.getBoundingClientRect(),k=cv.width/r.width;return[V.cx+((px-r.left)*k-cv.width/2)*V.s,V.cz+((pz-r.top)*k-cv.height/2)*V.s]};
+ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId),r=cv.getBoundingClientRect(),k=cv.width/r.width;if(pts.size===1){const dx=e.clientX-o[0],dy=e.clientY-o[1];if(Math.abs(dx)+Math.abs(dy)>2)moved=1;V.cx-=dx*k*V.s;V.cz-=dy*k*V.s}pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch>0){V.s=Math.max(0.35,Math.min(3.2,V.s*pinch/d))}pinch=d;moved=1}draw()});
+ const up=e=>{const had=pts.has(e.pointerId);pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!had||moved)return;const [wx,wz]=toW(e.clientX,e.clientY);let best=null,bd=22*V.s;for(const [k,t] of CPLACES){const c=CMAP[k];if(!c)continue;const d=Math.hypot(c[0]-wx,c[1]-wz);if(d<bd){bd=d;best=[k,t]}}
+  const I=$('ctMi');I.innerHTML='';if(best){const s=document.createElement('b');s.textContent=best[1]+'  ';I.appendChild(s);I.appendChild(ctBtn('🚕 سير ليها · 20',()=>ctTaxiTo(best[0])))}};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pinch=0});cv.addEventListener('wheel',e=>{e.preventDefault();V.s=Math.max(0.35,Math.min(3.2,V.s*(e.deltaY>0?1.2:1/1.2)));draw()},{passive:false});
+ draw();for(const [k,t] of CPLACES)if(CMAP[k])P.querySelector('#ctMl').appendChild(ctBtn(t,()=>ctTaxiTo(k),'sec'))};
+function cnMapDraw(cv){const V=CN.mv,W=cv.width,H=cv.height,q=cv.getContext('2d'),mx=x=>(x-V.cx)/V.s+W/2,mz=z=>(z-V.cz)/V.s+H/2,k=1/V.s;
+ q.fillStyle='#2b7ac0';q.fillRect(0,0,W,H);q.fillStyle='#d8b880';q.fillRect(mx(-390),mz(-300),mx(112)-mx(-390),600*k);q.fillStyle='#e8d4a0';q.fillRect(mx(104),mz(-300),20*k,600*k);
+ q.beginPath();q.ellipse(mx(CNIS.x),mz(CNIS.z),CNIS.r*k,CNIS.rz*k,0,0,Math.PI*2);q.fill();q.fillStyle='#7ab85a';q.beginPath();q.ellipse(mx(CNIS.x-6),mz(CNIS.z),CNIS.r*0.78*k,CNIS.rz*0.72*k,0,0,Math.PI*2);q.fill();
+ const rw=Math.max(2,Math.min(9,12*k)),ln=(w,col,pts)=>{q.strokeStyle=col;q.lineWidth=w;q.beginPath();pts.forEach(([x,z],i)=>i?q.lineTo(mx(x),mz(z)):q.moveTo(mx(x),mz(z)));q.stroke()};
+ q.strokeStyle='#4a4a52';q.lineWidth=rw;q.beginPath();q.ellipse(mx(0),mz(0),68*k,68*k,0,0,Math.PI*2);q.stroke();for(const p of [[[-62,36],[-330,36]],[[-220,-95],[-220,170]],[[-62,0],[62,0]],[[0,-62],[0,62]],[[215,0],[830,0]],[[400,-140],[400,250]],[[520,-170],[520,250]],[[640,-140],[640,250]],[[230,150],[400,150]]])ln(rw,'#4a4a52',p);
+ ln(rw*1.6,'#6a6a72',[[-285,-236],[100,-236]]);ln(rw*1.6,'#6a6a72',[[380,-215],[680,-215]]);ln(rw,'#c8282c',[[100,150],[246,150]]);ln(Math.max(1,rw*0.5),'#1f7a5a',[[-72,36],[-322,36]]);
+ if(V.s<0.9&&CN.isB){q.fillStyle='rgba(120,110,100,.55)';for(const g of CN.isB){const w=8*k;q.fillRect(mx(g.position.x)-w/2,mz(g.position.z)-w/2,w,w)}}
+ const fs=V.s>2?11:V.s>1.2?14:18;q.font=fs+'px sans-serif';q.textAlign='center';q.textBaseline='middle';const used=[];
+ for(const [key,t] of CPLACES){const c=CMAP[key];if(!c)continue;const x=mx(c[0]),z=mz(c[1]);if(x<-10||x>W+10||z<-10||z>H+10)continue;if(used.some(u=>Math.abs(u[0]-x)<fs*1.1&&Math.abs(u[1]-z)<fs*1.1))continue;used.push([x,z]);
+  if(V.s<0.8){q.font='bold 11px Tajawal,sans-serif';q.fillStyle='rgba(255,255,255,.85)';const w=q.measureText(t).width+6;q.fillRect(x-w/2,z+fs*0.55,w,13);q.fillStyle='#1a1a1e';q.fillText(t,x,z+fs*0.55+7);q.font=fs+'px sans-serif'}q.fillStyle='#000';q.fillText(t.split(' ')[0],x,z)}
+ if(V.s>1.6){q.font='bold 14px Tajawal,sans-serif';q.fillStyle='#4a2a10';q.fillText('🏝 الجزيرة',mx(CNIS.x),mz(-CNIS.rz*0.62));q.fillText('🏙 المدينة',mx(-120),mz(-268))}
+ const p=CT.vp();q.fillStyle='#c8282c';q.beginPath();q.arc(mx(p.x),mz(p.z),6,0,Math.PI*2);q.fill();q.strokeStyle='#fff';q.lineWidth=2;q.stroke()}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
