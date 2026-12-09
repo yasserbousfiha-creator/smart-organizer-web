@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=148;
+const GAME_VERSION=149;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15885,6 +15885,21 @@ function cnAtmBuild(S){CN.atm=[];for(const [x,z] of [[48,-30],[-24,62],[-120,46]
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnAtmBuild(S)}catch(e){console.error(e)}}}
 {const P0=cnPhone;cnPhone=function(){P0();const G=$('phG');if(!G)return;const b=ctBtn('🏦 البنكة',()=>cnBankPanel(),'sec');b.style.cssText='padding:14px 4px;font-size:15px';G.appendChild(b)}}
 CT.fn30={atm:()=>CN.atm,int:cnInterest};
+// ---- v149: your own businesses: buy the snack, the café or the car wash; they make money every hour (even when you are not playing) and you collect it there or on the phone ----
+const CNBZ=[{k:'snack',n:'🥪 سناك حمّادي',p:8000,h:60,c:'#e8602a',spots:[[-196,62],[-156,8],[-128,66]]},{k:'cafe',n:'☕ قهوة حمّادي',p:15000,h:120,c:'#6a4a2a',spots:[[-270,62],[-248,8],[-292,62]]},{k:'wash',n:'🚿 لافاج حمّادي',p:25000,h:220,c:'#2b6dbc',spots:[[-314,8],[-306,62],[-180,-20]]}];
+function cnBizGet(){try{return JSON.parse(wget('moontrap.biz','{}'))}catch(e){return{}}}
+function cnBizCash(k){const o=cnBizGet()[k];if(!o)return 0;const Z=CNBZ.find(b=>b.k===k);return Math.floor(Math.min(24,(Date.now()-o.t)/36e5)*Z.h)}
+function cnBizBuild(S){for(const Z of CNBZ)for(const [x,z] of Z.spots){if(ctHit(x,z,5)||cnOnRoad(x,z))continue;const g=ctBld(S,x,z,9,7,4,'#f4f0e4',{band:Z.c,ry:z<36?0:Math.PI,dw:3});ctSign(g,Z.n,Z.c,0,4.8,3.6,4.5);
+ const aw=B(g,Z.c,9,0.15,2,0,3.2,4.4);aw.rotation.x=0.25;if(Z.k!=='wash')for(const s of [-2.5,2.5]){CY(g,'#c8ccd4',0.04,0.75,s,0,5);CY(g,'#f4f4f0',0.6,0.06,s,0.75,5)}else{B(g,'#9ad0ff',0.3,2.6,0.3,-3.6,0,5.4);B(g,'#9ad0ff',0.3,2.6,0.3,3.6,0,5.4);B(g,'#9ad0ff',7.5,0.3,0.3,0,2.6,5.4)}
+ const f=g.userData.front;Z.x=x;Z.z=z;ctPoint(f[0],f[1],2.6,Z.n,()=>cnBizPanel(Z.k));break}}
+function cnBizPanel(k){const Z=CNBZ.find(b=>b.k===k),own=cnBizGet()[k];
+ if(!own){ctPanel('<h3>'+Z.n+'</h3><div>للبيع: '+Z.p+' درهم</div><div>كيدخّل ليك '+Z.h+' درهم فالساعة (حتى ملي ما كتلعبش، حتى لـ24 ساعة)</div><div class="row" id="bzB"></div>');$('bzB').appendChild(ctBtn('🔑 شري · '+Z.p,()=>{const m=cashGet();if(m<Z.p){sfx('bonk');ctMsg('خاصك '+Z.p+' درهم',1400);return}wset('moontrap.cash',String(m-Z.p));setText('ctCash','💰 '+cashGet());const o=cnBizGet();o[k]={t:Date.now()};wset('moontrap.biz',JSON.stringify(o));sfx('chest');try{zaghrouta()}catch(e){}ctMsg('🔑 مبروك! '+Z.n+' ولا ديالك',2400);ctPanel(null)}));return}
+ const c=cnBizCash(k);ctPanel('<h3>'+Z.n+' · ديالك ✔</h3><div>المدخول: <b>'+c+'</b> درهم</div><small>'+Z.h+' درهم فالساعة · كيتجمع حتى لـ24 ساعة</small><div class="row" id="bzB"></div>');$('bzB').appendChild(ctBtn('💰 جمع الفلوس',()=>{const n=cnBizCash(k);if(n<1){ctMsg('باقي ما دخل والو، رجع من بعد',1300);return}const o=cnBizGet();o[k].t=Date.now();wset('moontrap.biz',JSON.stringify(o));cashAdd0(n);setText('ctCash','💰 '+cashGet());sfx('coin');ctMsg('💰 +'+n+' درهم من '+Z.n,1800);cnBizPanel(k)}))}
+function cnBizPhone(){const o=cnBizGet(),L=CNBZ.filter(Z=>o[Z.k]);ctPanel('<h3>💼 المحلات ديالي</h3><div id="bzL"></div>');const E=$('bzL');if(!L.length){E.innerHTML='<small>ما عندك حتى محل. شري سناك ولا قهوة ولا لافاج فالحي الجديد</small>';return}
+ for(const Z of L){const r=document.createElement('div');r.className='row';r.style.cssText='display:flex;justify-content:space-between;align-items:center';r.innerHTML='<span>'+Z.n+' · '+cnBizCash(Z.k)+' DH</span>';r.appendChild(ctBtn('💰 جمع',()=>{const n=cnBizCash(Z.k);if(n<1)return;const o2=cnBizGet();o2[Z.k].t=Date.now();wset('moontrap.biz',JSON.stringify(o2));cashAdd0(n);setText('ctCash','💰 '+cashGet());sfx('coin');cnBizPhone()}));E.appendChild(r)}}
+{const P0=cnPhone;cnPhone=function(){P0();const G=$('phG');if(!G)return;const b=ctBtn('💼 المحلات',()=>cnBizPhone(),'sec');b.style.cssText='padding:14px 4px;font-size:15px';G.appendChild(b)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnBizBuild(S)}catch(e){console.error(e)}}}
+CT.fn31={bz:()=>CNBZ.map(Z=>[Z.k,Z.x,Z.z]),panel:cnBizPanel};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
