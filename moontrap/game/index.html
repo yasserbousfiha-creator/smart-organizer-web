@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=137;
+const GAME_VERSION=138;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15675,6 +15675,31 @@ function cnParkStep(dt){const o=cnOwnCar(),q=o.cp;if(!q)return;const me=CT.p,inO
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnParkStep(dt);if(CN.gil)CN.gil.g.rotation.y=Math.atan2(-(CT.p.z-CN.gil.g.position.z),CT.p.x-CN.gil.g.position.x)}}
 try{CPLACES.push(['park','🅿️ الپاركينگ'])}catch(e){}{const B0=cnBuild;cnBuild=function(S){B0(S);try{CMAP.park=[CNPK.x,CNPK.z]}catch(e){}}}
 CT.fn19={pk:CNPK,set:t=>{CN.parkT=t}};
+// ---- v138: the metro: a line high on pillars over the avenue of the new quarter, three stations; buy a ticket, ride it and watch the town go by ----
+const CNMT={z:36,y:7,x0:-72,x1:-322,st:[[-82,'محطة المدينة'],[-170,'محطة الحي'],[-312,'محطة اللونا بارك']]};CN.mt=null;CN.mr=null;
+function cnMetroBuild(S){const {z,y,x0,x1}=CNMT,L=x0-x1,cx=(x0+x1)/2,T=F3.T;B(S,'#c8c4bc',L,0.7,4.2,cx,y-0.7,z);B(S,'#a8a49c',L,0.5,0.3,cx,y,z-2);B(S,'#a8a49c',L,0.5,0.3,cx,y,z+2);
+ for(const s of [-0.75,0.75])B(S,'#8a8e96',L,0.12,0.12,cx,y,z+s,{chrome:1});
+ for(let x=x0-4;x>x1;x-=18){if(Math.abs(x+220)<20)continue;CY(S,'#b8b4ac',0.45,y-0.7,x,0,z);B(S,'#b8b4ac',1.4,0.5,3.6,x,y-1.2,z);try{ctCol(x,z,0.9,0.9,0,y-0.7)}catch(e){}}
+ for(const [x,n] of CNMT.st){B(S,'#d8d4cc',14,0.4,3,x,y-0.4,z-3.6);B(S,'#1f7a5a',14,0.15,3.4,x,y+3,z-3.6);for(const a of [-6,0,6])CY(S,'#8a8e96',0.08,3,x+a,y,z-4.9);
+  const tw=GR(S,x,0,z-6.2);B(tw,'#1f7a5a',2.6,y+3.2,2.2,0,0,0);B(tw,'#9ad0ff',1.4,2.2,0.05,0,0,1.12,{glass:1});ctSign(tw,'🚇 '+n,'#1f7a5a',0,y+3.8,1.15,5);try{ctCol(x,z-6.2,2.6,2.2,0,y+3)}catch(e){}
+  ctPoint(x,z-8.4,2.6,'🚇 الميترو',()=>cnMetroPanel(x))}
+ const g=GR(S);for(let j=0;j<2;j++){const c=GR(g,-j*8.4,0,0);RB(c,'#f4f4f0',8,2.7,2.7,0,0.35,0,0.35);B(c,'#1f7a5a',8.05,0.45,2.72,0,0.75,0);for(let w=0;w<4;w++)B(c,'#24323e',1.4,1.1,2.74,-2.7+w*1.8,1.7,0,{glass:1});B(c,'#24323e',0.05,1.2,2,4.02,1.7,0,{glass:1})}
+ g.position.set(x0,y,z);CN.mt={g,x:x0,dir:-1,wait:0,sp:0}}
+function cnMetroPanel(x){if(CN.mr||CT.veh)return;const P=ctPanel('<h3>🚇 الميترو</h3><div>التيكي: 8 دراهم · فين بغيتي تمشي؟</div><div class="row" id="mtB" style="flex-wrap:wrap"></div>');
+ for(const [sx,n] of CNMT.st){if(sx===x)continue;$('mtB').appendChild(ctBtn('🚇 '+n,()=>{const m=cashGet();if(m<8){sfx('bonk');ctMsg('خاصك 8 دراهم',1300);return}wset('moontrap.cash',String(m-8));setText('ctCash','💰 '+cashGet());ctPanel(null);sfx('ding');
+  ctFadeDo(()=>{const M=CN.mt;M.x=x;M.sp=0;M.wait=0;CN.mr={to:sx,from:x,t:0};CT.sit={};ctMsg('🚇 الميترو ماشي لـ'+n+' · شوف من الشرجم!',2200)})}))}}
+function cnMetroStep(dt){const M=CN.mt;if(!M)return;const R=CN.mr;
+ if(R){const d=R.to-M.x,dir=Math.sign(d)||1;R.t+=dt;const want=Math.min(16,Math.abs(d)*0.8+1);M.sp+=Math.max(-6*dt,Math.min(4*dt,want-M.sp));M.x+=dir*M.sp*dt;M.g.rotation.y=dir<0?0:Math.PI;
+  const p=CT.p;p.x=M.x+dir*-2;p.z=CNMT.z+0.4;p.y=CNMT.y+0.35;p.vy=0;CT.sit=CT.sit||{};
+  if(Math.abs(d)<0.4||R.t>60){CN.mr=null;M.sp=0;M.wait=4;M.dir=dir;ctFadeDo(()=>{CT.sit=null;p.x=R.to;p.z=CNMT.z-9.5;p.y=0;sfx('ding');ctMsg('🚇 وصلتي!',1400)})}}
+ else{if(M.wait>0){M.wait-=dt}else{const tgt=M.dir<0?CNMT.x1+6:CNMT.x0-6;let nx=null;for(const [sx] of CNMT.st)if((sx-M.x)*M.dir>0.5&&(nx==null||Math.abs(sx-M.x)<Math.abs(nx-M.x)))nx=sx;const stop=nx==null?tgt:nx,d=stop-M.x;
+  const want=Math.min(14,Math.abs(d)*0.7+1.2);M.sp+=Math.max(-6*dt,Math.min(4*dt,want-M.sp));M.x+=M.dir*Math.min(M.sp*dt,Math.abs(d));if(Math.abs(d)<0.3){M.sp=0;M.wait=5;if(nx==null)M.dir*=-1}}M.g.rotation.y=M.dir<0?0:Math.PI}
+ M.g.position.x=M.x}
+{const G0=ctGround;ctGround=function(x,z){if(CN.mr)return CT.p.y;return G0(x,z)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnMetroBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnMetroStep(dt)}}
+try{CMAP.metro=[-170,28];CPLACES.push(['metro','🚇 الميترو'])}catch(e){}
+CT.fn20={mt:()=>CN.mt,mr:()=>CN.mr,panel:cnMetroPanel};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
