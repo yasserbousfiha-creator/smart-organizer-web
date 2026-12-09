@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=166;
+const GAME_VERSION=167;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15864,7 +15864,7 @@ function cnRoomDraw(){const S=CT.S,{x,y,z,w,d}=CNRM;if(CN.room)S.remove(CN.room)
  if(has('fridge'))B(g,'#e8e8ec',1.1,2.2,0.9,6.2,0,4.6),B(g,'#8a8e96',0.05,0.6,0.05,5.7,1.2,4.12);
  if(has('frame'))B(g,'#c8a040',1.6,1.1,0.06,-1,2.2,-d/2+0.14),B(g,'#5a9ad8',1.4,0.9,0.02,-1,2.2,-d/2+0.18);
  return g}
-function cnRoomIn(i){ctPanel(null);ctFadeDo(()=>{cnRoomDraw();CN.inRoom={i};const {x,y,z}=CNRM;CT.p.x=x-4.5;CT.p.z=z+3.5;CT.p.y=y;CT.p.vy=0;ctMsg('🏠 مرحبا فدارك! زوّقها كيف بغيتي',2000)})}
+function cnRoomIn(i){ctPanel(null);ctFadeDo(()=>{cnRoomDraw();CN.inRoom={i};const {x,y,z}=CNRM;CT.p.x=x-4.5;CT.p.z=z+3.5;CT.p.y=y;CT.p.vy=0;CT.yaw=-Math.PI/4;CT.pitch=0.3;ctMsg('🏠 مرحبا فدارك! زوّقها كيف بغيتي',2000)})}
 function cnRoomOut(){const i=CN.inRoom&&CN.inRoom.i,b=CN.homes&&CN.homes[i];ctPanel(null);ctFadeDo(()=>{CN.inRoom=null;if(b){const f=b.g.userData.front;CT.p.x=f[0];CT.p.z=f[1]}CT.p.y=0})}
 function cnDecoPanel(){const D=cnDecoGet();ctPanel('<h3>🛋 زوّق الدار</h3><div id="dcL" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div><div class="row" id="dcW" style="margin-top:6px"></div>');const L=$('dcL');
  for(const [k,n,p] of CNDECO){const has=D.it.includes(k);L.appendChild(ctBtn(has?n+' ✔':n+' · '+p,()=>{if(has){D.it=D.it.filter(q=>q!==k);wset('moontrap.deco',JSON.stringify(D));cnRoomDraw();cnDecoPanel();return}const m=cashGet();if(m<p){sfx('bonk');ctMsg('خاصك '+p+' درهم',1300);return}
@@ -15877,7 +15877,7 @@ function cnDecoPanel(){const D=cnDecoGet();ctPanel('<h3>🛋 زوّق الدار
 {const H0=cnHomePanel;cnHomePanel=function(i){H0(i);if(!cnHomes().includes(i))return;const B=$('hmB');if(B)B.insertBefore(ctBtn('🚪 دخل للدار',()=>cnRoomIn(i)),B.firstChild)}}
 CT.fn29={in:cnRoomIn,deco:cnDecoPanel,out:cnRoomOut};
 // inside the room the camera stands in a corner under the ceiling and looks at Hammadi
-{const C0=ctCamStep;ctCamStep=function(...a){const r=C0.apply(this,a);if(CN.inRoom){const {x,y,z,w,d}=CNRM,p=CT.p,cx=p.x<x?x+w/2-0.6:x-w/2+0.6,cz=p.z<z?z+d/2-0.6:z-d/2+0.6;CT.cam.position.set(cx,y+3.5,cz);CT.cam.lookAt(p.x,y+0.9,p.z)}return r}}
+{const C0=ctCamStep;ctCamStep=function(...a){const r=C0.apply(this,a);if(CN.inRoom){const {x,y,z,w,d}=CNRM,p=CT.p,dx=Math.sin(CT.yaw),dz=Math.cos(CT.yaw),hx=w/2-0.4,hz=d/2-0.4;let t=6;if(dx>1e-3)t=Math.min(t,(x+hx-p.x)/dx);if(dx<-1e-3)t=Math.min(t,(x-hx-p.x)/dx);if(dz>1e-3)t=Math.min(t,(z+hz-p.z)/dz);if(dz<-1e-3)t=Math.min(t,(z-hz-p.z)/dz);t=Math.max(0.4,t);CT.cam.position.set(p.x+dx*t,y+2.1+t*0.3,p.z+dz*t);CT.cam.lookAt(p.x,y+1,p.z)}return r}}
 // ---- v148: the bank pays interest (1% a day, up to 500), ATMs in the streets, and the bank on the phone ----
 function cnInterest(){const d=today(),last=wget('moontrap.bankDay','');if(!last){wset('moontrap.bankDay',d);return 0}if(last===d)return 0;const days=Math.min(30,Math.max(1,Math.round((new Date(d)-new Date(last))/864e5)||1)),b=cnBank();let gain=0;for(let i=0;i<days;i++)gain+=Math.min(500,Math.floor((b+gain)*0.01));wset('moontrap.bankDay',d);if(gain>0){wset('moontrap.bank',String(b+gain));CN.sms.push({n:'🏦 البنكة',t:'الربح ديال الفلوس اللي عندنا: +'+gain+' درهم'});cnSmsSave()}return gain}
 {const P0=cnBankPanel;cnBankPanel=function(){const g=cnInterest();P0();const P=$('ctPanel');if(!P)return;const s=document.createElement('div');s.innerHTML='📈 البنكة كتعطيك 1% كل نهار (حتى لـ500 درهم)'+(g?' · <b>اليوم ربحتي +'+g+'</b>':'');s.style.margin='4px 0';P.insertBefore(s,P.children[2]);if(g)sfx('coin')}}
@@ -16171,6 +16171,7 @@ cnLinerSteal=function(){const A=CN.ap;if(!A||CT.veh)return;if(A.st==='stolen'&&A
  const push=(nx,nz)=>{p.x=g.position.x+nx*Math.cos(h)+nz*Math.sin(h);p.z=g.position.z-nx*Math.sin(h)+nz*Math.cos(h)};
  if(lx>-20&&lx<18.5&&Math.abs(lz)<2.6)push(lx,Math.sign(lz||1)*2.6);else if(lx>-1.5&&lx<4.5&&Math.abs(lz)<15&&Math.abs(lz)>=2.6&&p.y<2.6){}
  const v=CT.veh;if(v&&v.k==='car'){const q=CT.cp,ex=q.x-g.position.x,ez=q.z-g.position.z,ax=ex*Math.cos(h)-ez*Math.sin(h),az=ex*Math.sin(h)+ez*Math.cos(h);if(ax>-20&&ax<18.5&&Math.abs(az)<3.4){const nz=Math.sign(az||1)*3.4;q.x=g.position.x+ax*Math.cos(h)+nz*Math.sin(h);q.z=g.position.z-ax*Math.sin(h)+nz*Math.cos(h);if(Math.abs(q.sp)>6){sfx('crash');CT.shk=0.3}q.sp*=-0.3}}}}
+CT.fn166={roomIn:cnRoomIn};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
