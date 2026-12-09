@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=154;
+const GAME_VERSION=155;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15963,6 +15963,18 @@ function cnHRStep(dt){const R=CN.hrc;if(!R)return;const v=CT.veh,heli=v&&v.k==='
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnHRBuild(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnHRStep(dt)}}
 CT.fn36={hr:()=>CN.hrc,pts:CNHR,step:cnHRStep};
+// ---- v155: stunt ramps hidden around the town: hit one fast in a car and fly; the longer the jump, the more money (and the first time each ramp gives a bonus) ----
+const CNRP=[[-300,40.5,Math.PI],[-220,150,-Math.PI/2],[150-60,-180,Math.PI/2],[-200,-232,0],[30,150,Math.PI/2],[-330,-20,Math.PI/2],[-60,-140,0],[90,120,Math.PI]];CN.ramps=[];CN.jmp=null;
+function cnRampBuild(S){for(const [x,z,h] of CNRP){if(ctHit(x,z,3))continue;const g=GR(S,x,0,z);g.rotation.y=h;const r=B(g,'#c8a040',6,0.3,4,0,0,0);r.rotation.z=0.2;r.position.y=0.55;for(const s of [-1,1])B(g,'#c8282c',6,0.2,0.2,0,0.55,s*2).rotation.z=0.2;
+ for(let i=0;i<3;i++)B(g,i%2?'#f4f4f0':'#c8282c',0.3,0.3,0.3,-3.6,0,-1.5+i*1.5);CN.ramps.push({x,z,h})}}
+function cnRampStep(dt){const v=CT.veh;if(!v||v.k!=='car'){CN.jmp=null;return}const q=CT.cp,g=CT.carG;
+ if(CN.jmp){const A=CN.jmp;A.vy-=22*dt;A.y+=A.vy*dt;A.t+=dt;g.rotation.z=Math.max(-0.3,Math.min(0.3,A.vy*0.02));if(A.y<=0){g.position.y=0;g.rotation.z=0;q.y=0;const d=Math.hypot(q.x-A.x0,q.z-A.z0),first=!A.R.done,n=Math.round(d*8)+(first?150:0);A.R.done=1;CN.jmp=null;
+   if(d>6){cashAdd(n);setText('ctCash','💰 '+cashGet());sfx('win');CT.shk=0.25;ctMsg('🚀 قفزة '+d.toFixed(0)+' متر'+(first?' · قفزة جديدة!':'')+' · +'+n+' درهم',2400)}else sfx('crash');return}g.position.y=A.y;q.y=A.y;return}
+ if(Math.abs(q.sp)<14)return;for(const R of CN.ramps){const dx=q.x-R.x,dz=q.z-R.z,lx=dx*Math.cos(R.h)-dz*Math.sin(R.h),lz=dx*Math.sin(R.h)+dz*Math.cos(R.h);if(Math.abs(lz)<2.2&&lx>0.5&&lx<3.4&&Math.cos(q.h-R.h)>0.75&&q.sp>0){CN.jmp={y:1.2,vy:q.sp*0.42,t:0,x0:q.x,z0:q.z,R};sfx('jump');ctMsg('🚀 طيييير!',900);break}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnRampStep(dt)}}
+{const H0=ctHit;ctHit=function(x,z,r,y){if(CN.jmp&&CT.veh&&CT.veh.k==='car'&&CN.jmp.y>1.5&&y==null){const q=CT.cp;if(Math.abs(x-q.x)<0.01&&Math.abs(z-q.z)<0.01)return false}return H0(x,z,r,y)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnRampBuild(S)}catch(e){console.error(e)}}}
+CT.fn37={ramps:()=>CN.ramps,air:()=>CN.jmp};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
