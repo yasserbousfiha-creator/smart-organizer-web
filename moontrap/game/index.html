@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=123;
+const GAME_VERSION=124;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15326,6 +15326,34 @@ function cnGangPanel(){ctPanel('<h3>⚔️ الكانگات كيتضاربو</h3
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnHpStep(dt);cnGangStep(dt)}}
 try{CMAP.gang=CN.gz;CPLACES.push(['gang','⚔️ حومة الكانگات'])}catch(e){}
 CT.fn8={hurt:(d)=>cnHurt(d),gangs:()=>CN.gangs,panel:()=>cnGangPanel()};
+// ---- v124: people with a ❗ over their heads: talk to them and they ask a small thing (the lost cat, a parcel, the stolen bag, a race against the clock) ----
+CN.qg=[];
+function cnBang(par,y){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='52px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('❗',32,36);
+ const s=new F3.T.Sprite(new F3.T.SpriteMaterial({map:new F3.T.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(1.1,1.1,1);s.position.y=y;s.renderOrder=9;par.add(s);return s}
+const CNQ=[{k:'cat',who:'لالة زهرة',ask:'🐈 ضاع ليا المش ديالي! قلب عليه وجيبو ليا',pay:120,t:120},{k:'pkg',who:'سي عبد الله',ask:'📦 وصّل هاد الكولية لصاحبي، دغيا!',pay:80,t:75},{k:'bag',who:'مي خدوج',ask:'👜 شفار هز ليا الصاك! طيّحو وجيبو ليا',pay:150,t:100},{k:'race',who:'رشيد',ask:'🏁 واش تقدر توصل لتما قبل 35 ثانية؟',pay:100,t:35}];
+function cnQBuild(S){CN.qg=[];CNQ.forEach((q,i)=>{let a=Math.PI/8+i*Math.PI/2,x=0,z=0;for(let n=0;n<12;n++){x=Math.cos(a)*79.5;z=Math.sin(a)*79.5;if(!ctHit(x,z,0.8))break;a+=0.05}
+ const P=cnPerson(S,(i*5+3)%16,Math.random);P.g.position.set(x,0,z);P.g.rotation.y=Math.atan2(z,-x);const s=cnBang(P.g,2.7);const G={q,P,s,x,z,cd:0};CN.qg.push(G);
+ ctPoint(x,z,2.8,'💬 هضر مع '+q.who,()=>cnQTalk(G))})}
+function cnQTalk(G){if(CN.job){ctMsg('كمّل الخدمة اللي عندك عاد',1500);return}if(G.cd>0){ctMsg('😊 '+G.q.who+': شكرا بزاف! رجع من بعد',1600);return}const q=G.q;
+ ctPanel('<h3>💬 '+q.who+'</h3><div>'+q.ask+'</div><div>💰 '+q.pay+' درهم</div><div class="row" id="qR"></div>');$('qR').appendChild(ctBtn('👍 واخا',()=>{ctPanel(null);cnQStart(G)}));$('qR').appendChild(ctBtn('ماشي دابا',()=>ctPanel(null),'sec'))}
+function cnQSpot(x0,z0,lo,hi){for(let n=0;n<60;n++){const a=Math.random()*Math.PI*2,r=lo+Math.random()*(hi-lo),x=x0+Math.cos(a)*r,z=z0+Math.sin(a)*r;if(Math.abs(x)<106&&Math.abs(z)<112&&!ctHit(x,z,1.2)&&Math.hypot(x,z)>27)return[x,z]}return[x0+lo,z0]}
+function cnQStart(G){const q=G.q,J={k:'q_'+q.k,label:'',earn:0,t:q.t,G,col:'#ffd040',stage:'go',late:()=>cnJobEnd('⏱ فات الوقت...'),step:()=>cnQStep(J),end:()=>{if(J.cat)CT.S.remove(J.cat);if(J.th&&CN.peds.includes(J.th)){CT.S.remove(J.th.P.g);CN.peds.splice(CN.peds.indexOf(J.th),1)}}};CN.job=J;sfx('ding');
+ if(q.k==='cat'){const [x,z]=cnQSpot(G.x,G.z,35,80),g=GR(CT.S);B(g,'#e8902a',0.7,0.34,0.3,0,0.18,0);B(g,'#e8902a',0.32,0.3,0.3,0.42,0.38,0);B(g,'#c8701a',0.08,0.4,0.08,-0.36,0.4,0);for(const s of [-1,1])B(g,'#c8701a',0.07,0.12,0.07,0.48,0.6,s*0.1);g.position.set(x,0,z);J.cat=g;J.label='🐈 قلب على المش'}
+ if(q.k==='pkg'){const [x,z]=cnQSpot(G.x,G.z,60,110);J.dx=x;J.dz=z;J.label='📦 وصّل الكولية'}
+ if(q.k==='race'){const [x,z]=cnQSpot(G.x,G.z,70,105);J.dx=x;J.dz=z;J.label='🏁 وصل قبل الوقت';J.col='#30ff60'}
+ if(q.k==='bag'){const [x,z]=cnQSpot(G.x,G.z,20,40),e=cnPed(ctThief(CT.S,'#3a2a2a'),x,z,1,'flee',0);e.thief=1;e.hp=60;J.th=e;J.label='👜 طيّح الشفار';J.col='#ff3030'}
+ ctMsg('👍 '+J.label,1500)}
+function cnQStep(J){const p=CT.p,me=CT.vp(),G=J.G,near=(x,z,r)=>Math.hypot(me.x-x,me.z-z)<r,back=()=>{J.stage='back';J.tx=G.x;J.tz=G.z;J.col='#ffd040';sfx('ding')};
+ if(J.stage==='back'){J.tx=G.x;J.tz=G.z;J.label='↩️ رجع عند '+G.q.who;if(J.cat){const ang=p.h+Math.PI,cx=p.x+Math.cos(ang)*1.2,cz=p.z-Math.sin(ang)*1.2;J.cat.position.x+=(cx-J.cat.position.x)*0.15;J.cat.position.z+=(cz-J.cat.position.z)*0.15;J.cat.rotation.y=p.h}
+  if(near(G.x,G.z,4)&&cnSlow()){const n=cnPay(G.q.pay);G.cd=60;sfx('win');cnJobEnd('😍 '+G.q.who+': الله يرضي عليك!')}return}
+ if(J.cat){J.tx=J.cat.position.x;J.tz=J.cat.position.z;J.cat.rotation.y+=0.02;if(!CT.veh&&near(J.tx,J.tz,2.5)){ctMsg('🐈 مياو! لقيتيه',1300);J.label='↩️ رجع المش';back()}return}
+ if(J.th){const e=J.th;if(!CN.peds.includes(e)){cnJobEnd('🦹 الشفار هرب');return}if(e.mode==='ko'||e.mode==='dead'){if(!J.bag){J.bag=[e.x,e.z];ctMsg('👜 طاح الصاك! شدّو',1300)}J.tx=J.bag[0];J.tz=J.bag[1];if(!CT.veh&&near(J.tx,J.tz,2.2)){J.th=null;J.end=()=>{if(CN.peds.includes(e)){}};back()}return}
+  J.tx=e.x;J.tz=e.z;if(near(e.x,e.z,16)&&e.mode!=='down'){e.mode='flee';e.t=2;e.thx=p.x;e.thz=p.z}return}
+ J.tx=J.dx;J.tz=J.dz;if(near(J.dx,J.dz,4.5)&&(G.q.k==='race'||cnSlow())){if(G.q.k==='race'){cnPay(G.q.pay);G.cd=60;sfx('win');cnJobEnd('🏁 وصلتي فالوقت!')}else{cnPay(G.q.pay*0.5);J.label='↩️ رجع عند '+G.q.who;J.pay2=1;back()}}}
+function cnQIdle(dt){for(const G of CN.qg){G.cd-=dt;G.s.visible=G.cd<=0&&!CN.job;G.s.position.y=2.7+Math.sin(CT.t*3)*0.12;G.P.g.rotation.y=Math.atan2(-(CT.p.z-G.z),CT.p.x-G.x)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnQBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnQIdle(dt)}}
+CT.fn9={qg:()=>CN.qg,start:i=>cnQStart(CN.qg[i])};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
