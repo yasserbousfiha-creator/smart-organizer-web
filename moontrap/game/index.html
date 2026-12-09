@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=116;
+const GAME_VERSION=117;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15168,6 +15168,24 @@ function cnGasPanel(){const v=CT.veh;ctPanel('<h3>⛽ محطة حمّادي</h3>
 {const PR=ctPrompt;ctPrompt=function(){PR();const v=CT.veh;if(!v||v.k!=='car'||CT.panel)return;const q=CT.cp;if(Math.hypot(q.x-CNGS[0],q.z-CNGS[1])<7&&Math.abs(q.sp)<2){const b=$('ctAct'),t='⛽ المحطة';CT.near={x:q.x,z:q.z,t,f:()=>cnGasPanel()};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnGasBuild(S)}catch(e){console.error(e)}}}
 try{CMAP.gas=CNGS;CPLACES.push(['gas','⛽ البنزين'])}catch(e){}
+// ---- v117: the jail: caught by the police, 30 seconds behind the bars, or break the door and run ----
+const CNJL=[100,64];CN.jail=null;
+function cnJailBuild(S){const [x,z]=CNJL,g=GR(S,x,0,z);B(g,'#8a8a90',12,0.2,12,0,0,0);for(const [a,b,w,d] of [[0,-6,12,0.6],[0,6,12,0.6],[-6,0,0.6,12]]){B(g,'#a8a8b0',w,4,d,a,0,b);ctCol(x+a,z+b,w,d,0,4)}
+ // the side with the bars and the door
+ for(let i=0;i<13;i++){const zz=-5.5+i*0.92;if(Math.abs(zz)<2.1)continue;CY(g,'#3a3a44',0.06,3.8,6,0,zz)}ctCol(x+6,z-4.1,0.4,3.8,0,4);ctCol(x+6,z+4.1,0.4,3.8,0,4);
+ const door=GR(g,6,0,0);for(let i=0;i<5;i++)CY(door,'#5a5a64',0.07,3.6,0,0,-1.8+i*0.9);B(door,'#5a5a64',0.1,0.12,4.2,0,1.8,0);CN.jdoor=door;CN.jdc=ctCol(x+6,z,0.4,4.4,0,4);
+ B(g,'#6a4a2a',2,0.5,1,-4,0,-4);ctSign(g,'🔒 الحبس','#3a3a44',7,4.6,0,4)}
+function cnJailIn(){const [x,z]=CNJL;CT.p.x=x-2;CT.p.z=z;CT.p.y=0;CN.jail={t:30,taps:0};if(CN.jdoor){CN.jdoor.position.z=0;if(!CT.col.includes(CN.jdc))CT.col.push(CN.jdc)}ctMsg('🔒 دخلتي للحبس 30 ثانية... ولا ضغط 🔨 بزاف باش تهرب',2600)}
+function cnJailStep(dt){const J=CN.jail,w=$('cityW');if(!w)return;let d=$('ctJail');if(!d){d=document.createElement('div');d.id='ctJail';d.innerHTML='<span></span>';const b=document.createElement('button');b.type='button';b.className='ctb ctfast';b.id='ctJailB';b.textContent='🔨';b.addEventListener('click',()=>cnJailTap());d.appendChild(b);w.appendChild(d)}
+ d.hidden=!J;if(!J)return;J.t-=dt;d.firstChild.textContent='🔒 الحبس · '+Math.ceil(Math.max(0,J.t))+'s · 🔨 '+J.taps+'/20';const [x,z]=CNJL;
+ if(J.t<=0){CN.jail=null;CT.p.x=x+9;CT.p.z=z;ctMsg('🔓 خرجتي من الحبس. ردّ البال!',1800);sfx('creak')}
+ if(J.open&&Math.hypot(CT.p.x-x,CT.p.z-z)>9){CN.jail=null;cnWant(2,'🏃 هربتي من الحبس! البوليس جاي');}}
+function cnJailTap(){const J=CN.jail;if(!J||J.open)return;J.taps++;sfx('clang');CT.shk=0.1;if(CN.jdoor)CN.jdoor.rotation.y=(Math.random()-0.5)*0.15;if(J.taps>=20){J.open=1;const i=CT.col.indexOf(CN.jdc);if(i>=0)CT.col.splice(i,1);CN.jdoor.position.z=4.2;CN.jdoor.rotation.y=0;sfx('crack');ctMsg('🔨 هرستي الباب! هرب!',1600)}}
+(function(){const st=document.createElement('style');st.textContent='#ctJail{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);z-index:4;background:rgba(20,14,34,.9);color:#fff6d8;border:2px solid #9a9aa4;border-radius:14px;padding:6px 8px 6px 14px;font:bold 16px Tajawal,sans-serif;display:flex;gap:10px;align-items:center}#ctJailB{position:relative!important;width:64px;height:56px;font-size:28px!important;padding:0!important}';document.head.appendChild(st)})();
+{const BU=cnBust;cnBust=function(){const w=CN.want;BU();if(w>0&&CN.want===0)setTimeout(()=>{if(CT.on)cnJailIn()},720)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnJailBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnJailStep(dt)}}
+CT.fn6={bust:()=>cnBust(),jail:()=>cnJailIn(),run:(f,...a)=>eval(f)(...a)};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
