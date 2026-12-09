@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=120;
+const GAME_VERSION=121;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15237,6 +15237,28 @@ function cnChuteStep(dt){const p=CT.p,v=CT.veh,g=ctGround(p.x,p.z),air=!v&&p.y>g
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnTowerBuild(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnChuteStep(dt)}}
 try{CMAP.tower=[92,-46];CPLACES.push(['tower','🏙 البراج'])}catch(e){}
+// ---- v121: the traffic lights at the four crossings of the ring: the cars stop at red; running a red brings a star ----
+CN.tl={t:0,ph:0,L:[],cd:0,pv:null};
+function cnTLBuild(S){CN.tl.L=[];const lamp=c=>new F3.T.Mesh(new F3.T.SphereGeometry(0.24,10,8),new F3.T.MeshBasicMaterial({color:c}));
+ for(const ang of [0,Math.PI/2,Math.PI,-Math.PI/2]){const ca=Math.cos(ang),sa=Math.sin(ang);
+  for(const [r,w,ring] of [[76,6.5,1],[60,-6.5,1],[77.5,-7,0],[58.5,7,0]]){const x=ca*r-sa*w,z=sa*r+ca*w,g=GR(S);g.position.set(x,0,z);g.rotation.y=ring?-ang:-ang+Math.PI/2;
+   CY(g,'#2a2a30',0.12,4.2,0,0,0);B(g,'#1a1a1e',0.5,1.7,0.36,0,3.6,0);const ls=['#3a0a0a','#3a2a0a','#0a3a12'].map((c,i)=>{const m=lamp(c);m.position.set(0,4.95-i*0.52,0);g.add(m);return m});CN.tl.L.push({ring,ls})}}
+ cnTLPaint()}
+function cnTLState(){const t=CN.tl.t%16;return t<7?'g':t<9?'y':'r'}   // what the RING traffic sees; the four roads see the opposite
+function cnTLPaint(){const s=cnTLState(),rs=s==='g'?'r':s==='y'?'r':(CN.tl.t%16)<15?'g':'y';
+ for(const o of CN.tl.L){const k=o.ring?s:rs;o.ls[0].material.color.set(k==='r'?'#ff2a1a':'#3a0a0a');o.ls[1].material.color.set(k==='y'?'#ffb020':'#3a2a0a');o.ls[2].material.color.set(k==='g'?'#30ff60':'#0a3a12')}}
+function cnTLPre(dt){const T=CN.tl,s0=cnTLState();T.t+=dt;const s=cnTLState();if(s!==s0||((T.t%16)>=15)!==(((T.t-dt)%16)>=15))cnTLPaint();if(s==='g')return;
+ for(const c of CN.cars){if(c.state!=='drive')continue;for(const ang of [0,Math.PI/2,Math.PI,-Math.PI/2]){const d=((((c.a-ang)%(Math.PI*2))+Math.PI*2)%(Math.PI*2))*c.r;if(d>3.2&&d<(s==='y'?11:14)&&!(s==='y'&&d<6))c.stop=Math.max(c.stop,0.12)}}}
+function cnTLRun(dt){const T=CN.tl,v=CT.veh;T.cd-=dt;if(!v||(v.k!=='car'&&v.k!=='bike')||CR.on||CN.noWant||CN.job){T.pv=null;return}const q=CT.vp(),pv=T.pv;T.pv={x:q.x,z:q.z};if(!pv||Math.abs(q.sp||0)<4||T.cd>0)return;
+ const s=cnTLState(),rs=s==='r'&&(T.t%16)<15?'g':s==='r'?'y':'r';
+ for(const ang of [0,Math.PI/2,Math.PI,-Math.PI/2]){const ca=Math.cos(ang),sa=Math.sin(ang),U=(x,z)=>x*ca+z*sa-68,W=(x,z)=>-x*sa+z*ca;
+  const u0=U(pv.x,pv.z),u1=U(q.x,q.z),w0=W(pv.x,pv.z),w1=W(q.x,q.z);let bad=0;
+  if(Math.sign(w0)!==Math.sign(w1)&&Math.abs(u1)<6.5&&s==='r')bad=1;           // along the ring through the red
+  if(Math.sign(u0)!==Math.sign(u1)&&Math.abs(w1)<4.5&&rs==='r')bad=1;          // from a road straight into the ring at its red
+  if(bad){T.cd=8;sfx('honk');cnWant(1,'🚦 حرقتي الضو الحمر! البوليس شافك');return}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnTLBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){if(CN.peds.length&&dt>0)cnTLPre(dt);S0(dt);if(!CN.peds.length||!(dt>0))return;cnTLRun(dt)}}
+CT.fn7={tl:()=>CN.tl,st:()=>cnTLState()};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
