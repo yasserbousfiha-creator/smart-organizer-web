@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=149;
+const GAME_VERSION=150;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15900,6 +15900,15 @@ function cnBizPhone(){const o=cnBizGet(),L=CNBZ.filter(Z=>o[Z.k]);ctPanel('<h3>�
 {const P0=cnPhone;cnPhone=function(){P0();const G=$('phG');if(!G)return;const b=ctBtn('💼 المحلات',()=>cnBizPhone(),'sec');b.style.cssText='padding:14px 4px;font-size:15px';G.appendChild(b)}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnBizBuild(S)}catch(e){console.error(e)}}}
 CT.fn31={bz:()=>CNBZ.map(Z=>[Z.k,Z.x,Z.z]),panel:cnBizPanel};
+// ---- v150: the big bank job: open the safe (stay close while it drills, the alarm calls the police), then run with the bag to a hideout and lose the stars to keep the money ----
+cnBankRob=function(){if(CN.job){ctMsg('كمّل الخدمة اللي عندك قبل',1400);return}ctPanel(null);wset('moontrap.bankrob',String(Date.now()));const p=CT.p,n=5000+Math.floor(Math.random()*51)*100;
+ const J={k:'heist',label:'🔩 كتحل الخزنة... 0%',earn:0,col:'#ff3030',stage:'drill',pr:0,bx:p.x,bz:p.z,bag:n,tx:p.x,tz:p.z,step:dt=>cnHeistStep(J,dt),end:()=>{}};CN.job=J;CN.want=Math.max(CN.want,2);cnWant(0,'🚨 الصفّارة! البوليس جاي');sfx('buzz');cnScare(p.x,p.z,40);cnJobUI()};
+function cnHeistStep(J,dt){const me=CT.vp();if(CN.dead||CN.jail){cnJobEnd(J.stage==='run'?'👮 شدّوك... والصاك مشى':'👮 فشلات السرقة');return}
+ if(J.stage==='drill'){const d=Math.hypot(me.x-J.bx,me.z-J.bz);if(d>8){J.label='↩️ رجع للخزنة!';J.tx=J.bx;J.tz=J.bz;return}J.pr+=dt/12;J.label='🔩 كتحل الخزنة... '+Math.floor(J.pr*100)+'%';if(Math.random()<dt*2)sfx('buzz');if(J.pr>0.5&&CN.want<3){CN.want=3;cnWant(0,'⭐⭐⭐ البوليس وصل!')}
+  if(J.pr>=1){J.stage='run';CN.want=Math.max(CN.want,4);cnWant(0,'💰 حليتي الخزنة! '+J.bag+' درهم فالصاك · هرب للمخبأ!');sfx('chest');CT.shk=0.3}return}
+ let best=null,bd=1e9;for(const H of CN.hides||[]){const d=Math.hypot(me.x-H.x,me.z-H.z);if(d<bd){bd=d;best=H}}if(best){J.tx=best.x;J.tz=best.z}J.label='💰 '+J.bag+' درهم · سير للمخبأ ⭐'+CN.want+' وتخبّا حتى تمشي النجوم';
+ if(CN.want<=0){const n=J.bag;cashAdd(n);setText('ctCash','💰 '+cashGet());sfx('win');try{zaghrouta()}catch(e){}J.earn=n;cnJobEnd('😎 نجحات السرقة الكبيرة!')}}
+CT.fn32={rob:()=>cnBankRob()};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
