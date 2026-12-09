@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=111;
+const GAME_VERSION=112;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15098,6 +15098,18 @@ function cnTaxiDrop(ok){const J=CN.job,e=J.pas,me=CT.vp();if(e){e.inCar=false;e.
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{ctPoint(6,-22,3,'🚕 خدم طاكسي',()=>{if(CN.job){ctMsg('عندك خدمة ديجا',1200);return}ctPanel('<h3>🚕 خدمة الطاكسي</h3><div>ركب شي طوموبيل، سير عند الناس اللي كيعيطو 🙋 ووصلهم للبلاصة اللي بغاو قبل ما يسالي الوقت. كل راكب كيخلصك.</div>');const P=$('ctPanel');P.insertBefore(ctBtn('🚕 يلا نخدمو',()=>cnTaxiStart()),P.lastChild)})}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnJobStep(dt)}}
 {const TG=ctTags;ctTags=function(){TG();const J=CN.job;if(!J||!J.pas||J.stage!=='pick')return;const e=J.pas,box=$('ctTags'),r=box.getBoundingClientRect(),q=new F3.T.Vector3(e.x,2.5,e.z).project(CT.cam);if(q.z>1)return;let el=CT.tagEl.job;if(!el){el=document.createElement('div');el.className='emo';CT.tagEl.job=el;box.appendChild(el)}el.textContent='🙋';el.style.left=((q.x+1)/2*r.width)+'px';el.style.top=((1-q.y)/2*r.height)+'px';el.style.display=''}}
+// ---- v112: the pizza shop and the delivery job: take the pizza to a door before it gets cold ----
+const CNPZ=[-30,15];
+function cnDoor(){const me=CT.vp();for(let n=0;n<30;n++){const c=CT.col[Math.floor(Math.random()*CT.col.length)];if(!c||c.w*c.d<40||c.w*c.d>420)continue;const d=Math.hypot(c.x,c.z)||1,R=Math.max(c.w,c.d)/2+3,x=c.x-c.x/d*R,z=c.z-c.z/d*R;
+  if(ctHit(x,z,1)||Math.hypot(x-me.x,z-me.z)<50||x>105)continue;return[x,z]}return[0,30]}
+function cnPizzaStart(){if(CN.job)return;ctPanel(null);CN.job={k:'pizza',label:'',earn:0,step:cnPizzaStep};cnPizzaNext();ctMsg('🍕 هزيتي البيتزا! الموطور كيعطيك البقشيش أكثر',2200)}
+function cnPizzaNext(){const J=CN.job,[x,z]=cnDoor(),me=CT.vp();J.tx=x;J.tz=z;J.dist=Math.hypot(x-me.x,z-me.z);J.t=J.dist/6+18;J.col='#ff8a30';J.stage='go';J.label='🍕 وصّل البيتزا للباب';J.late=()=>{J.late=null;ctMsg('🥶 البيتزا بردات! رجع للحانوت',1800);J.stage='back';J.t=null;J.tx=CNPZ[0]+3;J.tz=CNPZ[1]-6;J.label='🍕 رجع للحانوت'}}
+function cnPizzaStep(){const J=CN.job,me=CT.vp(),v=CT.veh;if(Math.hypot(J.tx-me.x,J.tz-me.z)>6||!cnSlow())return;
+ if(J.stage==='go'){const n=cnPay((50+J.dist*0.8+Math.max(0,J.t)*3)*(v&&v.k==='bike'?1.3:1));zaghrouta();ctMsg('🍕 «بصحتكم!» +'+n+' درهم',1800);J.stage='back';J.t=null;J.late=null;J.tx=CNPZ[0]+3;J.tz=CNPZ[1]-6;J.label='🍕 رجع للحانوت تهز وحدة أخرى'}
+ else{sfx('ding');cnPizzaNext()}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{const g=ctBld(S,CNPZ[0],CNPZ[1],8,7,4.5,'#f4e4c8',{band:'#c8282c'});ctSign(g,'🍕 بيتزا حمّادي','#c8282c',0,5.4,3.6,5);const f=g.userData.front;
+ for(let i=0;i<5;i++){const a=B(g,i%2?'#f4f4f0':'#c8282c',8/5,0.1,2,-4+0.8+i*1.6,3.2,4.4);a.rotation.x=0.3}ctPoint(f[0],f[1],3,'🍕 خدمة الليفرور',()=>{if(CN.job){ctMsg('عندك خدمة ديجا',1200);return}ctPanel('<h3>🍕 بيتزا حمّادي</h3><div>هز البيتزا ووصلها للباب قبل ما تبرد. ملي توصل، رجع للحانوت تهز وحدة أخرى. بالموطور كيعطيوك البقشيش أكثر!</div>');const P=$('ctPanel');P.insertBefore(ctBtn('🍕 يلا',()=>cnPizzaStart()),P.lastChild)})}catch(e){console.error(e)}}}
+try{CMAP.pizza=CNPZ;CPLACES.push(['pizza','🍕 البيتزا'])}catch(e){}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
