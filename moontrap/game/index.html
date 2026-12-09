@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=117;
+const GAME_VERSION=118;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15186,6 +15186,24 @@ function cnJailTap(){const J=CN.jail;if(!J||J.open)return;J.taps++;sfx('clang');
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnJailBuild(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnJailStep(dt)}}
 CT.fn6={bust:()=>cnBust(),jail:()=>cnJailIn(),run:(f,...a)=>eval(f)(...a)};
+// ---- v118: the karting: three laps of the oval against the clock ----
+const CNK={x:-85,z:-82,a:20,b:12};
+function cnKartBuild(S){const T=F3.T,{x,z,a,b}=CNK,m=new T.Mesh(new T.RingGeometry(0.75,1.25,64),new T.MeshStandardMaterial({color:'#3a3a42',roughness:0.9}));m.scale.set(a,b,1);m.rotation.x=-Math.PI/2;m.position.set(x,0.035,z);S.add(m);
+ const gm=new T.Mesh(new T.CircleGeometry(0.75,48),new T.MeshStandardMaterial({color:'#3a8a3a'}));gm.scale.set(a,b,1);gm.rotation.x=-Math.PI/2;gm.position.set(x,0.03,z);S.add(gm);
+ for(let i=0;i<48;i++){const t=i/48*Math.PI*2;for(const r of [0.73,1.27]){const k=mesh('tor',i%2?'#f4f4f0':'#c8282c',x+Math.cos(t)*a*r,0.25,z+Math.sin(t)*b*r,0.35,0.35,0.3,S);k.rotation.x=Math.PI/2}}
+ for(let i=0;i<6;i++)B(S,i%2?'#1a1a1e':'#f4f4f0',0.6,0.04,b*0.5/6,x+a,0.04,z-b*0.25+(i+0.5)*b*0.5/6);ctSign(GR(S,x+a+4,0,z),'🏎 الكارتينگ','#c8282c',0,3.5,0,4);
+ const g=GR(S),inner=f3Car(g,{look:'f1',col:'#f2c040'},0);g.scale.setScalar(0.8);CN.kartC={g,inner,def:{name:'كارتينگ',look:'f1',top:9500,col:'#f2c040'},seat:[-0.05,-0.5,0],x:x+a,z:z+3,h:Math.PI/2,a:0,r:71,sp:0,state:'free',stop:0,honk:0,ft:0,scared:0,k:900,parked:[x+a,z+3,Math.PI/2],mine:1,kart:1};
+ g.position.set(x+a,0,z+3);g.rotation.y=Math.PI/2;CN.cars.push(CN.kartC);ctPoint(x+a+4,z+2,3,'🏎 الكارتينگ · 30 درهم',()=>cnKartStart())}
+const cnKr=(px,pz)=>Math.hypot((px-CNK.x)/CNK.a,(pz-CNK.z)/CNK.b),cnKs=(px,pz)=>{const t=Math.atan2((pz-CNK.z)/CNK.b,(px-CNK.x)/CNK.a);return Math.floor(((t+Math.PI*2)%(Math.PI*2))/(Math.PI/2))};
+function cnKartStart(){if(CN.job||CT.veh)return;const m=cashGet();if(m<30){sfx('bonk');ctMsg('خاصك 30 درهم',1300);return}wset('moontrap.cash',String(m-30));setText('ctCash','💰 '+cashGet());
+ const c=CN.kartC,{x,z,a}=CNK;c.x=x+a;c.z=z+2;c.h=Math.PI/2;c.state='free';cnDrive(c);CT.cp.h=Math.PI/2;const best=+wget('moontrap.kartbest','0')||0;
+ CN.job={k:'kart',earn:0,lap:0,sec:cnKs(c.x,c.z),T:0,label:'',step:cnKartStep,end:()=>{}};CN.job.label='🏎 الدورة 1/3';ctMsg('🏎 3 ديال الدورات! '+(best?'الريكورد: '+best.toFixed(1)+'s':''),2200);sfx('honk')}
+function cnKartStep(dt){const J=CN.job,v=CT.veh;if(!v||v.cn!==CN.kartC){cnJobEnd('🏎 خرجتي من الكارتينگ');return}J.T+=dt;const q=CT.cp;if(cnKr(q.x,q.z)>1.3||cnKr(q.x,q.z)<0.7)q.sp*=Math.pow(0.25,dt);
+ const s=cnKs(q.x,q.z);if(s===(J.sec+3)%4){}else if(s===(J.sec+1)%4){J.sec=s;if(s===0){J.lap++;sfx('ding');if(J.lap>=3){const best=+wget('moontrap.kartbest','0')||0,rec=!best||J.T<best;if(rec)wset('moontrap.kartbest',String(J.T));const n=cnPay(rec?300:100);
+   zaghrouta();ctMsg('🏁 '+J.T.toFixed(1)+'s'+(rec?' · 🏆 ريكورد جديد!':'')+' +'+n,3000);CN.job.label='';cnJobEnd(null);return}}}
+ J.label='🏎 الدورة '+(J.lap+1)+'/3 · ⏱ '+J.T.toFixed(1)+'s';J.tx=null}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnKartBuild(S)}catch(e){console.error(e)}}}
+try{CMAP.kart=[CNK.x+CNK.a+8,CNK.z];CPLACES.push(['kart','🏎 الكارتينگ'])}catch(e){}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
