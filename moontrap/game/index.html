@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=126;
+const GAME_VERSION=127;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15394,6 +15394,16 @@ function cnArmyStep(dt){const me=CT.vp(),v=CT.veh,five=CN.want>=5&&!CN.dead&&!CN
 {const BO=cnBoom;cnBoom=function(x,y,z,R,dmg){BO(x,y,z,R,dmg);if(CN.gHit)return;for(let i=CN.tanks.length-1;i>=0;i--){const t=CN.tanks[i];if(Math.hypot(t.x-x,t.z-z)<R+2){t.hp-=dmg;if(t.hp<=0){CN.tanks.splice(i,1);try{cnFireAt(t.x,t.z,0,true)}catch(e){}CN.gHit=1;try{BO(t.x,1,t.z,6,80)}finally{CN.gHit=0}setTimeout(()=>CT.S.remove(t.g),6000);t.g.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.color.set('#2a2a26')}});ctMsg('💥 طرطقتي دبابة!',1600);CN.tankCd=12}}}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnArmyStep(dt)}}
 CT.fn10={army:()=>({t:CN.tanks,h:CN.ah,s:CN.shells})};
+// ---- v127: from three stars the police shoot: the cops on foot, and from four stars from the windows of their cars too. Armor takes most of it ----
+function cnTracer(x1,y1,z1,x2,y2,z2,col){const T=F3.T,g=new T.BufferGeometry().setFromPoints([new T.Vector3(x1,y1,z1),new T.Vector3(x2,y2,z2)]),ln=new T.Line(g,new T.LineBasicMaterial({color:col||'#ffe070'}));CT.S.add(ln);CN.fx.push({m:ln,t:0.07})}
+function cnCopGun(e){if(e.gun)return;const g=B(e.P.arms[0],'#1a1a1e',0.12,0.42,0.12,0,-0.75,0.08);e.gun=g}
+function cnCopShoot(x,y,z,acc,dmg){const me=CT.vp(),v=CT.veh,my=(me.y||0)+(v?1:1.2),run=Math.hypot(CT.p.vx||0,CT.p.vz||0)>3||(v&&Math.abs(me.sp||0)>8),hit=Math.random()<acc*(run?0.6:1);
+ const ox=hit?0:(Math.random()-0.5)*4,oz=hit?0:(Math.random()-0.5)*4;cnTracer(x,y,z,me.x+ox,my,me.z+oz);sfx('pop');if(hit)cnHurt(dmg,'البوليس قتلوك!')}
+function cnCopFire(dt){if(CN.want<3||CN.dead||CN.jail||CF.on||CR.on)return;const me=CT.vp(),v=CT.veh;if(v&&(v.k==='plane'||v.k==='heli')&&(me.y||0)>8)return;
+ for(const e of CN.peds){if(!e.cop||e.inCar||e.mode!=='cop')continue;const d=Math.hypot(e.x-me.x,e.z-me.z);if(d>26)continue;cnCopGun(e);e.P.arms[0].rotation.z=1.55;e.sh=(e.sh==null?0.6+Math.random():e.sh)-dt;
+  if(e.sh<=0&&d>1.6){e.sh=1.2+Math.random()*0.8;cnCopShoot(e.x,1.35,e.z,d<10?0.45:0.3,v?4:6)}}
+ if(CN.want>=4)for(const P of CN.pol){if(P.st!=='chase')continue;const d=Math.hypot(P.x-me.x,P.z-me.z);if(d>24||d<3)continue;P.sh=(P.sh==null?1:P.sh)-dt;if(P.sh<=0){P.sh=1.5+Math.random();cnCopShoot(P.x,1.5,P.z,0.28,v?4:6)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnCopFire(dt)}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
