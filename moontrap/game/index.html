@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=171;
+const GAME_VERSION=172;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16268,6 +16268,16 @@ function cnClouds(S){const T=F3.T,r=CSEED('clouds');CN.cloudM=new T.MeshLambertM
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnClouds(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0)||!CN.clouds)return;for(const g of CN.clouds){g.position.x+=g.userData.v*dt;if(g.position.x>1500)g.position.x=-500}}}
 CT.fn171={hr:h=>{CT.hrAdm=h;CT.skyT=0}};
+// ---- v172: prettier people: a face (eyebrows, a smile, rosy cheeks), a belt and shoe soles; people in the street get sunglasses, a backpack, a watch or a bag ----
+{const P0=f3Person;f3Person=function(par,o){const P=P0(par,o);try{o=o||{};const b=P.body,dk='#1d1420';
+ for(const s of [-1,1]){B(b,o.hair&&o.hair!=='#2a1a12'?o.hair:dk,0.012,0.012,0.045,0.118,1.672,s*0.047)}
+ B(b,'#8a2a2a',0.012,0.012,0.055,0.12,1.553,0);B(b,'#8a2a2a',0.012,0.012,0.012,0.118,1.558,0.03);B(b,'#8a2a2a',0.012,0.012,0.012,0.118,1.558,-0.03);
+ for(const s of [-1,1])SP(b,'#f0a0a0',0.108,1.585,s*0.07,0.018,0.012,0.022);
+ mesh('cyl','#3a2a1a',0,0.4,0,0.305,0.055,0.278,b);B(b,'#d8b040',0.02,0.05,0.06,0.3,0.375,0);
+ for(const lg of P.legs)B(lg,'#2a2a2a',0.28,0.025,0.13,0.05,-0.6,0);
+ if(o.man||o.cl){const r=Math.random();if(r<0.22){B(b,'#111114',0.02,0.035,0.2,0.125,1.625,0,{metalness:0.6,roughness:0.2})}else if(r<0.36){B(b,['#c8282c','#2b6dbc','#2a9a5a','#f2c040'][Math.floor(r*40)%4],0.16,0.36,0.26,-0.26,0.85,0)}else if(r<0.5){P.arms[0]&&B(P.arms[0],'#c8a040',0.05,0.04,0.09,0,-0.5,0)}else if(r<0.6){const ag=P.arms[1];if(ag){B(ag,'#7a3a2a',0.18,0.16,0.07,0.02,-0.78,0);B(ag,'#5a2a1a',0.02,0.16,0.02,0.02,-0.64,0)}}}
+ }catch(e){}return P}}
+CT.fn172={person:o=>f3Person(CT.S,o)};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
