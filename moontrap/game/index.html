@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=132;
+const GAME_VERSION=133;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15595,6 +15595,19 @@ function cnFillPanel(){const f=cnFuel();if(f==null)return;const need=Math.ceil(1
  if(nf<15&&f>=15)ctMsg('⛽ البنزين قرب يسالي! سير للمحطة',2200);if(nf<=0){if(!CN.fuelMsg){CN.fuelMsg=1;ctMsg('⛽ سالا البنزين! عيّط بالتيليفون ولا دفعها حتى للمحطة',2600)}q.sp=Math.max(-2,Math.min(2,q.sp))}else CN.fuelMsg=0}}
 try{CPLACES.push(['gas2','⛽ بنزين الحي الجديد'])}catch(e){}{const B0=cnBuild;cnBuild=function(S){B0(S);try{if(CNGS2[0])CMAP.gas2=CNGS2[0]}catch(e){}}}
 CT.fn14={fuel:()=>cnFuel(),set:v=>CN.fuelM.set(cnFuelKey(),v),st:()=>CNGS2};
+// ---- v133: the car breaks little by little: every crash takes from it, smoke comes out of the bonnet, then it barely moves; the garage or the station repairs it ----
+CN.dmgM=new WeakMap();
+function cnCarHp(){const k=cnFuelKey();if(!k)return null;if(!CN.dmgM.has(k))CN.dmgM.set(k,100);return CN.dmgM.get(k)}
+function cnFixPanel(){const h=cnCarHp();if(h==null)return;const pr=Math.ceil((100-h)*1.5);ctPanel('<h3>🔧 الميكانيسيان</h3><div>الطوموبيل: '+Math.round(h)+'%</div><div class="row" id="fxB"></div>');
+ $('fxB').appendChild(ctBtn('🔧 صلّح · '+pr+' درهم',()=>{if(h>=100){ctMsg('الطوموبيل جديدة 👍',1200);return}const m=cashGet();if(m<pr){sfx('bonk');ctMsg('خاصك '+pr+' درهم',1300);return}wset('moontrap.cash',String(m-pr));setText('ctCash','💰 '+cashGet());CN.dmgM.set(cnFuelKey(),100);sfx('buy');ctMsg('🔧 صلّحوها! بحال الجديدة',1600);ctPanel(null)}))}
+{const G0=cnGasPanel;cnGasPanel=function(){G0();const P=$('ctPanel'),h=cnCarHp();if(h==null||!P)return;P.insertBefore(ctBtn('🔧 صلّح ('+Math.round(h)+'%)',()=>cnFixPanel(),'sec'),P.children[1])}}
+{const PR=ctPrompt;ctPrompt=function(){PR();const v=CT.veh;if(!v||v.k!=='car'||CT.panel)return;const q=CT.cp,g=CMAP.garage;if(g&&Math.hypot(q.x-g[0],q.z-g[1])<12&&Math.abs(q.sp)<2&&cnCarHp()<100){const b=$('ctAct'),t='🔧 صلّح';CT.near={x:q.x,z:q.z,t,f:()=>cnFixPanel()};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);const k=cnFuelKey(),q=CT.cp;if(!CT.on||!k||!(dt>0)){CN.lsp=0;return}if(CN.lk!==k){CN.lk=k;CN.lsp=Math.abs(q.sp||0)}
+ let h=cnCarHp();const drop=CN.lsp-Math.abs(q.sp||0);CN.lsp=Math.abs(q.sp||0);if(drop>6&&!CT.panel){const n=Math.min(40,(drop-4)*2.2);h=Math.max(0,h-n);CN.dmgM.set(k,h);if(h<=0)ctMsg('💥 الطوموبيل تخسرات! خاصها الميكانيسيان',2400);else if(h<35)ctMsg('💨 الموطور كيدخّن!',1400)}
+ if(h<60){CN.smkT=(CN.smkT||0)-dt;if(CN.smkT<=0){CN.smkT=h<30?0.18:0.45;try{ctPuff({x:q.x+Math.cos(q.h)*1.5,y:1.3,z:q.z-Math.sin(q.h)*1.5})}catch(e){}}}
+ if(h<30){const cap=h<=0?1.5:13;q.sp=Math.max(-cap,Math.min(cap,q.sp))}
+ const t=$('ctFuT');if(t)t.textContent+=' · 🔧 '+Math.ceil(h)+'%'}}
+CT.fn15={hp:()=>cnCarHp(),set:v=>CN.dmgM.set(cnFuelKey(),v)};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
