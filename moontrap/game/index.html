@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=124;
+const GAME_VERSION=125;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13854,8 +13854,8 @@ function ctStep(dt){CT.t+=dt;const I=ctIn(),v=CT.veh;
   ctBall(dt,p)}
  else if(v.k==='car'||v.k==='bike'){const q=v.k==='car'?CT.cp:CT.bp2,G=v.k==='car'?CT.carG:CT.bikeG.g;const acc=v.k==='car'?11:13;
   if(I.f>0)q.sp=Math.min(v.max*(I.run?1.15:1),q.sp+acc*dt);else if(I.f<0)q.sp=Math.max(-7,q.sp-(q.sp>0?22:8)*dt);else q.sp*=Math.pow(0.55,dt);
-  q.h-=I.s*dt*(v.k==='bike'?2.1:1.7)*Math.sign(q.sp)*Math.min(1,Math.abs(q.sp)/6);const ox=q.x,oz=q.z;q.x+=Math.cos(q.h)*q.sp*dt;q.z-=Math.sin(q.h)*q.sp*dt;
-  if(ctHit(q.x,q.z,v.k==='car'?1.5:0.8)||q.x>110||Math.abs(q.z)>290||q.x<-250){q.x=ox;q.z=oz;if(Math.abs(q.sp)>6){sfx('crash');CT.shk=0.3}q.sp*=-0.3}
+  q.h-=I.s*dt*(v.k==='bike'?2.1:1.7)*Math.sign(q.sp)*Math.min(1,Math.abs(q.sp)/6);const ox=q.x,oz=q.z;let mx=Math.cos(q.h)*q.sp,mz=-Math.sin(q.h)*q.sp;if(CT.wetR&&!CR.on){if(q.vx==null){q.vx=mx;q.vz=mz}const g=1-Math.pow(v.k==='bike'?0.2:0.1,dt);q.vx+=(mx-q.vx)*g;q.vz+=(mz-q.vz)*g;mx=q.vx;mz=q.vz}else{q.vx=mx;q.vz=mz}q.x+=mx*dt;q.z+=mz*dt;
+  if(ctHit(q.x,q.z,v.k==='car'?1.5:0.8)||q.x>110||Math.abs(q.z)>290||q.x<-250){q.x=ox;q.z=oz;if(Math.abs(q.sp)>6){sfx('crash');CT.shk=0.3}q.sp*=-0.3;q.vx=null}
   G.position.set(q.x,v.k==='bike'?0.33+ctGround(q.x,q.z):ctGround(q.x,q.z),q.z);G.rotation.set(0,q.h,v.k==='bike'?0:0);if(v.k==='bike')G.rotation.x=-I.s*Math.min(1,Math.abs(q.sp)/10)*0.35;
   if(v.k==='car'&&CT.carG.userData.wh)CT.carG.userData.wh.forEach(w=>w.rotation.z-=q.sp*dt*2.5);if(v.k==='bike')CT.bikeG.wheels.forEach(w=>w.rotation.z-=q.sp*dt*3)}
  else if(v.k==='plane'){if(!CT.colH)ctColH();const q=CT.ap,G=CT.plane;q.sp=Math.min(32,q.sp+(q.y>0.5||I.f>=0?9:-14)*dt);if(q.y<=0.01&&I.f<0)q.sp=Math.max(0,q.sp-16*dt);
@@ -15354,6 +15354,12 @@ function cnQIdle(dt){for(const G of CN.qg){G.cd-=dt;G.s.visible=G.cd<=0&&!CN.job
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnQBuild(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnQIdle(dt)}}
 CT.fn9={qg:()=>CN.qg,start:i=>cnQStart(CN.qg[i])};
+// ---- v125: the weather: in the rain the road is slippery (the car slides); some hours the fog comes down and you see nothing ----
+{const D0=ctDayNight;ctDayNight=function(){D0();try{const d=new Date(),fog=CT.wxAdm?CT.wxAdm==='fog':(!CT.rainO&&CSEED('fog:'+today()+':'+d.getHours())()<0.12);if(CN.fog0==null)CN.fog0=CT.S.fog.near;
+ if(fog){const c=CT.night?'#1a1e2c':'#b4bac2';CT.S.fog.color.set(c);CT.S.background.set(c);CT.S.fog.near=5;CT.S.fog.far=CT.night?55:70;CT.sunD.visible=false;const ck=$('ctClock');if(ck&&!ck.textContent.includes('🌫'))ck.textContent+=' 🌫'}else CT.S.fog.near=CN.fog0;
+ const w=!!CT.rainO;if(w&&!CT.wetR&&CT.on)ctMsg('🌧 الشتا! الطريق زالقة، سوق بشوية',2400);if(fog&&!CN.fogOn&&CT.on)ctMsg('🌫 الضباب! ما كيبان والو',2200);CN.fogOn=fog;CT.wetR=w}catch(e){console.error(e)}}}
+// in the rain the cars of the town go slower
+{const S0=cnStep;cnStep=function(dt){if(CT.wetR&&CN.peds.length&&dt>0)for(const c of CN.cars)if(c.state==='drive'&&c.sp>c.v0*0.7)c.sp-=dt*3;S0(dt)}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
