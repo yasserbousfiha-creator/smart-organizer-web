@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=141;
+const GAME_VERSION=142;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15743,6 +15743,26 @@ function cnHanoutPanel(){ctPanel('<h3>🏪 مول الحانوت</h3><small>«م
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnHanoutBuild(S)}catch(e){console.error(e)}}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{if(CNHN[0]){CMAP.hanout=[CNHN[0].x,CNHN[0].z];CPLACES.push(['hanout','🏪 الحانوت'])}}catch(e){}}}
 CT.fn23={hn:()=>CNHN.map(h=>[h.x,h.z])};
+// ---- v142: the beach: parasols and towels on the sand, people sunbathing, a lifeguard tower, a volleyball net, and the banana boat that pulls you over the waves ----
+function cnBeachBuild(S){const T=F3.T,cols=['#c8282c','#f2c040','#2b6dbc','#1f7a5a','#e8602a','#f4f0e4','#7a3ac8'];let k=0;
+ for(let z=-150;z<=150;z+=13){if(Math.abs(z)<9)continue;const x=114+(k%2)*3,c=cols[k%cols.length];k++;if(ctHit(x,z,1.5))continue;const g=GR(S,x,0,z);CY(g,'#f4f4f0',0.05,2.4,0,0,0);
+  const top=new T.Mesh(new T.ConeGeometry(1.6,0.6,8),new T.MeshLambertMaterial({color:c}));top.position.y=2.5;g.add(top);B(g,cols[(k+2)%cols.length],0.9,0.03,1.9,0.9,0.01,0.3);
+  if(k%3===0){const P=f3Person(g,{man:k%2,cl:cols[(k+3)%cols.length],skin:CNS[k%CNS.length]});P.g.rotation.z=-Math.PI/2;P.g.position.set(1.4,0.15,0.3);P.g.rotation.order='YZX';P.g.rotation.y=Math.PI/2}}
+ const lg=GR(S,116,0,-40);for(const [a,b] of [[-0.8,-0.8],[0.8,-0.8],[-0.8,0.8],[0.8,0.8]])B(lg,'#f4f4f0',0.12,3.2,0.12,a,0,b);B(lg,'#c8282c',2,0.2,2,0,3.2,0);B(lg,'#c8282c',2,1,0.1,0,3.4,-1);const lgP=f3Person(lg,{man:1,cl:'#c8282c',skin:CNS[1]});lgP.g.position.set(0,3.4,0);lgP.g.rotation.y=Math.PI;try{ctCol(116,-40,2,2,0,3.4)}catch(e){}
+ const vb=GR(S,117,0,60);for(const s of [-4,4])CY(vb,'#f4f4f0',0.06,2.4,0,0,s);B(vb,'#f4f4f0',0.04,0.9,8,0,1.6,0);SP(vb,'#f2c040',0.22,2,0.5,-1.5);CN.vball=vb.children[vb.children.length-1];
+ const bn=GR(S);const bb=GR(bn);{const e=new T.Mesh(new T.SphereGeometry(1,16,10),new T.MeshLambertMaterial({color:'#f2c040'}));e.scale.set(2.3,0.5,0.5);bb.add(e);const t=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshLambertMaterial({color:'#3a2a1a'}));t.scale.set(0.25,0.2,0.2);t.position.x=2.3;bb.add(t)}bb.position.set(-7,0.1,0);const bt=GR(bn);B(bt,'#f4f4f0',3.4,0.8,1.5,0,0,0);B(bt,'#2b6dbc',3.42,0.2,1.52,0,0.5,0);B(bt,'#24323e',0.6,0.6,1.2,0.3,0.8,0,{glass:1});
+ const ln=new T.Mesh(new T.BoxGeometry(5.2,0.04,0.04),new T.MeshBasicMaterial({color:'#e8e8e4'}));ln.position.set(-3.5,0.5,0);bn.add(ln);bn.position.set(158,0,-30);S.add(bn);CN.ban={g:bn,bb,a:0,ride:null};
+ ctPoint(117,-26,3,'🍌 البالو · 25 درهم',()=>cnBananaGo())}
+function cnBananaGo(){if(CN.ban.ride||CT.veh)return;const m=cashGet();if(m<25){sfx('bonk');ctMsg('خاصك 25 درهم',1300);return}wset('moontrap.cash',String(m-25));setText('ctCash','💰 '+cashGet());sfx('splash');CN.ban.ride={t:24,back:[CT.p.x,CT.p.z]};CT.sit={};ctMsg('🍌 شد مزيان! البالو غادي يجري بيك',2200)}
+function cnBeachStep(dt){const N=CN.ban;if(!N)return;const R=N.ride;N.a+=dt*(R?0.55:0.25);const cx=158,cz=-55,r=24,x=cx+Math.cos(N.a)*r,z=cz+Math.sin(N.a)*r;N.g.position.set(x,Math.sin(CT.t*3)*0.12,z);N.g.rotation.y=N.a+Math.PI/2;N.bb.rotation.x=Math.sin(CT.t*5)*0.15;
+ if(CN.vball)CN.vball.position.y=1.5+Math.abs(Math.sin(CT.t*1.6))*2.5,CN.vball.position.z=Math.sin(CT.t*0.8)*3;
+ if(R){R.t-=dt;const v=new F3.T.Vector3();N.bb.getWorldPosition(v);const p=CT.p;p.x=v.x;p.z=v.z;p.y=v.y+0.45;p.vy=0;CT.sit=CT.sit||{};if(Math.random()<dt*0.6)try{ctPuff({x:v.x,y:0.3,z:v.z})}catch(e){}
+  if(R.t<=0){N.ride=null;CT.sit=null;p.x=R.back[0];p.z=R.back[1];p.y=0;sfx('win');ctMsg('🍌 ههه! فرشتي الما كامل 😂',1800)}}}
+{const G0=ctGround;ctGround=function(x,z){if(CN.ban&&CN.ban.ride)return CT.p.y;return G0(x,z)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnBeachBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnBeachStep(dt)}}
+try{CMAP.beach=[116,-26];CPLACES.push(['beach','🏖 البلاج'])}catch(e){}
+CT.fn24={go:()=>cnBananaGo()};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
