@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=147;
+const GAME_VERSION=148;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15877,6 +15877,14 @@ function cnDecoPanel(){const D=cnDecoGet();ctPanel('<h3>🛋 زوّق الدار
 CT.fn29={in:cnRoomIn,deco:cnDecoPanel,out:cnRoomOut};
 // inside the room the camera stands in a corner under the ceiling and looks at Hammadi
 {const C0=ctCamStep;ctCamStep=function(...a){const r=C0.apply(this,a);if(CN.inRoom){const {x,y,z,w,d}=CNRM,p=CT.p,cx=p.x<x?x+w/2-0.6:x-w/2+0.6,cz=p.z<z?z+d/2-0.6:z-d/2+0.6;CT.cam.position.set(cx,y+3.5,cz);CT.cam.lookAt(p.x,y+0.9,p.z)}return r}}
+// ---- v148: the bank pays interest (1% a day, up to 500), ATMs in the streets, and the bank on the phone ----
+function cnInterest(){const d=today(),last=wget('moontrap.bankDay','');if(!last){wset('moontrap.bankDay',d);return 0}if(last===d)return 0;const days=Math.min(30,Math.max(1,Math.round((new Date(d)-new Date(last))/864e5)||1)),b=cnBank();let gain=0;for(let i=0;i<days;i++)gain+=Math.min(500,Math.floor((b+gain)*0.01));wset('moontrap.bankDay',d);if(gain>0){wset('moontrap.bank',String(b+gain));CN.sms.push({n:'🏦 البنكة',t:'الربح ديال الفلوس اللي عندنا: +'+gain+' درهم'});cnSmsSave()}return gain}
+{const P0=cnBankPanel;cnBankPanel=function(){const g=cnInterest();P0();const P=$('ctPanel');if(!P)return;const s=document.createElement('div');s.innerHTML='📈 البنكة كتعطيك 1% كل نهار (حتى لـ500 درهم)'+(g?' · <b>اليوم ربحتي +'+g+'</b>':'');s.style.margin='4px 0';P.insertBefore(s,P.children[2]);if(g)sfx('coin')}}
+function cnAtmBuild(S){CN.atm=[];for(const [x,z] of [[48,-30],[-24,62],[-120,46],[-230,26],[30,96],[-60,-80]]){if(ctHit(x,z,1.2)||cnOnRoad(x,z))continue;const g=GR(S,x,0,z);g.rotation.y=Math.atan2(-x,-z);B(g,'#2a6a4a',0.9,1.9,0.6,0,0,0);B(g,'#9ad0ff',0.5,0.35,0.05,0,1.3,0.31,GLOW('#5a9ad8'));B(g,'#1a1a1e',0.5,0.08,0.08,0,1.0,0.32);ctSign(g,'🏧','#2a6a4a',0,2.15,0.31,0.8);try{ctCol(x,z,0.9,0.6,g.rotation.y,1.9)}catch(e){}
+ ctPoint(x+Math.sin(g.rotation.y)*1.3,z+Math.cos(g.rotation.y)*1.3,1.6,'🏧 الگيشي',()=>cnBankPanel());CN.atm.push([x,z])}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnAtmBuild(S)}catch(e){console.error(e)}}}
+{const P0=cnPhone;cnPhone=function(){P0();const G=$('phG');if(!G)return;const b=ctBtn('🏦 البنكة',()=>cnBankPanel(),'sec');b.style.cssText='padding:14px 4px;font-size:15px';G.appendChild(b)}}
+CT.fn30={atm:()=>CN.atm,int:cnInterest};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
