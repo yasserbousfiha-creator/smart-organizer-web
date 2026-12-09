@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=113;
+const GAME_VERSION=114;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -14862,7 +14862,7 @@ function cnFireOut(f){CT.S.remove(f.g);CN.fires.splice(CN.fires.indexOf(f),1);if
 // the water: drops flying from the hose to the fire
 function cnSpray(x,y,z,tx,ty,tz){if(!CN.spr){CN.spr=[];for(let i=0;i<16;i++){const m=new F3.T.Mesh(geo('sph'),mat('#8ad8ff'));m.scale.setScalar(0.16);CT.S.add(m);CN.spr.push(m)}}CN.sprOn=1;
  CN.spr.forEach((m,i)=>{const u=(i/16+CT.t*1.8)%1;m.visible=true;m.position.set(x+(tx-x)*u,y+(ty-y)*u+Math.sin(u*Math.PI)*3,z+(tz-z)*u)});if(Math.random()<0.1)sfx('drip')}
-function cnFtrStep(dt){let A=CN.ftr;const me=CT.vp(),todo=CN.fires.filter(f=>!f.car||f.car.state!=='player');
+function cnFtrStep(dt){let A=CN.ftr;const me=CT.vp(),todo=CN.fires.filter(f=>!f.job&&(!f.car||f.car.state!=='player'));
  if(!A){if(!todo.length)return;const f=todo[0],s=CN.st.fire||cnFrom(f.x,f.z);A=CN.ftr=Object.assign(cnVan('fire'),{x:s[0],z:s[1],h:Math.atan2(-(f.z-s[1]),f.x-s[0]),st:'go',f});A.g.position.set(A.x,0,A.z);ctMsg('🚒 الإطفاء جايين',1500)}
  if(A.st==='go'){if(!CN.fires.includes(A.f)){const nx=todo.sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];if(nx)A.f=nx;else{A.st='leave';return}}const d=cnGo(A,A.f.x,A.f.z,dt,15,A.f.big?9:6);if(d<(A.f.big?11:8)&&A.sp<1)A.st='spray'}
  else if(A.st==='spray'){A.t+=dt;A.lt[0].visible=Math.floor(A.t*4)%2===0;A.lt[1].visible=!A.lt[0].visible;const f=A.f;if(!CN.fires.includes(f)){A.st='go';return}cnSpray(A.x,2.3,A.z,f.x,f.y+0.8,f.z);f.hp-=dt*1.2;if(f.hp<=0){cnFireOut(f);A.st='go'}}
@@ -15124,6 +15124,24 @@ function cnCopStep(){const J=CN.job,e=J.th,me=CT.vp();if(!e)return;J.tx=e.x;J.tz
  if(d<32){e.mode='flee';e.t=1.5;e.thx=me.x;e.thz=me.z;e.sp=1.6}}
 {const TG=ctTags;ctTags=function(){TG();const J=CN.job;if(!J||J.k!=='cop'||!J.th)return;const e=J.th,box=$('ctTags'),r=box.getBoundingClientRect(),q=new F3.T.Vector3(e.x,2.5,e.z).project(CT.cam);if(q.z>1)return;let el=CT.tagEl.job;if(!el){el=document.createElement('div');el.className='emo';CT.tagEl.job=el;box.appendChild(el)}el.textContent='🦹';el.style.left=((q.x+1)/2*r.width)+'px';el.style.top=((1-q.y)/2*r.height)+'px';el.style.display=''}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{const [x,z]=CNST.pol,d=Math.hypot(x,z);ctPoint(x-x/d*9+3,z-z/d*9,3,'👮 خدمة البوليس',()=>{if(CN.job){ctMsg('عندك خدمة ديجا',1200);return}if(CN.want){ctMsg('😅 البوليس كيقلبو عليك، ما يمكنش تخدم معاهم دابا',1800);return}ctPanel('<h3>👮 خدمة البوليس</h3><div>كاين شفارة فالمدينة 🦹. شدهم بيديك، ضربهم ولا دز عليهم بالطوموبيل. إلا شديتيه حي كتربح أكثر.</div>');const P=$('ctPanel');P.insertBefore(ctBtn('👮 يلا',()=>cnCopStart()),P.lastChild)})}catch(e){console.error(e)}}}
+// ---- v114: the ambulance job (take the sick to the hospital) and the fire job (put out the fires with the truck) ----
+const cnInEmg=k=>{const v=CT.veh;return !!(v&&v.cn&&v.cn.emg===k)};
+function cnStFront(k){const [x,z]=k==='amb'?CNST.hosp:CNST[k],d=Math.hypot(x,z);return[x-x/d*10,z-z/d*10]}
+function cnAmbJobStart(){if(CN.job)return;ctPanel(null);CN.job={k:'ambj',label:'🚑 ركب الإسعاف (قدام السبيطار)',earn:0,stage:'car',step:cnAmbJobStep,end:()=>{const e=CN.job&&CN.job.pat;if(e){e.job=0;if(e.inCar){e.inCar=false;e.P.g.visible=true}e.mode='walk';e.hp=100;e.P.body.rotation.z=0;e.P.body.position.y=0}}};ctMsg('🚑 الخدمة بدات!',1500)}
+function cnAmbJobNext(){const J=CN.job,me=CT.vp(),L=CN.peds.filter(e=>!e.cop&&!e.thief&&!e.inCar&&e.mode==='walk'&&Math.hypot(e.x-me.x,e.z-me.z)>40&&Math.hypot(e.x-me.x,e.z-me.z)<140),e=L[Math.floor(Math.random()*L.length)];
+ if(!e){J.label='🚑 كنتسناو شي مريض...';return}e.job=1;e.mode='ko';e.vx=e.vz=0;e.vy=0;J.pat=e;J.stage='pick';J.col='#ff4040';J.t=70;J.label='🚑 كاين واحد طاح 🤕 سير عندو';J.late=()=>{J.late=null;ctMsg('😢 تعطلتي بزاف...',1500);const p=J.pat;J.pat=null;if(p){p.job=0;p.hp=100;p.mode='down';p.t=1}cnAmbJobNext()};sfx('jinn')}
+function cnAmbJobStep(){const J=CN.job,me=CT.vp();if(J.stage==='car'){if(cnInEmg('amb'))cnAmbJobNext();else{const f=cnStFront('amb');J.tx=f[0];J.tz=f[1];J.col='#ffffff'}return}
+ if(!J.pat){if(cnInEmg('amb'))cnAmbJobNext();return}const e=J.pat;
+ if(J.stage==='pick'){J.tx=e.x;J.tz=e.z;if(cnInEmg('amb')&&cnSlow()&&Math.hypot(e.x-me.x,e.z-me.z)<7){e.inCar=true;e.P.g.visible=false;sfx('ding');const f=cnStFront('amb');J.tx=f[0];J.tz=f[1];J.stage='hosp';J.t=Math.hypot(f[0]-me.x,f[1]-me.z)/7+25;J.label='🚑 دّيه للسبيطار بالزربة'}}
+ else if(J.stage==='hosp'){if(cnSlow()&&Math.hypot(J.tx-me.x,J.tz-me.z)<9){e.inCar=false;e.job=0;e.hp=100;e.mode='walk';e.P.body.rotation.z=0;e.P.body.position.y=0;e.y=0;e.P.g.visible=true;e.x=me.x+3;e.z=me.z;cnNext(e);const n=cnPay(250+Math.max(0,J.t)*3);ctMsg('🏥 «الله يجازيك بخير!» +'+n,2000);zaghrouta();J.pat=null;J.late=null;cnAmbJobNext()}}}
+function cnFireJobStart(){if(CN.job)return;ctPanel(null);CN.job={k:'firej',label:'🚒 ركب طوموبيل الإطفاء',earn:0,stage:'car',step:cnFireJobStep,end:()=>{}};ctMsg('🚒 الخدمة بدات!',1500)}
+function cnFireJobNext(){const J=CN.job,me=CT.vp(),L=CT.col.filter(c=>c.w*c.d>40&&c.w*c.d<420&&Math.hypot(c.x-me.x,c.z-me.z)>50&&Math.hypot(c.x-me.x,c.z-me.z)<140);const c=L[Math.floor(Math.random()*L.length)];if(!c)return;
+ const f=cnFireAt(c.x,c.z,Math.max(3,(c.h||5)-0.4),true);if(!f)return;f.job=1;J.fire=f;J.stage='fire';J.t=100;J.col='#ff6a20';J.label='🚒 كاين حريق! سير طفيه';J.late=()=>{J.late=null;ctMsg('🔥 العافية كلات الدار...',1600);if(CN.fires.includes(f))cnFireOut(f);cnFireJobNext()};ctMsg('🔥 حريق جديد!',1500)}
+function cnFireJobStep(){const J=CN.job;if(J.stage==='car'){if(cnInEmg('fire'))cnFireJobNext();else{const f=cnStFront('fire');J.tx=f[0];J.tz=f[1];J.col='#ffffff'}return}const f=J.fire;if(!f)return;J.tx=f.x;J.tz=f.z;
+ if(!CN.fires.includes(f)){J.fire=null;J.late=null;const n=cnPay(150+Math.max(0,J.t)*2);ctMsg('🚒 بطل! +'+n+' درهم زيادة',1800);setTimeout(()=>{if(CN.job===J)cnFireJobNext()},1500)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{for(const [k,t,n,dsc,go] of [['amb','🚑 خدمة الإسعاف','🚑 الإسعاف','ركب الإسعاف اللي قدام السبيطار، سير عند الناس اللي طاحو 🤕 وجيبهم للسبيطار بالزربة.',cnAmbJobStart],['fire','🚒 خدمة الإطفاء','🚒 الإطفاء','ركب طوموبيل الإطفاء اللي قدام الإطفائية، سير للحريق، حبس حداه والما كيخرج بوحدو.',cnFireJobStart]]){const f=cnStFront(k);
+ ctPoint(f[0]+3,f[1]+3,3,t,()=>{if(CN.job){ctMsg('عندك خدمة ديجا',1200);return}ctPanel('<h3>'+n+'</h3><div>'+dsc+'</div>');const P=$('ctPanel');P.insertBefore(ctBtn('يلا',()=>go()),P.lastChild)})}}catch(e){console.error(e)}}}
+{const TG=ctTags;ctTags=function(){TG();const J=CN.job;if(!J||J.k!=='ambj'||!J.pat||J.stage!=='pick')return;const e=J.pat,box=$('ctTags'),r=box.getBoundingClientRect(),q=new F3.T.Vector3(e.x,1.4,e.z).project(CT.cam);if(q.z>1)return;let el=CT.tagEl.job;if(!el){el=document.createElement('div');el.className='emo';CT.tagEl.job=el;box.appendChild(el)}el.textContent='🤕';el.style.left=((q.x+1)/2*r.width)+'px';el.style.top=((1-q.y)/2*r.height)+'px';el.style.display=''}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
