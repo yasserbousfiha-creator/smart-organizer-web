@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=144;
+const GAME_VERSION=145;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15815,6 +15815,22 @@ function cnPudStep(dt){const wet=!!CT.wetR;for(const P of CN.pud){P.m.visible=we
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnPudBuild(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnPudStep(dt)}}
 CT.fn26={pud:()=>CN.pud};
+// ---- v145: weddings: now and then a procession goes round the ring, the bride's white car with ribbons, the cars that honk and the pickup with the drummers; follow it in a car and the family gives you a gift ----
+CN.wed=null;CN.wedT=40;
+function cnWedMake(){const T=F3.T,cars=[],a0=Math.atan2(CT.p.z,CT.p.x)+Math.PI;const defs=[{look:'sedan',col:'#f4f4f0',bride:1},{look:'pickup',col:'#c8282c',drum:1},{look:'sedan',col:'#1a1a1e'},{look:'jeep',col:'#2b6dbc'},{look:'sedan',col:'#8a8e96'}];
+ defs.forEach((d,i)=>{const g=GR(CT.S);f3Car(g,{look:d.look,col:d.col},0);const dr=f3Person(g,{man:1});dr.g.scale.setScalar(0.55);const s=cnSeat(d.look);dr.g.position.set(s[0],s[1],s[2]);dr.legs.forEach(l=>l.rotation.z=1.3);dr.arms.forEach(a=>a.rotation.z=1.2);const ppl=[];
+  if(d.bride){for(const s2 of [-0.5,0.5])B(g,'#ff8ac8',3.2,0.05,0.12,0,1.5,s2);SP(g,'#ff4a9a',0.3,1.4,1.0,0);SP(g,'#ffffff',0.22,1.6,1.05,0.2);SP(g,'#ffffff',0.22,1.6,1.05,-0.2);const br=f3Person(g,{cl:'#ffffff',cl2:'#ffffff'});br.g.scale.setScalar(0.55);br.g.position.set(s[0]-0.9,s[1],0.3);br.legs.forEach(l=>l.rotation.z=1.3)}
+  if(d.drum)for(let k=0;k<3;k++){const P=f3Person(g,{man:1,cl:['#f4f0e4','#c8a040','#f4f0e4'][k]});P.g.position.set(-1.0-k*0.0,0.75,-0.5+k*0.5);P.g.scale.setScalar(0.8);SP(P.g,'#c8a878',0.25,0.35,1.0,0);ppl.push(P)}
+  cars.push({g,a:a0-i*0.14,ppl})});CN.wed={cars,t:0,hk:0,fol:0,gift:0};ctMsg('🎉 عرس! الموكب دايز فالطريق الكبيرة 🎶',2400)}
+function cnWedStep(dt){if(!CN.wed){CN.wedT-=dt;if(CN.wedT<=0&&!CR.on&&!CF.on){CN.wedT=200+Math.random()*120;cnWedMake()}return}
+ const W=CN.wed,me=CT.vp();W.t+=dt;const r=65,sp=8/r;for(const c of W.cars){c.a+=sp*dt;const x=Math.cos(c.a)*r,z=Math.sin(c.a)*r;c.g.position.set(x,0,z);c.g.rotation.y=-c.a-Math.PI/2+Math.PI*0;c.g.rotation.y=Math.atan2(-Math.cos(c.a),-Math.sin(c.a));
+  c.ppl.forEach((P,i)=>{P.arms[0].rotation.z=1.2+Math.sin(CT.t*12+i)*0.6;P.arms[1].rotation.z=1.2+Math.cos(CT.t*12+i)*0.6;P.g.position.y=0.75+Math.abs(Math.sin(CT.t*6+i))*0.1});
+  if(!CT.veh&&Math.hypot(CT.p.x-x,CT.p.z-z)<2.2){const dx=CT.p.x-x,dz=CT.p.z-z,d=Math.hypot(dx,dz)||1;CT.p.x=x+dx/d*2.2;CT.p.z=z+dz/d*2.2}}
+ const L=W.cars[0].g.position,dl=Math.hypot(me.x-L.x,me.z-L.z);W.hk-=dt;if(W.hk<=0&&dl<60){W.hk=0.7+Math.random()*1.2;sfx('honk');if(Math.random()<0.25)try{zaghrouta()}catch(e){}}
+ const last=W.cars[W.cars.length-1].g.position;if(CT.veh&&CT.veh.k==='car'&&Math.hypot(me.x-last.x,me.z-last.z)<16){W.fol+=dt;if(W.fol>15&&!W.gift){W.gift=1;cashAdd(100);setText('ctCash','💰 '+cashGet());sfx('chest');try{zaghrouta()}catch(e){}ctMsg('🎉 دخلتي فالموكب! العائلة عطاوك 100 درهم 💐',2600)}}
+ if(W.t>95){for(const c of W.cars)CT.S.remove(c.g);CN.wed=null}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!CN.peds.length||!(dt>0))return;cnWedStep(dt)}}
+CT.fn27={make:()=>cnWedMake(),w:()=>CN.wed};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
