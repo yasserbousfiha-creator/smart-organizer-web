@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=133;
+const GAME_VERSION=134;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15608,6 +15608,21 @@ function cnFixPanel(){const h=cnCarHp();if(h==null)return;const pr=Math.ceil((10
  if(h<30){const cap=h<=0?1.5:13;q.sp=Math.max(-cap,Math.min(cap,q.sp))}
  const t=$('ctFuT');if(t)t.textContent+=' · 🔧 '+Math.ceil(h)+'%'}}
 CT.fn15={hp:()=>cnCarHp(),set:v=>CN.dmgM.set(cnFuelKey(),v)};
+// ---- v134: speed cameras: past 80 km/h in front of one, a flash and a fine that arrives on the phone; a speedometer under the petrol ----
+const CNRD=[];
+function cnRadarBuild(S){for(const [x,z] of [[77*Math.cos(0.35),77*Math.sin(0.35)],[77*Math.cos(2.0),77*Math.sin(2.0)],[77*Math.cos(3.6),77*Math.sin(3.6)],[77*Math.cos(5.3),77*Math.sin(5.3)],[-176,46.5],[-262,25.5]]){if(ctHit(x,z,1))continue;
+ const g=GR(S,x,0,z);CY(g,'#8a8e96',0.1,4.2,0,0,0);B(g,'#e8e8e4',0.6,0.5,0.8,0,4.2,0);B(g,'#1a1a1e',0.05,0.3,0.4,0.32,4.3,0);const fl=B(g,'#ffffff',0.1,0.22,0.22,0.36,4.65,0,GLOW('#ffffff'));fl.visible=false;
+ const c=document.createElement('canvas');c.width=c.height=64;const k=c.getContext('2d');k.fillStyle='#fff';k.beginPath();k.arc(32,32,30,0,7);k.fill();k.strokeStyle='#d81e1e';k.lineWidth=8;k.beginPath();k.arc(32,32,26,0,7);k.stroke();k.fillStyle='#111';k.font='bold 26px sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText('80',32,34);
+ const T=F3.T,sg=new T.Mesh(new T.CircleGeometry(0.45,20),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),side:T.DoubleSide}));sg.position.set(0,3.2,0);g.add(sg);g.rotation.y=Math.atan2(-x,-z)+Math.PI/2;try{ctCol(x,z,0.3,0.3,0,4)}catch(e){}CNRD.push({x,z,fl,cd:0})}}
+(function(){const d=document.createElement('div');d.id='ctSpd';const st=document.createElement('style');st.textContent='#ctSpd{position:absolute;left:14px;top:100px;padding:2px 9px;border-radius:8px;background:rgba(20,14,34,.8);border:1.5px solid #ffd85a;color:#fff;font:bold 13px Tajawal,sans-serif;z-index:3;pointer-events:none;display:none}#ctSpd.fast{color:#ff6060}';document.head.appendChild(st);
+ const w=()=>{const h=$('ctHp');if(h&&h.parentNode)h.parentNode.appendChild(d);else setTimeout(w,500)};w()})();
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnRadarBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on)return;const d=$('ctSpd'),v=CT.veh,car=v&&(v.k==='car'||v.k==='bike')&&!CF.on&&!CR.on;if(d)d.style.display=car?'block':'none';if(!car||!(dt>0))return;
+ const q=CT.cp,kmh=Math.round(Math.abs(q.sp||0)*3.6);d.textContent='🚗 '+kmh+' كم/س';d.className=kmh>80?'fast':'';
+ for(const R of CNRD){R.cd-=dt;if(R.cdf>0){R.cdf-=dt;if(R.cdf<=0)R.fl.visible=false}if(R.cd>0||kmh<=80||Math.hypot(q.x-R.x,q.z-R.z)>9)continue;R.cd=12;R.fl.visible=true;R.cdf=0.25;sfx('pop');
+  const e=$('ctFade');if(e){e.style.background='#fff';e.style.opacity='0.7';setTimeout(()=>{e.style.opacity='0'},140)}const fine=kmh>120?200:kmh>100?100:50,m=cashGet(),pay=Math.min(fine,m);wset('moontrap.cash',String(m-pay));setText('ctCash','💰 '+cashGet());
+  CN.sms.push({n:'📸 الرادار',t:'مخالفة: '+kmh+' كم/س فبلاصة 80 · '+fine+' درهم'});cnSmsSave();ctMsg('📸 فلاش! '+kmh+' كم/س · مخالفة '+fine+' درهم',2400)}}}
+CT.fn16={radars:()=>CNRD};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
