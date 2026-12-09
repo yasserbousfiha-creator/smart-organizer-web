@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=103;
+const GAME_VERSION=104;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -14674,20 +14674,20 @@ function cnScare(x,z,R){for(const e of CN.peds){if(e.cop||e.mode==='down'||e.mod
 // the driver gets out of his car (pulled out, or running from the guns)
 function cnEject(c,down){if(!c.drv)return;c.g.remove(c.drv.g);c.drv=null;const S=CT.S,P=cnPerson(S,c.k+3,Math.random),sx=c.x+Math.sin(c.h)*2,sz=c.z+Math.cos(c.h)*2,R=Math.hypot(sx,sz);
  const e=cnPed(P,sx,sz,R<68?0:1,CNPER[(c.k+Math.floor(Math.random()*3))%3],c.k+3);e.car=c;c.ped=e;e.thx=CT.p.x;e.thz=CT.p.z;if(down)cnKnock(e,Math.sin(c.h)*3,Math.cos(c.h)*3,2.5);else{e.mode=e.per;e.t=e.per==='flee'?8:5}}
-function cnTake(c){if(CT.veh||CF.on||CR.on)return;if(c.state==='drive'){cnEject(c,true);ctMsg('🚗 خرّجتي السايق!',1500)}if(!c.mine){c.mine=1;cnWant(1,'🚔 سرقتي طوموبيل! البوليس جاي')}cnDrive(c)}
+function cnTake(c){if(CT.veh||CF.on||CR.on)return;if(c.state==='drive'){cnEject(c,true);ctMsg('🚗 خرّجتي السايق!',1500)}if(!c.mine){c.mine=1;cnWant(c.emg==='pol'?2:1,c.emg?'🚨 سرقتي '+CNEN[c.emg]+'!':'🚔 سرقتي طوموبيل! البوليس جاي')}cnDrive(c)}
 function cnDrive(c){CN.own={cp:CT.cp,carG:CT.carG};c.state='player';CT.cp={x:c.x,z:c.z,h:c.h,sp:0};CT.carG=c.g;CT.veh={k:'car',max:Math.min(34,14+(c.def.top||9000)/900),cn:c};CT.anim=null;CT.sit=null;CT.hero.g.visible=false;
  if(CT.pet){CT.pet.g.visible=true}c.hd=f3Person(c.g);c.hd.g.scale.setScalar(0.55);c.hd.g.position.set(c.seat[0],c.seat[1],c.seat[2]);c.hd.legs.forEach(l=>l.rotation.z=1.3);c.hd.arms.forEach(a=>a.rotation.z=1.2);sfx('honk');ctMsg('🚗 '+(c.def.name||'')+' · ↑ زيد · ↓ فران',2000)}
-function cnRespawn(c){const me=CT.vp();if(c.parked){c.mine=0;cnModel(c);[c.x,c.z,c.h]=c.parked;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.ft=0;return}
+function cnRespawn(c){const me=CT.vp();if(c.emg&&!c.parked){CT.S.remove(c.g);CN.cars.splice(CN.cars.indexOf(c),1);return}if(c.parked){c.mine=0;if(!c.emg)cnModel(c);[c.x,c.z,c.h]=c.parked;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.ft=0;return}
  let a=Math.atan2(me.z,me.x)+Math.PI;for(let n=0;n<8;n++){const x=Math.cos(a)*71,z=Math.sin(a)*71;if(!CN.cars.some(o=>o!==c&&Math.hypot(o.x-x,o.z-z)<12))break;a+=0.5}
  c.ped=null;c.mine=0;c.a=a;c.sp=0;c.state='drive';c.ft=0;cnModel(c);if(!c.drv)c.drv=cnDriver(c);cnCarPos(c)}
 // ---- the stars of the police, the police cars, the ambulance ----
 function cnWant(n,msg){const w=CN.want;CN.want=Math.min(5,CN.want+n);CN.calm=0;if(msg&&CN.want>w)ctMsg(msg,1800);cnUI()}
 function cnSiren(x,z){if(typeof ac==='undefined'||!ac)return;const me=CT.vp(),d=Math.hypot(x-me.x,z-me.z),vol=0.03*Math.max(0,1-d/90);if(vol<0.002)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(680,t);o.frequency.linearRampToValueAtTime(980,t+0.22);o.frequency.linearRampToValueAtTime(680,t+0.45);g.gain.setValueAtTime(vol,t);g.gain.linearRampToValueAtTime(0,t+0.46);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+0.47)}catch(e){}}
-function cnVan(kind){const S=CT.S,g=GR(S),pol=kind==='pol',inner=f3Car(g,pol?{look:'sedan',col:'#f4f4f0'}:{look:'van',col:'#f4f4f0'},0),top=pol?1.46:1.94,lt=[];
- if(pol){B(g,'#1a3a8a',3.24,0.2,1.64,0,0.5,0);B(g,'#1a3a8a',3.24,0.08,1.64,0,0.86,0)}else{B(g,'#c8282c',0.8,0.22,1.66,-0.3,1.2,0);B(g,'#c8282c',0.22,0.8,1.66,-0.3,0.91,0);B(g,'#c8282c',3.24,0.1,1.64,0,0.66,0)}
+function cnVan(kind){const S=CT.S,g=GR(S),pol=kind==='pol',fire=kind==='fire',inner=f3Car(g,pol?{look:'sedan',col:'#f4f4f0'}:{look:'van',col:fire?'#c8282c':'#f4f4f0'},0),top=pol?1.46:1.94,lt=[];
+ if(pol){B(g,'#1a3a8a',3.24,0.2,1.64,0,0.5,0);B(g,'#1a3a8a',3.24,0.08,1.64,0,0.86,0)}else if(fire){B(g,'#f4f0e4',3.24,0.12,1.64,0,0.66,0);for(const s of [-0.35,0.35])B(g,'#c8ccd4',2.8,0.06,0.06,-0.3,2.1,s,{chrome:1});for(let i=0;i<7;i++)B(g,'#c8ccd4',0.05,0.05,0.7,-1.5+i*0.4,2.1,0,{chrome:1});CY(g,'#f2c040',0.12,0.4,1.1,1.94,0)}else{B(g,'#c8282c',0.8,0.22,1.66,-0.3,1.2,0);B(g,'#c8282c',0.22,0.8,1.66,-0.3,0.91,0);B(g,'#c8282c',3.24,0.1,1.64,0,0.66,0)}
  B(g,'#2a2a30',0.3,0.08,1.0,-0.15,top,0);lt.push(B(g,'#ff3030',0.28,0.14,0.42,-0.15,top+0.08,0.24,GLOW('#ff2020')),B(g,'#3060ff',0.28,0.14,0.42,-0.15,top+0.08,-0.24,GLOW('#2050ff')));
- const seat=cnSeat(pol?'sedan':'van'),d=f3Person(g,pol?{man:1,cl:'#1a3a7a',cl2:'#0f1f4a',cap:'#1a2a5a'}:{man:1,cl:'#f4f4f0',cl2:'#c8282c',cap:'#f4f4f0'});d.g.scale.setScalar(0.55);d.g.position.set(seat[0],seat[1],seat[2]);d.legs.forEach(l=>l.rotation.z=1.3);d.arms.forEach(a=>a.rotation.z=1.2);
- return{g,inner,lt,x:0,z:0,h:0,sp:0,stk:0,t:0}}
+ const seat=cnSeat(pol?'sedan':'van'),d=f3Person(g,pol?{man:1,cl:'#1a3a7a',cl2:'#0f1f4a',cap:'#1a2a5a'}:fire?{man:1,cl:'#2a2a30',cl2:'#f2c040',cap:'#f2c040'}:{man:1,cl:'#f4f4f0',cl2:'#c8282c',cap:'#f4f4f0'});d.g.scale.setScalar(0.55);d.g.position.set(seat[0],seat[1],seat[2]);d.legs.forEach(l=>l.rotation.z=1.3);d.arms.forEach(a=>a.rotation.z=1.2);
+ return{g,inner,lt,drvP:d,x:0,z:0,h:0,sp:0,stk:0,t:0}}
 // a spot on the ring, some way from where they must go
 function cnFrom(tx,tz){const me=CT.vp();let best=null,bs=1e9;for(let k=0;k<32;k++){const a=k/32*Math.PI*2,x=Math.cos(a)*71,z=Math.sin(a)*71,d=Math.hypot(x-tx,z-tz),s=Math.abs(d-55)+(Math.hypot(x-me.x,z-me.z)<25?100:0);if(s<bs){bs=s;best=[x,z,Math.atan2(-(tz-z),tx-x)]}}return best}
 // drive straight to a place, sliding along walls
@@ -14839,6 +14839,71 @@ function cnStep(dt){if(!CN.peds.length||!(dt>0))return;const p=CT.p,v=CT.veh,rac
 {const CB=ctBuild;ctBuild=function(){CB();try{cnBuild(CT.S)}catch(e){console.error(e)}}}
 {const CS=ctStep;ctStep=function(dt){CS(dt);if(!CR.rep)cnStep(dt)}}
 CT.fn3={cnAttack,cnSwitch,cnTake,cnScare,cnHit,cnWant};
+// ---- v104: the police station, the fire station, the hospital; fires and the fire truck; stealing the police car, the ambulance, the fire truck; a tram that nothing passes through ----
+const CNST={pol:[90,40],fire:[60,68],hosp:[-22,-100]},CNEN={pol:'طوموبيل البوليس',amb:'الإسعاف',fire:'طوموبيل الإطفاء'};
+Object.assign(CMAP,{polst:CNST.pol,firest:CNST.fire,hosp:CNST.hosp});try{CPLACES.push(['polst','🚓 الكوميسارية'],['firest','🚒 الإطفائية'],['hosp','🏥 السبيطار'])}catch(e){}
+Object.assign(CN,{fires:[],ftr:null,fireT:150,spr:null,st:{}});
+// the stations, each with its car parked in front
+function cnStations(S){for(const [k,n,col,band,w,d] of [['pol','🚓 الكوميسارية','#f4f4f0','#1a3a8a',14,10],['fire','🚒 الإطفائية','#e8e0d0','#c8282c',14,11],['hosp','🏥 السبيطار','#f8f8f4','#2a9a5a',16,10]]){
+ const [x,z]=CNST[k],g=ctBld(S,x,z,w,d,k==='hosp'?8:6,col,{band,dw:k==='fire'?5:2.2,dh:k==='fire'?4:2.8});ctSign(g,n,band,0,(k==='hosp'?8:6)+1,d/2+0.2,6);
+ const f=g.userData.front,a=g.rotation.y,px=f[0]+Math.cos(a)*5,pz=f[1]-Math.sin(a)*5,kind=k==='hosp'?'amb':k,O=cnVan(kind);O.g.remove(O.drvP.g);O.drvP=null;O.x=px;O.z=pz;O.h=a+Math.PI/2;O.g.position.set(px,0,pz);O.g.rotation.y=O.h;O.lt.forEach(l=>l.visible=false);
+ const c=cnEmgCar(O,kind);c.parked=[px,pz,O.h];CN.st[kind]=[f[0],f[1]]}}
+function cnEmgCar(O,kind){if(O.drvP){O.g.remove(O.drvP.g);O.drvP=null}if(O.md){CT.S.remove(O.md.g);O.md=null}const L=kind==='pol'?'sedan':'van';
+ const c={g:O.g,inner:O.inner,lt:O.lt,emg:kind,def:{name:CNEN[kind],look:L,top:kind==='pol'?13000:10000},seat:cnSeat(L),x:O.x,z:O.z,h:O.h,a:0,r:71,sp:0,state:'free',stop:0,honk:0,ft:0,scared:0,k:200+(++CN.id)};CN.cars.push(c);return c}
+// take a police car, an ambulance, a fire truck that has stopped
+function cnStealEmg(O,kind){if(CT.veh)return;if(kind==='pol'){CN.pol.splice(CN.pol.indexOf(O),1);for(const e of O.cops){if(e.inCar){CT.S.remove(e.P.g);CN.peds.splice(CN.peds.indexOf(e),1)}else{e.cop=null;e.mode='flee';e.t=6;e.per='flee'}}}
+ if(kind==='amb'&&CN.amb===O)CN.amb=null;if(kind==='fire'&&CN.ftr===O)CN.ftr=null;const c=cnEmgCar(O,kind);c.mine=1;cnWant(kind==='pol'?3:2,'🚨 سرقتي '+CNEN[kind]+'!');cnTake(c)}
+// ---- fire ----
+function cnFireAt(x,z,y,big,car){if(CN.fires.some(f=>Math.hypot(f.x-x,f.z-z)<(big?7:3)))return null;const S=CT.S,g=GR(S,x,y||0,z),fl=[],n=big?9:5,sp=big?2.6:0.9;
+ for(let i=0;i<n;i++){const a=i/n*Math.PI*2,r=i?sp*(0.4+Math.random()*0.6):0,m=mesh('cone',i%2?'#ffb020':'#ff5a10',Math.cos(a)*r,0,Math.sin(a)*r,0.5,1.4,0.5,g,GLOW(i%2?'#ffa020':'#ff4a00'));m.userData.s=(big?1.6:1)*(0.7+Math.random()*0.6);m.userData.ph=Math.random()*6;fl.push(m)}
+ const f={g,x,z,y:y||0,big,hp:big?9:5,t:0,fl,car,pf:0};CN.fires.push(f);if(car){car.burn=f;if(!car.burnt){car.burnt=1;car.g.traverse(m=>{if(m.isMesh&&m.material&&m.material.color&&!m.material.emissive?.getHex()){m.material=m.material.clone();m.material.color.lerp(new F3.T.Color('#1a1614'),0.6)}})}}
+ sfx('fire');cnScare(x,z,14);return f}
+function cnFireOut(f){CT.S.remove(f.g);CN.fires.splice(CN.fires.indexOf(f),1);if(f.car)f.car.burn=null;try{ctPuff({x:f.x,y:f.y+1,z:f.z,big:1})}catch(e){}}
+// the water: drops flying from the hose to the fire
+function cnSpray(x,y,z,tx,ty,tz){if(!CN.spr){CN.spr=[];for(let i=0;i<16;i++){const m=new F3.T.Mesh(geo('sph'),mat('#8ad8ff'));m.scale.setScalar(0.16);CT.S.add(m);CN.spr.push(m)}}CN.sprOn=1;
+ CN.spr.forEach((m,i)=>{const u=(i/16+CT.t*1.8)%1;m.visible=true;m.position.set(x+(tx-x)*u,y+(ty-y)*u+Math.sin(u*Math.PI)*3,z+(tz-z)*u)});if(Math.random()<0.1)sfx('drip')}
+function cnFtrStep(dt){let A=CN.ftr;const me=CT.vp(),todo=CN.fires.filter(f=>!f.car||f.car.state!=='player');
+ if(!A){if(!todo.length)return;const f=todo[0],s=CN.st.fire||cnFrom(f.x,f.z);A=CN.ftr=Object.assign(cnVan('fire'),{x:s[0],z:s[1],h:Math.atan2(-(f.z-s[1]),f.x-s[0]),st:'go',f});A.g.position.set(A.x,0,A.z);ctMsg('🚒 الإطفاء جايين',1500)}
+ if(A.st==='go'){if(!CN.fires.includes(A.f)){const nx=todo.sort((a,b)=>Math.hypot(a.x-A.x,a.z-A.z)-Math.hypot(b.x-A.x,b.z-A.z))[0];if(nx)A.f=nx;else{A.st='leave';return}}const d=cnGo(A,A.f.x,A.f.z,dt,15,A.f.big?9:6);if(d<(A.f.big?11:8)&&A.sp<1)A.st='spray'}
+ else if(A.st==='spray'){A.t+=dt;A.lt[0].visible=Math.floor(A.t*4)%2===0;A.lt[1].visible=!A.lt[0].visible;const f=A.f;if(!CN.fires.includes(f)){A.st='go';return}cnSpray(A.x,2.3,A.z,f.x,f.y+0.8,f.z);f.hp-=dt*1.2;if(f.hp<=0){cnFireOut(f);A.st='go'}}
+ else{const g=CN.st.fire||[0,0];cnGo(A,g[0],g[1],dt,15,1);if(Math.hypot(A.x-g[0],A.z-g[1])<5||Math.hypot(A.x-me.x,A.z-me.z)>140){CT.S.remove(A.g);CN.ftr=null}}}
+function cnFireStep(dt){const me=CT.vp(),v=CT.veh;CN.sprOn=0;
+ // a fire now and then in a house of the town
+ CN.fireT-=dt;if(CN.fireT<=0&&!CR.on){CN.fireT=150+Math.random()*120;const L=CT.col.filter(c=>c.w*c.d>40&&c.w*c.d<500);for(let n=0;n<20;n++){const c=L[Math.floor(Math.random()*L.length)];if(!c)break;const d=Math.hypot(c.x-me.x,c.z-me.z);if(d>25&&d<90){if(cnFireAt(c.x,c.z,Math.max(3,(c.h||5)-0.4),true))ctMsg('🔥 كاين حريق فالمدينة!',2200);break}}}
+ for(const f of CN.fires.slice()){f.t+=dt;f.fl.forEach(m=>{const s=m.userData.s*(0.75+0.3*Math.sin(CT.t*11+m.userData.ph))*Math.min(1,0.35+f.hp/(f.big?9:5));m.scale.set(0.5*s,1.4*s,0.5*s)});
+  if(f.car){f.x=f.car.x;f.z=f.car.z;f.g.position.set(f.x,0.6,f.z)}f.pf-=dt;if(f.pf<=0){f.pf=0.5;try{ctPuff({x:f.x,y:f.y+2.5,z:f.z})}catch(e){}}
+  if(!v&&Math.hypot(me.x-f.x,me.z-f.z)<(f.big?0:1.6)&&me.y<f.y+1){const dx=me.x-f.x,dz=me.z-f.z,d=Math.hypot(dx,dz)||1;me.x=f.x+dx/d*1.7;me.z=f.z+dz/d*1.7;ctMsg('🔥 سخونة!',800)}
+  if(f.t>150)cnFireOut(f)}
+ // Hammadi in a fire truck: stop near a fire and the hose works
+ if(v&&v.cn&&v.cn.emg==='fire'&&Math.abs(me.sp||0)<4){let b=null,bd=14;for(const f of CN.fires){const d=Math.hypot(f.x-me.x,f.z-me.z);if(d<bd&&f.car!==v.cn){bd=d;b=f}}
+  if(b){cnSpray(me.x,2.3,me.z,b.x,b.y+0.8,b.z);b.hp-=dt*1.6;if(b.hp<=0){cnFireOut(b);cashAdd(250);setText('ctCash','💰 '+cashGet());sfx('coin');ctMsg('🚒 طفيتي النار! +250 درهم',2000)}}}
+ // the lights of a stolen emergency car turn while Hammadi drives it
+ if(v&&v.cn&&v.cn.lt){v.cn.lt[0].visible=Math.floor(CT.t*4)%2===0;v.cn.lt[1].visible=!v.cn.lt[0].visible}
+ cnFtrStep(dt);if(!CN.sprOn&&CN.spr)CN.spr.forEach(m=>m.visible=false)}
+// the tram: it stops for whatever stands on its rails, and pushes aside what stands at its side
+function cnTramStep(dt){const T=F3.T,v=CT.veh,me=CT.vp(),tmp=new T.Vector3();
+ const obs=[];if(!v||v.k==='car'||v.k==='bike'||v.k==='ride')obs.push({o:me,r:v?(v.k==='car'?1.2:0.7):0.45,me:1});for(const e of CN.peds)if(!e.inCar)obs.push({o:e,r:0.4,soft:e.mode==='ko'||e.mode==='dead'});
+ for(const c of CN.cars)if(c.state!=='player'&&c.g.visible)obs.push({o:c,r:1.2,car:1});for(const o of CN.pol.concat(CN.amb?[CN.amb]:[],CN.ftr?[CN.ftr]:[]))obs.push({o,r:1.2,car:1});
+ for(const m of CT.trams){const md=[-Math.sin(m.a),Math.cos(m.a)],cars=m.g.children.filter(ch=>ch.isGroup||ch.type==='Group').map(ch=>{ch.getWorldPosition(tmp);return[tmp.x,tmp.z]});if(!cars.length)continue;
+  let fx=0,fz=0,best=-1e9;for(const [x,z] of cars){const s=x*md[0]+z*md[1];if(s>best){best=s;fx=x+md[0]*3.7;fz=z+md[1]*3.7}}
+  let block=false;for(const q of obs){const dx=q.o.x-fx,dz=q.o.z-fz,ah=dx*md[0]+dz*md[1],lat=Math.abs(dx*md[1]-dz*md[0]);if(ah>-0.5&&ah<6&&lat<1.4+q.r&&!q.soft&&!q.car)block=true}
+  if(block){m.a-=m.sp*dt;m.g.position.set(Math.cos(m.a)*m.r,0,Math.sin(m.a)*m.r);m.g.rotation.y=-m.a-Math.PI/2+Math.PI;m.ding=(m.ding||0)-dt;if(m.ding<=0){m.ding=3;if(Math.hypot(fx-me.x,fz-me.z)<30)sfx('ding')}
+   m.g.updateMatrixWorld(true);cars.length=0;for(const ch of m.g.children){if(ch.isGroup||ch.type==='Group'){ch.getWorldPosition(tmp);cars.push([tmp.x,tmp.z])}}}
+  // nobody stands inside a tram car
+  const ax=[Math.cos(m.g.rotation.y),-Math.sin(m.g.rotation.y)];for(const [x,z] of cars)for(const q of obs){const dx=q.o.x-x,dz=q.o.z-z,lx=dx*ax[0]+dz*ax[1],lz=dx*ax[1]*-1+dz*ax[0];const W=1.4+q.r;
+   if(Math.abs(lx)<3.7+q.r&&Math.abs(lz)<W){const push=(W-Math.abs(lz))*Math.sign(lz||1);q.o.x+=-ax[1]*push;q.o.z+=ax[0]*push;if(q.me&&v&&Math.abs(me.sp||0)>3){sfx('crash');CT.shk=0.3;me.sp*=-0.3}if(q.car&&q.o.g)q.o.g.position.set(q.o.x,0,q.o.z)}}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);Object.assign(CN,{fires:[],ftr:null,spr:null,st:{}});cnStations(S)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnFireStep(dt);if(!CR.on)cnTramStep(dt)}}
+// explosions set cars on fire, and the wall they hit
+{const BM=cnBoom;cnBoom=function(x,y,z,R,dmg){BM(x,y,z,R,dmg);for(const c of CN.cars)if(c.state!=='player'&&c.g.visible&&!c.burn&&Math.hypot(c.x-x,c.z-z)<R)cnFireAt(c.x,c.z,0.6,false,c);if(ctHit(x,z,1.2))cnFireAt(x,z,Math.max(0,y-0.5),false)}}
+// the button: steal a stopped police car, ambulance or fire truck; a burning car cannot be taken
+{const PR=ctPrompt;ctPrompt=function(){PR();if(CT.veh||CT.panel||CF.on||CR.on||(CK&&CK.on))return;const p=CT.p,b=$('ctAct');let best=null,bd=3.8,kind=null;
+ for(const [L,k] of [[CN.pol,'pol'],[CN.amb?[CN.amb]:[],'amb'],[CN.ftr?[CN.ftr]:[],'fire']])for(const O of L){if(Math.abs(O.sp)>1)continue;const d=Math.hypot(O.x-p.x,O.z-p.z);if(d<bd){bd=d;best=O;kind=k}}
+ if(best){const O=best,k=kind,t='🚨 سرق '+CNEN[k];CT.near={x:O.x,z:O.z,t,f:()=>cnStealEmg(O,k)};if(b.textContent!==t)b.textContent=t;b.hidden=false;return}
+ if(CT.near&&CT.near.f&&CN.cars.some(c=>c.burn&&Math.hypot(c.x-p.x,c.z-p.z)<3.6&&CT.near.x===c.x)){const t='🔥 كتشعل';CT.near={x:p.x,z:p.z,t,f:()=>sfx('bonk')};b.textContent=t}}}
+{const TG=ctTags;ctTags=function(){TG();const box=$('ctTags');if(!box)return;const r=box.getBoundingClientRect(),me=CT.vp();for(const f of CN.fires){if(Math.hypot(f.x-me.x,f.z-me.z)>120)continue;const q=new F3.T.Vector3(f.x,f.y+(f.big?4:2.6),f.z).project(CT.cam);if(q.z>1||Math.abs(q.x)>1.1||Math.abs(q.y)>1.1)continue;
+ const key='fi'+CN.fires.indexOf(f);let el=CT.tagEl[key];if(!el){el=document.createElement('div');el.className='emo';el.style.fontSize='26px';CT.tagEl[key]=el;box.appendChild(el)}el.textContent='🔥';el.style.left=((q.x+1)/2*r.width)+'px';el.style.top=((1-q.y)/2*r.height)+'px';el.style.display=''}}}
+CT.fn4={cnFireAt,cnStealEmg,cnTramStep};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
