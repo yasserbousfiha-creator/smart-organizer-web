@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=119;
+const GAME_VERSION=120;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13637,8 +13637,8 @@ function ctColFit(g){const T=F3.T,ry=g.rotation.y;g.rotation.y=0;g.updateMatrixW
 function ctColH(){const T=F3.T,rc=new T.Raycaster(),dn=new T.Vector3(0,-1,0),ms=[];CT.S.updateMatrixWorld(true);CT.S.traverse(o=>{if(o.isMesh&&o!==CT.sky&&o!==CT.sea)ms.push(o)});rc.far=200;
  for(const c of CT.col){if(c.h)continue;let h=0;for(const [a,b] of [[0,0],[0.3,0.3],[-0.3,-0.3],[0.3,-0.3],[-0.3,0.3]]){const L=[a*c.w,b*c.d],x=c.x+(c.cs==null?L[0]:L[0]*c.cs+L[1]*c.sn),z=c.z+(c.cs==null?L[1]:-L[0]*c.sn+L[1]*c.cs);rc.set(new T.Vector3(x,200,z),dn);const q=rc.intersectObjects(ms,false)[0];if(q)h=Math.max(h,q.point.y)}c.h=Math.max(1.5,h+0.5)}CT.colH=1}
 function ctLoc(c,x,z){const dx=x-c.x,dz=z-c.z;return c.cs==null?[dx,dz]:[dx*c.cs-dz*c.sn,dx*c.sn+dz*c.cs]}
-function ctHit(x,z,r,y){for(const c of CT.col){if(y!=null&&c.h&&y>c.h)continue;const L=ctLoc(c,x,z),dx=Math.max(Math.abs(L[0])-c.w/2,0),dz=Math.max(Math.abs(L[1])-c.d/2,0);if(dx*dx+dz*dz<r*r)return c}return null}
-function ctPush(p,r){for(let n=0;n<3;n++){const c=ctHit(p.x,p.z,r);if(!c)return n>0;const L=ctLoc(c,p.x,p.z),ex=(c.w/2+r)-Math.abs(L[0]),ez=(c.d/2+r)-Math.abs(L[1]);let lx=0,lz=0;if(ex<ez)lx=Math.sign(L[0]||1)*(ex+0.001);else lz=Math.sign(L[1]||1)*(ez+0.001);
+function ctHit(x,z,r,y){for(const c of CT.col){if(y!=null&&c.h&&y>c.h-0.6)continue;const L=ctLoc(c,x,z),dx=Math.max(Math.abs(L[0])-c.w/2,0),dz=Math.max(Math.abs(L[1])-c.d/2,0);if(dx*dx+dz*dz<r*r)return c}return null}
+function ctPush(p,r){for(let n=0;n<3;n++){const c=ctHit(p.x,p.z,r,p.y>0.5?p.y:undefined);if(!c)return n>0;const L=ctLoc(c,p.x,p.z),ex=(c.w/2+r)-Math.abs(L[0]),ez=(c.d/2+r)-Math.abs(L[1]);let lx=0,lz=0;if(ex<ez)lx=Math.sign(L[0]||1)*(ex+0.001);else lz=Math.sign(L[1]||1)*(ez+0.001);
  if(c.cs==null){p.x+=lx;p.z+=lz}else{p.x+=lx*c.cs+lz*c.sn;p.z+=-lx*c.sn+lz*c.cs}}return true}
 // a building: a box with its band, door and windows; the door looks at the plaza
 function ctBld(S,x,z,w,d,h,col,o){o=o||{};const g=GR(S,x,0,z);g.rotation.y=o.ry!=null?o.ry:Math.atan2(-x,-z);B(g,col,w,h,d,0,0,0);B(g,o.band||'#1f7a5a',w+0.1,0.4,d+0.1,0,h-0.4,0);B(g,mix(col,'#000000',0.1),w+0.2,0.25,d+0.2,0,h,0);
@@ -15220,6 +15220,23 @@ function cnFairStep(dt){if(CN.whl)CN.whl.rotation.z+=dt*0.16;if(CN.cabs)for(cons
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnFairBuild(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnFairStep(dt)}}
 try{CMAP.fair=[CNFW[0]-8,CNFW[1]];CPLACES.push(['fair','🎡 لونا بارك'])}catch(e){}
+// ---- v120: the towers: the lift to the roof, the jump, the parachute (from a roof or from a helicopter) ----
+CN.towers=[];CN.chute=0;
+function cnTowerBuild(S){CN.towers=[];for(const [x,z,h,col] of [[100,-36,45,'#9ab8d0'],[100,-56,60,'#c8d4e0'],[-100,50,38,'#d0c4b0']]){const g=ctBld(S,x,z,10,10,h,col,{band:'#2a3a5a',dw:2.4});const c=CT.col[CT.col.length-1];
+  B(g,'#4a4a52',10.2,0.3,10.2,0,h,0);for(const s of [-1,1])B(g,'#5a5a64',10.3,1,0.2,0,h,s*5);for(const s of [-1,1])B(g,'#5a5a64',0.2,1,10.3,s*5,h,0);B(g,'#3a3a44',2,2.4,2,-3,h,-3);const T={x,z,h,c,g};CN.towers.push(T);
+  const f=g.userData.front;ctPoint(f[0],f[1],2.6,'🛗 طلع للسطح',()=>{ctFadeDo(()=>{CT.p.x=x;CT.p.z=z;CT.p.y=h+0.3;CT.p.vy=0;ctMsg('🏙 '+h+' متر! نقز و⤴ باش تحل المظلة 🪂',2600)})});ctPoint(x-3,z-1,2.2,'🛗 هبط',()=>ctFadeDo(()=>{CT.p.x=f[0];CT.p.z=f[1];CT.p.y=0}),{y:h+0.3})}}
+{const G0=ctGround;ctGround=function(x,z){for(const T of CN.towers){const L=ctLoc(T.c,x,z);if(Math.abs(L[0])<5&&Math.abs(L[1])<5)return T.h+0.3}return G0(x,z)}}
+function cnChuteMesh(){if(CN.chM)return CN.chM;const g=GR(CT.S);const d=new F3.T.Mesh(new F3.T.SphereGeometry(2.2,14,6,0,Math.PI*2,0,Math.PI/2),mat('#e8602a'));d.scale.y=0.55;d.position.y=3.4;g.add(d);for(const [a,b] of [[-1.6,-1.6],[1.6,-1.6],[-1.6,1.6],[1.6,1.6]]){const l=B(g,'#f4f4f0',0.03,2.2,0.03,a*0.7,1.6,b*0.7);l.rotation.set(b*0.25,0,-a*0.25)}CN.chM=g;return g}
+function cnChuteStep(dt){const p=CT.p,v=CT.veh,g=ctGround(p.x,p.z),air=!v&&p.y>g+0.3;if(CN.chute&&(!air||v)){CN.chute=0;sfx('thud')}
+ if(CN.chute){p.vy=Math.max(p.vy,-2.6);}const m=CN.chute?cnChuteMesh():CN.chM;if(m){m.visible=!!CN.chute;if(CN.chute){m.position.set(p.x,p.y,p.z);m.rotation.y=p.h}}
+ if(air&&p.vy<-5&&!CN.chute&&!CN.fair&&!CN.tip){CN.tip=1;ctMsg('🪂 ضغط ⤴ باش تحل المظلة!',1500)}if(!air)CN.tip=0;
+ // a helicopter left in the air comes down by itself
+ for(const c of CN.helis)if(c.st==='fall'){c.y-=dt*12;c.h+=dt*2;if(c.y<=0){c.y=0;c.st='free';c.ft=0;try{ctPuff({x:c.x,y:1,z:c.z,big:1})}catch(e){}sfx('crash')}}}
+{const J0=ctJump;ctJump=function(){const p=CT.p;if(!CT.veh&&!CT.panel&&p.y>ctGround(p.x,p.z)+1.2&&p.vy<0&&!CN.chute){CN.chute=1;sfx('whoosh');return}J0()}}
+{const EX=ctExitVeh;ctExitVeh=function(){const v=CT.veh;if(v&&v.k==='heli'&&CT.hp.y>6){const c=v.hc,q=CT.hp;c.st='fall';if(c.me){c.g.remove(c.me.g);c.me=null}CT.veh=null;CT.p.x=q.x+2;CT.p.z=q.z;CT.p.y=q.y-1;CT.p.vy=0;CT.hero.g.visible=true;cnAirUI();ctMsg('🪂 نقزتي! ضغط ⤴ باش تحل المظلة',1800);sfx('whoosh');return}EX()}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnTowerBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnChuteStep(dt)}}
+try{CMAP.tower=[92,-46];CPLACES.push(['tower','🏙 البراج'])}catch(e){}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
