@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=165;
+const GAME_VERSION=166;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13613,9 +13613,14 @@ function ctEl(){let w=$('cityW');if(w)return w;w=document.createElement('div');w
  J.addEventListener('pointerdown',e=>{if(typeof dr!=='undefined'&&dr&&dr.id===e.pointerId)dr=null;jid=e.pointerId;J.setPointerCapture(jid);jm(e);e.stopPropagation()});J.addEventListener('pointermove',e=>{if(e.pointerId===jid)jm(e)});
  const je=()=>{jid=null;CT.joy={x:0,y:0};K2.style.left='40px';K2.style.top='40px'};J.addEventListener('pointerup',je);J.addEventListener('pointercancel',je);
  // drag on the world turns the camera
- let dr=null;w.addEventListener('pointerdown',e=>{if(e.target!==F3.cv&&e.target.id!=='ctTags')return;dr={x:e.clientX,y:e.clientY,id:e.pointerId}});
+ let dr=null;w.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;if(e.target!==F3.cv&&e.target.id!=='ctTags')return;dr={x:e.clientX,y:e.clientY,id:e.pointerId}});
  w.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id||e.pointerId===jid||(e.buttons===0&&e.pointerType==='mouse')){if(dr&&e.pointerId===jid)dr=null;return}CT.yaw-=(e.clientX-dr.x)*0.008;CT.pitch=Math.max(-0.75,Math.min(1.2,CT.pitch+(e.clientY-dr.y)*0.005));CT.camHold=3;dr.x=e.clientX;dr.y=e.clientY});
  w.addEventListener('pointerup',e=>{if(!dr||e.pointerId===dr.id)dr=null});w.addEventListener('pointercancel',()=>dr=null);w.addEventListener('lostpointercapture',e=>{if(dr&&e.pointerId===dr.id)dr=null});window.addEventListener('pointerup',e=>{if(dr&&e.pointerId===dr.id)dr=null},true);window.addEventListener('blur',()=>{dr=null;je()});w.addEventListener('wheel',e=>{CT.zoom=Math.max(0.6,Math.min(2.2,(CT.zoom||1)*(e.deltaY>0?1.1:0.9)))},{passive:true});
+ // touch: a finger that lands anywhere but a control turns the camera, while the stick keeps walking
+ {let tc=null;const tOk=el=>!(el&&el.closest&&el.closest('button,input,textarea,select,a,label,#ctJoy,#ctPanel,#ctFish,.ctb,[role=button]'));
+  w.addEventListener('touchstart',e=>{for(const q of e.changedTouches){if(tc)break;if(!tOk(q.target))continue;const jr=J.getBoundingClientRect();if(q.clientX>=jr.left&&q.clientX<=jr.right&&q.clientY>=jr.top&&q.clientY<=jr.bottom)continue;tc={id:q.identifier,x:q.clientX,y:q.clientY}}},{passive:true});
+  w.addEventListener('touchmove',e=>{if(!tc)return;let q=null;for(const u of e.touches)if(u.identifier===tc.id){q=u;break}if(!q){tc=null;return}for(const u of e.changedTouches)if(u.identifier===tc.id){CT.yaw-=(q.clientX-tc.x)*0.008;CT.pitch=Math.max(-0.75,Math.min(1.2,CT.pitch+(q.clientY-tc.y)*0.005));CT.camHold=3;tc.x=q.clientX;tc.y=q.clientY;if(e.cancelable)e.preventDefault();break}},{passive:false});
+  const tEnd=e=>{if(!tc)return;let still=0;for(const u of e.touches)if(u.identifier===tc.id)still=1;if(!still)tc=null};w.addEventListener('touchend',tEnd);w.addEventListener('touchcancel',tEnd);window.addEventListener('blur',()=>tc=null)}
  // the keys belong to the city while it is open
  const kd=e=>{if(!CT.on)return;const tg=e.target&&e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA')return;e.stopPropagation();const k=e.code;CT.keys[k]=e.type==='keydown';
   if(e.type==='keydown'){if(k==='KeyE'||k==='Enter'){ctDo();e.preventDefault()}if(k==='Space'){ctJump();e.preventDefault()}if(k==='KeyF'&&CT.veh&&CT.veh.k==='boat')ctFishTap();if(k==='Escape'){if(!$('ctPanel').hidden)ctPanel(null);else if(CT.veh)ctExitVeh()}if(k==='KeyC'){CT.far=!CT.far}
