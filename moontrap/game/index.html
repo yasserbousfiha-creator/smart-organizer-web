@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=130;
+const GAME_VERSION=131;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15525,6 +15525,54 @@ function cnFairBuild(S){const T=F3.T,[wx,wz]=CNFW,[cx,cz]=CNCR,X0=-310,X1=-248,Z
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnDistPeds()}}
 try{CMAP.quarter=[CND.cx+10,CND.az+12];CPLACES.push(['quarter','🏙 الحي الجديد'])}catch(e){}
 CT.fn12={D:CND};
+// ---- v131: Hammadi's phone: call the police, the ambulance, the fire brigade; talk to Rachid (he comes and walks with you) and send messages to real friends ----
+Object.assign(CN,{help:[],fr:null,sms:(()=>{try{return JSON.parse(wget('moontrap.sms','[]'))}catch(e){return[]}})()});
+const cnSmsSave=()=>wset('moontrap.sms',JSON.stringify(CN.sms.slice(-30)));
+function cnCall(kind){ctPanel(null);sfx('ding');const me=CT.vp();
+ if(kind==='pol'&&CN.want>0){ctMsg('😅 عيّطتي على البوليس وانت مطلوب؟ جاو يقلبو عليك!',2400);cnWant(1,'🚨 البوليس عرفو فين كاين');return}
+ if(CN.help.some(h=>h.kind===kind)){ctMsg('📞 راه جايين فالطريق...',1400);return}
+ let tx=me.x,tz=me.z,f=null;if(kind==='fire'){let bd=160;for(const q of CN.fires){const d=Math.hypot(q.x-me.x,q.z-me.z);if(d<bd){bd=d;f=q}}if(!f){ctMsg('🚒 الإطفاء: ما كاين حتى حريق قريب منك 👍',2000);return}tx=f.x;tz=f.z;f.job=1}
+ if(kind==='amb'&&CN.hp>=100){ctMsg('🚑 الإسعاف: صحتك مزيانة، الله يحفظك',1800);return}
+ const s=cnFrom(tx,tz),A=Object.assign(cnVan(kind),{x:s[0],z:s[1],h:s[2],st:'go',kind,f,t:0,wt:0});A.g.position.set(A.x,0,A.z);CN.help.push(A);
+ ctMsg({pol:'🚓 البوليس: جايين دابا!',amb:'🚑 الإسعاف: جايين، تسنّا شوية',fire:'🚒 الإطفاء: خارجين للحريق!'}[kind],2000)}
+function cnHelpStep(dt){const me=CT.vp();for(const A of CN.help.slice()){
+ if(A.st==='go'){const tx=A.f?A.f.x:me.x,tz=A.f?A.f.z:me.z;if(A.f&&!CN.fires.includes(A.f)){A.st='leave';continue}const d=cnGo(A,tx,tz,dt,20,A.f?9:5);A.wt+=dt;
+   if((d<(A.f?11:7)&&A.sp<1.5)||A.wt>60){A.st='work';A.w=0;sfx('honk');
+    if(A.kind==='pol'){let n=0;for(const e of CN.peds)if((e.thief||e.gang)&&e.mode!=='dead'&&e.mode!=='ko'&&Math.hypot(e.x-me.x,e.z-me.z)<30){cnKnock(e,(e.x-A.x)*0.3,(e.z-A.z)*0.3,4);e.mode='ko';n++}ctMsg(n?'🚓 البوليس شدّو '+n+' ديال الشفارة!':'🚓 البوليس: كلشي مزيان هنا 👮',2200)}
+    if(A.kind==='amb'){A.md=f3Person(CT.S,{man:1,cl:'#f4f4f0',cl2:'#c8282c',cap:'#f4f4f0'});A.md.g.position.set(A.x+Math.sin(A.h)*2,0,A.z+Math.cos(A.h)*2)}}}
+ else if(A.st==='work'){A.w+=dt;A.t+=dt;A.lt[0].visible=Math.floor(A.t*4)%2===0;A.lt[1].visible=!A.lt[0].visible;
+   if(A.kind==='amb'){const m=A.md.g.position;m.x+=(me.x+0.9-m.x)*Math.min(1,dt*2);m.z+=(me.z-m.z)*Math.min(1,dt*2);A.md.g.rotation.y=Math.atan2(-(me.z-m.z),me.x-m.x);
+    if(A.w>2.5){CN.hp=100;const c=Math.min(50,cashGet());wset('moontrap.cash',String(cashGet()-c));setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('🚑 داواوك! الصحة كاملة ❤️ ('+c+' درهم)',2200);CT.S.remove(A.md.g);A.md=null;A.st='leave'}}
+   else if(A.kind==='fire'){const f=A.f;if(!f||!CN.fires.includes(f)){A.st='leave';sfx('win');ctMsg('🚒 الإطفاء طفاو النار! شكرا على التيليفون',2200);cashAdd(40);setText('ctCash','💰 '+cashGet());continue}cnSpray(A.x,2.3,A.z,f.x,f.y+0.8,f.z);f.hp-=dt*1.4;if(f.hp<=0)cnFireOut(f)}
+   else if(A.w>4)A.st='leave'}
+ else{if(!A.go)A.go=cnFrom(A.x+(A.x-me.x),A.z+(A.z-me.z));cnGo(A,A.go[0],A.go[1],dt,18,1);if(Math.hypot(A.x-me.x,A.z-me.z)>110||Math.hypot(A.x-A.go[0],A.z-A.go[1])<4){CT.S.remove(A.g);if(A.md)CT.S.remove(A.md.g);CN.help.splice(CN.help.indexOf(A),1)}}}}
+// Rachid, the friend on the phone
+const CNFRT=[['السلام آ رشيد! كي داير؟','وعليكم السلام آ خويا! لاباس الحمد لله، وانت؟'],['فين نتا؟','غير هنا فالحومة كنتمشى 😎'],['شنو كتدير اليوم؟','والو، كنتسنا شي واحد يعيّط ليا نخرجو'],['عندك شي فلوس سلف؟','هههه حتى أنا كنقلّب على اللي يسلّفني 😂'],['شفتي الماتش؟','آه! الرجاء لعبو مزيان، ولكن الحكم... 🙄'],['حكي ليا شي نكتة','واحد مشا للطبيب قالو: كلشي كيضرني... قالو: صافي حيد يدّك من فوقو 😂']];
+function cnFrMake(){const me=CT.vp(),P=f3Person(CT.S,{man:1,cl:'#2a8a5a',cl2:'#1a1a2a',skin:CNS[3]});const a=Math.random()*6;CN.fr={P,x:me.x+Math.cos(a)*14,z:me.z+Math.sin(a)*14,h:0,ph:0,say:6};P.g.position.set(CN.fr.x,0,CN.fr.z);
+ ctMsg('🧑 رشيد: ها أنا جاي!',1800)}
+function cnFrStep(dt){const F=CN.fr;if(!F)return;const p=CT.p,v=CT.veh;F.P.g.visible=!v;if(v){F.x=p.x;F.z=p.z;return}
+ const dx=p.x-F.x,dz=p.z-F.z,d=Math.hypot(dx,dz);if(d>60){F.x=p.x-dx/d*6;F.z=p.z-dz/d*6}
+ if(d>2.6){const sp=Math.min(d>8?7:3.5,d*1.5),nx=F.x+dx/d*sp*dt,nz=F.z+dz/d*sp*dt;if(!ctHit(nx,nz,0.4)){F.x=nx;F.z=nz}else{F.x+=dz/d*sp*dt;F.z-=dx/d*sp*dt}F.ph+=dt*sp*2.2;F.h=Math.atan2(-dz,dx)}else F.ph*=0.8;
+ F.P.legs.forEach((l,i)=>l.rotation.z=Math.sin(F.ph+(i?Math.PI:0))*0.6);F.P.arms.forEach((a,i)=>a.rotation.z=-Math.sin(F.ph+(i?Math.PI:0))*0.5);F.P.g.position.set(F.x,ctGround(F.x,F.z),F.z);F.P.g.rotation.y=F.h;
+ F.say-=dt;if(F.say<=0){F.say=25+Math.random()*25;const L=['🧑 رشيد: يالاه نديرو شي دورة فالحي الجديد','🧑 رشيد: جوعت، نمشيو لشي سناك؟','🧑 رشيد: شوف داك الطوموبيل! زوينة بزاف','🧑 رشيد: هاد المدينة ولات كبيرة بزاف 😮'];ctMsg(L[Math.floor(Math.random()*L.length)],2200)}
+ // he gives a hand: a thief or a gang member who comes close gets a punch
+ F.cd=(F.cd||0)-dt;if(F.cd<=0)for(const e of CN.peds){if(!(e.thief||e.gang&&e.gang!==CN.myGang)||e.mode==='dead'||e.mode==='ko'||e.mode==='down')continue;if(Math.hypot(e.x-F.x,e.z-F.z)<2.2){F.cd=1;CN.gHit=1;try{cnHit(e,25,(e.x-F.x)*2,(e.z-F.z)*2,3)}finally{CN.gHit=0}F.P.arms[0].rotation.z=1.6;sfx('punch');break}}}
+function cnFrChat(){const P=ctPanel('<h3>💬 رشيد</h3><div id="frL" style="max-height:170px;overflow:auto;text-align:right"></div><div class="row" id="frQ" style="flex-wrap:wrap"></div>'),L=P.querySelector('#frL'),Q=P.querySelector('#frQ');
+ const add=(who,t)=>{const d=document.createElement('div');d.style.cssText='margin:3px 0;padding:6px 9px;border-radius:12px;max-width:85%;'+(who?'background:#2a6a4a;margin-left:auto':'background:#3a3260;margin-right:auto');d.textContent=t;L.appendChild(d);L.scrollTop=1e4};
+ add(0,'🧑 رشيد: آلو؟ شكون؟ آه نتا! 😄');for(const [q,a] of CNFRT)Q.appendChild(ctBtn(q,()=>{add(1,q);setTimeout(()=>{add(0,'🧑 '+a);sfx('pop')},700)},'sec'));
+ Q.appendChild(ctBtn(CN.fr?'👋 سير فحالك':'🚶 أجي عندي',()=>{if(CN.fr){CT.S.remove(CN.fr.P.g);CN.fr=null;add(0,'🧑 رشيد: واخا، نتلاقاو من بعد 👋')}else{cnFrMake();add(0,'🧑 رشيد: جاي دابا!')}}))}
+// messages to friends who play too
+function cnSmsPanel(){const fr=friends(),P=ctPanel('<h3>✉️ الميساجات</h3><div id="smL" style="max-height:150px;overflow:auto;text-align:right"></div><div class="row" id="smF" style="flex-wrap:wrap"></div><div class="row"><input id="smI" maxlength="80" placeholder="كتب الميساج..." style="flex:1;padding:8px;border-radius:9px;border:1px solid #4a3e6a;background:#150f24;color:#fff;font:16px Tajawal,sans-serif"></div><div class="row" id="smB"></div>');
+ const L=P.querySelector('#smL'),F=P.querySelector('#smF');if(!CN.sms.length)L.innerHTML='<small>ما كاين حتى ميساج</small>';for(const m of CN.sms.slice(-12)){const d=document.createElement('div');d.style.margin='3px 0';d.textContent=(m.me?'➡️ '+m.to+': ':'📩 '+m.n+': ')+m.t;L.appendChild(d)}L.scrollTop=1e4;
+ if(!fr.length){F.innerHTML='<small>زيد صحابك من 🌐 أونلاين باش تصيفط ليهم</small>';return}let sel=fr[0];const bs=[];
+ for(const f of fr){const b=ctBtn(f.name||fmtId(f.id),()=>{sel=f;bs.forEach(x=>x.className='sec sm');b.className='cta sm'},f===sel?'cta':'sec');bs.push(b);F.appendChild(b)}
+ P.querySelector('#smB').appendChild(ctBtn('📨 صيفط',async()=>{const i=$('smI'),t=(i.value||'').trim().slice(0,80);if(!t)return;i.value='';CN.sms.push({me:1,to:sel.name||fmtId(sel.id),t});cnSmsSave();sfx('pop');try{await netSend('mt-u-'+sel.id,'pmsg',{id:myId(),n:myName(),t});ctMsg('📨 وصل',1200)}catch(e){ctMsg('ما قدرتش نصيفط',1400)}cnSmsPanel()}))}
+{const NC=netConnect;netConnect=function(){const p=NC();if(p&&p.then)p.then(()=>{if(NET.me&&!NET.me.c131){NET.me.c131=1;NET.me.on('broadcast',{event:'pmsg'},m=>{const g=m.payload;if(!g||!g.t||g.id===myId())return;CN.sms.push({n:String(g.n||'صاحبك').slice(0,16),t:String(g.t).slice(0,80)});cnSmsSave();sfx('ding');toast('📱 '+String(g.n||'صاحبك').slice(0,16)+': '+String(g.t).slice(0,80),3500);if(CT.on)ctMsg('📱 ميساج جديد!',1600)})}}).catch(()=>{});return p}}
+function cnPhone(){const P=ctPanel('<h3>📱 التيليفون</h3><div id="phG" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"></div>'),G=P.querySelector('#phG');
+ for(const [t,f] of [['🚓 البوليس 19',()=>cnCall('pol')],['🚑 الإسعاف 15',()=>cnCall('amb')],['🚒 الإطفاء 15',()=>cnCall('fire')],['💬 رشيد',()=>cnFrChat()],['✉️ ميساجات',()=>cnSmsPanel()],['🗺 الخريطة',()=>ctMapPanel()]]){const b=ctBtn(t,f,'sec');b.style.cssText='padding:14px 4px;font-size:15px';G.appendChild(b)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on)return;const top=$('ctTop');if(top&&!$('ctPh')){const b=document.createElement('button');b.type='button';b.className='ctb';b.id='ctPh';b.style.position='static';b.textContent='📱';b.addEventListener('click',()=>{sfx('pop');cnPhone()});const ref=$('ctMapB');if(ref&&ref.parentNode===top)top.insertBefore(b,ref);else top.appendChild(b)}
+ if(!CN.peds.length||!(dt>0))return;cnHelpStep(dt);cnFrStep(dt)}}
+CT.fn13={CN,fire:cnFireAt,call:cnCall,help:()=>CN.help,fr:()=>CN.fr,phone:cnPhone,frMake:cnFrMake};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
