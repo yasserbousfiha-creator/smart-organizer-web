@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=146;
+const GAME_VERSION=147;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15845,6 +15845,38 @@ function cnHomeSign(i){const b=CN.homes[i];if(!b)return;if(b.sg&&b.sg.parent)b.s
 {const W0=cnWasted;cnWasted=function(why){W0(why);const s=wget('moontrap.homeSp',''),b=s!==''&&CN.homes&&CN.homes[+s];if(!b||!cnHomes().includes(+s))return;setTimeout(()=>{const f=b.g.userData.front;CT.p.x=f[0];CT.p.z=f[1];CT.p.y=0;ctMsg('🏠 فقتي فدارك',2000)},1700)}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnHomeBuild(S)}catch(e){console.error(e)}}}
 CT.fn28={homes:()=>CN.homes.map(b=>[b.x,b.z]),panel:cnHomePanel};
+// ---- v147: inside your home: a room you decorate: sofa, carpet, TV, bed, table, plants, lamp, fridge, and the colour of the walls ----
+const CNRM={x:-200,y:140,z:-140,w:14,d:11};
+const CNDECO=[['sofa','🛋 الفوطوي',400],['carpet','🟥 الزربية',250],['tv','📺 التلفزة',600],['bed','🛏 الناموسية',500],['table','🍽 الطبلة والكراسي',300],['plant','🪴 النبات',80],['lamp','💡 الضو',120],['fridge','🧊 الفريگو',450],['frame','🖼 الصورة',100]];
+function cnDecoGet(){try{return Object.assign({it:[],wall:'#f0e6d0'},JSON.parse(wget('moontrap.deco','{}')))}catch(e){return{it:[],wall:'#f0e6d0'}}}
+function cnRoomDraw(){const S=CT.S,{x,y,z,w,d}=CNRM;if(CN.room)S.remove(CN.room);const g=GR(S,x,y,z);CN.room=g;const D=cnDecoGet(),wc=D.wall;
+ B(g,'#a8865a',w,0.3,d,0,-0.3,0);for(let i=0;i<7;i++)B(g,'#987650',0.05,0.02,d,-w/2+i*2.2,0.01,0);B(g,wc,w,4,0.2,0,0,-d/2);B(g,wc,0.2,4,d,-w/2,0,0);B(g,wc,0.2,4,d,w/2,0,0);B(g,wc,w,4,0.2,0,0,d/2);B(g,'#f4f4f0',w,0.2,d,0,4,0);
+ B(g,'#9ad0ff',3,1.6,0.05,2,1.5,-d/2+0.12,{glass:1});B(g,'#6a4a2a',1.4,2.6,0.05,-w/2+2,0,d/2-0.12);
+ const has=k=>D.it.includes(k);
+ if(has('carpet'))B(g,'#b02a2a',5,0.03,3.6,-1,0.02,0),B(g,'#f2c040',4.4,0.035,3,-1,0.02,0);
+ if(has('sofa')){B(g,'#2b6dbc',4,0.6,1.2,-1,0,-3.6);B(g,'#2b6dbc',4,1.1,0.35,-1,0.4,-4.2);for(const s of [-1,1])B(g,'#2b6dbc',0.35,0.9,1.2,-1+s*2,0.3,-3.6)}
+ if(has('tv')){B(g,'#6a4a2a',2.4,0.7,0.6,-1,0,3.8);B(g,'#1a1a1e',2.2,1.3,0.1,-1,0.8,4);B(g,'#3a6aa8',2,1.1,0.02,-1,0.9,3.94,GLOW('#3a6aa8'))}
+ if(has('bed')){B(g,'#6a4a2a',2.2,0.5,3.2,5.2,0,-2.8);B(g,'#f4f4f0',2.1,0.25,3.1,5.2,0.5,-2.8);B(g,'#c8282c',2.1,0.1,2,5.2,0.75,-2.3);B(g,'#f4f4f0',1.4,0.25,0.6,5.2,0.75,-4)}
+ if(has('table')){B(g,'#8a5a2a',2,0.08,1.2,4.6,0.9,2.6);for(const [a,b] of [[-0.9,-0.5],[0.9,-0.5],[-0.9,0.5],[0.9,0.5]])B(g,'#8a5a2a',0.08,0.9,0.08,4.6+a,0,2.6+b);for(const s of [-1,1])B(g,'#8a5a2a',0.5,0.5,0.5,4.6,0,2.6+s*1.1)}
+ if(has('plant')){CY(g,'#c8702a',0.35,0.6,-6,0,-4.6);SP(g,'#2a8a3a',0.6,-6,1.1,-4.6);SP(g,'#3aa040',0.45,-5.8,1.5,-4.4)}
+ if(has('lamp')){CY(g,'#c8ccd4',0.05,1.8,-6,0,4.2);const l=CY(g,'#fff6c0',0.35,0.4,-6,1.8,4.2,0.6);try{l.material=GLOW('#fff6c0').emissive?l.material:l.material}catch(e){}}
+ if(has('fridge'))B(g,'#e8e8ec',1.1,2.2,0.9,6.2,0,4.6),B(g,'#8a8e96',0.05,0.6,0.05,5.7,1.2,4.12);
+ if(has('frame'))B(g,'#c8a040',1.6,1.1,0.06,-1,2.2,-d/2+0.14),B(g,'#5a9ad8',1.4,0.9,0.02,-1,2.2,-d/2+0.18);
+ return g}
+function cnRoomIn(i){ctPanel(null);ctFadeDo(()=>{cnRoomDraw();CN.inRoom={i};const {x,y,z}=CNRM;CT.p.x=x-4.5;CT.p.z=z+3.5;CT.p.y=y;CT.p.vy=0;ctMsg('🏠 مرحبا فدارك! زوّقها كيف بغيتي',2000)})}
+function cnRoomOut(){const i=CN.inRoom&&CN.inRoom.i,b=CN.homes&&CN.homes[i];ctPanel(null);ctFadeDo(()=>{CN.inRoom=null;if(b){const f=b.g.userData.front;CT.p.x=f[0];CT.p.z=f[1]}CT.p.y=0})}
+function cnDecoPanel(){const D=cnDecoGet();ctPanel('<h3>🛋 زوّق الدار</h3><div id="dcL" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div><div class="row" id="dcW" style="margin-top:6px"></div>');const L=$('dcL');
+ for(const [k,n,p] of CNDECO){const has=D.it.includes(k);L.appendChild(ctBtn(has?n+' ✔':n+' · '+p,()=>{if(has){D.it=D.it.filter(q=>q!==k);wset('moontrap.deco',JSON.stringify(D));cnRoomDraw();cnDecoPanel();return}const m=cashGet();if(m<p){sfx('bonk');ctMsg('خاصك '+p+' درهم',1300);return}
+  wset('moontrap.cash',String(m-p));setText('ctCash','💰 '+cashGet());D.it.push(k);wset('moontrap.deco',JSON.stringify(D));sfx('buy');cnRoomDraw();cnDecoPanel()},has?'cta':'sec'))}
+ for(const c of ['#f0e6d0','#c8e0f4','#f4d0d8','#d8f0d0','#f4e8a8','#e0d0f4']){const b=ctBtn(' ',()=>{const m=cashGet();if(m<50){sfx('bonk');return}wset('moontrap.cash',String(m-50));setText('ctCash','💰 '+cashGet());D.wall=c;wset('moontrap.deco',JSON.stringify(D));sfx('buy');cnRoomDraw()},'sec');b.style.background=c;b.style.minWidth='34px';$('dcW').appendChild(b)}
+ const s=document.createElement('small');s.textContent='🎨 صباغة الحيوط · 50 درهم · ✔ = كاين (كليكي باش تحيدو)';$('dcW').after(s)}
+{const G0=ctGround;ctGround=function(x,z){if(CN.inRoom)return CNRM.y;return G0(x,z)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.inRoom)return;const {x,y,z,w,d}=CNRM,p=CT.p;p.x=Math.max(x-w/2+0.5,Math.min(x+w/2-0.5,p.x));p.z=Math.max(z-d/2+0.5,Math.min(z+d/2-0.5,p.z));if(p.y<y-1){p.y=y;p.vy=0}}}
+{const PR=ctPrompt;ctPrompt=function(){PR();if(!CN.inRoom||CT.panel)return;const p=CT.p,{x,z}=CNRM,b=$('ctAct');const door=Math.hypot(p.x-(x-5),p.z-(z+4.5))<1.8,t=door?'🚪 خرج':'🛋 زوّق الدار';CT.near={x:p.x,z:p.z,t,f:door?cnRoomOut:cnDecoPanel};if(b.textContent!==t)b.textContent=t;b.hidden=false}}
+{const H0=cnHomePanel;cnHomePanel=function(i){H0(i);if(!cnHomes().includes(i))return;const B=$('hmB');if(B)B.insertBefore(ctBtn('🚪 دخل للدار',()=>cnRoomIn(i)),B.firstChild)}}
+CT.fn29={in:cnRoomIn,deco:cnDecoPanel,out:cnRoomOut};
+// inside the room the camera stands in a corner under the ceiling and looks at Hammadi
+{const C0=ctCamStep;ctCamStep=function(...a){const r=C0.apply(this,a);if(CN.inRoom){const {x,y,z,w,d}=CNRM,p=CT.p,cx=p.x<x?x+w/2-0.6:x-w/2+0.6,cz=p.z<z?z+d/2-0.6:z-d/2+0.6;CT.cam.position.set(cx,y+3.5,cz);CT.cam.lookAt(p.x,y+0.9,p.z)}return r}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
