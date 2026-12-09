@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=168;
+const GAME_VERSION=169;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13850,7 +13850,7 @@ function ctGround(x,z){const H=CT.hill;if(H){const d=Math.hypot(x-H.x,z-H.z);if(
 // ---- one step of the city ----
 function ctStep(dt){CT.t+=dt;const I=ctIn(),v=CT.veh;
  if(!v){const p=CT.p;let mx=0,mz=0;if(!CT.panel&&!CT.sit&&(I.f||I.s)){const fx=-Math.sin(CT.yaw),fz=-Math.cos(CT.yaw);mx=fx*I.f+(-fz)*I.s;mz=fz*I.f+fx*I.s;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}}
-  const sp=I.run?9:5.2;p.x+=mx*sp*dt;p.z+=mz*sp*dt;p.x=Math.max(-350,Math.min(420,p.x));p.z=Math.max(-290,Math.min(290,p.z));ctPush(p,0.45);
+  const sp=I.run?9:5.2;p.x+=mx*sp*dt;p.z+=mz*sp*dt;p.x=Math.max(-350,Math.min(1420,p.x));p.z=Math.max(-290,Math.min(290,p.z));if(p.x>124&&Math.abs(p.z)>270)p.z=Math.max(-340,Math.min(340,p.z));ctPush(p,0.45);
   const g=ctGround(p.x,p.z);p.vy-=20*dt;p.y+=p.vy*dt;if(p.y<g){p.y=g;p.vy=0}
   const mv=Math.hypot(mx,mz);if(mv>0.05){CT.anim=null;CT.sit=null;const th=Math.atan2(-mz,mx);let d=th-p.h;d=Math.atan2(Math.sin(d),Math.cos(d));p.h+=d*Math.min(1,dt*12)}
   const H=CT.hero;H.g.position.set(p.x,p.y,p.z);H.g.rotation.y=p.h;CT.walk=(CT.walk||0)+mv*dt*(I.run?14:10);const sw=mv>0.05?Math.sin(CT.walk)*0.7:0;
@@ -13867,11 +13867,11 @@ function ctStep(dt){CT.t+=dt;const I=ctIn(),v=CT.veh;
   const lift=q.sp>15;q.pitch+=((lift?I.f*0.45:0)-q.pitch)*Math.min(1,dt*3);q.roll+=(I.s*0.6-q.roll)*Math.min(1,dt*3);q.h-=I.s*dt*(q.y>0.5?0.9:0.5);
   q.x+=Math.cos(q.h)*q.sp*dt;q.z-=Math.sin(q.h)*q.sp*dt;q.y=Math.max(0,Math.min(120,q.y+Math.sin(q.pitch)*q.sp*dt+(lift&&q.y>0.5?0:0)));if(!lift&&q.y>0)q.y=Math.max(0,q.y-6*dt);
   if(ctHit(q.x,q.z,2.5,q.y-1)&&(q.y<4||ctHit(q.x,q.z,2.5,q.y-1).h)){q.sp=0;q.y=0;sfx('crash');CT.shk=0.5;ctMsg('💥 ضربتي! حاول مرة أخرى',1500);q.x=CT.planeHome.x;q.z=CT.planeHome.z;q.h=0}
-  {const X0=-385,X1=900,Z1=340;if(q.x<X0||q.x>X1||Math.abs(q.z)>Z1){q.x=Math.max(X0,Math.min(X1,q.x));q.z=Math.max(-Z1,Math.min(Z1,q.z));if(!(CT.apBack>0)){CT.apBack=2.2;ctMsg('↩ هادي هي الحاشية ديال العالم',1400)}}
+  {const X0=-385,X1=1420,Z1=400;if(q.x<X0||q.x>X1||Math.abs(q.z)>Z1){q.x=Math.max(X0,Math.min(X1,q.x));q.z=Math.max(-Z1,Math.min(Z1,q.z));if(!(CT.apBack>0)){CT.apBack=2.2;ctMsg('↩ هادي هي الحاشية ديال العالم',1400)}}
  if(CT.apBack>0){CT.apBack-=dt;const a=Math.atan2(q.z,-q.x-60);let d=a-q.h;d=Math.atan2(Math.sin(d),Math.cos(d));q.h+=Math.sign(d)*Math.min(Math.abs(d),dt*2.2);if(Math.abs(d)<0.08)CT.apBack=0}}if(q.y<0.5&&q.x>110){q.y=0;q.sp=0;q.x=109}
   G.position.set(q.x,q.y,q.z);G.rotation.set(0,0,0);G.rotateY(q.h);G.rotateX(-q.roll);G.rotateZ(q.pitch);G.userData.prop.rotation.x+=q.sp*dt*3+0.3}
  else if(v.k==='boat'){const q=CT.bp,G=CT.boat;if(!CT.fishing){if(I.f>0)q.sp=Math.min(12,q.sp+6*dt);else if(I.f<0)q.sp=Math.max(-3,q.sp-8*dt);else q.sp*=Math.pow(0.6,dt);q.h-=I.s*dt*1.1*Math.min(1,Math.abs(q.sp)/3+0.3)}else q.sp*=Math.pow(0.3,dt);
-  const ox=q.x,oz=q.z;q.x+=Math.cos(q.h)*q.sp*dt;q.z-=Math.sin(q.h)*q.sp*dt;if(q.x<125||q.x>900||Math.abs(q.z)>340||(typeof cnLandB==='function'&&cnLandB(q.x,q.z))||(q.x<138&&Math.abs(q.z-CMAP.pier[1])<3)){q.x=ox;q.z=oz;q.sp*=-0.3}
+  const ox=q.x,oz=q.z;q.x+=Math.cos(q.h)*q.sp*dt;q.z-=Math.sin(q.h)*q.sp*dt;if(q.x<125||q.x>1420||Math.abs(q.z)>400||(typeof cnLandB==='function'&&cnLandB(q.x,q.z))||(q.x<138&&Math.abs(q.z-CMAP.pier[1])<3)){q.x=ox;q.z=oz;q.sp*=-0.3}
   G.position.set(q.x,-0.2+Math.sin(CT.t*2)*0.08,q.z);G.rotation.set(Math.sin(CT.t*1.7)*0.04,q.h,0)}
  // the world goes on
  ctWorld(dt);ctGoldStep();ctFwStep(dt);ctPrompt();ctNet(dt)}
@@ -14951,7 +14951,7 @@ function cnAirStep(dt){const v=CT.veh,me=CT.vp();
   let mx=0,mz=0;if(q.y>0.4&&(I.f||I.s)){const fx=-Math.sin(CT.yaw),fz=-Math.cos(CT.yaw);mx=fx*I.f-fz*I.s;mz=fz*I.f+fx*I.s;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}}
   const vmax=I.run?32:24;q.vx=(q.vx||0)+(mx*vmax-(q.vx||0))*Math.min(1,dt*1.5);q.vz=(q.vz||0)+(mz*vmax-(q.vz||0))*Math.min(1,dt*1.5);if(q.y<0.4){q.vx=0;q.vz=0}
   const ox=q.x,oz=q.z;q.x+=q.vx*dt;q.z+=q.vz*dt;if(ctHit(q.x,q.z,2.6,q.y-0.5)){q.x=ox;q.z=oz;q.vx*=-0.3;q.vz*=-0.3;sfx('clang');CT.shk=0.2}
-  if(q.x<-385||q.x>900||Math.abs(q.z)>340){q.x=Math.max(-385,Math.min(900,q.x));q.z=Math.max(-340,Math.min(340,q.z));q.vx=0;q.vz=0;if(!(CN.edgeT>0)){CN.edgeT=3;ctMsg('↩ هادي هي الحاشية ديال العالم',1400)}}CN.edgeT-=dt;const spd=Math.hypot(q.vx,q.vz);if(spd>1){let a=Math.atan2(-q.vz,q.vx)-q.h;a=Math.atan2(Math.sin(a),Math.cos(a));q.h+=a*Math.min(1,dt*3)}
+  if(q.x<-385||q.x>1420||Math.abs(q.z)>340){q.x=Math.max(-385,Math.min(1420,q.x));q.z=Math.max(-340,Math.min(340,q.z));q.vx=0;q.vz=0;if(!(CN.edgeT>0)){CN.edgeT=3;ctMsg('↩ هادي هي الحاشية ديال العالم',1400)}}CN.edgeT-=dt;const spd=Math.hypot(q.vx,q.vz);if(spd>1){let a=Math.atan2(-q.vz,q.vx)-q.h;a=Math.atan2(Math.sin(a),Math.cos(a));q.h+=a*Math.min(1,dt*3)}
   Object.assign(c,{x:q.x,y:q.y,z:q.z,h:q.h});cnHeliPose(c,dt,Math.min(0.32,spd/70));if(c.kind==='pol'){c.lt[0].visible=Math.floor(CT.t*4)%2===0;c.lt[1].visible=!c.lt[0].visible}}
  cnAirUI()}
 function cnAirUI(){const w=$('cityW');if(!w)return;let u=$('ctHU');if(!u){for(const [id,t,k] of [['ctHU','⬆','hu'],['ctHD','⬇','hd']]){const b=document.createElement('button');b.type='button';b.className='ctb';b.id=id;b.textContent=t;
@@ -15030,7 +15030,7 @@ function cnJetStep(dt){const v=CT.veh,me=CT.vp();
    if(j.ft>60&&!j.rent&&Math.hypot(j.x-me.x,j.z-me.z)>90){j.st='ai';j.mine=0;j.rd=cnRider(j.g,{man:1,cl:'#2b6dbc',cl2:'#1a1a22'});if(j.me)j.me.g.visible=false}}
   j.g.position.set(j.x,-0.1+Math.sin(CT.t*3+j.pa)*0.06,j.z);j.g.rotation.set(0,j.h,j.sp>8?-0.08:0)}
  if(v&&v.k==='jet'){const q=CT.jp,I=ctIn(),j=v.j;if(I.f>0)q.sp=Math.min(I.run?30:25,q.sp+12*dt);else if(I.f<0)q.sp=Math.max(-4,q.sp-16*dt);else q.sp*=Math.pow(0.5,dt);q.h-=I.s*dt*2.3*Math.min(1,Math.abs(q.sp)/4+0.3);
-  const ox=q.x,oz=q.z;q.x+=Math.cos(q.h)*q.sp*dt;q.z-=Math.sin(q.h)*q.sp*dt;if(q.x<126||q.x>900||Math.abs(q.z)>340||cnLandB(q.x,q.z)||(q.x<138&&Math.abs(q.z-CMAP.pier[1])<2.6)){q.x=ox;q.z=oz;q.sp*=-0.3}
+  const ox=q.x,oz=q.z;q.x+=Math.cos(q.h)*q.sp*dt;q.z-=Math.sin(q.h)*q.sp*dt;if(q.x<126||q.x>1420||Math.abs(q.z)>400||cnLandB(q.x,q.z)||(q.x<138&&Math.abs(q.z-CMAP.pier[1])<2.6)){q.x=ox;q.z=oz;q.sp*=-0.3}
   Object.assign(j,{x:q.x,z:q.z,h:q.h,sp:q.sp});j.g.position.set(q.x,-0.1+Math.sin(CT.t*5)*0.05,q.z);j.g.rotation.set(-I.s*Math.min(1,Math.abs(q.sp)/12)*0.35,q.h,q.sp>8?-0.08:0);if(Math.abs(q.sp)>10&&Math.random()<dt*6)try{ctPuff({x:q.x-Math.cos(q.h)*1.4,y:0.1,z:q.z+Math.sin(q.h)*1.4})}catch(e){}}}
 {const VP=CT.vp;CT.vp=()=>CT.veh&&CT.veh.k==='jet'?CT.jp:VP()}
 {const EX=ctExitVeh;ctExitVeh=function(){const v=CT.veh;if(!v||v.k!=='jet')return EX();const j=v.j,q=CT.jp;j.st='free';j.ft=0;j.sp=0;if(j.me)j.me.g.visible=false;CT.veh=null;
@@ -16139,17 +16139,17 @@ ctMapPanel=function(){const all=CN.mapAll,W=all?480:360,H=all?240:300,P=ctPanel(
  $('ctMz').appendChild(ctBtn(all?'🔍 غير المدينة':'🌍 الدنيا كاملة',()=>{CN.mapAll=!CN.mapAll;ctMapPanel()},'sec'));
  for(const [k,t] of CPLACES)if(CMAP[k])P.querySelector('#ctMl').appendChild(ctBtn(t,()=>ctTaxiTo(k),'sec'))};
 // ---- v164: the map moves: drag it with the finger, zoom with ➕ ➖ (or two fingers / the mouse wheel), 📍 centres on you; names never pile up, and a tap on a place shows its name with the taxi button ----
-CN.mv=CN.mv||{cx:260,cz:0,s:2.6};
+CN.mv=CN.mv||{cx:510,cz:0,s:3.8};
 ctMapPanel=function(){const P=ctPanel('<h3>🗺 الخريطة</h3><canvas id="ctMapC" width="480" height="300" style="width:100%;max-width:480px;background:#2b7ac0;border-radius:10px;touch-action:none;cursor:grab"></canvas><div class="row" id="ctMz"></div><div id="ctMi" style="min-height:22px"></div><div class="row" id="ctMl" style="flex-wrap:wrap;max-height:110px;overflow:auto"></div>');
  const cv=P.querySelector('#ctMapC'),V=CN.mv;const draw=()=>cnMapDraw(cv);
- const Z=$('ctMz');Z.appendChild(ctBtn('➕',()=>{V.s=Math.max(0.35,V.s/1.5);draw()},'sec'));Z.appendChild(ctBtn('➖',()=>{V.s=Math.min(3.2,V.s*1.5);draw()},'sec'));Z.appendChild(ctBtn('📍 فين أنا',()=>{const p=CT.vp();V.cx=p.x;V.cz=p.z;V.s=Math.min(V.s,1);draw()},'sec'));Z.appendChild(ctBtn('🌍 كلشي',()=>{V.cx=260;V.cz=0;V.s=2.6;draw()},'sec'));
+ const Z=$('ctMz');Z.appendChild(ctBtn('➕',()=>{V.s=Math.max(0.35,V.s/1.5);draw()},'sec'));Z.appendChild(ctBtn('➖',()=>{V.s=Math.min(4,V.s*1.5);draw()},'sec'));Z.appendChild(ctBtn('📍 فين أنا',()=>{const p=CT.vp();V.cx=p.x;V.cz=p.z;V.s=Math.min(V.s,1);draw()},'sec'));Z.appendChild(ctBtn('🌍 كلشي',()=>{V.cx=510;V.cz=0;V.s=3.8;draw()},'sec'));
  const pts=new Map();let moved=0,pinch=0;const toW=(px,pz)=>{const r=cv.getBoundingClientRect(),k=cv.width/r.width;return[V.cx+((px-r.left)*k-cv.width/2)*V.s,V.cz+((pz-r.top)*k-cv.height/2)*V.s]};
  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId),r=cv.getBoundingClientRect(),k=cv.width/r.width;if(pts.size===1){const dx=e.clientX-o[0],dy=e.clientY-o[1];if(Math.abs(dx)+Math.abs(dy)>2)moved=1;V.cx-=dx*k*V.s;V.cz-=dy*k*V.s}pts.set(e.pointerId,[e.clientX,e.clientY]);
-  if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch>0){V.s=Math.max(0.35,Math.min(3.2,V.s*pinch/d))}pinch=d;moved=1}draw()});
+  if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch>0){V.s=Math.max(0.35,Math.min(4,V.s*pinch/d))}pinch=d;moved=1}draw()});
  const up=e=>{const had=pts.has(e.pointerId);pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(!had||moved)return;const [wx,wz]=toW(e.clientX,e.clientY);let best=null,bd=22*V.s;for(const [k,t] of CPLACES){const c=CMAP[k];if(!c)continue;const d=Math.hypot(c[0]-wx,c[1]-wz);if(d<bd){bd=d;best=[k,t]}}
   const I=$('ctMi');I.innerHTML='';if(best){const s=document.createElement('b');s.textContent=best[1]+'  ';I.appendChild(s);I.appendChild(ctBtn('🚕 سير ليها · 20',()=>ctTaxiTo(best[0])))}};
- cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pinch=0});cv.addEventListener('wheel',e=>{e.preventDefault();V.s=Math.max(0.35,Math.min(3.2,V.s*(e.deltaY>0?1.2:1/1.2)));draw()},{passive:false});
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);pinch=0});cv.addEventListener('wheel',e=>{e.preventDefault();V.s=Math.max(0.35,Math.min(4,V.s*(e.deltaY>0?1.2:1/1.2)));draw()},{passive:false});
  draw();for(const [k,t] of CPLACES)if(CMAP[k])P.querySelector('#ctMl').appendChild(ctBtn(t,()=>ctTaxiTo(k),'sec'))};
 function cnMapDraw(cv){const V=CN.mv,W=cv.width,H=cv.height,q=cv.getContext('2d'),mx=x=>(x-V.cx)/V.s+W/2,mz=z=>(z-V.cz)/V.s+H/2,k=1/V.s;
  q.fillStyle='#2b7ac0';q.fillRect(0,0,W,H);q.fillStyle='#d8b880';q.fillRect(mx(-390),mz(-300),mx(112)-mx(-390),600*k);q.fillStyle='#e8d4a0';q.fillRect(mx(104),mz(-300),20*k,600*k);
@@ -16174,6 +16174,72 @@ cnLinerSteal=function(){const A=CN.ap;if(!A||CT.veh)return;if(A.st==='stolen'&&A
 CT.fn166={roomIn:cnRoomIn};
 // ---- v168: boats stay in the water: the island shore stops them (they still pass under the bridge)
 function cnLandB(x,z){if(((x-CNIS.x)/(CNIS.r+2))**2+((z-CNIS.z)/(CNIS.rz+2))**2<1)return true;for(const f of CN.lands||[])if(f(x,z))return true;return false}
+// ---- v169: a second island, the volcano island: a bridge from the first island, a volcano you can climb with lava in its crater that erupts, a resort hotel, bungalows, a village, palms and people ----
+var CNI2={x:1150,z:0,r:230,rz:220},CNVO={x:1190,z:-30,R:90,rt:12,H:42};
+{const I0=cnIsland;cnIsland=function(x,z){return I0(x,z)||((x-CNI2.x)/CNI2.r)**2+((z-CNI2.z)/CNI2.rz)**2<1||(x>840&&x<940&&Math.abs(z)<7)}}
+(CN.lands=CN.lands||[]).push((x,z)=>((x-CNI2.x)/(CNI2.r+2))**2+((z-CNI2.z)/(CNI2.rz+2))**2<1);
+function cnVolH(x,z){const V=CNVO,r=Math.hypot(x-V.x,z-V.z);if(r>=V.R)return null;if(r<V.rt)return V.H-5;return V.H*(V.R-r)/(V.R-V.rt)}
+{const G0=ctGround;ctGround=function(x,z){const h=cnVolH(x,z);if(h!=null&&!CN.inRoom)return Math.max(h,0);return G0(x,z)}}
+function cnIsland2(S){const T=F3.T,{x:CX,z:CZ,r:CR,rz:RZ}=CNI2,rr=CSEED('island3');
+ // the sea and the sea floor reach the new island
+ if(CT.sea){CT.sea.scale.set(1316/700,800/700,1);CT.sea.position.x=782}S.children.forEach(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&Math.abs(o.position.y+3)<0.01&&Math.abs(o.position.x-474)<1){o.scale.set(1316/700,800/700,1);o.position.x=782}});
+ const is=new T.Mesh(new T.CylinderGeometry(CR,CR+6,2,56),new T.MeshLambertMaterial({color:'#f0dcaa'}));is.scale.z=RZ/CR;is.position.set(CX,-0.95,CZ);S.add(is);
+ const gr=new T.Mesh(new T.CylinderGeometry(CR*0.8,CR*0.8,0.1,48),new T.MeshLambertMaterial({color:'#3f8a3a'}));gr.scale.z=RZ/CR*0.9;gr.position.set(CX-4,0.06,CZ);S.add(gr);
+ const road=(x,z,w,d)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshLambertMaterial({color:'#2e2e34'}));m.rotation.x=-Math.PI/2;m.position.set(x,0.14,z);S.add(m)},dash=(x,z,al)=>{const m=new T.Mesh(new T.PlaneGeometry(al?4:0.4,al?0.4:4),new T.MeshBasicMaterial({color:'#f4f4f0'}));m.rotation.x=-Math.PI/2;m.position.set(x,0.15,z);S.add(m)};
+ // the bridge from the first island and the roads
+ {const g=GR(S,890,0,0);B(g,'#8a8e96',100,0.6,12,0,-0.3,0);B(g,'#2e2e34',100,0.05,10,0,0.3,0);for(const s of [-1,1]){B(g,'#f2c040',100,1,0.3,0,0.3,s*6);for(let i=-42;i<=42;i+=14)B(g,'#a8a49c',1.2,7.2,1.2,i,-7.5,s*5)}
+  for(let i=-44;i<=44;i+=11)dash(890+i,0,1);const ar=GR(S,890,0,0);for(const s of [-1,1])for(const i of [-40,0,40])B(ar,'#e8602a',0.6,8,0.6,i,0.3,s*6.3);for(const s of [-1,1])B(ar,'#e8602a',82,0.6,0.6,0,8.3,s*6.3);ctSign(ar,'🌋 قنطرة البركان','#e8602a',-42,6.5,0,8).rotation.y=Math.PI/2}
+ road(1015,0,170,14);for(let x=935;x<1095;x+=10)dash(x,0,1);road(1060,0,14,360);for(let z=-175;z<180;z+=10)dash(1060,z,0);road(1150,140,180,12);for(let x=1065;x<1240;x+=10)dash(x,140,1);
+ // the volcano: you can walk up to the crater; inside is lava
+ {const V=CNVO,g=GR(S,V.x,0,V.z);const vm=new T.Mesh(new T.CylinderGeometry(V.rt,V.R,V.H,48,6,true),new T.MeshLambertMaterial({color:'#7a5e4a',side:T.DoubleSide}));vm.position.y=V.H/2;g.add(vm);
+  const pos=vm.geometry.attributes.position;for(let i=0;i<pos.count;i++){const y=pos.getY(i);if(Math.abs(y)<V.H/2-0.1){const k=1+(Math.sin(i*12.9)*0.5)*0.04;pos.setX(i,pos.getX(i)*k);pos.setZ(i,pos.getZ(i)*k)}}vm.geometry.computeVertexNormals();
+  const lv=new T.Mesh(new T.CircleGeometry(V.rt,32),new T.MeshStandardMaterial({color:'#ff5a10',emissive:'#ff4000',emissiveIntensity:1.4}));lv.rotation.x=-Math.PI/2;lv.position.y=V.H-4.6;g.add(lv);CN.lava=lv;
+  const inner=new T.Mesh(new T.CylinderGeometry(V.rt,V.rt*0.9,5,32,1,true),new T.MeshLambertMaterial({color:'#2a1e1a',side:T.DoubleSide}));inner.position.y=V.H-2.5;g.add(inner);
+  for(let i=0;i<7;i++){const a=i/7*Math.PI*2+0.4,L=new T.Mesh(new T.BoxGeometry(1.6,0.25,(V.R-V.rt)*0.55),new T.MeshStandardMaterial({color:'#ff6a20',emissive:'#ff4000',emissiveIntensity:1.1}));const rm=V.rt+(V.R-V.rt)*0.3;L.position.set(Math.cos(a)*rm,V.H*(V.R-rm)/(V.R-V.rt)+0.2,Math.sin(a)*rm);L.lookAt(Math.cos(a)*(rm+10)+0,V.H*(V.R-rm-10)/(V.R-V.rt)+0.2,Math.sin(a)*(rm+10));g.add(L)}
+  const lt=new T.PointLight('#ff6a20',2.2,90);lt.position.set(0,V.H+6,0);g.add(lt);CN.volL=lt;
+  CN.smoke=[];for(let i=0;i<10;i++){const m=new T.Mesh(new T.SphereGeometry(1,10,8),new T.MeshLambertMaterial({color:'#6a6466',transparent:true,opacity:0.55}));m.userData.t=i/10;g.add(m);CN.smoke.push(m)}CN.volG=g;CN.bombs=[];CN.erupt=0;CN.eruptT=40;
+  ctSign(S,'🌋 البركان · طلع للفوق إلا قديتي','#e8602a',V.x-V.R-6,3,V.z,8).rotation.y=-Math.PI/2;
+  const ch=GR(S,V.x+V.rt+3,V.H*(V.R-V.rt-3)/(V.R-V.rt)-0.4,V.z);B(ch,'#8a5a2a',1.4,0.9,0.9,0,0,0);B(ch,'#f2c040',1.45,0.15,0.95,0,0.6,0);
+  ctPoint(V.x+V.rt+3,V.z+2,2.4,'🏴‍☠️ كنز البركان',()=>{const d=today();if(wget('moontrap.volch','')===d){ctMsg('😅 خديتيه اليوم، رجع غدا',1500);return}wset('moontrap.volch',d);cashAdd(800);setText('ctCash','💰 '+cashGet());sfx('chest');ctMsg('🌋🏴‍☠️ وصلتي لفوق البركان! +800 درهم',2400)});
+  CMAP.volc=[V.x-V.R-8,V.z];CPLACES.push(['volc','🌋 البركان'])}
+ // the resort hotel and the juice bar
+ {const h=ctBld(S,1010,-110,44,16,22,'#f4ece0',{band:'#e8602a',ry:0,dw:4});ctSign(h,'🏨 أوطيل البركان','#e8602a',0,23,8.2,10);const f=h.userData.front;
+  ctPoint(f[0],f[1],3,'🏨 بات فالأوطيل · 120',()=>{const m=cashGet();if(m<120){sfx('bonk');ctMsg('خاصك 120 درهم',1300);return}wset('moontrap.cash',String(m-120));setText('ctCash','💰 '+cashGet());ctFadeDo(()=>{CN.hp=100;sfx('win');ctMsg('🏨 نعستي مزيان فالأوطيل · الصحة كاملة 😴',2200)})});CMAP.resort=[f[0],f[1]];CPLACES.push(['resort','🏨 أوطيل البركان']);
+  const pool=new T.Mesh(new T.PlaneGeometry(26,10),new T.MeshStandardMaterial({color:'#3ac8e8',roughness:0.1,emissive:'#0a4a6a',emissiveIntensity:0.3}));pool.rotation.x=-Math.PI/2;pool.position.set(1010,0.17,-80);S.add(pool);
+  const pb=new T.Mesh(new T.PlaneGeometry(30,14),new T.MeshLambertMaterial({color:'#f4f0e8'}));pb.rotation.x=-Math.PI/2;pb.position.set(1010,0.15,-80);S.add(pb);
+  const bar=GR(S,1040,0,-80);for(const [a,b] of [[-2,-1.5],[2,-1.5],[-2,1.5],[2,1.5]])CY(bar,'#8a5a2a',0.15,3,a,0,b);B(bar,'#c8a050',5,1.1,3.4,0,0,0);const rf=new T.Mesh(new T.ConeGeometry(4,1.8,4),new T.MeshLambertMaterial({color:'#d8b860'}));rf.position.y=3.8;rf.rotation.y=Math.PI/4;bar.add(rf);ctSign(bar,'🍹 عصير','#e8602a',0,4.9,0,3);ctPoint(1040,-77,2.6,'🍹 عصير الأناناس · 15',()=>cnCoco())}
+ // bungalows on stilts along the shore and a village of huts
+ const hut=(x,z,ry,st)=>{const g=GR(S,x,0,z);g.rotation.y=ry;if(st)for(const [a,b] of [[-2,-2],[2,-2],[-2,2],[2,2]])CY(g,'#6a4a2a',0.18,1.6,a,0,b);B(g,'#c89a5a',5,2.6,5,0,st?1.6:0,0);B(g,'#4a3020',1.2,1.9,0.1,0,st?1.6:0,2.52);const rf=new T.Mesh(new T.ConeGeometry(4.4,2.4,4),new T.MeshLambertMaterial({color:'#d8b860'}));rf.position.y=(st?1.6:0)+3.8;rf.rotation.y=Math.PI/4;g.add(rf);try{ctCol(x,z,5,5,ry,4)}catch(e){}return g};
+ for(let i=0;i<12;i++){const a=-0.9+i*0.16,x=CX+Math.cos(a)*(CR-14),z=CZ+Math.sin(a)*(RZ-14);if(Math.hypot(x-CNVO.x,z-CNVO.z)<CNVO.R+6)continue;hut(x,z,-a+Math.PI/2,1)}
+ const VX=1120,VZ=110;for(let i=0;i<9;i++){const a=i/9*Math.PI*2;hut(VX+Math.cos(a)*22,VZ+Math.sin(a)*16,-a-Math.PI/2,0)}
+ {const f=GR(S,VX,0,VZ);for(let i=0;i<6;i++){const l=new T.Mesh(new T.CylinderGeometry(0.15,0.15,2.4,6),new T.MeshLambertMaterial({color:'#5a3a1a'}));l.rotation.z=Math.PI/2;l.rotation.y=i;l.position.y=0.2;f.add(l)}const fl=new T.Mesh(new T.ConeGeometry(0.8,1.8,8),new T.MeshStandardMaterial({color:'#ffa020',emissive:'#ff6000',emissiveIntensity:1.2}));fl.position.y=1;f.add(fl);CN.fireF=fl;const pl=new T.PointLight('#ff8a30',1.4,30);pl.position.y=2.5;f.add(pl);ctSign(S,'🔥 القرية','#c8282c',VX,0.2,VZ-19,4)}
+ CN.vill=[];for(let i=0;i<10;i++){const P=f3Person(S,{man:i%2,cl:['#e8602a','#f2c040','#2a9a5a','#c8282c','#2b6dbc'][i%5],skin:CNS[(i+3)%CNS.length]});CN.vill.push({P,a:i/10*Math.PI*2,r:7+(i%3)*2.5,sp:(i%2?1:-1)*(0.15+rr()*0.1)})}
+ // palms everywhere but the roads and the volcano
+ for(let n=0,t=0;n<90&&t<3000;t++){const a=rr()*Math.PI*2,d=Math.sqrt(rr())*0.92,x=CX+Math.cos(a)*CR*d,z=CZ+Math.sin(a)*RZ*d;if(Math.hypot(x-CNVO.x,z-CNVO.z)<CNVO.R+4||Math.abs(z)<10&&x<1100||Math.abs(x-1060)<10||Math.abs(z-140)<9&&x>1055||Math.hypot(x-VX,z-VZ)<30||ctHit(x,z,2))continue;try{raceObj(S,{t:'palm',v:[x,z],off:-1},false,{});n++}catch(e){break}}
+ // parasols on the east beach
+ for(let a=-1.2;a<1.2;a+=0.12){const x=CX+Math.cos(a)*(CR-6),z=CZ+Math.sin(a)*(RZ-6);if(ctHit(x,z,2))continue;const g=GR(S,x,0,z);CY(g,'#f4f4f0',0.05,2.4,0,0,0);const top=new T.Mesh(new T.ConeGeometry(1.6,0.6,8),new T.MeshLambertMaterial({color:['#e8602a','#f2c040','#3ac8e8','#2a9a5a'][Math.floor((a+2)*9)%4]}));top.position.y=2.5;g.add(top)}
+ CMAP.island2=[960,0];CPLACES.push(['island2','🌴 جزيرة البركان'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnIsland2(S)}catch(e){console.error(e)}}}
+function cnVolStep(dt){if(!CN.volG)return;const V=CNVO,me=CT.vp(),far=Math.hypot(me.x-V.x,me.z-V.z);
+ CN.eruptT-=dt;if(CN.eruptT<=0&&!CN.erupt){CN.erupt=9;CN.eruptT=70+Math.random()*50;if(far<320){sfx('rumble');CT.shk=far<150?1.2:0.5;ctMsg('🌋 البركان كيتفجّر! بعّد من اللافا!',2600)}}
+ if(CN.erupt>0){CN.erupt-=dt;if(Math.random()<dt*7&&CN.bombs.length<25){const m=new T3m();m.position.set(V.x,V.H+2,V.z);const a=Math.random()*6.28,s=8+Math.random()*16;CN.bombs.push({m,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:22+Math.random()*14})}if(CN.erupt<=0)CN.erupt=0}
+ for(let i=CN.bombs.length-1;i>=0;i--){const b=CN.bombs[i];b.vy-=22*dt;b.m.position.x+=b.vx*dt;b.m.position.z+=b.vz*dt;b.m.position.y+=b.vy*dt;const g=ctGround(b.m.position.x,b.m.position.z);
+  if(b.m.position.y<=g+0.3){if(!CT.veh&&Math.hypot(CT.p.x-b.m.position.x,CT.p.z-b.m.position.z)<3.2&&Math.abs(CT.p.y-g)<3){cnHurt(15,'🌋 طاحت عليك صخرة ديال اللافا!');sfx('crash')}try{ctPuff({x:b.m.position.x,y:g+0.3,z:b.m.position.z})}catch(e){}CT.S.remove(b.m);CN.bombs.splice(i,1)}}
+ if(far>400)return;const k=CN.erupt>0?2.2:1;for(const m of CN.smoke){m.userData.t+=dt*0.07*k;if(m.userData.t>1)m.userData.t-=1;const t=m.userData.t;m.position.set(Math.sin(t*9+m.id)*3*t,V.H+2+t*40*k,Math.cos(t*7)*3*t);m.scale.setScalar(2+t*9*k);m.material.opacity=0.55*(1-t);m.material.color.set(CN.erupt>0?'#3a3436':'#6a6466')}
+ if(CN.lava)CN.lava.material.emissiveIntensity=1.2+Math.sin(CT.t*3)*0.3+(CN.erupt>0?1:0);if(CN.volL)CN.volL.intensity=2+Math.sin(CT.t*5)*0.4+(CN.erupt>0?2:0);if(CN.fireF)CN.fireF.scale.set(1+Math.sin(CT.t*13)*0.12,1+Math.sin(CT.t*9)*0.2,1);
+ // fall in the crater: the lava burns you and throws you out
+ const p=CT.p,r=Math.hypot(p.x-V.x,p.z-V.z);if(!CT.veh&&r<V.rt-0.5&&p.y<V.H-3){cnHurt(25,'🌋 طحتي فاللافا!');sfx('hiss');const a=Math.atan2(p.z-V.z,p.x-V.x);p.x=V.x+Math.cos(a)*(V.rt+4);p.z=V.z+Math.sin(a)*(V.rt+4);p.y=ctGround(p.x,p.z)+0.5;p.vy=6;CT.shk=0.6}
+ if(CN.vill&&Math.hypot(me.x-1120,me.z-110)<250)for(const o of CN.vill){o.a+=o.sp*dt;const x=1120+Math.cos(o.a)*o.r,z=110+Math.sin(o.a)*o.r*0.7;o.P.g.position.set(x,0,z);o.P.g.rotation.y=-o.a+(o.sp>0?0:Math.PI);o.P.legs.forEach((l,j)=>l.rotation.z=Math.sin(CT.t*5+o.a*20+(j?Math.PI:0))*0.4);o.P.arms.forEach((l,j)=>l.rotation.z=Math.sin(CT.t*2+o.r+(j?Math.PI:0))*0.6)}}
+function T3m(){const T=F3.T,m=new T.Mesh(new T.SphereGeometry(0.7,8,6),new T.MeshStandardMaterial({color:'#ff5a10',emissive:'#ff3000',emissiveIntensity:1.5}));CT.S.add(m);return m}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnVolStep(dt)}catch(e){console.error(e)}}}
+// the map knows the volcano island
+{const M0=cnMapDraw;cnMapDraw=function(cv){M0(cv);const V=CN.mv,W=cv.width,H=cv.height,q=cv.getContext('2d'),mx=x=>(x-V.cx)/V.s+W/2,mz=z=>(z-V.cz)/V.s+H/2,k=1/V.s;q.save();q.globalCompositeOperation='destination-over';q.restore();
+ q.fillStyle='#f0dcaa';q.beginPath();q.ellipse(mx(CNI2.x),mz(CNI2.z),CNI2.r*k,CNI2.rz*k,0,0,Math.PI*2);q.fill();q.fillStyle='#3f8a3a';q.beginPath();q.ellipse(mx(CNI2.x-4),mz(CNI2.z),CNI2.r*0.8*k,CNI2.rz*0.72*k,0,0,Math.PI*2);q.fill();
+ q.fillStyle='#5a4638';q.beginPath();q.arc(mx(CNVO.x),mz(CNVO.z),CNVO.R*k,0,Math.PI*2);q.fill();q.fillStyle='#ff5a10';q.beginPath();q.arc(mx(CNVO.x),mz(CNVO.z),Math.max(2,CNVO.rt*k),0,Math.PI*2);q.fill();
+ const rw=Math.max(2,Math.min(9,12*k));q.strokeStyle='#4a4a52';q.lineWidth=rw;for(const [a,b] of [[[930,0],[1100,0]],[[1060,-180],[1060,180]],[[1060,140],[1240,140]]]){q.beginPath();q.moveTo(mx(a[0]),mz(a[1]));q.lineTo(mx(b[0]),mz(b[1]));q.stroke()}q.strokeStyle='#e8602a';q.beginPath();q.moveTo(mx(840),mz(0));q.lineTo(mx(940),mz(0));q.stroke();
+ q.font='bold 14px Tajawal,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#4a2a10';q.fillText('🌋 جزيرة البركان',mx(CNI2.x),mz(CNI2.rz*0.7));q.font=(V.s>2?11:V.s>1.2?14:18)+'px sans-serif';q.fillStyle='#000';for(const key of ['volc','resort']){const c=CMAP[key],t=(CPLACES.find(u=>u[0]===key)||[0,''])[1];if(c)q.fillText(t.split(' ')[0],mx(c[0]),mz(c[1]))}
+ const p=CT.vp();if(p.x>840){q.fillStyle='#c8282c';q.beginPath();q.arc(mx(p.x),mz(p.z),6,0,Math.PI*2);q.fill();q.strokeStyle='#fff';q.lineWidth=2;q.stroke()}}}
+CT.fn169={vol:()=>CNVO,erupt:()=>{CN.eruptT=0},bombs:()=>CN.bombs.length};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
