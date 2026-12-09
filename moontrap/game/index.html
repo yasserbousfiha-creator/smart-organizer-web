@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=115;
+const GAME_VERSION=116;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15154,6 +15154,20 @@ function cnBankRob(){ctPanel(null);wset('moontrap.bankrob',String(Date.now()));c
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{const g=ctBld(S,CNBK[0],CNBK[1],14,10,7,'#e8e4dc',{band:'#c8a040',arch:1,dw:3});ctSign(g,'🏦 البنكة','#8a6a1a',0,8,5.2,6);
  for(const s of [-4.5,-1.5,1.5,4.5])CY(g,'#f8f6f0',0.35,6,s,0,5.4);B(g,'#f8f6f0',13,0.6,2,0,6,5.2);const f=g.userData.front;ctPoint(f[0],f[1],3,'🏦 دخل للبنكة',()=>cnBankPanel())}catch(e){console.error(e)}}}
 try{CMAP.bank=CNBK;CPLACES.push(['bank','🏦 البنكة'])}catch(e){}
+// ---- v116: the petrol station: paint the car (the police lose you), wash it ----
+const CNGS=[36,-17];
+function cnGasBuild(S){const [x,z]=CNGS,g=GR(S,x,0,z);B(g,'#f4f4f0',14,0.5,8,0,5,0);B(g,'#c8282c',14.1,0.4,8.1,0,5.5,0);for(const [a,b] of [[-6,-3.5],[6,-3.5],[-6,3.5],[6,3.5]])CY(g,'#d8dce4',0.2,5,a,0,b);
+ for(const a of [-3,3]){B(g,'#2b6dbc',0.9,1.6,0.6,a,0,0);B(g,'#f4f4f0',0.7,0.4,0.62,a,1.1,0);B(g,'#2a2a30',0.1,0.6,0.1,a+0.4,0.6,0.35)}ctCol(x-3,z,1,0.7);ctCol(x+3,z,1,0.7);
+ const sh=ctBld(S,x+11,z-2,6,5,3.6,'#f4ecd8',{band:'#c8282c',ry:-Math.PI/2});ctSign(sh,'⛽ البنزين','#c8282c',0,4.4,2.7,4);const s2=GR(g,0,6,0);ctSign(s2,'⛽ محطة حمّادي','#c8282c',0,0.2,4.1,5)}
+function cnPaint(col){const v=CT.veh;if(!v||v.k!=='car')return;const G=CT.carG,old=v.cn?(v.cn.def.col||'#c8282c'):(curCar().col||'#c8282c'),oc=new F3.T.Color(old);
+ G.traverse(m=>{if(m.isMesh&&m.material&&m.material.color){const c=m.material.color;if(Math.abs(c.r-oc.r)+Math.abs(c.g-oc.g)+Math.abs(c.b-oc.b)<0.08||m.userData.pnt){m.material=m.material.clone();m.material.color.set(col);m.userData.pnt=1}}});if(v.cn)v.cn.def=Object.assign({},v.cn.def,{col})}
+function cnGasPanel(){const v=CT.veh;ctPanel('<h3>⛽ محطة حمّادي</h3><div>🎨 صبغ الطوموبيل بـ150 درهم'+(CN.want?' · البوليس غادي يتلفو ليك!':'')+'</div><div class="row" id="gsC"></div><div class="row" id="gsW"></div>');
+ for(const col of ['#c8282c','#2b6dbc','#1f7a5a','#f2c040','#1a1a1e','#f4f4f0','#e8602a','#7a3ac8']){const b=ctBtn(' ',()=>{const m=cashGet();if(m<150){sfx('bonk');ctMsg('خاصك 150 درهم',1300);return}wset('moontrap.cash',String(m-150));setText('ctCash','💰 '+cashGet());cnPaint(col);sfx('buy');
+  ctPuff&&ctPuff({x:CT.cp.x,y:1,z:CT.cp.z,big:1});const near=CN.pol.some(P=>Math.hypot(P.x-CT.cp.x,P.z-CT.cp.z)<40);if(CN.want&&!near){CN.want=Math.max(0,CN.want-2);ctMsg('🎨 لون جديد! البوليس ما بقاش عارفك',2000);cnUI()}else ctMsg(CN.want&&near?'👮 البوليس شافوك كتصبغ!':'🎨 لون جديد!',1600);ctPanel(null)},'sec');b.style.background=col;b.style.minWidth='38px';$('gsC').appendChild(b)}
+ $('gsW').appendChild(ctBtn('🚿 غسل · 20',()=>{const m=cashGet();if(m<20){sfx('bonk');return}wset('moontrap.cash',String(m-20));setText('ctCash','💰 '+cashGet());sfx('splash');for(let i=0;i<6;i++)setTimeout(()=>ctPuff({x:CT.cp.x+Math.random()*2-1,y:1.5,z:CT.cp.z+Math.random()*2-1}),i*120);ctMsg('✨ كتلمع!',1400);ctPanel(null)}))}
+{const PR=ctPrompt;ctPrompt=function(){PR();const v=CT.veh;if(!v||v.k!=='car'||CT.panel)return;const q=CT.cp;if(Math.hypot(q.x-CNGS[0],q.z-CNGS[1])<7&&Math.abs(q.sp)<2){const b=$('ctAct'),t='⛽ المحطة';CT.near={x:q.x,z:q.z,t,f:()=>cnGasPanel()};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnGasBuild(S)}catch(e){console.error(e)}}}
+try{CMAP.gas=CNGS;CPLACES.push(['gas','⛽ البنزين'])}catch(e){}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
