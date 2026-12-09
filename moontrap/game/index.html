@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=121;
+const GAME_VERSION=122;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15259,6 +15259,32 @@ function cnTLRun(dt){const T=CN.tl,v=CT.veh;T.cd-=dt;if(!v||(v.k!=='car'&&v.k!==
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnTLBuild(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){if(CN.peds.length&&dt>0)cnTLPre(dt);S0(dt);if(!CN.peds.length||!(dt>0))return;cnTLRun(dt)}}
 CT.fn7={tl:()=>CN.tl,st:()=>cnTLState()};
+// ---- v122: the buses on the ring: they stop at the bus stops, people get on and off; steal one and stop at a stop, the passengers pay you ----
+CN.stops=[];CN.buses=[];const CNBS=1.75;
+function cnBusModel(c){if(c.inner)c.g.remove(c.inner);const def={name:'الطوبيس',look:'van',col:'#e8b020',top:6000};c.def=def;c.L='van';c.inner=f3Car(c.g,def,0);c.inner.scale.set(CNBS,1.3,1.12);
+ const i=c.inner;B(i,'#2a8a4a',3.2,0.35,1.02,0,0.62,0);B(i,'#1a2a3a',3.6,0.38,1.03,0,1.32,0);B(i,'#ff9a20',0.05,0.22,0.6,1.42,1.62,0);
+ const s=cnSeat('van');c.seat=[s[0]*CNBS+0.5,s[1]*1.3+0.12,s[2]*1.12];c.v0=7;if(c.drv)c.drv.g.position.set(c.seat[0],c.seat[1],c.seat[2])}
+function cnBusBuild(S){CN.stops=[];CN.buses=[];
+ for(const ang of [Math.PI/4,3*Math.PI/4,-3*Math.PI/4,-Math.PI/4]){const x=Math.cos(ang)*76.5,z=Math.sin(ang)*76.5,g=GR(S);g.position.set(x,0,z);g.rotation.y=-ang+Math.PI/2;
+  B(g,'#7a8a9a',5,0.12,1.6,0,2.5,0);for(const sx of [-2.3,2.3])B(g,'#5a6a7a',0.12,2.5,0.12,sx,0,0.6);const gl=B(g,'#a8d0e8',4.6,1.8,0.06,0,0.6,0.75);gl.material=gl.material.clone();gl.material.transparent=true;gl.material.opacity=0.4;B(g,'#6a4a2a',3.6,0.1,0.5,0,0.5,0.4);
+  const sn=B(g,'#2a8a4a',0.8,0.8,0.08,2.9,2.2,-0.4);CY(g,'#4a4a52',0.06,2.2,2.9,0,-0.4);
+  const st={ang,x,z,g,ppl:[],t:Math.random()*10};for(let k=0;k<2+Math.floor(Math.random()*2);k++)cnStopPed(st);CN.stops.push(st)}
+ for(const a0 of [0.6,0.6+Math.PI]){const c={g:GR(S),a:a0,r:71,sp:0,x:0,z:0,h:0,state:'drive',stop:0,honk:0,ft:0,scared:0,k:300+(++CN.id),bus:1,pax:8,last:null};cnBusModel(c);c.drv=cnDriver(c);c.drv.g.position.set(c.seat[0],c.seat[1],c.seat[2]);cnCarPos(c);CN.cars.push(c);CN.buses.push(c)}}
+function cnStopPed(st){if(st.ppl.length>=4)return;const P=cnPerson(st.g,(++CN.id)*7,Math.random);P.g.position.set(-1.6+st.ppl.length*1.05,0,-0.2);P.g.rotation.y=Math.PI/2;st.ppl.push(P)}
+function cnStopBoard(st,c){let n=st.ppl.length;for(const P of st.ppl)st.g.remove(P.g);st.ppl=[];const off=Math.min(c.pax||0,1+Math.floor(Math.random()*3));c.pax=Math.max(0,(c.pax||0)-off)+n;st.t=8+Math.random()*8;return n}
+const cnArc=(a,b,r)=>((((a-b)%(Math.PI*2))+Math.PI*2)%(Math.PI*2))*r;   // distance driven (a decreasing) from angle a to angle b
+function cnBusPre(dt){for(const st of CN.stops){st.t-=dt;if(st.t<0&&st.ppl.length<4){st.t=6+Math.random()*10;cnStopPed(st)}}
+ for(const c of CN.cars){if(c.state!=='drive')continue;
+  for(const b of CN.buses){if(b===c||!b.g.visible)continue;const d=b.state==='drive'?cnArc(c.a,b.a,71):99;if(d>0&&d<(c.bus?9.5:8.5))c.stop=Math.max(c.stop,0.12)}
+  if(c.bus){for(const o of CN.cars){if(o===c||o.state!=='drive'||o.bus)continue;const d=cnArc(c.a,o.a,71);if(d>0&&d<8)c.stop=Math.max(c.stop,0.12)}
+   for(const st of CN.stops){const d=cnArc(c.a,st.ang,71);if(d<0.8&&c.last!==st){c.last=st;cnStopBoard(st,c);c.stop=4;if(Math.hypot(c.x-CT.p.x,c.z-CT.p.z)<25)sfx('ding')}}}}}
+function cnBusPost(dt){const v=CT.veh,q=CT.vp(),R=v?(v.k==='car'?2.3:1.9):1.3;
+ for(const b of CN.buses){if(!b.g.visible||b.state==='player')continue;const fx=Math.cos(b.h),fz=-Math.sin(b.h);for(const o of [-3.2,3.2]){const cx=b.x+fx*o,cz=b.z+fz*o,dx=q.x-cx,dz=q.z-cz,d=Math.hypot(dx,dz);if(d<R&&d>0.01){q.x=cx+dx/d*R;q.z=cz+dz/d*R;if(v&&Math.abs(q.sp||0)>3){sfx('crash');CT.shk=0.3;q.sp*=-0.3}}}}
+ // driving a bus yourself: stop at a stop and the people get on and pay
+ const c=v&&v.k==='car'&&v.cn;if(c&&c.bus&&Math.abs(q.sp||0)<1){for(const st of CN.stops)if(st.ppl.length&&Math.hypot(q.x-st.x,q.z-st.z)<8){const n=cnStopBoard(st,c);cashAdd(6*n);sfx('coin');ctMsg('🚌 طلعو '+n+' ركاب · +'+(6*n)+' درهم',1800)}}}
+{const R0=cnRespawn;cnRespawn=function(c){R0(c);if(c.bus&&CN.cars.includes(c)){cnBusModel(c);c.pax=6}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnBusBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){if(CN.peds.length&&dt>0)cnBusPre(dt);S0(dt);if(!CN.peds.length||!(dt>0))return;cnBusPost(dt)}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
