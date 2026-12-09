@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=151;
+const GAME_VERSION=152;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15927,6 +15927,17 @@ function cnDogStep(dt){const me=CT.vp(),v=CT.veh,on=CN.want>=3&&!CN.dead&&!CN.ja
 {const H0=cnHideIn;cnHideIn=function(h,x,z){const r=H0(h,x,z);if(r&&CN.dogs.some(d=>d.st==='run'&&Math.hypot(d.x-x,d.z-z)<18)){if(!CN.dogMsg||CT.t-CN.dogMsg>4){CN.dogMsg=CT.t;ctMsg('🐕 الكلب شمّك! ما تقدرش تتخبّا',1600)}return false}return r}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!CN.peds.length||!(dt>0))return;cnDogStep(dt)}}
 CT.fn33={dogs:()=>CN.dogs};
+// ---- v152: change your clothes so the police do not know you: at the tailor (100 DH) or in the wardrobe at home (free), out of sight of the police, two stars go away ----
+ctRebuildHero=function(){const H=CT.hero,v=H.g.visible;CT.S.remove(H.g);const o=CT.pink&&Date.now()<CT.pink?{skin:'#f0a090'}:{};if(CN.disg)Object.assign(o,CN.disg);CT.hero=f3Person(CT.S,o);CT.hero.g.visible=v;CT.hsig=heroSig()};
+function cnDisguise(cost){const me=CT.vp(),seen=CN.pol.some(P=>P.st!=='leave'&&Math.hypot(P.x-me.x,P.z-me.z)<30)||CN.peds.some(e=>e.cop&&!e.inCar&&Math.hypot(e.x-me.x,e.z-me.z)<22);
+ if(cost){const m=cashGet();if(m<cost){sfx('bonk');ctMsg('خاصك '+cost+' درهم',1300);return}wset('moontrap.cash',String(m-cost));setText('ctCash','💰 '+cashGet())}
+ const C=['#2a2a30','#7a3a1a','#1f7a5a','#c8a040','#8a8e96','#3a2a6a','#f4f0e4','#a02a2a'],pick=()=>C[Math.floor(Math.random()*C.length)];CN.disg={cl:pick(),cl2:pick(),cap:Math.random()<0.6?pick():undefined};ctRebuildHero();sfx('pop');try{ctPuff({x:CT.p.x,y:1,z:CT.p.z,big:1})}catch(e){}ctPanel(null);
+ if(!CN.want){ctMsg('👕 حوايج جداد! زوين',1500);return}if(seen){ctMsg('👮 البوليس شافوك كتبدّل! ما نفعش',1800);return}const w=CN.want;CN.want=Math.max(0,CN.want-2);cnUI&&cnUI();ctMsg('🥷 بدّلتي الحوايج! البوليس ما بقاوش عارفينك ⭐'+w+' ← ⭐'+CN.want,2400)}
+{const T0=ctTailor;ctTailor=function(sel){T0(sel);const P=$('ctPanel');if(!P||P.hidden)return;const b=ctBtn(CN.want?'🥷 بدّل باش ما يعرفوكش · 100':'👕 لبسة عشوائية · 100',()=>cnDisguise(100));P.insertBefore(b,P.children[1])}}
+{const PR=ctPrompt;ctPrompt=function(){PR();if(!CN.inRoom||CT.panel)return;const p=CT.p,{x,z}=CNRM;if(Math.hypot(p.x-(x+6.3),p.z-(z+1))<1.8){const b=$('ctAct'),t='👕 الخزانة';CT.near={x:p.x,z:p.z,t,f:()=>cnDisguise(0)};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
+{const D0=cnRoomDraw;cnRoomDraw=function(){const g=D0();B(g,'#6a4a2a',0.8,2.6,1.8,6.5,0,1);B(g,'#4a3020',0.05,2.4,0.02,6.1,0.1,1);B(g,'#c8a040',0.05,0.2,0.05,6.08,1.3,0.8);return g}}
+{const W0=cnWasted;cnWasted=function(w){CN.disg=null;W0(w);setTimeout(()=>{try{ctRebuildHero()}catch(e){}},1800)}}
+CT.fn34={dis:c=>cnDisguise(c)};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
