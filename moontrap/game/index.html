@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=114;
+const GAME_VERSION=115;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15142,6 +15142,18 @@ function cnFireJobStep(){const J=CN.job;if(J.stage==='car'){if(cnInEmg('fire'))c
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{for(const [k,t,n,dsc,go] of [['amb','🚑 خدمة الإسعاف','🚑 الإسعاف','ركب الإسعاف اللي قدام السبيطار، سير عند الناس اللي طاحو 🤕 وجيبهم للسبيطار بالزربة.',cnAmbJobStart],['fire','🚒 خدمة الإطفاء','🚒 الإطفاء','ركب طوموبيل الإطفاء اللي قدام الإطفائية، سير للحريق، حبس حداه والما كيخرج بوحدو.',cnFireJobStart]]){const f=cnStFront(k);
  ctPoint(f[0]+3,f[1]+3,3,t,()=>{if(CN.job){ctMsg('عندك خدمة ديجا',1200);return}ctPanel('<h3>'+n+'</h3><div>'+dsc+'</div>');const P=$('ctPanel');P.insertBefore(ctBtn('يلا',()=>go()),P.lastChild)})}}catch(e){console.error(e)}}}
 {const TG=ctTags;ctTags=function(){TG();const J=CN.job;if(!J||J.k!=='ambj'||!J.pat||J.stage!=='pick')return;const e=J.pat,box=$('ctTags'),r=box.getBoundingClientRect(),q=new F3.T.Vector3(e.x,1.4,e.z).project(CT.cam);if(q.z>1)return;let el=CT.tagEl.job;if(!el){el=document.createElement('div');el.className='emo';CT.tagEl.job=el;box.appendChild(el)}el.textContent='🤕';el.style.left=((q.x+1)/2*r.width)+'px';el.style.top=((1-q.y)/2*r.height)+'px';el.style.display=''}}
+// ---- v115: the bank: keep your money safe from the fines, or rob it and have all five stars ----
+const CNBK=[-30,95];
+const cnBank=()=>+wget('moontrap.bank','0')||0;
+function cnBankPanel(){const b=cnBank(),m=cashGet();ctPanel('<h3>🏦 بنكة المدينة</h3><div>فالبنكة: <b>'+b+'</b> درهم · فجيبك: <b>'+m+'</b> درهم</div><small>الفلوس اللي فالبنكة ما كياخدهاش البوليس ملي يشدوك</small><div class="row" id="bkA"></div><div class="row" id="bkB"></div><div class="row" id="bkC"></div>');
+ const mv=(n,dep)=>{const c=cashGet(),k=cnBank();n=Math.min(n,dep?c:k);if(n<=0){sfx('bonk');return}wset('moontrap.cash',String(c+(dep?-n:n)));wset('moontrap.bank',String(k+(dep?n:-n)));setText('ctCash','💰 '+cashGet());sfx('coin');cnBankPanel()};
+ const A=$('bkA'),Bq=$('bkB');for(const n of [100,1000])A.appendChild(ctBtn('⬇ حط '+n,()=>mv(n,1),'sec'));A.appendChild(ctBtn('⬇ حط كلشي',()=>mv(1e12,1)));for(const n of [100,1000])Bq.appendChild(ctBtn('⬆ خرج '+n,()=>mv(n,0),'sec'));Bq.appendChild(ctBtn('⬆ خرج كلشي',()=>mv(1e12,0),'sec'));
+ const last=+wget('moontrap.bankrob','0')||0,wait=Math.ceil((last+600000-Date.now())/60000);$('bkC').appendChild(ctBtn(wait>0?'🔒 الصندوق مسدود ('+wait+' دقيقة)':'💰 سرق البنكة!',()=>{if(wait>0){sfx('bonk');return}cnBankRob()},'sec'))}
+function cnBankRob(){ctPanel(null);wset('moontrap.bankrob',String(Date.now()));const n=3000+Math.floor(Math.random()*31)*100;cashAdd(n);setText('ctCash','💰 '+cashGet());sfx('chest');CN.want=4;cnWant(1,'🚨 سرقتي البنكة! +'+n+' درهم · هرب!');CT.shk=0.3;
+ let k=0;const al=setInterval(()=>{if(++k>8)return clearInterval(al);sfx('buzz')},350);cnScare(CT.p.x,CT.p.z,40)}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{const g=ctBld(S,CNBK[0],CNBK[1],14,10,7,'#e8e4dc',{band:'#c8a040',arch:1,dw:3});ctSign(g,'🏦 البنكة','#8a6a1a',0,8,5.2,6);
+ for(const s of [-4.5,-1.5,1.5,4.5])CY(g,'#f8f6f0',0.35,6,s,0,5.4);B(g,'#f8f6f0',13,0.6,2,0,6,5.2);const f=g.userData.front;ctPoint(f[0],f[1],3,'🏦 دخل للبنكة',()=>cnBankPanel())}catch(e){console.error(e)}}}
+try{CMAP.bank=CNBK;CPLACES.push(['bank','🏦 البنكة'])}catch(e){}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
