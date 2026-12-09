@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=158;
+const GAME_VERSION=159;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16032,6 +16032,16 @@ function cnMoonPhone(){const g=cnMoonGot().length;ctPanel('<h3>🌙 الهلال
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnMoonBuild(S);cnMoonCar()}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnMoonStep(dt)}}
 CT.fn39={moons:()=>CN.moons};
+// ---- v159: the night taxi: after dark every fare pays double, but some passengers are robbers: knife out, they take your money and run; knock him down to get it back twice ----
+{const P0=cnPay;cnPay=function(n){const J=CN.job;if(J&&J.k==='taxi'&&CT.night)n*=2;return P0(n)}}
+function cnNightTaxi(dt){const J=CN.job;if(!J||J.k!=='taxi')return;const e=J.pas;
+ if(J.stage==='drop'&&e&&!J.rc){J.rc=1;J.rob=CT.night&&Math.random()<0.22;J.rt=5+Math.random()*6;if(CT.night)ctMsg('🌙 كورسة ديال الليل: الثمن ×2',1500)}
+ if(J.stage!=='drop'){J.rc=0;J.rob=0}
+ if(J.rob&&e&&J.stage==='drop'){J.rt-=dt;if(J.rt<=0){J.rob=0;const m=cashGet(),take=Math.min(150,m);wset('moontrap.cash',String(m-take));setText('ctCash','💰 '+cashGet());sfx('bonk');CT.shk=0.3;
+  const me=CT.vp();e.inCar=false;e.job=0;e.P.g.visible=true;e.x=me.x+2;e.z=me.z+2;ctPush(e,0.4);e.thief=1;e.hp=50;e.mode='flee';e.t=6;e.thx=me.x;e.thz=me.z;e.stolen=take;J.pas=null;J.late=null;J.t=null;
+  ctMsg('🔪 «عطيني الفلوس!» الراكب شفار! داليك '+take+' درهم وهرب · طيّحو!',3000);CN.nRob=e;cnTaxiNext()}}
+ const R=CN.nRob;if(R){if(!CN.peds.includes(R)){CN.nRob=null;return}if(R.mode==='ko'||R.mode==='down'||R.mode==='dead'){const me=CT.vp();if(!CT.veh&&Math.hypot(me.x-R.x,me.z-R.z)<2.4){const n=R.stolen*2;cashAdd(n);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('💪 رجّعتي الفلوس جوج مرات! +'+n,2200);CN.nRob=null;R.stolen=0}}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!CN.peds.length||!(dt>0))return;cnNightTaxi(dt)}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
