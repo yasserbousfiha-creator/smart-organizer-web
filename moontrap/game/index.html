@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=136;
+const GAME_VERSION=137;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15653,6 +15653,28 @@ function cnTaxiCars(S){const base=[[14,-30],[20,-30],[26,-30]];for(const [x0,z0]
 {const P0=cnPay;cnPay=function(n){const J=CN.job,v=CT.veh;if(J&&J.k==='taxi'&&v&&v.cn&&v.cn.taxi)n*=1.5;return P0(n)}}
 try{CMAP.taxis=[20,-30];CPLACES.push(['taxis','🚕 محطة الطاكسيات'])}catch(e){}
 CT.fn18={taxis:()=>CNTX};
+// ---- v137: parking: leave your car in the street and after a while a wheel clamp goes on it (pay 50), and later the tow truck takes it to the pound (pay 150); the car park with the man in the orange vest is safe for 5 dirhams ----
+const CNPK={x:-30,z:-44};CN.clamp=0;CN.parkT=0;
+function cnOwnCar(){return CN.own?{cp:CN.own.cp,g:CN.own.carG}:{cp:CT.cp,g:CT.carG}}
+function cnOnRoad(x,z){const r=Math.hypot(x,z);if(r>60&&r<76)return true;if(r<62&&(Math.abs(x)<5||Math.abs(z)<5))return true;if(x<-62&&x>-332&&Math.abs(z-36)<7)return true;if(Math.abs(x+220)<7&&z>-95&&z<170)return true;return false}
+function cnParkBuild(S){let {x,z}=CNPK;for(const [a,b] of [[-30,-44],[-34,-48],[-40,-44],[30,-44],[-44,40]]){if(!ctHit(a,b,7)&&!ctHit(a-6,b,3)&&!ctHit(a+6,b,3)){x=a;z=b;break}}CNPK.x=x;CNPK.z=z;
+ const T=F3.T,pl=new T.Mesh(new T.PlaneGeometry(16,11),new T.MeshLambertMaterial({color:'#3a3a40'}));pl.rotation.x=-Math.PI/2;pl.position.set(x,0.03,z);S.add(pl);for(let i=0;i<6;i++){const ln=new T.Mesh(new T.PlaneGeometry(0.12,4),new T.MeshBasicMaterial({color:'#f4f4f0'}));ln.rotation.x=-Math.PI/2;ln.position.set(x-7.5+i*3,0.04,z-3.3);S.add(ln)}
+ const sg=GR(S,x+7.6,0,z+5);CY(sg,'#8a8e96',0.07,2.6,0,0,0);ctSign(sg,'🅿️ پاركينگ','#1a4ab0',0,2.8,0,3);
+ const P=f3Person(S,{man:1,cl:'#ff8a20',cl2:'#2a2a30',skin:CNS[2],cap:'#2a2a30'});P.g.position.set(x+6.5,0,z+4);P.g.rotation.y=-Math.PI/2;CN.gil=P}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnParkBuild(S)}catch(e){console.error(e)}}}
+function cnClampMesh(on){const o=cnOwnCar();if(CN.clampM&&CN.clampM.parent)CN.clampM.parent.remove(CN.clampM);CN.clampM=null;if(!on||!o.g)return;const g=GR(o.g);g.position.set(0.95,0,0.82);B(g,'#f2c040',0.7,0.7,0.12,0,0,0);B(g,'#1a1a1e',0.12,0.4,0.3,0,0.15,0.12);CN.clampM=g}
+function cnParkStep(dt){const o=cnOwnCar(),q=o.cp;if(!q)return;const me=CT.p,inOwn=CT.veh&&CT.veh.k==='car'&&!CT.veh.cn;
+ if(inOwn){CN.parkT=0;return}const inLot=Math.abs(q.x-CNPK.x)<8.5&&Math.abs(q.z-CNPK.z)<6;CN.inLot=inLot;
+ if(CN.clamp===1&&!(CN.clampM&&CN.clampM.parent===o.g))cnClampMesh(true);
+ const far=Math.hypot(me.x-q.x,me.z-q.z)>25||CT.veh;if(!far||inLot||!cnOnRoad(q.x,q.z)){if(!CN.clamp)CN.parkT=0;return}CN.parkT+=dt;
+ if(!CN.clamp&&CN.parkT>50){CN.clamp=1;cnClampMesh(true);CN.sms.push({n:'🚓 البلدية',t:'طوموبيلتك واقفة فالطريق: حطّينا ليها السابو. خلّص 50 درهم باش نحيدوه'});cnSmsSave();sfx('ding');ctMsg('📱 ميساج: حطّو السابو لطوموبيلتك! 🔒',2400)}
+ if(CN.clamp===1&&CN.parkT>170){CN.clamp=2;cnClampMesh(false);const x=CNPK.x-4.5,z=CNPK.z-2;q.x=x;q.z=z;q.h=Math.PI/2;q.sp=0;if(o.g){o.g.position.set(x,0,z);o.g.rotation.y=q.h}try{ctPointMove('car',q)}catch(e){}CN.sms.push({n:'🚛 الفوريان',t:'طوموبيلتك ديناها للفوريان حدا الپاركينگ. خلّص 150 درهم وخودها'});cnSmsSave();sfx('ding');ctMsg('📱 ميساج: الطوموبيل مشات للفوريان 🚛',2400)}}
+{const E0=ctEnterVeh;ctEnterVeh=function(k){if(k==='car'&&CN.clamp&&!CT.veh){const pr=CN.clamp===2?150:50;ctPanel('<h3>'+(CN.clamp===2?'🚛 الفوريان':'🔒 السابو')+'</h3><div>خاصك تخلّص '+pr+' درهم باش تاخد الطوموبيل</div><div class="row" id="ckB"></div>');
+  $('ckB').appendChild(ctBtn('💰 خلّص '+pr,()=>{const m=cashGet();if(m<pr){sfx('bonk');ctMsg('خاصك '+pr+' درهم',1300);return}wset('moontrap.cash',String(m-pr));setText('ctCash','💰 '+cashGet());CN.clamp=0;CN.parkT=0;cnClampMesh(false);sfx('buy');ctPanel(null);ctMsg('🔓 تحيّد! سير على خاطرك',1500)}));return}
+ const lot=k==='car'&&!CT.veh&&CN.inLot;E0(k);if(lot&&CT.veh){const m=cashGet(),pay=Math.min(5,m);wset('moontrap.cash',String(m-pay));setText('ctCash','💰 '+cashGet());ctMsg('🦺 مول الجيلي: 5 دراهم آ خويا، الله يخليك 🙏',2000);sfx('coin')}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnParkStep(dt);if(CN.gil)CN.gil.g.rotation.y=Math.atan2(-(CT.p.z-CN.gil.g.position.z),CT.p.x-CN.gil.g.position.x)}}
+try{CPLACES.push(['park','🅿️ الپاركينگ'])}catch(e){}{const B0=cnBuild;cnBuild=function(S){B0(S);try{CMAP.park=[CNPK.x,CNPK.z]}catch(e){}}}
+CT.fn19={pk:CNPK,set:t=>{CN.parkT=t}};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
