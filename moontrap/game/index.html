@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=143;
+const GAME_VERSION=144;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15801,6 +15801,20 @@ function cnLinerStep(dt){const A=CN.ap;if(!A)return;const {z,x0,x1,gx,gz}=CNAP;A
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnLinerStep(dt)}}
 try{CMAP.airport=[CNAP.gx,-172];CPLACES.push(['airport','✈ المطار'])}catch(e){}
 CT.fn25={ap:()=>CN.ap,fly:()=>cnFlyPanel(),is:CNIS};
+// ---- v144: puddles in the rain: drive through one fast and the water flies on the people on the pavement (they shout); a town car can soak you too ----
+CN.pud=[];CN.drops=[];
+function cnPudBuild(S){const T=F3.T,m=new T.MeshPhongMaterial({color:'#4a5a6a',shininess:90,transparent:true,opacity:0.75});for(let i=0;i<34;i++){let x,z;if(i<22){const a=i/22*Math.PI*2+0.13,r=i%2?65.5:70.5;x=Math.cos(a)*r;z=Math.sin(a)*r}else{x=-80-(i-22)*20;z=36+(i%2?-3.5:3.5)}
+ const p=new T.Mesh(new T.CircleGeometry(1,18),m);p.rotation.x=-Math.PI/2;p.scale.set(1.6+Math.random(),1+Math.random()*0.6,1);p.position.set(x,0.045,z);p.visible=false;S.add(p);CN.pud.push({m:p,x,z,cd:0})}}
+function cnSplash(x,z,n){const T=F3.T;for(let i=0;i<n;i++){const m=new T.Mesh(geo('sph'),mat('#a8d4f4'));m.scale.setScalar(0.12);m.position.set(x,0.2,z);CT.S.add(m);const a=Math.random()*6.28,s=2+Math.random()*4;CN.drops.push({m,vx:Math.cos(a)*s,vz:Math.sin(a)*s,vy:3+Math.random()*3,t:0})}sfx('splash')}
+function cnPudStep(dt){const wet=!!CT.wetR;for(const P of CN.pud){P.m.visible=wet;P.cd-=dt}
+ for(let i=CN.drops.length-1;i>=0;i--){const d=CN.drops[i];d.t+=dt;d.vy-=18*dt;d.m.position.x+=d.vx*dt;d.m.position.y+=d.vy*dt;d.m.position.z+=d.vz*dt;if(d.m.position.y<0||d.t>1.2){CT.S.remove(d.m);CN.drops.splice(i,1)}}
+ if(!wet)return;const v=CT.veh,me=CT.vp();
+ if(v&&v.k==='car'&&Math.abs(me.sp||0)>8)for(const P of CN.pud){if(P.cd>0||Math.hypot(me.x-P.x,me.z-P.z)>2.4)continue;P.cd=1.5;cnSplash(P.x,P.z,18);let n=0;for(const e of CN.peds){if(e.inCar||e.cop||e.mode==='dead'||e.mode==='ko')continue;if(Math.hypot(e.x-P.x,e.z-P.z)<5){n++;e.mode='flee';e.t=2;e.thx=me.x;e.thz=me.z}}
+  if(n)ctMsg(['😠 «آ الحمار! فرشتيني!»','😡 «شوف فين كتسوق آ صاحبي!»','💦 «حوايجي تخسرو!»'][Math.floor(Math.random()*3)],1800)}
+ if(!v)for(const c of CN.cars){if(c.state!=='drive'||(c.sp||0)<6)continue;for(const P of CN.pud){if(P.cd>0||Math.hypot(c.x-P.x,c.z-P.z)>2.4)continue;P.cd=2;cnSplash(P.x,P.z,12);if(Math.hypot(CT.p.x-P.x,CT.p.z-P.z)<5){const e=$('ctFade');if(e){e.style.background='#6aa8d8';e.style.opacity='0.55';setTimeout(()=>{e.style.opacity='0';setTimeout(()=>e.style.background='#fff',500)},250)}ctMsg('💦 فرشاتك الطوموبيل! تفو...',1800)}}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnPudBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnPudStep(dt)}}
+CT.fn26={pud:()=>CN.pud};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
