@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=134;
+const GAME_VERSION=135;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15623,6 +15623,23 @@ function cnRadarBuild(S){for(const [x,z] of [[77*Math.cos(0.35),77*Math.sin(0.35
   const e=$('ctFade');if(e){e.style.background='#fff';e.style.opacity='0.7';setTimeout(()=>{e.style.opacity='0'},140)}const fine=kmh>120?200:kmh>100?100:50,m=cashGet(),pay=Math.min(fine,m);wset('moontrap.cash',String(m-pay));setText('ctCash','💰 '+cashGet());
   CN.sms.push({n:'📸 الرادار',t:'مخالفة: '+kmh+' كم/س فبلاصة 80 · '+fine+' درهم'});cnSmsSave();ctMsg('📸 فلاش! '+kmh+' كم/س · مخالفة '+fine+' درهم',2400)}}}
 CT.fn16={radars:()=>CNRD};
+// ---- v135: scooters and triporteurs parked in the streets: rent one for 10 dirhams and ride (they slip between the cars, the triporteur is slow but carries a lot) ----
+function cnMotoModel(kind,col){const g=GR(CT.S),T=F3.T,wh=(x,z,r)=>{const w=CY(g,'#1a1a1e',r,0.16,x,r,z);w.rotation.x=Math.PI/2;w.position.y=r};
+ if(kind==='scoot'){wh(0.75,0,0.3);wh(-0.7,0,0.3);B(g,col,1.2,0.22,0.45,-0.05,0.35,0);B(g,col,0.5,0.5,0.5,-0.45,0.5,0);B(g,'#1a1a1e',0.7,0.12,0.4,-0.35,0.98,0);B(g,col,0.18,0.85,0.4,0.62,0.4,0);B(g,'#c8ccd4',0.06,0.06,0.7,0.62,1.28,0,{chrome:1});B(g,'#fff6c0',0.08,0.14,0.2,0.74,1.0,0,GLOW('#fff6c0'))}
+ else{wh(1.15,0,0.3);for(const s of [-0.55,0.55])wh(-0.8,s,0.3);B(g,col,0.9,1.0,0.9,0.75,0.35,0);B(g,'#9ad0ff',0.05,0.45,0.8,1.2,0.8,0,{glass:1});B(g,col,0.95,0.08,1.0,0.75,1.5,0);for(const s of [-0.42,0.42])B(g,col,0.06,0.7,0.06,1.15,0.8,s);
+  B(g,'#2a2a30',0.45,0.12,0.5,0.55,0.75,0);const bx=GR(g);bx.position.set(-0.65,0.42,0);B(bx,'#7a5a3a',1.5,0.08,1.3,0,0,0);for(const [w,d,x,z] of [[1.5,0.06,0,0.62],[1.5,0.06,0,-0.62],[0.06,1.3,-0.72,0]])B(bx,'#7a5a3a',w,0.5,d,x,0.08,z);
+  for(let i=0;i<5;i++)B(bx,['#e8602a','#3aa040','#f2c040'][i%3],0.32,0.3,0.32,-0.45+(i%3)*0.4,0.12,i<3?-0.3:0.3)}
+ return g}
+const CNMO=[];
+function cnMotoBuild(S){const L=[['scoot',56,-60,'#c8282c'],['scoot',-82,6,'#2b6dbc'],['scoot',-170,45,'#1f7a5a'],['scoot',30,96,'#f2c040'],['scoot',-240,27,'#e8602a'],['trip',-86,-6,'#3a7ac8'],['trip',-200,45,'#c8282c'],['trip',64,-46,'#1f7a5a']];
+ for(const [k,x0,z0,col] of L){let x=x0,z=z0;for(let n=0;n<16&&ctHit(x,z,1.4);n++){x=x0+Math.cos(n*2.1)*(1+n)*1.6;z=z0+Math.sin(n*2.1)*(1+n)*1.6}if(ctHit(x,z,1.2))continue;const g=cnMotoModel(k,col),h=Math.random()*6.28;if(k==='scoot')g.scale.setScalar(1.3);g.position.set(x,0,z);g.rotation.y=h;
+  const c={g,inner:g,lt:null,moto:k,def:{name:k==='scoot'?'🛵 السكوتر':'🛺 التريبورتور',look:'van',top:k==='scoot'?8500:1900},seat:k==='scoot'?[-0.3,0.08,0]:[0.5,0.05,0],x,z,h,a:0,r:71,sp:0,state:'free',stop:0,honk:0,ft:0,scared:0,k:300+(++CN.id),parked:[x,z,h]};CN.cars.push(c);CNMO.push(c)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnMotoBuild(S)}catch(e){console.error(e)}}}
+{const T0=cnTake;cnTake=function(c){if(!c||!c.moto)return T0(c);if(CT.veh||CF.on||CR.on)return;if(!c.mine){const m=cashGet();if(m<10){sfx('bonk');ctMsg('🛵 الكرا بـ10 دراهم',1400);return}wset('moontrap.cash',String(m-10));setText('ctCash','💰 '+cashGet());c.mine=1;ctMsg('🛵 كريتي '+c.def.name+' بـ10 دراهم',1600)}cnDrive(c);if(c.hd){c.hd.g.scale.setScalar(c.moto==='scoot'?0.78:0.62);if(c.moto==='scoot'){c.hd.legs.forEach(l=>l.rotation.z=1.0);c.hd.arms.forEach(a=>a.rotation.z=1.3)}}}}
+{const R0=cnRespawn;cnRespawn=function(c){if(!c.moto)return R0(c);c.mine=0;[c.x,c.z,c.h]=c.parked;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.ft=0;c.state='free'}}
+// a scooter leans in the turns and slips between the cars
+{const S0=cnStep;cnStep=function(dt){S0(dt);const v=CT.veh;if(!v||!v.cn||!v.cn.moto||!(dt>0))return;const q=CT.cp;CN.mh0=CN.mh0==null?q.h:CN.mh0;let dh=Math.atan2(Math.sin(q.h-CN.mh0),Math.cos(q.h-CN.mh0))/dt;CN.mh0=q.h;if(v.cn.moto==='scoot'){CN.lean=(CN.lean||0)+((-dh*0.12)-(CN.lean||0))*Math.min(1,dt*6);v.cn.g.rotation.x=Math.max(-0.4,Math.min(0.4,CN.lean))}}}
+CT.fn17={motos:()=>CNMO};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
