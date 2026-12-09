@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=110;
+const GAME_VERSION=111;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15071,6 +15071,33 @@ function cnDiveStep(dt){const p=CT.p;if(!CN.swim&&!(CN.dive&&cnSea(p.x,p.z)&&!CT
  let el=el0;if(!el){el=document.createElement('div');el.className='emo';el.style.fontSize='22px';el.textContent='💎';CT.tagEl[key]=el;box.appendChild(el)}el.style.left=((q.x+1)/2*r.width)+'px';el.style.top=((1-q.y)/2*r.height)+'px';el.style.display=''}}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnSeaBuild(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnDiveStep(dt)}}
+// ---- v111: jobs (a beacon, a clock, a bar at the top) — the first one: taxi driver ----
+CN.job=null;
+function cnBeacon(x,z,col){if(!CN.bcn){const T=F3.T,m=new T.Mesh(new T.CylinderGeometry(1.6,1.6,60,16,1,true),new T.MeshBasicMaterial({color:'#ffd040',transparent:true,opacity:0.28,depthWrite:false,side:T.DoubleSide}));CT.S.add(m);CN.bcn=m}
+ const m=CN.bcn;if(x==null){m.visible=false;return}m.visible=true;m.material.color.set(col||'#ffd040');m.position.set(x,30,z)}
+function cnJobUI(){const w=$('cityW');if(!w)return;let d=$('ctJob');if(!d){d=document.createElement('div');d.id='ctJob';d.innerHTML='<span></span>';const q=ctBtn('✕',()=>cnJobEnd('🛑 حبستي الخدمة'),'sec');q.style.marginInlineStart='8px';d.appendChild(q);for(const ev of ['pointerdown','touchstart'])d.addEventListener(ev,e=>e.stopPropagation());w.appendChild(d)}
+ const J=CN.job;d.hidden=!J;if(J){const s=J.label+(J.t!=null?' · ⏱ '+Math.max(0,Math.ceil(J.t)):'')+' · 💰 '+(J.earn||0);if(d.firstChild.textContent!==s)d.firstChild.textContent=s}}
+(function(){const st=document.createElement('style');st.textContent='#ctJob{position:absolute;left:50%;top:128px;transform:translateX(-50%);z-index:3;background:rgba(20,14,34,.88);color:#fff6d8;border:2px solid #ffd85a;border-radius:14px;padding:4px 6px 4px 12px;font:bold 15px Tajawal,sans-serif;display:flex;align-items:center;white-space:nowrap;max-width:94vw}'+
+ '@media (max-width:560px){#ctJob{top:150px;font-size:13px}}';document.head.appendChild(st)})();
+function cnJobEnd(msg){const J=CN.job;if(!J)return;if(J.end)try{J.end()}catch(e){}CN.job=null;cnBeacon(null);if(msg)ctMsg(msg+(J.earn?' · ربحتي '+J.earn+' درهم':''),2600);cnJobUI()}
+function cnPay(n){const J=CN.job;n=Math.round(n);cashAdd(n);setText('ctCash','💰 '+cashGet());sfx('coin');if(J)J.earn=(J.earn||0)+n;return n}
+const cnSlow=()=>{const v=CT.veh,q=CT.vp();return !v||Math.abs(q.sp||0)<2.5};
+function cnJobStep(dt){const J=CN.job;if(!J)return;if(J.t!=null){J.t-=dt;if(J.t<=0&&J.late)J.late()}if(J.step)J.step(dt);if(J.tx!=null)cnBeacon(J.tx,J.tz,J.col);else cnBeacon(null);cnJobUI()}
+// taxi: pick up the one waving, take him where he asks, before the clock runs out
+function cnTaxiStart(){if(CN.job)return;ctPanel(null);CN.job={k:'taxi',label:'🚕 ركب شي طوموبيل',earn:0,stage:'car',step:cnTaxiStep,end:()=>{const e=CN.job&&CN.job.pas;if(e&&e.inCar){e.inCar=false;e.P.g.visible=true;e.mode='walk';cnNext(e)}if(e)e.job=0}};ctMsg('🚕 الخدمة ديال الطاكسي بدات! ركب فشي طوموبيل',2200)}
+function cnTaxiNext(){const J=CN.job,me=CT.vp();const L=CN.peds.filter(e=>!e.cop&&!e.inCar&&(e.mode==='walk'||e.mode==='idle')&&Math.hypot(e.x-me.x,e.z-me.z)>35&&Math.hypot(e.x-me.x,e.z-me.z)<130);const e=L[Math.floor(Math.random()*L.length)];
+ if(!e){J.label='🚕 كنقلب على شي راكب...';J.tx=null;return}e.mode='idle';e.t=1e9;e.job=1;J.pas=e;J.stage='pick';J.tx=e.x;J.tz=e.z;J.col='#ffd040';J.t=null;J.label='🚕 سير عند الراكب 🙋'}
+function cnTaxiStep(dt){const J=CN.job,v=CT.veh,me=CT.vp(),car=v&&(v.k==='car'||v.k==='bike');
+ if(J.stage==='car'){if(car)cnTaxiNext();return}if(!J.pas){if(car)cnTaxiNext();return}const e=J.pas;
+ if(J.stage==='pick'){if(!CN.peds.includes(e)||e.mode==='dead'||e.mode==='ko'||e.mode==='flee'){J.pas=null;cnTaxiNext();return}J.tx=e.x;J.tz=e.z;e.h=Math.atan2(-(me.z-e.z),me.x-e.x);e.P.arms[0].rotation.z=Math.PI-0.3+Math.sin(CT.t*8)*0.3;
+  if(car&&cnSlow()&&Math.hypot(e.x-me.x,e.z-me.z)<6){e.inCar=true;e.P.g.visible=false;sfx('ding');const ks=CPLACES.filter(([k])=>{const c=CMAP[k];return c&&Math.hypot(c[0]-me.x,c[1]-me.z)>60});const [k,n]=ks[Math.floor(Math.random()*ks.length)]||CPLACES[0];
+   const [x,z]=CMAP[k],d=Math.hypot(x,z)||1;J.tx=x-x/d*9;J.tz=z-z/d*9;J.dist=Math.hypot(J.tx-me.x,J.tz-me.z);J.t=J.dist/7+20;J.stage='drop';J.col='#3ac85a';J.label='🚕 وصّلو لـ'+n;J.late=()=>{J.late=null;ctMsg('😠 الراكب تقلق وهبط!',1800);cnTaxiDrop(false)};ctMsg('🙋 «ديني لـ'+n+' عافاك!»',2000)}}
+ else if(J.stage==='drop'){if(cnSlow()&&Math.hypot(J.tx-me.x,J.tz-me.z)<9)cnTaxiDrop(true)}}
+function cnTaxiDrop(ok){const J=CN.job,e=J.pas,me=CT.vp();if(e){e.inCar=false;e.job=0;e.P.g.visible=true;e.x=me.x+2;e.z=me.z+2;ctPush(e,0.4);e.mode='walk';cnNext(e)}J.pas=null;J.late=null;J.t=null;
+ if(ok){const n=cnPay(60+J.dist*1.3+Math.max(0,J.t||0)*2);ctMsg('🚕 وصلتيه! +'+n+' درهم',1800);zaghrouta()}cnTaxiNext()}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{ctPoint(6,-22,3,'🚕 خدم طاكسي',()=>{if(CN.job){ctMsg('عندك خدمة ديجا',1200);return}ctPanel('<h3>🚕 خدمة الطاكسي</h3><div>ركب شي طوموبيل، سير عند الناس اللي كيعيطو 🙋 ووصلهم للبلاصة اللي بغاو قبل ما يسالي الوقت. كل راكب كيخلصك.</div>');const P=$('ctPanel');P.insertBefore(ctBtn('🚕 يلا نخدمو',()=>cnTaxiStart()),P.lastChild)})}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnJobStep(dt)}}
+{const TG=ctTags;ctTags=function(){TG();const J=CN.job;if(!J||!J.pas||J.stage!=='pick')return;const e=J.pas,box=$('ctTags'),r=box.getBoundingClientRect(),q=new F3.T.Vector3(e.x,2.5,e.z).project(CT.cam);if(q.z>1)return;let el=CT.tagEl.job;if(!el){el=document.createElement('div');el.className='emo';CT.tagEl.job=el;box.appendChild(el)}el.textContent='🙋';el.style.left=((q.x+1)/2*r.width)+'px';el.style.top=((1-q.y)/2*r.height)+'px';el.style.display=''}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
