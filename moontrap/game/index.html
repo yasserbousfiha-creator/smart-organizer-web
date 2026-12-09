@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=157;
+const GAME_VERSION=158;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16016,6 +16016,22 @@ function cnIslandMore(S){const T=F3.T,{x,z,r}=CNIS;
 {const PR=ctPrompt;ctPrompt=function(){PR();const A=CN.ap;if(!A||CT.veh||CT.panel||A.y>0.5||A.st==='stolen'||A.st==='away')return;const p=CT.p;if(Math.hypot(p.x-A.x,p.z-A.z)<9){const b=$('ctAct'),t='✈ سرق الطيارة الكبيرة';CT.near={x:p.x,z:p.z,t,f:()=>cnLinerSteal()};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
 function cnLinerSteal(){const A=CN.ap;if(!A||CT.veh)return;const P={g:A.g,x:A.x,z:A.z,h:A.h,st:'free',ft:0};A.st='stolen';A.P=P;A.sp=0;A.g.rotation.z=0;cnTakePlane(P);CN.want=Math.max(CN.want,2);cnWant(1,'✈ سرقتي الطيارة الكبيرة! ⭐⭐⭐');ctMsg('✈ ⬆ طلع · هبط فبيست الجزيرة ولا فالمطار',2600)}
 {const L0=cnLinerStep;cnLinerStep=function(dt){const A=CN.ap;if(A&&A.st==='stolen'){const flying=CT.veh&&CT.veh.cnp===A.P;if(!flying){A.lt=(A.lt||0)+dt;A.x=A.P.x;A.z=A.P.z;const me=CT.p;if(A.lt>60&&Math.hypot(me.x-A.x,me.z-A.z)>80){A.lt=0;A.st='gate';A.t=20;A.y=0;A.g.visible=true}}else A.lt=0;return}return L0(dt)}}
+// ---- v158: fifty golden moons hidden all over the town (on roofs, behind houses, on the island); each one 100 DH, and all fifty unlock the secret moon car ----
+function cnMoonGot(){try{return JSON.parse(wget('moontrap.moons','[]'))}catch(e){return[]}}
+function cnMoonBuild(S){const r=CSEED('moons50'),T=F3.T,got=cnMoonGot(),c=document.createElement('canvas');c.width=c.height=64;const k=c.getContext('2d');k.font='52px sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText('🌙',32,36);const tex=new T.CanvasTexture(c);CN.moons=[];let n=0;
+ for(let tries=0;n<50&&tries<4000;tries++){let x,z,y=0.9;if(n<6){const a=r()*6.28,d=r()*90;x=CNIS.x+Math.cos(a)*d;z=CNIS.z+Math.sin(a)*d}else{x=-330+r()*430;z=-270+r()*540}if(cnSea(x,z)||ctHit(x,z,0.8))continue;if(n>=6&&Math.abs(x)>330)continue;
+  const sp=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:true}));sp.scale.setScalar(1.1);sp.position.set(x,y,z);S.add(sp);const i=n++;sp.visible=!got.includes(i);CN.moons.push({sp,x,z,i})}}
+function cnMoonStep(dt){if(!CN.moons)return;const me=CT.vp();for(const m of CN.moons){if(!m.sp.visible)continue;m.sp.position.y=0.9+Math.sin(CT.t*2+m.i)*0.15;if(Math.hypot(me.x-m.x,me.z-m.z)<1.6&&(me.y||0)<3){m.sp.visible=false;const g=cnMoonGot();g.push(m.i);wset('moontrap.moons',JSON.stringify(g));cashAdd(100);setText('ctCash','💰 '+cashGet());sfx('chest');
+  if(g.length>=50){try{zaghrouta()}catch(e){}ctMsg('🌙🌙🌙 جمعتي الـ50 هلال! طوموبيل القمر السرية كتسناك حدا الدار 🚗✨',4000);cnMoonCar()}else ctMsg('🌙 لقيتي هلال! '+g.length+'/50 · +100 درهم',1800)}}}
+function cnMoonCar(){if(CN.moonCar||cnMoonGot().length<50)return;const h=CMAP.home||[56,-52];let x=h[0]-8,z=h[1]+6;for(let i=0;i<12&&ctHit(x,z,1.8);i++){x+=Math.cos(i*2)*3;z+=Math.sin(i*2)*3}
+ const g=GR(CT.S),def={name:'🌙 طوموبيل القمر',look:'super',col:'#f2c040',top:26000},inner=f3Car(g,def,0);SP(g,'#fff6c0',0.25,0,1.6,0);const H=Math.PI/2;g.position.set(x,0,z);g.rotation.y=H;
+ const c={g,inner,lt:null,taxi:0,moon:1,def,L:'super',seat:cnSeat('super'),x,z,h:H,a:0,r:71,sp:0,state:'free',stop:0,honk:0,ft:0,scared:0,k:500+(++CN.id),parked:[x,z,H],mine:1};CN.cars.push(c);CN.moonCar=c}
+{const R0=cnRespawn;cnRespawn=function(c){if(!c.moon)return R0(c);[c.x,c.z,c.h]=c.parked;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.ft=0;c.state='free'}}
+function cnMoonPhone(){const g=cnMoonGot().length;ctPanel('<h3>🌙 الهلالات المخبّعين</h3><div style="font-size:28px">'+g+' / 50</div><small>قلب فالمدينة كاملة، حتى فالجزيرة. كل هلال 100 درهم، والـ50 كيعطيوك طوموبيل القمر السرية 🚗✨</small>')}
+{const P0=cnPhone;cnPhone=function(){P0();const G=$('phG');if(!G)return;const b=ctBtn('🌙 الهلالات',()=>cnMoonPhone(),'sec');b.style.cssText='padding:14px 4px;font-size:15px';G.appendChild(b)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnMoonBuild(S);cnMoonCar()}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnMoonStep(dt)}}
+CT.fn39={moons:()=>CN.moons};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
