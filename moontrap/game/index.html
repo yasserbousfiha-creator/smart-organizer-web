@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=108;
+const GAME_VERSION=109;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15033,6 +15033,24 @@ function cnJetStep(dt){const v=CT.veh,me=CT.vp();
 {const PR=ctPrompt;ctPrompt=function(){PR();if(CT.veh||CT.panel)return;const p=CT.p,b=$('ctAct');for(const j of CN.jets){if(j.st==='player')continue;if(Math.hypot(j.x-p.x,j.z-p.z)<3.4&&(CN.swim||cnOnPier(p.x,p.z))){const t=j.rd?'🛥 طيّح الراكب وركب':'🛥 ركب الجيت سكي';CT.near={x:p.x,z:p.z,t,f:()=>cnJetEnter(j)};if(b.textContent!==t)b.textContent=t;b.hidden=false;return}}}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{CN.jets=[];cnJetMake(260,40,'#c8282c',true);cnJetMake(240,-60,'#2b6dbc',true);ctPoint(CMAP.pier[0]+22,CMAP.pier[1],3,'🛥 جيت سكي · 50 درهم',()=>cnJetRent())}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnJetStep(dt)}}
+// ---- v109: the big fishing boat at anchor: climb up from the water, walk its deck, meet the captain ----
+const CNSHIP={x:175,z:45,hl:11,hw:3.6,y:1.6};
+const cnOnShip=(x,z)=>Math.abs(x-CNSHIP.x)<CNSHIP.hl&&Math.abs(z-CNSHIP.z)<CNSHIP.hw;
+{const G0=ctGround;ctGround=function(x,z){if(cnOnShip(x,z))return CNSHIP.y;return G0(x,z)}}
+function cnShipBuild(S){const {x,z,hl,hw,y}=CNSHIP,g=GR(S,x,0,z);B(g,'#2b5d9c',hl*2,y+1.2,hw*2,0,-1.2,0);B(g,'#c8282c',hl*2+0.05,0.3,hw*2+0.05,0,-0.2,0);mesh('cone','#2b5d9c',hl+1.6,y/2-0.6,0,hw*1.02,3.4,(y+1.2)/2.2,g).rotation.z=-Math.PI/2;
+ B(g,'#b08a5a',hl*2-0.4,0.1,hw*2-0.4,0,y-0.03,0);for(const s of [-1,1])B(g,'#f4f4f0',hl*2,0.08,0.08,0,y+0.9,s*(hw-0.1));for(let i=0;i<12;i++)for(const s of [-1,1])B(g,'#f4f4f0',0.06,0.9,0.06,-hl+1+i*1.9,y,s*(hw-0.1));
+ B(g,'#f4f0e4',5,3,5.4,-hl+3.5,y,0);B(g,'#24323e',0.1,0.9,3.6,-hl+6.05,y+1.6,0,{glass:1});B(g,'#c8282c',5.2,0.3,5.6,-hl+3.5,y+3,0);CY(g,'#2a2a30',0.25,1.4,-hl+2.5,y+3.3,0);
+ CY(g,'#8a6a4a',0.15,9,2,y,0);B(g,'#8a6a4a',0.1,0.1,6,2,y+6,0);for(let i=0;i<4;i++)B(g,i%2?'#d8a040':'#8a5a2a',1,0.8,1,4+i*1.3,y,(i%2?1:-1)*1.8);
+ const net=B(g,'#3a6a4a',3,0.2,2.6,6.5,y,-0.3);net.rotation.y=0.3;ctCol(x-hl+3.5,z,5,5.4,0,y+3.4);
+ const P=[];for(const [px,pz,cl] of [[1,1.8,'#d8a040'],[7.5,-1.6,'#2b6dbc']]){const q=f3Person(g,{man:1,cl,cl2:'#3a3a44',beard:'#2a1a12',cap:'#f4f0e4'});q.g.position.set(px,y,pz);q.g.rotation.y=pz>0?-1.2:1.6;P.push(q)}CN.shipP=P;
+ ctPoint(x+1,z+0.5,2.6,'🗣 هضر مع الرايس',()=>cnCaptain(),{y})}
+function cnCaptain(){const d=new Date().toDateString(),got=wget('moontrap.shipday','')===d;ctPanel('<h3>⚓ الرايس عمي العربي</h3><div>«مرحبا بيك فالباطو ديالي! الحوت اليوم مزيان بزاف.»</div>'+(got?'<small>رجع غدا، عطيتك الحوت ديال اليوم</small>':''));
+ if(!got){const P=$('ctPanel');P.insertBefore(ctBtn('🐟 خوذ 3 ديال الحوت كادو',()=>{wset('moontrap.shipday',d);wset('moontrap.fishn',String((+wget('moontrap.fishn','0')||0)+3));try{const g=ctIng();g.fish=(g.fish||0)+3;wset('moontrap.ing',JSON.stringify(g))}catch(e){}sfx('fish');zaghrouta();ctPanel(null);ctMsg('🐟 +3 ديال الحوت',1600)}),P.lastChild)}}
+// boats and jet skis go round the hull, not through it
+function cnShipPush(o,r){if(!o)return;const dx=o.x-CNSHIP.x,dz=o.z-CNSHIP.z,ex=CNSHIP.hl+r-Math.abs(dx),ez=CNSHIP.hw+r-Math.abs(dz);if(ex>0&&ez>0){if(ex<ez)o.x+=Math.sign(dx||1)*ex;else o.z+=Math.sign(dz||1)*ez;if(o.sp)o.sp*=0.5}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnShipBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;const v=CT.veh;if(v&&v.k==='boat'){cnShipPush(CT.bp,1.2);CT.boat.position.x=CT.bp.x;CT.boat.position.z=CT.bp.z}if(v&&v.k==='jet')cnShipPush(CT.jp,0.8);for(const o of CN.pboats.concat(CN.jets))if(o.st!=='player')cnShipPush(o,1.2);
+ if(CN.shipP)CN.shipP.forEach((q,i)=>{q.arms[0].rotation.z=0.6+Math.sin(CT.t*2+i)*0.4})}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
