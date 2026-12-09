@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=118;
+const GAME_VERSION=119;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15204,6 +15204,22 @@ function cnKartStep(dt){const J=CN.job,v=CT.veh;if(!v||v.cn!==CN.kartC){cnJobEnd
  J.label='🏎 الدورة '+(J.lap+1)+'/3 · ⏱ '+J.T.toFixed(1)+'s';J.tx=null}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnKartBuild(S)}catch(e){console.error(e)}}}
 try{CMAP.kart=[CNK.x+CNK.a+8,CNK.z];CPLACES.push(['kart','🏎 الكارتينگ'])}catch(e){}
+// ---- v119: the fair: the big wheel and the carousel, ride them ----
+const CNFW=[90,74],CNCR=[74,94];CN.fair=null;
+function cnFairBuild(S){const [wx,wz]=CNFW,base=GR(S,wx,0,wz);base.rotation.y=Math.atan2(-wx,-wz)+Math.PI/2;for(const s of [-1.6,1.6]){for(const d of [-1,1]){const l=B(base,'#d8dce4',0.4,13,0.4,d*3.5,0,s);l.rotation.z=d*0.27}}ctCol(wx,wz,6,4.5,0,14);
+ const W=GR(base,0,12.5,0);CN.whl=W;for(let i=0;i<16;i++){const sp=B(W,i%2?'#f2c040':'#c8282c',0.15,10,0.15,0,0,0);sp.rotation.z=i/16*Math.PI*2;sp.position.set(0,0,0);sp.geometry&&0}
+ const rim=mesh('tor','#c8282c',0,0,0,10,10,0.6,W);CN.cabs=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2,c=GR(W,Math.cos(a)*10,Math.sin(a)*10,0);B(c,['#2b6dbc','#1f7a5a','#f2c040','#7a3ac8'][i%4],1.6,1.3,1.4,0,-1.6,0);B(c,'#f4f4f0',1.8,0.15,1.6,0,-0.3,0);CN.cabs.push(c)}
+ const [cx,cz]=CNCR,C2=GR(S,cx,0,cz);CY(C2,'#f4f0e4',6,0.4,0,0,0);CY(C2,'#d8dce4',0.3,5,0,0,0);CO(C2,'#c8282c',6.5,2,0,5,0);ctCol(cx,cz,1.2,1.2,0,6);const R=GR(C2,0,0,0);CN.car=R;CN.hors=[];
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2,h=GR(R,Math.cos(a)*4.5,1,Math.sin(a)*4.5);h.rotation.y=-a;CY(h,'#f2c040',0.05,4,0,-0.6,0);B(h,['#f4f4f0','#c8a070','#3a3a44','#c8282c'][i%4],0.5,0.5,1.3,0,0.3,0);B(h,'#f4f4f0',0.35,0.6,0.3,0,0.7,0.55);CN.hors.push(h)}
+ ctSign(GR(S,wx,0,wz-8),'🎡 لونا بارك','#c8282c',0,4,0,4);ctPoint(wx-Math.sign(wx)*7,wz-3,3,'🎡 ركب الروّاضة · 20',()=>cnFairGo('wheel'));ctPoint(cx-7,cz,3,'🎠 ركب الحصيدة · 10',()=>cnFairGo('car'))}
+function cnFairGo(k){if(CN.fair||CT.veh)return;const pr=k==='wheel'?20:10,m=cashGet();if(m<pr){sfx('bonk');ctMsg('خاصك '+pr+' درهم',1300);return}wset('moontrap.cash',String(m-pr));setText('ctCash','💰 '+cashGet());CN.fair={k,t:k==='wheel'?26:18,i:Math.floor(Math.random()*8),back:[CT.p.x,CT.p.z]};CT.sit={};sfx('ding');ctMsg(k==='wheel'?'🎡 شوف المدينة من الفوق!':'🎠 دور دور!',1600)}
+function cnFairStep(dt){if(CN.whl)CN.whl.rotation.z+=dt*0.16;if(CN.cabs)for(const c of CN.cabs)c.rotation.z=-CN.whl.rotation.z;if(CN.car){CN.car.rotation.y+=dt*0.7;CN.hors.forEach((h,i)=>h.position.y=1+Math.sin(CT.t*2.5+i)*0.35)}
+ const F=CN.fair;if(!F)return;F.t-=dt;const T=F3.T,v=new T.Vector3();(F.k==='wheel'?CN.cabs[F.i]:CN.hors[F.i]).getWorldPosition(v);const p=CT.p;p.x=v.x;p.z=v.z;p.y=v.y+(F.k==='wheel'?-1.6+0.15:0.75);p.vy=0;CT.sit=CT.sit||{};
+ if(F.t<=0){CN.fair=null;CT.sit=null;p.x=F.back[0];p.z=F.back[1];p.y=0;ctMsg('🎟 مزيانة الدورة!',1300)}}
+{const G0=ctGround;ctGround=function(x,z){if(CN.fair)return CT.p.y;return G0(x,z)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnFairBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnFairStep(dt)}}
+try{CMAP.fair=[CNFW[0]-8,CNFW[1]];CPLACES.push(['fair','🎡 لونا بارك'])}catch(e){}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
