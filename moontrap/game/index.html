@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=142;
+const GAME_VERSION=143;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -14971,7 +14971,7 @@ function cnTakePlane(p){if(CT.veh)return;if(!p.mine){p.mine=1;cnWant(1,'✈ سر
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnAirStep(dt)}}
 CT.fn5={cnTakeHeli,cnTakePlane};
 // ---- v106: the whole sea is open: swim anywhere, step off the boat anywhere, climb back in ----
-const cnOnPier=(x,z)=>x<136.3&&x>110&&Math.abs(z-CMAP.pier[1])<2.1;
+const cnOnPier=(x,z)=>x<136.3&&x>110&&Math.abs(z-CMAP.pier[1])<2.1||cnIsland(x,z);
 const cnSea=(x,z)=>x>124.5&&!cnOnPier(x,z);
 {const G0=ctGround;ctGround=function(x,z){if(cnSea(x,z))return CN.dive?-2.6:-1.15;return G0(x,z)}}
 function cnSwimStep(dt){const p=CT.p,v=CT.veh,H=CT.hero;const sw=!v&&cnSea(p.x,p.z)&&p.y<-0.4;
@@ -15763,6 +15763,44 @@ function cnBeachStep(dt){const N=CN.ban;if(!N)return;const R=N.ride;N.a+=dt*(R?0
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnBeachStep(dt)}}
 try{CMAP.beach=[116,-26];CPLACES.push(['beach','🏖 البلاج'])}catch(e){}
 CT.fn24={go:()=>cnBananaGo()};
+// ---- v143: the airport in the south: a runway, a terminal, a big airliner that lands, waits at the gate and takes off; buy a ticket and fly to the island (palms, a beach café and a chest every day) ----
+var CNIS={x:330,z:-150,r:42};function cnIsland(x,z){return Math.hypot(x-CNIS.x,z-CNIS.z)<CNIS.r}
+const CNAP={z:-232,x0:-235,x1:75,gx:-60,gz:-206};
+function cnLiner(S){const g=GR(S),T=F3.T,f=new T.Mesh(new T.CylinderGeometry(2.1,2.1,30,16),new T.MeshLambertMaterial({color:'#f4f4f0'}));f.rotation.z=Math.PI/2;f.position.y=3.2;g.add(f);
+ const n=new T.Mesh(new T.SphereGeometry(2.1,16,10),new T.MeshLambertMaterial({color:'#f4f4f0'}));n.scale.set(1.6,1,1);n.position.set(15,3.2,0);g.add(n);const tl=new T.Mesh(new T.ConeGeometry(2.1,6,16),new T.MeshLambertMaterial({color:'#f4f4f0'}));tl.rotation.z=Math.PI/2;tl.position.set(-18,3.6,0);g.add(tl);
+ B(g,'#c8282c',30,0.5,4.25,0,2.6,0);B(g,'#1f7a5a',30.2,0.3,4.28,0,4.0,0);B(g,'#d8dce4',6,0.35,30,1,2.1,0);B(g,'#d8dce4',3,0.25,10,-17,3.6,0);B(g,'#c8282c',4,6,0.3,-17.5,3.8,0);for(const s of [-7,7]){const e=new T.Mesh(new T.CylinderGeometry(0.9,0.9,3.2,12),new T.MeshLambertMaterial({color:'#8a8e96'}));e.rotation.z=Math.PI/2;e.position.set(1.5,1.4,s);g.add(e)}
+ for(let i=0;i<14;i++)for(const s of [-1,1])B(g,'#24323e',0.6,0.5,0.05,11-i*1.8,4.2,s*2.08);B(g,'#24323e',1,0.6,3,15.6,4.2,0,{glass:1});for(const [x,z] of [[11,0],[0,-2.5],[0,2.5]])CY(g,'#2a2a2a',0.45,1.1,x,0,z);return g}
+function cnAirportBuild(S){const T=F3.T,{z,x0,x1,gx,gz}=CNAP,L=x1-x0,rw=new T.Mesh(new T.PlaneGeometry(L,16),new T.MeshLambertMaterial({color:'#2e2e34'}));rw.rotation.x=-Math.PI/2;rw.position.set((x0+x1)/2,0.04,z);S.add(rw);
+ for(let x=x0+10;x<x1-10;x+=12){const d=new T.Mesh(new T.PlaneGeometry(6,0.5),new T.MeshBasicMaterial({color:'#f4f4f0'}));d.rotation.x=-Math.PI/2;d.position.set(x,0.05,z);S.add(d)}
+ const tw=new T.Mesh(new T.PlaneGeometry(10,28),new T.MeshLambertMaterial({color:'#3a3a40'}));tw.rotation.x=-Math.PI/2;tw.position.set(gx,0.035,(z+gz)/2+2);S.add(tw);
+ const tb=ctBld(S,gx,-182,36,12,8,'#e8e8e4',{band:'#1f7a5a',dw:3});ctSign(tb,'✈ مطار حمّادي','#1f7a5a',0,9,6.2,9);B(tb,'#9ad0ff',30,3.5,0.1,0,2,6.05,{glass:1});
+ const tc=GR(S,gx+26,0,-186);CY(tc,'#d8d4cc',1.4,14,0,0,0);B(tc,'#24323e',4,2.4,4,0,14,0,{glass:1});B(tc,'#1f7a5a',4.4,0.4,4.4,0,16.4,0);try{ctCol(gx+26,-186,2.8,2.8,0,16)}catch(e){}
+ const f=tb.userData.front;ctPoint(f[0],f[1],3,'✈ سافر للجزيرة · 300',()=>cnFlyPanel());
+ const P=cnLiner(S);CN.ap={g:P,st:'gate',t:12,x:gx,y:0,z:gz,h:Math.PI/2,sp:0};
+ // the island
+ const is=new T.Mesh(new T.CylinderGeometry(CNIS.r,CNIS.r+6,2,32),new T.MeshLambertMaterial({color:'#e8d4a0'}));is.position.set(CNIS.x,-0.95,CNIS.z);S.add(is);const gr=new T.Mesh(new T.CylinderGeometry(CNIS.r*0.6,CNIS.r*0.6,0.1,24),new T.MeshLambertMaterial({color:'#5a9a3a'}));gr.position.set(CNIS.x-6,0.06,CNIS.z);S.add(gr);
+ for(let i=0;i<14;i++){const a=i/14*Math.PI*2,r=CNIS.r*(0.45+(i%3)*0.15);try{raceObj(S,{t:'palm',v:[CNIS.x+Math.cos(a)*r,CNIS.z+Math.sin(a)*r],off:-1},false,{})}catch(e){}}
+ const hut=GR(S,CNIS.x+10,0,CNIS.z+8);for(const [a,b] of [[-3,-2.5],[3,-2.5],[-3,2.5],[3,2.5]])CY(hut,'#8a6a4a',0.12,2.8,a,0,b);const roof=new T.Mesh(new T.ConeGeometry(4.8,1.8,4),new T.MeshLambertMaterial({color:'#c8a050'}));roof.rotation.y=Math.PI/4;roof.position.y=3.6;hut.add(roof);B(hut,'#8a6a4a',4,1,1,0,0,2);ctSign(hut,'🥥 كافي الجزيرة','#c8a050',0,4.8,0,4);
+ ctPoint(CNIS.x+10,CNIS.z+12,2.6,'🥥 عصير الكوك · 15',()=>{const m=cashGet();if(m<15){sfx('bonk');return}wset('moontrap.cash',String(m-15));setText('ctCash','💰 '+cashGet());CN.hp=100;sfx('coin');ctMsg('🥥 بنين! الصحة كاملة',1500)});
+ const ch=GR(S,CNIS.x-22,0,CNIS.z-14);B(ch,'#8a5a2a',1.4,0.9,0.9,0,0,0);B(ch,'#f2c040',1.45,0.15,0.95,0,0.6,0);CN.isCh=ch;ctPoint(CNIS.x-22,CNIS.z-11.5,2.2,'🏴‍☠️ الكنز',()=>{const d=today();if(wget('moontrap.isch','')===d){ctMsg('😅 خديتيه اليوم، رجع غدا',1500);return}wset('moontrap.isch',d);cashAdd(500);setText('ctCash','💰 '+cashGet());sfx('chest');ctMsg('🏴‍☠️ لقيتي الكنز! +500 درهم',2200)});
+ const dk=GR(S,CNIS.x-CNIS.r+2,0,CNIS.z);B(dk,'#8a6a4a',10,0.3,3,-3,0.1,0);ctPoint(CNIS.x-CNIS.r+4,CNIS.z,2.6,'✈ رجع للمدينة',()=>cnFlyBack())}
+function cnFlyPanel(){if(CT.veh)return;ctPanel('<h3>✈ مطار حمّادي</h3><div>🏝 رحلة للجزيرة: 300 درهم (الرجعة بلاش)</div><div class="row" id="flyB"></div>');$('flyB').appendChild(ctBtn('🎫 شري التيكي',()=>{const m=cashGet();if(m<300){sfx('bonk');ctMsg('خاصك 300 درهم',1300);return}wset('moontrap.cash',String(m-300));setText('ctCash','💰 '+cashGet());ctPanel(null);sfx('jet');
+ ctMsg('✈ مرحبا بيك فالطيارة... 🛫',1800);setTimeout(()=>ctFadeDo(()=>{CT.p.x=CNIS.x-CNIS.r+8;CT.p.z=CNIS.z;CT.p.y=0;CT.yaw=Math.PI/2;sfx('splash');ctMsg('🏝 وصلتي للجزيرة! قلب على الكنز 🏴‍☠️',2600)}),900)}))}
+function cnFlyBack(){ctPanel(null);sfx('jet');ctFadeDo(()=>{const f=[CNAP.gx,-172];CT.p.x=f[0];CT.p.z=f[1];CT.p.y=0;ctMsg('✈ رجعتي للمدينة',1600)})}
+function cnLinerStep(dt){const A=CN.ap;if(!A)return;const {z,x0,x1,gx,gz}=CNAP;A.t-=dt;
+ if(A.st==='gate'){A.x=gx;A.z=gz;A.y=0;A.h=Math.PI/2;if(A.t<=0){A.st='taxi';}}
+ else if(A.st==='taxi'){A.h=Math.PI/2;A.z-=dt*4;if(A.z<=z){A.z=z;A.st='line'}}
+ else if(A.st==='line'){A.h=Math.PI;A.x-=dt*6;if(A.x<=x0+20){A.st='roll';A.sp=0;sfx('jet')}}
+ else if(A.st==='roll'){A.h=0;A.sp+=dt*7;A.x+=A.sp*dt;if(A.x>-80)A.y+=dt*A.sp*0.16;if(A.x>500){A.st='away';A.t=25;A.g.visible=false}}
+ else if(A.st==='away'){if(A.t<=0){A.st='land';A.x=-700;A.y=70;A.sp=45;A.g.visible=true}}
+ else if(A.st==='land'){A.h=0;A.x+=A.sp*dt;const tx=x0+30;A.y=Math.max(0,70*(tx-A.x)/(tx+700));if(A.x>tx)A.sp=Math.max(5,A.sp-dt*9);if(A.x>=gx&&A.sp<=6){A.st='back'}}
+ else if(A.st==='back'){A.x=gx;A.h=-Math.PI/2;A.z+=dt*4;if(A.z>=gz){A.st='gate';A.t=30}}
+ A.g.position.set(A.x,A.y,A.z);A.g.rotation.y=A.h;A.g.rotation.z=A.st==='roll'&&A.y>0?0.12:A.st==='land'&&A.y>0?-0.04:0;
+ const me=CT.vp();if(A.y<3&&!CT.veh&&Math.abs(me.x-A.x)<16&&Math.abs(me.z-A.z)<3&&(A.sp>3||A.st==='taxi'||A.st==='back'||A.st==='line')){cnHurt(dt*40,'الطيارة دازت عليك!');const p=CT.p;p.z+=(p.z>A.z?1:-1)*0.6}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnAirportBuild(S)}catch(e){console.error(e)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnLinerStep(dt)}}
+try{CMAP.airport=[CNAP.gx,-172];CPLACES.push(['airport','✈ المطار'])}catch(e){}
+CT.fn25={ap:()=>CN.ap,fly:()=>cnFlyPanel(),is:CNIS};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
