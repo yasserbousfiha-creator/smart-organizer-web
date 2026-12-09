@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=122;
+const GAME_VERSION=123;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15285,6 +15285,47 @@ function cnBusPost(dt){const v=CT.veh,q=CT.vp(),R=v?(v.k==='car'?2.3:1.9):1.3;
 {const R0=cnRespawn;cnRespawn=function(c){R0(c);if(c.bus&&CN.cars.includes(c)){cnBusModel(c);c.pax=6}}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnBusBuild(S)}catch(e){console.error(e)}}}
 {const S0=cnStep;cnStep=function(dt){if(CN.peds.length&&dt>0)cnBusPre(dt);S0(dt);if(!CN.peds.length||!(dt>0))return;cnBusPost(dt)}}
+// ---- v123: Hammadi's health ❤️ and armor 🛡; the two gangs that fight in their quarter — join one and help it win ----
+Object.assign(CN,{hp:100,arm:+(wget('moontrap.armor')||0),hurtT:9,gangs:[[],[]],side:-1,gangT:0,gz:[-84,86]});
+(function(){const d=document.createElement('div');d.id='ctHp';d.innerHTML='<i id="ctHpF"></i><b id="ctArF"></b><span id="ctHpT"></span>';const st=document.createElement('style');
+ st.textContent='#ctHp{position:absolute;left:14px;top:62px;width:132px;height:16px;border-radius:8px;background:rgba(20,14,34,.8);z-index:3;pointer-events:none;overflow:hidden;display:none;border:1.5px solid #ffd85a}#ctHpF{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#ff5a5a,#c81e2a);transition:width .2s}#ctArF{position:absolute;left:0;bottom:0;height:4px;background:#5ab4ff;transition:width .2s}#ctHpT{position:absolute;inset:0;text-align:center;font:bold 11px/16px Tajawal,sans-serif;color:#fff;text-shadow:0 1px 2px #000}#ctHurt{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 45%,rgba(220,0,0,.55));opacity:0;transition:opacity .25s}';
+ document.head.appendChild(st);const h=document.createElement('div');h.id='ctHurt';const host=document.getElementById('ctWant')?document.getElementById('ctWant').parentNode:document.body;host.appendChild(d);host.appendChild(h)})();
+function cnHpUI(){const d=$('ctHp');if(!d)return;const on=CT.on&&!CF.on&&!CR.on;d.style.display=on?'block':'none';if(!on)return;$('ctHpF').style.width=Math.max(0,CN.hp)+'%';$('ctArF').style.width=CN.arm+'%';$('ctHpT').textContent='❤️ '+Math.ceil(Math.max(0,CN.hp))+(CN.arm>0?'  🛡 '+Math.ceil(CN.arm):'')}
+function cnHurt(d,why){if(CN.dead||CR.on||CF.on)return;if(CN.arm>0){const a=Math.min(CN.arm,d*0.7);CN.arm-=a;d-=a;wset('moontrap.armor',String(Math.round(CN.arm)))}CN.hp-=d;CN.hurtT=0;const h=$('ctHurt');if(h){h.style.opacity=1;setTimeout(()=>h.style.opacity=0,180)}CT.shk=Math.max(CT.shk||0,0.12);
+ if(CN.hp<=0)cnWasted(why)}
+function cnWasted(why){CN.dead=1;CN.hp=0;sfx('die');ctMsg('💀 '+(why||'مُتّي!'),2000);setTimeout(()=>ctFadeDo(()=>{try{if(CT.veh)ctExitVeh()}catch(e){}CT.veh=null;CT.hero.g.visible=true;CN.chute=0;if(CN.swim)CN.swim=0;
+  const f=cnStFront('amb'),m=cashGet(),fine=Math.min(m,Math.round(80+m*0.05));wset('moontrap.cash',String(m-fine));CT.p.x=f[0];CT.p.z=f[1];CT.p.y=0;CT.p.vy=0;CN.want=0;CN.hp=100;CN.dead=0;CN.side=-1;if(CN.job)try{cnJobEnd(false)}catch(e){}
+  ctMsg('🏥 صحّاوك فالسبيطار · خلّصتي '+fine+' درهم',2600)}),900)}
+function cnHpStep(dt){CN.hurtT+=dt;if(CN.hurtT>7&&CN.hp<100)CN.hp=Math.min(100,CN.hp+dt*3);cnHpUI()}
+// the gangs: red and blue, in the quarter by the north-west
+const CNGC=['#d0282c','#2a5ad0'],CNGN=['الحمر 🔴','الزرق 🔵'];
+function cnGangMake(k){const [cx,cz]=CN.gz,i=Math.floor(Math.random()*16),P=cnPerson(CT.S,i,Math.random);const col=new F3.T.Color(CNGC[k]);P.g.traverse(m=>{if(m.isMesh&&m.material){m.material=m.material.clone();m.material.color&&m.material.color.lerp(col,0.5)}});
+ const e=cnPed(P,cx+(k?9:-9)+(Math.random()-0.5)*6,cz+(Math.random()-0.5)*10,0,'walk',i);e.gang=k+1;e.hp=90;e.mode='walk';e.cd=Math.random();e.sp=3;CN.gangs[k].push(e);return e}
+function cnGangSpawn(){for(const L of CN.gangs)for(const e of L)if(CN.peds.includes(e)){CT.S.remove(e.P.g);CN.peds.splice(CN.peds.indexOf(e),1)}CN.gangs=[[],[]];for(let k=0;k<2;k++)for(let n=0;n<5;n++)cnGangMake(k)}
+const cnUp=e=>CN.peds.includes(e)&&e.mode!=='ko'&&e.mode!=='dead';
+function cnGangStep(dt){const p=CT.p,v=CT.veh,me=CT.vp(),[cx,cz]=CN.gz,dz=Math.hypot(me.x-cx,me.z-cz);
+ if(!CN.gangs[0].length){if(dz<120)cnGangSpawn();return}
+ const up=[CN.gangs[0].filter(cnUp),CN.gangs[1].filter(cnUp)];
+ if(!up[0].length||!up[1].length){CN.gangT+=dt;if(CN.gangT>2&&CN.gangT<2+dt*1.5&&CN.side>=0){const won=up[CN.side].length>0;if(won){cashAdd(300);sfx('win');ctMsg('🏆 '+CNGN[CN.side]+' ربحو! +300 درهم',2600)}else ctMsg('😵 '+CNGN[CN.side]+' خسرو...',2000);CN.side=-1}
+  if(CN.gangT>40&&dz>50){CN.gangT=0;cnGangSpawn()}}
+ for(let k=0;k<2;k++)for(const e of CN.gangs[k]){if(!cnUp(e)){if(e.mode==='dead'||e.mode==='ko'){e.gone=(e.gone||0)+dt;if(e.gone>25&&CN.peds.includes(e)){CT.S.remove(e.P.g);CN.peds.splice(CN.peds.indexOf(e),1)}}continue}
+  if(e.mode==='down')continue;
+  // who to beat: the nearest of the other gang; and Hammadi too, when he stands with the others
+  let tg=null,bd=60;for(const o of up[1-k]){if(o.mode==='down')continue;const d=Math.hypot(o.x-e.x,o.z-e.z);if(d<bd){bd=d;tg=o}}
+  const foe=CN.side>=0&&CN.side!==k&&!v;if(foe){const d=Math.hypot(p.x-e.x,p.z-e.z);if(d<bd*1.2||!tg){bd=d;tg={x:p.x,z:p.z,me:1}}}
+  if(!tg){e.mode='walk';e.tx=cx+(k?6:-6);e.tz=cz;e.sp=1.4;continue}
+  e.cd-=dt;if(bd>1.3){e.mode='walk';e.tx=tg.x;e.tz=tg.z;e.sp=3.4;e.stuck=0}else{e.mode='idle';e.t=0.5;e.h=Math.atan2(-(tg.z-e.z),tg.x-e.x);
+   if(e.cd<=0){e.cd=0.9+Math.random()*0.5;e.P.arms[0].rotation.z=2.2;sfx('bonk');const hx=(tg.x-e.x)/bd,hz=(tg.z-e.z)/bd;if(tg.me)cnHurt(7,'الكانگ قتلوك!');else cnHit(tg,30,hx*3,hz*3,2)}}}}
+// joining: stand in the quarter and choose
+{const PR=ctPrompt;ctPrompt=function(){PR();if(CT.veh||CT.panel||CN.side>=0||!CN.gangs[0].length)return;const [cx,cz]=CN.gz;if(Math.hypot(CT.p.x-cx,CT.p.z-cz)>16)return;if(CT.near&&CT.near.x!=null)return;
+ if(!CN.gangs[0].some(cnUp)||!CN.gangs[1].some(cnUp))return;CT.near={x:cx,z:cz,t:'⚔️ دخل فالمضاربة',f:()=>cnGangPanel()};const b=$('ctAct');if(b){b.textContent='⚔️ دخل فالمضاربة';b.style.display='block'}}}
+function cnGangPanel(){ctPanel('<h3>⚔️ الكانگات كيتضاربو</h3><div>مع شكون غادي تكون؟ إلا ربحو صحابك: +300 درهم</div><div class="row" id="gnR"></div>');const r=$('gnR');r.appendChild(ctBtn('🔴 عاون الحمر',()=>{ctPanel(null);CN.side=0;ctMsg('🔴 نتا مع الحمر! ضرب الزرق 👊',2000)}));r.appendChild(ctBtn('🔵 عاون الزرق',()=>{ctPanel(null);CN.side=1;ctMsg('🔵 نتا مع الزرق! ضرب الحمر 👊',2000)}));r.appendChild(ctBtn('رجع',()=>ctPanel(null),'sec'))}
+{const W1=cnWant;cnWant=function(n,m){if(CN.gHit)return;W1(n,m)}}
+{const H0=cnHit;cnHit=function(e,...a){if(e&&e.gang){CN.gHit=1;try{H0(e,...a)}finally{CN.gHit=0}return}H0(e,...a)}}
+{const A0=cnAmb;cnAmb=function(e){if(e&&e.gang)return;A0(e)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnHpStep(dt);cnGangStep(dt)}}
+try{CMAP.gang=CN.gz;CPLACES.push(['gang','⚔️ حومة الكانگات'])}catch(e){}
+CT.fn8={hurt:(d)=>cnHurt(d),gangs:()=>CN.gangs,panel:()=>cnGangPanel()};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
