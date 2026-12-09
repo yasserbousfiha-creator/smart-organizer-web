@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=127;
+const GAME_VERSION=128;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15395,7 +15395,6 @@ function cnArmyStep(dt){const me=CT.vp(),v=CT.veh,five=CN.want>=5&&!CN.dead&&!CN
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnArmyStep(dt)}}
 CT.fn10={army:()=>({t:CN.tanks,h:CN.ah,s:CN.shells})};
 // ---- v127: from three stars the police shoot: the cops on foot, and from four stars from the windows of their cars too. Armor takes most of it ----
-function cnTracer(x1,y1,z1,x2,y2,z2,col){const T=F3.T,g=new T.BufferGeometry().setFromPoints([new T.Vector3(x1,y1,z1),new T.Vector3(x2,y2,z2)]),ln=new T.Line(g,new T.LineBasicMaterial({color:col||'#ffe070'}));CT.S.add(ln);CN.fx.push({m:ln,t:0.07})}
 function cnCopGun(e){if(e.gun)return;const g=B(e.P.arms[0],'#1a1a1e',0.12,0.42,0.12,0,-0.75,0.08);e.gun=g}
 function cnCopShoot(x,y,z,acc,dmg){const me=CT.vp(),v=CT.veh,my=(me.y||0)+(v?1:1.2),run=Math.hypot(CT.p.vx||0,CT.p.vz||0)>3||(v&&Math.abs(me.sp||0)>8),hit=Math.random()<acc*(run?0.6:1);
  const ox=hit?0:(Math.random()-0.5)*4,oz=hit?0:(Math.random()-0.5)*4;cnTracer(x,y,z,me.x+ox,my,me.z+oz);sfx('pop');if(hit)cnHurt(dmg,'البوليس قتلوك!')}
@@ -15404,6 +15403,35 @@ function cnCopFire(dt){if(CN.want<3||CN.dead||CN.jail||CF.on||CR.on)return;const
   if(e.sh<=0&&d>1.6){e.sh=1.2+Math.random()*0.8;cnCopShoot(e.x,1.35,e.z,d<10?0.45:0.3,v?4:6)}}
  if(CN.want>=4)for(const P of CN.pol){if(P.st!=='chase')continue;const d=Math.hypot(P.x-me.x,P.z-me.z);if(d>24||d<3)continue;P.sh=(P.sh==null?1:P.sh)-dt;if(P.sh<=0){P.sh=1.5+Math.random();cnCopShoot(P.x,1.5,P.z,0.28,v?4:6)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CN.peds.length||!(dt>0))return;cnCopFire(dt)}}
+// ---- v128: the gun shop: three new weapons that need bullets (the sniper, the taser, the flamethrower), armor and a first-aid kit ----
+CNW.push({k:'snip',em:'🎯',n:'القناصة',d:160,gun:1,buy:1},{k:'taser',em:'⚡',n:'الصاعق',d:0,gun:1,buy:1},{k:'flame',em:'🔥',n:'الشعّالة',d:28,gun:1,buy:1});
+CN.ammo=(()=>{try{return JSON.parse(wget('moontrap.ammo')||'{}')}catch(e){return{}}})();const cnAmmoSave=()=>wset('moontrap.ammo',JSON.stringify(CN.ammo));
+if(CN.wpn>=CNW.length||(CNW[CN.wpn]&&CNW[CN.wpn].buy&&!(CN.ammo[CNW[CN.wpn].k]>0)))CN.wpn=0;
+const CNSHOP=[{k:'snip',n:'🎯 القناصة · 10 رصاصات',p:150,a:10},{k:'taser',n:'⚡ الصاعق · 20 ضربة (كيطيّح بلا ما يقتل)',p:80,a:20},{k:'flame',n:'🔥 الشعّالة · 30 شعلة',p:200,a:30},{k:'arm',n:'🛡 الدرع (كيحميك من الرصاص)',p:250},{k:'hp',n:'❤️ صندوق الإسعاف',p:60}];
+function cnGunShopBuild(S){const g=ctBld(S,35,-100,12,9,5.5,'#4a4a54',{band:'#c8a040',dw:2.4});ctSign(g,'🔫 محل السلاح','#2a2a30',0,6.6,4.7,6);const f=g.userData.front;ctPoint(f[0],f[1],3.5,'🔫 دخل لمحل السلاح',()=>cnGunShop())}
+function cnGunShop(){ctPanel('<h3>🔫 محل السلاح</h3><div id="gsL"></div>');const L=$('gsL');for(const it of CNSHOP){const r=document.createElement('div');r.className='row';r.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0';
+  const have=it.a?' ('+(CN.ammo[it.k]||0)+')':it.k==='arm'?' ('+Math.round(CN.arm)+')':' ('+Math.round(CN.hp)+')';r.innerHTML='<span>'+it.n+have+'</span>';
+  r.appendChild(ctBtn('💰 '+it.p,()=>{const m=cashGet();if(m<it.p){sfx('bonk');ctMsg('خاصك '+it.p+' درهم',1300);return}if(it.k==='arm'&&CN.arm>=100||it.k==='hp'&&CN.hp>=100){ctMsg('عندك ديجا الكامل 👍',1200);return}
+   wset('moontrap.cash',String(m-it.p));setText('ctCash','💰 '+cashGet());sfx('buy');if(it.a){CN.ammo[it.k]=(CN.ammo[it.k]||0)+it.a;cnAmmoSave();const i=CNW.findIndex(w=>w.k===it.k);CN.wpn=i;wset('moontrap.cwpn',String(i))}
+   else if(it.k==='arm'){CN.arm=100;wset('moontrap.armor','100')}else CN.hp=100;cnUI();cnGunShop()}));L.appendChild(r)}
+ const b=ctBtn('رجع',()=>ctPanel(null),'sec');L.appendChild(b)}
+{const W0=cnSwitch;cnSwitch=function(){for(let n=0;n<CNW.length;n++){W0();const W=CNW[CN.wpn];if(!W.buy||(CN.ammo[W.k]||0)>0)break}}}
+{const A0=cnAttack;cnAttack=function(){const W=CNW[CN.wpn];if(!W||!W.buy)return A0();if(CT.veh||CT.panel||CF.on||CR.on||CN.cd>0)return;try{startAudio()}catch(e){}
+ if(!(CN.ammo[W.k]>0)){sfx('tick');ctMsg('🚫 سالا الرصاص! سير لمحل السلاح',1600);return}CN.ammo[W.k]--;cnAmmoSave();const p=CT.p;CT.anim=null;CT.sit=null;CN.sw=0.2;const y=(p.y||0)+1.3;
+ if(W.k==='snip'){CN.cd=1.1;const {best,car}=cnTarget(70,0.93),t=best||car;if(t)p.h=Math.atan2(-(t.z-p.z),t.x-p.x);const fx=Math.cos(p.h),fz=-Math.sin(p.h),tx=t?t.x:p.x+fx*70,tz=t?t.z:p.z+fz*70;cnTracer(p.x+fx*0.8,y,p.z+fz*0.8,tx,1.2,tz);sfx('crack');
+  if(best)cnHit(best,W.d,fx*7,fz*7,3);else if(car)cnCarHit(car);for(const k of CN.tanks)if(Math.hypot(k.x-tx,k.z-tz)<3)k.hp-=50;cnScare(p.x,p.z,35)}
+ else if(W.k==='taser'){CN.cd=0.8;const {best}=cnTarget(10,0.85);if(best)p.h=Math.atan2(-(best.z-p.z),best.x-p.x);const fx=Math.cos(p.h),fz=-Math.sin(p.h),tx=best?best.x:p.x+fx*9,tz=best?best.z:p.z+fz*9;
+  let px=p.x+fx*0.7,pz=p.z+fz*0.7;for(let i=1;i<=4;i++){const nx=p.x+(tx-p.x)*i/4+(i<4?(Math.random()-0.5)*0.8:0),nz=p.z+(tz-p.z)*i/4+(i<4?(Math.random()-0.5)*0.8:0);cnTracer(px,y,pz,nx,1.1,nz,'#80d0ff');px=nx;pz=nz}sfx('jinn');if(best){cnKnock(best,fx*2,fz*2,2);best.t=6;if(best.cop)cnWant(1,'⚡ صعقتي البوليس!')}}
+ else{CN.cd=0.55;const fx=Math.cos(p.h),fz=-Math.sin(p.h);for(let i=0;i<5;i++){const a=p.h+(Math.random()-0.5)*0.5,r=3+Math.random()*4;const m=new F3.T.Mesh(geo('sph'),new F3.T.MeshBasicMaterial({color:i%2?'#ff8a20':'#ffd040',transparent:true,opacity:0.8}));m.scale.setScalar(0.4+Math.random()*0.4);m.position.set(p.x+Math.cos(a)*r,y-0.2,p.z-Math.sin(a)*r);CT.S.add(m);CN.fx.push({m,t:0.25})}sfx('fire');
+  for(const e of CN.peds){if(!cnLive(e))continue;const dx=e.x-p.x,dz=e.z-p.z,d=Math.hypot(dx,dz);if(d<7.5&&d>0.2&&(dx*fx+dz*fz)/d>0.8)cnHit(e,W.d,fx*3,fz*3,2)}
+  if(Math.random()<0.35)try{cnFireAt(p.x+fx*6,p.z+fz*6,0,false)}catch(e){}cnScare(p.x,p.z,20)}}}
+{const H0=cnHand;cnHand=function(dt){H0(dt);const H=CT.hero;if(CN.wm&&!CN.wm.snip&&H&&H.arms){const a=H.arms[0],M=CN.wm,g=k=>{const q=GR(a,0,-0.6,0);q.visible=false;M[k]=q;return q};
+  {const q=g('snip');B(q,'#2a2a26',0.07,1.1,0.07,0.03,-0.95,0);B(q,'#1a1a1e',0.09,0.28,0.09,0.03,-0.35,0.1);B(q,'#6a4a2a',0.1,0.32,0.12,0.03,-0.05,0)}
+  {const q=g('taser');B(q,'#f2c040',0.1,0.32,0.12,0.03,-0.3,0);B(q,'#1a1a1e',0.06,0.12,0.14,0.03,-0.06,0)}
+  {const q=g('flame');CY(q,'#c8282c',0.08,0.5,0.03,-0.45,0.12);CY(q,'#3a3a44',0.04,0.8,0.03,-0.8,0)}}}}
+{const U0=cnUI;cnUI=function(){U0();const W=CNW[CN.wpn],a=$('ctAtk');if(a&&W&&W.buy){const s=W.em+(CN.ammo[W.k]||0);if(a.textContent!==s)a.textContent=s}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnGunShopBuild(S)}catch(e){console.error(e)}}}
+try{CMAP.guns=[35,-100];CPLACES.push(['guns','🔫 محل السلاح'])}catch(e){}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
