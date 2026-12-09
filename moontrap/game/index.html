@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=112;
+const GAME_VERSION=113;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15110,6 +15110,20 @@ function cnPizzaStep(){const J=CN.job,me=CT.vp(),v=CT.veh;if(Math.hypot(J.tx-me.
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{const g=ctBld(S,CNPZ[0],CNPZ[1],8,7,4.5,'#f4e4c8',{band:'#c8282c'});ctSign(g,'🍕 بيتزا حمّادي','#c8282c',0,5.4,3.6,5);const f=g.userData.front;
  for(let i=0;i<5;i++){const a=B(g,i%2?'#f4f4f0':'#c8282c',8/5,0.1,2,-4+0.8+i*1.6,3.2,4.4);a.rotation.x=0.3}ctPoint(f[0],f[1],3,'🍕 خدمة الليفرور',()=>{if(CN.job){ctMsg('عندك خدمة ديجا',1200);return}ctPanel('<h3>🍕 بيتزا حمّادي</h3><div>هز البيتزا ووصلها للباب قبل ما تبرد. ملي توصل، رجع للحانوت تهز وحدة أخرى. بالموطور كيعطيوك البقشيش أكثر!</div>');const P=$('ctPanel');P.insertBefore(ctBtn('🍕 يلا',()=>cnPizzaStart()),P.lastChild)})}catch(e){console.error(e)}}}
 try{CMAP.pizza=CNPZ;CPLACES.push(['pizza','🍕 البيتزا'])}catch(e){}
+// ---- v113: the police job: catch the thieves who run (alive pays more) ----
+{const W0=cnWant;cnWant=function(n,m){if(CN.noWant)return;W0(n,m)}}
+{const H0=cnHit;cnHit=function(e,...a){CN.noWant=!!(e.thief||e.job);try{H0(e,...a)}finally{CN.noWant=false}}}
+{const A0=cnAmb;cnAmb=function(e){if(e.thief||e.job)return;A0(e)}}
+function cnCopStart(){if(CN.job)return;ctPanel(null);CN.job={k:'cop',label:'',earn:0,step:cnCopStep,end:()=>{const e=CN.job&&CN.job.th;if(e&&CN.peds.includes(e)){CT.S.remove(e.P.g);CN.peds.splice(CN.peds.indexOf(e),1)}}};cnCopNext();ctMsg('👮 كاين شفار فالمدينة! شدو',2000)}
+function cnCopNext(){const J=CN.job,me=CT.vp();let x=0,z=0;for(let n=0;n<20;n++){const a=Math.random()*Math.PI*2,R=n%2?60:76.5;x=Math.cos(a)*R;z=Math.sin(a)*R;if(Math.hypot(x-me.x,z-me.z)>60&&!ctHit(x,z,0.6))break}
+ const P=ctThief(CT.S,'#2a2a32'),e=cnPed(P,Math.min(106,x),z,Math.hypot(x,z)<68?0:1,'flee',0);e.thief=1;e.hp=70;J.th=e;J.t=90;J.col='#ff3030';J.label='👮 شد الشفار 🦹';J.late=()=>{J.late=null;ctMsg('🦹 الشفار هرب!',1600);cnCopGone();cnCopNext()}}
+function cnCopGone(){const e=CN.job.th;if(e&&CN.peds.includes(e)){CT.S.remove(e.P.g);CN.peds.splice(CN.peds.indexOf(e),1)}CN.job.th=null}
+function cnCopStep(){const J=CN.job,e=J.th,me=CT.vp();if(!e)return;J.tx=e.x;J.tz=e.z;const d=Math.hypot(e.x-me.x,e.z-me.z);
+ if(e.mode==='down'||e.mode==='ko'||e.mode==='dead'||(!CT.veh&&d<1.3)){const n=cnPay(e.mode==='dead'?120:300+Math.max(0,J.t)*2);ctMsg(e.mode==='dead'?'👮 شديتيه... ولكن خاصك تشدو حي! +'+n:'👮 شديتي الشفار! +'+n+' درهم',2000);zaghrouta();const g=e;J.th=null;J.late=null;
+  setTimeout(()=>{if(CN.peds.includes(g)){CT.S.remove(g.P.g);CN.peds.splice(CN.peds.indexOf(g),1)}},2500);setTimeout(()=>{if(CN.job===J)cnCopNext()},2600);return}
+ if(d<32){e.mode='flee';e.t=1.5;e.thx=me.x;e.thz=me.z;e.sp=1.6}}
+{const TG=ctTags;ctTags=function(){TG();const J=CN.job;if(!J||J.k!=='cop'||!J.th)return;const e=J.th,box=$('ctTags'),r=box.getBoundingClientRect(),q=new F3.T.Vector3(e.x,2.5,e.z).project(CT.cam);if(q.z>1)return;let el=CT.tagEl.job;if(!el){el=document.createElement('div');el.className='emo';CT.tagEl.job=el;box.appendChild(el)}el.textContent='🦹';el.style.left=((q.x+1)/2*r.width)+'px';el.style.top=((1-q.y)/2*r.height)+'px';el.style.display=''}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{const [x,z]=CNST.pol,d=Math.hypot(x,z);ctPoint(x-x/d*9+3,z-z/d*9,3,'👮 خدمة البوليس',()=>{if(CN.job){ctMsg('عندك خدمة ديجا',1200);return}if(CN.want){ctMsg('😅 البوليس كيقلبو عليك، ما يمكنش تخدم معاهم دابا',1800);return}ctPanel('<h3>👮 خدمة البوليس</h3><div>كاين شفارة فالمدينة 🦹. شدهم بيديك، ضربهم ولا دز عليهم بالطوموبيل. إلا شديتيه حي كتربح أكثر.</div>');const P=$('ctPanel');P.insertBefore(ctBtn('👮 يلا',()=>cnCopStart()),P.lastChild)})}catch(e){console.error(e)}}}
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
