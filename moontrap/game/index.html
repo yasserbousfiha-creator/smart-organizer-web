@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=162;
+const GAME_VERSION=163;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16119,6 +16119,20 @@ function cnIsleStep(dt){if(!CN.isW)return;const me=CT.vp();if(Math.hypot(me.x-CN
   if(CT.veh&&CT.veh.k==='car'&&Math.hypot(me.x-x,me.z-z)<3){const q=CT.cp;q.sp*=-0.3;sfx('crash')}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;cnIsleStep(dt)}}
 CT.fn42={isB:()=>CN.isB.length,cars:()=>CN.cars.filter(c=>c.isl).length};
+// ---- v163: the map shows the whole world: the town, the new quarter, the sea, the bridge and the big island with its streets and airport; switch between the whole world and the town ----
+CN.mapAll=CN.mapAll!=null?CN.mapAll:true;
+ctMapPanel=function(){const all=CN.mapAll,W=all?480:360,H=all?240:300,P=ctPanel('<h3>🗺 '+(all?'الخريطة ديال الدنيا كاملة':'الخريطة ديال المدينة')+'</h3><canvas id="ctMapC" width="'+W+'" height="'+H+'" style="width:100%;max-width:'+W+'px;background:#2b7ac0;border-radius:10px"></canvas><div class="row" id="ctMz"></div><div>🚕 الطاكسي كيديك لأي بلاصة بـ20 درهم</div><div class="row" id="ctMl" style="flex-wrap:wrap"></div>');
+ const X0=all?-360:-345,X1=all?880:200,Z0=all?-300:-150,Z1=all?300:170,q=P.querySelector('#ctMapC').getContext('2d'),mx=x=>(x-X0)/(X1-X0)*W,mz=z=>(z-Z0)/(Z1-Z0)*H,sx=W/(X1-X0),sz=H/(Z1-Z0);
+ q.fillStyle='#2b7ac0';q.fillRect(0,0,W,H);q.fillStyle='#d8b880';q.fillRect(0,mz(-290),mx(112),mz(290)-mz(-290));q.fillStyle='#e8d4a0';q.fillRect(mx(104),mz(-290),mx(124)-mx(104),mz(290)-mz(-290));
+ q.fillStyle='#e8d4a0';q.beginPath();q.ellipse(mx(CNIS.x),mz(CNIS.z),CNIS.r*sx,CNIS.rz*sz,0,0,Math.PI*2);q.fill();q.fillStyle='#7ab85a';q.beginPath();q.ellipse(mx(CNIS.x-6),mz(CNIS.z),CNIS.r*0.78*sx,CNIS.rz*0.72*sz,0,0,Math.PI*2);q.fill();
+ const ln=(w,col,pts)=>{q.strokeStyle=col;q.lineWidth=w;q.beginPath();pts.forEach(([x,z],i)=>i?q.lineTo(mx(x),mz(z)):q.moveTo(mx(x),mz(z)));q.stroke()};const rd=all?2.5:4;
+ q.strokeStyle='#4a4a52';q.lineWidth=all?3:5;q.beginPath();q.ellipse(mx(0),mz(0),68*sx,68*sz,0,0,Math.PI*2);q.stroke();ln(rd,'#4a4a52',[[-62,36],[-330,36]]);ln(rd,'#4a4a52',[[-220,-95],[-220,170]]);ln(rd,'#4a4a52',[[-62,0],[62,0]]);ln(rd,'#4a4a52',[[0,-62],[0,62]]);
+ ln(all?4:6,'#6a6a72',[[-285,-236],[100,-236]]);ln(all?3:4,'#c8282c',[[100,150],[246,150]]);ln(rd,'#4a4a52',[[215,0],[830,0]]);for(const X of [400,520,640])ln(rd,'#4a4a52',[[X,-140],[X,250]]);ln(rd,'#4a4a52',[[230,150],[400,150]]);ln(all?4:6,'#6a6a72',[[380,-215],[680,-215]]);
+ q.font=(all?12:16)+'px sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#000';for(const [k,t] of CPLACES){const c=CMAP[k];if(!c)continue;const x=mx(c[0]),z=mz(c[1]);if(x<0||x>W||z<0||z>H)continue;q.fillText(t.split(' ')[0],x,z)}
+ if(all){q.font='bold 13px Tajawal,sans-serif';q.fillStyle='#4a2a10';q.fillText('🏝 الجزيرة',mx(CNIS.x),mz(-CNIS.rz*0.62));q.fillText('🏙 المدينة',mx(-120),mz(-270))}
+ const p=CT.vp();q.fillStyle='#c8282c';q.beginPath();q.arc(mx(p.x),mz(p.z),all?5:6,0,Math.PI*2);q.fill();q.strokeStyle='#fff';q.lineWidth=2;q.stroke();
+ $('ctMz').appendChild(ctBtn(all?'🔍 غير المدينة':'🌍 الدنيا كاملة',()=>{CN.mapAll=!CN.mapAll;ctMapPanel()},'sec'));
+ for(const [k,t] of CPLACES)if(CMAP[k])P.querySelector('#ctMl').appendChild(ctBtn(t,()=>ctTaxiTo(k),'sec'))};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
