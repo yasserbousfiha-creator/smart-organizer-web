@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=150;
+const GAME_VERSION=151;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15909,6 +15909,24 @@ function cnHeistStep(J,dt){const me=CT.vp();if(CN.dead||CN.jail){cnJobEnd(J.stag
  let best=null,bd=1e9;for(const H of CN.hides||[]){const d=Math.hypot(me.x-H.x,me.z-H.z);if(d<bd){bd=d;best=H}}if(best){J.tx=best.x;J.tz=best.z}J.label='💰 '+J.bag+' درهم · سير للمخبأ ⭐'+CN.want+' وتخبّا حتى تمشي النجوم';
  if(CN.want<=0){const n=J.bag;cashAdd(n);setText('ctCash','💰 '+cashGet());sfx('win');try{zaghrouta()}catch(e){}J.earn=n;cnJobEnd('😎 نجحات السرقة الكبيرة!')}}
 CT.fn32={rob:()=>cnBankRob()};
+// ---- v151: police dogs from three stars: they run faster than you, bite, and sniff you out in the hideouts; a punch or a kick sends one away yelping ----
+CN.dogs=[];
+function cnDogMake(x,z){const g=GR(CT.S),c='#3a2a1a',t='#c8a060';B(g,c,0.95,0.42,0.36,0,0.42,0);B(g,t,0.3,0.32,0.3,0.55,0.66,0);B(g,c,0.2,0.14,0.18,0.75,0.6,0);B(g,'#1a1a1a',0.07,0.07,0.08,0.86,0.64,0);for(const s of [-1,1])B(g,c,0.08,0.16,0.06,0.5,0.86,s*0.1);
+ const legs=[];for(const [a,b] of [[-0.35,-0.13],[-0.35,0.13],[0.35,-0.13],[0.35,0.13]]){const l=GR(g,a,0.42,b);B(l,c,0.1,0.42,0.1,0,-0.42,0);legs.push(l)}const tl=B(g,c,0.36,0.07,0.07,-0.6,0.66,0);tl.rotation.z=0.6;B(g,'#2b6dbc',0.12,0.1,0.38,0.38,0.58,0);
+ const d={g,legs,x,z,h:0,ph:0,bite:0,st:'run',t:0};g.position.set(x,0,z);CN.dogs.push(d);return d}
+function cnDogStep(dt){const me=CT.vp(),v=CT.veh,on=CN.want>=3&&!CN.dead&&!CN.jail&&!CR.on&&!CF.on;CN.dogCd=(CN.dogCd||0)-dt;
+ if(on&&CN.dogs.filter(d=>d.st==='run').length<2&&CN.dogCd<=0){CN.dogCd=8;for(let n=0;n<20;n++){const a=Math.random()*6.28,x=me.x+Math.cos(a)*35,z=me.z+Math.sin(a)*35;if(!ctHit(x,z,0.6)&&!cnSea(x,z)){cnDogMake(x,z);if(CN.dogs.length===1)ctMsg('🐕 البوليس طلقو الكلاب!',1800);sfx('bark');break}}}
+ for(let i=CN.dogs.length-1;i>=0;i--){const d=CN.dogs[i];d.t+=dt;const dx=me.x-d.x,dz=me.z-d.z,dist=Math.hypot(dx,dz);
+  if(d.st==='run'&&(!on||dist>90))d.st='away';
+  let tx=me.x,tz=me.z,sp=8.5;if(d.st!=='run'){tx=d.x-dx;tz=d.z-dz;sp=9}if(d.st==='yelp'){d.yt-=dt;if(d.yt<=0)d.st='away'}
+  const ex=tx-d.x,ez=tz-d.z,e=Math.hypot(ex,ez)||1;if(!(d.st==='run'&&dist<1.1)){const nx=d.x+ex/e*sp*dt,nz=d.z+ez/e*sp*dt;if(!ctHit(nx,nz,0.35)){d.x=nx;d.z=nz}else{d.x+=ez/e*sp*dt;d.z-=ex/e*sp*dt}d.ph+=dt*sp*2.2}
+  d.h=Math.atan2(-ez,ex);d.legs.forEach((l,k)=>l.rotation.z=Math.sin(d.ph+(k%2?Math.PI:0))*0.7);d.g.position.set(d.x,ctGround(d.x,d.z),d.z);d.g.rotation.y=d.h;
+  if(d.st==='run'&&dist<1.4&&(!v||v.k==='bike')){d.bite-=dt;if(d.bite<=0){d.bite=1;cnHurt(6,'كلاب البوليس كلاوك!');sfx('bark');if(Math.random()<0.3)ctMsg('🐕 عضّك الكلب!',900)}}
+  if(d.st==='away'&&dist>60){CT.S.remove(d.g);CN.dogs.splice(i,1)}}}
+{const A0=cnAttack;cnAttack=function(){const me=CT.p,f=[Math.cos(CT.p.h||0),-Math.sin(CT.p.h||0)];for(const d of CN.dogs){if(d.st!=='run')continue;if(Math.hypot(d.x-me.x,d.z-me.z)<2.4&&!CT.veh){d.st='yelp';d.yt=1.5;sfx('bonk');ctMsg('🐕 كاي كاي! هرب الكلب',1200)}}return A0()}}
+{const H0=cnHideIn;cnHideIn=function(h,x,z){const r=H0(h,x,z);if(r&&CN.dogs.some(d=>d.st==='run'&&Math.hypot(d.x-x,d.z-z)<18)){if(!CN.dogMsg||CT.t-CN.dogMsg>4){CN.dogMsg=CT.t;ctMsg('🐕 الكلب شمّك! ما تقدرش تتخبّا',1600)}return false}return r}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!CN.peds.length||!(dt>0))return;cnDogStep(dt)}}
+CT.fn33={dogs:()=>CN.dogs};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
