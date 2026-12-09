@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=145;
+const GAME_VERSION=146;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15463,7 +15463,7 @@ function cnDistrict(S){const T=F3.T,r=CSEED('quarter'),{ax0,ax1,az,cx,z0,z1,ro}=
  for(let i=0;i<6;i++){const a=i/6*Math.PI*2+0.3,g=raceObj(S,{t:'palm',v:i,off:-1},false,{});g.position.set(cx+Math.cos(a)*6.6,0,az+Math.sin(a)*6.6);g.scale.setScalar(0.8+r()*0.2)}
  // the apartment blocks: they face the street, shops on the ground floor, balconies, things on the roofs
  const PAL=['#f0e6d6','#e8d4b0','#e4c8a0','#f4efe6','#dcb890','#d8dce0','#ecdcc8','#c8b49a'],AWN=['#c8282c','#1f7a5a','#2b6dbc','#e8a020','#7a3ac8'];
- const blk=(x,z,ry,w,d)=>{const h=Math.round(9+r()*(r()<0.2?30:16)),col=PAL[Math.floor(r()*PAL.length)],g=ctBld(S,x,z,w,d,h,col,{band:mix(col,'#000000',0.25),ry,dw:2,door:'#4a3020'});
+ const blk=(x,z,ry,w,d)=>{const h=Math.round(9+r()*(r()<0.2?30:16)),col=PAL[Math.floor(r()*PAL.length)],g=ctBld(S,x,z,w,d,h,col,{band:mix(col,'#000000',0.25),ry,dw:2,door:'#4a3020'});(CND.blks=CND.blks||[]).push({x,z,ry,w,d,h,g});
   for(let f=1;f<Math.floor(h/3.2);f++)if(f%2===0||r()<0.4)for(const bx of [-w/3,w/3]){B(g,mix(col,'#ffffff',0.3),2.6,0.12,0.9,bx,f*3.2-0.1,d/2+0.45);B(g,'#3a3a40',2.6,0.7,0.05,bx,f*3.2,d/2+0.88)}
   const aw=AWN[Math.floor(r()*AWN.length)];for(const bx of [-w/3,w/3]){const a=B(g,aw,w/3.2,0.1,1.6,bx,3.0,d/2+0.8);a.rotation.x=0.3;B(g,'#9ac4e0',w/3.6,1.6,0.06,bx,0.6,d/2+0.05)}
   B(g,'#b8bcc4',1.6,1.2,1.6,-w/4,h+0.25,-d/5);CY(g,'#8a8a92',0.7,1.4,w/4,h+0.25,0);if(r()<0.5){const dsh=CY(g,'#e8e8ec',0.6,0.08,0,h+1.2,d/4);dsh.rotation.x=0.9}return g};
@@ -15831,6 +15831,20 @@ function cnWedStep(dt){if(!CN.wed){CN.wedT-=dt;if(CN.wedT<=0&&!CR.on&&!CF.on){CN
  if(W.t>95){for(const c of W.cars)CT.S.remove(c.g);CN.wed=null}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!CN.peds.length||!(dt>0))return;cnWedStep(dt)}}
 CT.fn27={make:()=>cnWedMake(),w:()=>CN.wed};
+// ---- v146: buy a flat in the new quarter: six buildings for sale; your home lets you sleep (full health), and you can choose it as the place where you wake up after being knocked out ----
+const CNHM=[5000,8000,12000,16000,20000,30000];
+function cnHomes(){try{return JSON.parse(wget('moontrap.homes','[]'))}catch(e){return[]}}
+function cnHomeBuild(S){const L=(CND.blks||[]).filter(b=>b.g&&b.g.userData.front).slice(0,12).filter((b,i)=>i%2===0).slice(0,6);CN.homes=L;const own=cnHomes();
+ L.forEach((b,i)=>{const f=b.g.userData.front,has=own.includes(i);b.sg=ctSign(b.g,has?'🏠 دار حمّادي':'🏷 للبيع · '+CNHM[i],has?'#1f7a5a':'#c8282c',0,3.4,b.d/2+0.15,4.2);ctPoint(f[0],f[1],2.4,has?'🏠 دارك':'🏷 للبيع',()=>cnHomePanel(i))})}
+function cnHomePanel(i){const own=cnHomes(),has=own.includes(i),pr=CNHM[i];
+ if(!has){ctPanel('<h3>🏷 دار للبيع</h3><div>شقة فالحي الجديد · '+pr+' درهم</div><small>فدارك تقدر تنعس (الصحة كاملة) وتختارها باش تفيق فيها</small><div class="row" id="hmB"></div>');$('hmB').appendChild(ctBtn('🔑 شري · '+pr,()=>{const m=cashGet();if(m<pr){sfx('bonk');ctMsg('خاصك '+pr+' درهم',1400);return}wset('moontrap.cash',String(m-pr));setText('ctCash','💰 '+cashGet());own.push(i);wset('moontrap.homes',JSON.stringify(own));if(wget('moontrap.homeSp','')==='')wset('moontrap.homeSp',String(i));sfx('chest');try{zaghrouta()}catch(e){}ctMsg('🔑 مبروك الدار الجديدة! 🏠',2600);ctPanel(null);cnHomeSign(i)}));return}
+ const sp=wget('moontrap.homeSp','')===String(i);ctPanel('<h3>🏠 دار حمّادي</h3><div class="row" id="hmB" style="flex-wrap:wrap"></div>');
+ $('hmB').appendChild(ctBtn('😴 نعس شوية',()=>{ctPanel(null);ctFadeDo(()=>{CN.hp=100;ctMsg('😴 نعستي مزيان! الصحة كاملة ❤️',2000)})}));
+ $('hmB').appendChild(ctBtn(sp?'📍 هادي بلاصة الفيقان ✔':'📍 فيق هنا',()=>{wset('moontrap.homeSp',String(i));ctMsg('📍 ملي تطيح غادي تفيق هنا',1600);ctPanel(null)},'sec'))}
+function cnHomeSign(i){const b=CN.homes[i];if(!b)return;if(b.sg&&b.sg.parent)b.sg.parent.remove(b.sg);b.sg=ctSign(b.g,'🏠 دار حمّادي','#1f7a5a',0,3.4,b.d/2+0.15,4.2);const f=b.g.userData.front;const pt=CT.pts.find(q=>Math.hypot(q.x-f[0],q.z-f[1])<0.5);if(pt)pt.t='🏠 دارك'}
+{const W0=cnWasted;cnWasted=function(why){W0(why);const s=wget('moontrap.homeSp',''),b=s!==''&&CN.homes&&CN.homes[+s];if(!b||!cnHomes().includes(+s))return;setTimeout(()=>{const f=b.g.userData.front;CT.p.x=f[0];CT.p.z=f[1];CT.p.y=0;ctMsg('🏠 فقتي فدارك',2000)},1700)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnHomeBuild(S)}catch(e){console.error(e)}}}
+CT.fn28={homes:()=>CN.homes.map(b=>[b.x,b.z]),panel:cnHomePanel};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
