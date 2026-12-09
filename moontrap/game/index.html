@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=135;
+const GAME_VERSION=136;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -15640,6 +15640,19 @@ function cnMotoBuild(S){const L=[['scoot',56,-60,'#c8282c'],['scoot',-82,6,'#2b6
 // a scooter leans in the turns and slips between the cars
 {const S0=cnStep;cnStep=function(dt){S0(dt);const v=CT.veh;if(!v||!v.cn||!v.cn.moto||!(dt>0))return;const q=CT.cp;CN.mh0=CN.mh0==null?q.h:CN.mh0;let dh=Math.atan2(Math.sin(q.h-CN.mh0),Math.cos(q.h-CN.mh0))/dt;CN.mh0=q.h;if(v.cn.moto==='scoot'){CN.lean=(CN.lean||0)+((-dh*0.12)-(CN.lean||0))*Math.min(1,dt*6);v.cn.g.rotation.x=Math.max(-0.4,Math.min(0.4,CN.lean))}}}
 CT.fn17={motos:()=>CNMO};
+// ---- v136: the red petit taxis at the taxi rank: take one and the taxi job starts by itself, and each fare pays one and a half times more ----
+const CNTX=[];
+function cnTaxiCars(S){const base=[[14,-30],[20,-30],[26,-30]];for(const [x0,z0] of base){let x=x0,z=z0;for(let n=0;n<12&&ctHit(x,z,1.8);n++){x=x0+Math.cos(n*2.1)*(1+n)*1.5;z=z0+Math.sin(n*2.1)*(1+n)*1.5}if(ctHit(x,z,1.8))continue;
+ const g=GR(S),def={name:'🚕 بوتي طاكسي',look:'sedan',col:'#c8282c',top:11000},inner=f3Car(g,def,0);B(g,'#f4f0e4',0.7,0.3,0.4,-0.15,1.5,0);const c2=document.createElement('canvas');c2.width=128;c2.height=48;const k=c2.getContext('2d');k.fillStyle='#f4f0e4';k.fillRect(0,0,128,48);k.fillStyle='#c8282c';k.font='bold 34px sans-serif';k.textAlign='center';k.textBaseline='middle';k.fillText('TAXI',64,26);
+ const T=F3.T,m=new T.Mesh(new T.PlaneGeometry(0.66,0.25),new T.MeshBasicMaterial({map:new T.CanvasTexture(c2)}));for(const s of [1,-1]){const q=m.clone();q.position.set(-0.15,1.65,s*0.205);if(s<0)q.rotation.y=Math.PI;g.add(q)}
+ const h=Math.PI/2;g.position.set(x,0,z);g.rotation.y=h;const c={g,inner,lt:null,taxi:1,def,L:'sedan',seat:cnSeat('sedan'),x,z,h,a:0,r:71,sp:0,state:'free',stop:0,honk:0,ft:0,scared:0,k:400+(++CN.id),parked:[x,z,h]};CN.cars.push(c);CNTX.push(c)}
+ {const sg=GR(S,20,0,-35.5);for(const a of [-2.2,2.2])CY(sg,'#8a8e96',0.08,2.4,a,0,-0.05);ctSign(sg,'🚕 محطة الطاكسيات','#c8282c',0,2.6,0,5)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnTaxiCars(S)}catch(e){console.error(e)}}}
+{const T0=cnTake;cnTake=function(c){if(!c||!c.taxi)return T0(c);if(CT.veh||CF.on||CR.on)return;c.mine=1;cnDrive(c);if(!CN.job){cnTaxiStart();ctMsg('🚕 ركبتي الطاكسي! الخدمة بدات · كل كورسة ×1.5',2400)}}}
+{const R0=cnRespawn;cnRespawn=function(c){if(!c.taxi)return R0(c);c.mine=0;[c.x,c.z,c.h]=c.parked;c.g.position.set(c.x,0,c.z);c.g.rotation.y=c.h;c.ft=0;c.state='free'}}
+{const P0=cnPay;cnPay=function(n){const J=CN.job,v=CT.veh;if(J&&J.k==='taxi'&&v&&v.cn&&v.cn.taxi)n*=1.5;return P0(n)}}
+try{CMAP.taxis=[20,-30];CPLACES.push(['taxis','🚕 محطة الطاكسيات'])}catch(e){}
+CT.fn18={taxis:()=>CNTX};
 // ---- hooks: the 3D farm takes the place of the drawn one; the shop, the road and the flight stay drawn ----
 const on3=()=>F3.ok&&!F2.fly;
 const FD66=fzDrawFarm;fzDrawFarm=function(q,f,W,Hh){if(!F3.ok)f3Load();if(!on3())return FD66(q,f,W,Hh);try{return f3Frame(q,f,W,Hh)}catch(e){console.error(e);F3.ok=false;F3.fail=9;return FD66(q,f,W,Hh)}};
