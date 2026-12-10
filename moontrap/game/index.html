@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=190;
+const GAME_VERSION=191;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16629,6 +16629,21 @@ function cnKhGot(i,o){const k=CNKH[i][3],save=Math.round(CNKH[i][2]-o);const sv=
 function cnKhStep(dt){const s=CN.khSheep;if(!s||!s.g)return;const p=CT.p,d=Math.hypot(p.x-s.x,p.z-s.z);if(d>60){CT.S.remove(s.g);CN.khSheep=null;ctMsg('🐑 الحولي تلف ليك! 😅',1600);return}if(d>2.5){const k=Math.min(1,dt*(d>8?2.5:1.4));s.x+=(p.x-s.x)*k*0.6;s.z+=(p.z-s.z)*k*0.6}s.g.position.set(s.x,0,s.z);s.g.rotation.y=Math.atan2(p.x-s.x,p.z-s.z)-Math.PI/2;s.t-=dt;if(s.t<=0){s.t=6+Math.random()*8;try{sfx('baa')}catch(e){}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnKhStep(dt)}catch(e){console.error(e)}}}
 CT.fn190={h:cnKhHaggle,offer:cnKhOffer,H:()=>CN.khH};
+// ---- v191: the league in the stadium: six clubs, five rounds; each match you play is the stadium match, the other results come in, the table is kept; finish first for the cup ----
+var CNLG=['🟢 فريق حمّادي','🔴 نجوم الجبل','🔵 موج البحر','🟡 أسود الصحرا','🟣 نسور البركان','⚪ ثلج الشمال'];
+function cnLgGet(){try{const L=JSON.parse(wget('moontrap.league','null'));if(L&&L.t)return L}catch(e){}return null}
+function cnLgNew(){const L={t:CNLG.map((n,i)=>({i,p:0,w:0,d:0,l:0,gf:0,ga:0})),r:0};wset('moontrap.league',JSON.stringify(L));return L}
+function cnLgPanel(){let L=cnLgGet()||cnLgNew();const T=L.t.slice().sort((a,b)=>b.p-a.p||(b.gf-b.ga)-(a.gf-a.ga));let h='<h3>🏆 الدوري · الجولة '+Math.min(L.r+1,5)+'/5</h3><table style="width:100%;border-collapse:collapse;font-size:15px"><tr style="color:#ffd85a"><td></td><td>الفريق</td><td>ن</td><td>ف</td><td>ت</td><td>خ</td><td>+/-</td></tr>';
+ T.forEach((t,k)=>h+='<tr style="'+(t.i===0?'background:rgba(255,216,90,.18)':'')+'"><td>'+(k+1)+'</td><td style="text-align:right">'+CNLG[t.i]+'</td><td><b>'+t.p+'</b></td><td>'+t.w+'</td><td>'+t.d+'</td><td>'+t.l+'</td><td>'+(t.gf-t.ga)+'</td></tr>');h+='</table><div id="lgB" style="margin-top:10px"></div>';ctPanel(h);
+ if(L.r<5)$('lgB').appendChild(ctBtn('⚽ لعب ضد '+CNLG[L.r+1],()=>{CN.lgOn=L.r+1;ctPanel(null);cnFbStart();setTimeout(()=>ctMsg('🏆 الدوري: ضد '+CNLG[L.r+1],2200),2500)}));else $('lgB').appendChild(ctBtn('🔁 دوري جديد',()=>{cnLgNew();cnLgPanel()}));$('lgB').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnLgResult(a,b){const L=cnLgGet();if(!L||!CN.lgOn)return;const opp=CN.lgOn;CN.lgOn=0;const add=(i,gf,ga)=>{const t=L.t[i];t.gf+=gf;t.ga+=ga;if(gf>ga){t.w++;t.p+=3}else if(gf===ga){t.d++;t.p++}else t.l++};add(0,a,b);add(opp,b,a);
+ const rest=[1,2,3,4,5].filter(i=>i!==opp);for(let k=0;k<rest.length;k+=2){const x=Math.floor(Math.random()*4),y=Math.floor(Math.random()*4);add(rest[k],x,y);if(rest[k+1]!=null)add(rest[k+1],y,x)}L.r++;wset('moontrap.league',JSON.stringify(L));
+ if(L.r>=5){const T=L.t.slice().sort((a,b)=>b.p-a.p||(b.gf-b.ga)-(a.gf-a.ga)),pos=T.findIndex(t=>t.i===0)+1;const pr=pos===1?2000:pos===2?700:pos===3?300:50;cashAdd(pr);setText('ctCash','💰 '+cashGet());if(pos===1){wset('moontrap.lgcups',String(+wget('moontrap.lgcups','0')+1));try{zaghrouta()}catch(e){}}sfx(pos===1?'win':'coin');
+  setTimeout(()=>ctMsg(pos===1?'🏆🏆 ربحتي الدوري! الكاس ديالك · +2000':'🏁 سالا الدوري · جيتي '+pos+' · +'+pr,3500),3200)}else setTimeout(()=>ctMsg('🏆 الدوري: تزادت النتيجة فالترتيب · شوف الجدول',2600),3200)}
+{const S0=cnFbStep;cnFbStep=function(dt){const F=CN.fb;S0(dt);if(F&&!CN.fb&&CN.lgOn)try{cnLgResult(F.s[0],F.s[1])}catch(e){console.error(e)}}}
+function cnLgBuild(S){const [sx,sz]=CMAP.stadium;const x=sx+4,z=sz-30;const g=GR(S,x,0,z);B(g,'#2a2a30',2.4,2.2,0.3,0,0,0);ctSign(g,'🏆 الدوري','#c8a040',0,2.6,0.2,3);ctPoint(x,z+1,2.6,'🏆 الدوري',()=>cnLgPanel());CMAP.league=[x,z];CPLACES.push(['league','🏆 الدوري'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnLgBuild(S)}catch(e){console.error(e)}}}
+CT.fn191={panel:cnLgPanel,res:cnLgResult,L:cnLgGet};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
