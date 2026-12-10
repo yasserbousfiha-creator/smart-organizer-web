@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=256;
+const GAME_VERSION=257;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17720,7 +17720,7 @@ function cnSpcBuild(S){const T=F3.T,{x,z}=CNSP;B(S,'#7a7a80',24,0.6,24,x,0,z);B(
  const stars=new T.BufferGeometry(),pts=[];for(let i=0;i<900;i++){const u=Math.random()*2-1,a=Math.random()*Math.PI*2,r=520,s=Math.sqrt(1-u*u);pts.push(r*s*Math.cos(a),r*u,r*s*Math.sin(a))}stars.setAttribute('position',new T.Float32BufferAttribute(pts,3));const SP=new T.Points(stars,new T.PointsMaterial({color:'#ffffff',size:2.2,sizeAttenuation:false,fog:false,transparent:true,opacity:0,depthWrite:false}));SP.visible=false;S.add(SP);
  const dome=new T.Mesh(new T.SphereGeometry(560,24,16),new T.MeshBasicMaterial({color:'#04050e',side:T.BackSide,fog:false,transparent:true,opacity:0,depthWrite:false}));dome.visible=false;S.add(dome);
  const sm=[];for(let i=0;i<14;i++){const m=new T.Mesh(new T.SphereGeometry(1,8,6),new T.MeshLambertMaterial({color:'#e8e8e8',transparent:true,opacity:0}));m.visible=false;S.add(m);sm.push(m)}
- const g=GR(S,x+12,0,z-12);g.rotation.y=Math.PI;ctSign(g,'🚀 مركز الفضاء','#1a2a5a',0,4.6,0,4);
+ const g=GR(S,x+12,0,z+14);ctSign(g,'🚀 مركز الفضاء','#1a2a5a',0,4.6,0,4);
  CN.spc={R,SP,dome,sm,on:0};ctPoint(x+16,z-7,3,'🚀 تذكرة للفضاء · 400',()=>cnSpcPanel());CMAP.space=[x+16,z-12];CPLACES.push(['space','🚀 مركز الفضاء'])}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnSpcBuild(S)}catch(e){console.error(e)}}}
 function cnSpcPanel(){const n=+wget('moontrap.astro','0');ctPanel('<h3>🚀 مركز الفضاء</h3><p>«بغيتي تطلع للفضاء؟ الصاروخ كيطلع، كتشوف الأرض من الفوق، ومن بعد كترجع فالكبسولة بالپاراشوت.»<br>🧑‍🚀 رحلاتك: '+n+'</p><div id="spB" style="display:flex;gap:6px"></div>');$('spB').append(ctBtn('🚀 يالله · 400',()=>{ctPanel(null);cnSpcStart()}))}
@@ -17859,6 +17859,35 @@ function cnDsrStep(dt){const L=CN.dsr;if(!L)return;const p=CT.p,D=CNDSR,t=perfor
  L.fs.forEach((s,i)=>{const f=L.fsp[i];if(!f||f[2]){s.visible=false;return}s.visible=true;s.position.set(f[0],cnDsrH(f[0],f[1])+0.6+Math.sin(t*3+i)*0.15,f[1]);s.rotation.y+=dt*2;if(!L.ride&&Math.hypot(p.x-f[0],p.z-f[1])<1.8){f[2]=true;const got=L.fsp.map((q,k)=>q[2]?k:-1).filter(k=>k>=0);wset('moontrap.fossil',JSON.stringify({d:today(),n:got}));cashAdd(60);setText('ctCash','💰 '+cashGet());sfx('chest');ctMsg('🦴 حفرتي ولقيتي فوسيل ديال الديناصور! +60 ('+got.length+'/3)',2200)}})}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnDsrStep(dt)}catch(e){console.error(e);CN.dsr.ride=0}}}
 CT.fn256={L:()=>CN.dsr,ride:cnDsrRide,step:cnDsrStep,h:cnDsrH};
+// ---- v257: the old kasbah at the desert edge: thick mud walls you can walk on (a ramp leads up), four towers, rubble; each day 3 old keys hide in the courtyard or up on the walls, and the 3 keys open the treasure room (300 once a day) ----
+var CNKB={x:-572,z:-64,h:18,t:2.4,wh:6};
+var CNKBK=[[-16.8,-12,6],[-16.8,13,6],[16.8,0,6],[0,-16.8,6],[12,12,0],[-9,15,0],[13,-13,0],[16.8,14,6]];
+function cnKbH(x,z){const K=CNKB,lx=x-K.x,lz=z-K.z,a=K.h,b=K.h-K.t;if(lx>-b&&lx<-b+3&&lz>-8&&lz<12)return K.wh*(12-lz)/20;if(lx>-b&&lx<-b+3&&lz>-b-0.1&&lz<=-8&&CT.p&&CT.p.y>K.wh-1.6)return K.wh;if(CT.p&&CT.p.y>K.wh-1.6){const inW=(Math.abs(lx)<=a&&Math.abs(lz)<=a)&&(Math.abs(lx)>=b||Math.abs(lz)>=b);if(inW&&!(lz>b&&Math.abs(lx)<2.5))return K.wh}return 0}
+function cnKbBuild(S){const T=F3.T,K=CNKB,{x,z,h,t,wh}=K,wc='#b8643a',wc2='#a85a32';
+ const W=(cx,cz,w,d)=>{B(S,wc,w,wh,d,cx,0,cz);ctCol(cx,cz,w,d,0,wh)};W(x,z-h+t/2,2*h,t);W(x-h+t/2,z,t,2*h);W(x+h-t/2,z,t,2*h);W(x-(h+2.5)/2,z+h-t/2,h-2.5,t);W(x+(h+2.5)/2,z+h-t/2,h-2.5,t);
+ const R=CSEED('kasbah');for(const[ax,az,L,al]of[[0,-h+0.3,2*h,1],[0,h-0.3,2*h,1],[-h+0.3,0,2*h,0],[h-0.3,0,2*h,0]])for(let k=0;k<L/2.2;k++){if(R()<0.22)continue;const o=-L/2+1.1+k*2.2;if(al&&az>0&&Math.abs(o)<3)continue;B(S,wc2,al?1.2:0.6,0.9,al?0.6:1.2,x+(al?o:ax),wh,z+(al?az:o))}
+ for(const sx of[-1,1])for(const sz of[-1,1]){const tx=x+sx*(h+3),tz=z+sz*(h+3);B(S,wc2,6,9,6,tx,0,tz);ctCol(tx,tz,6,6,0,9);for(const[a,b]of[[-2.4,-2.4],[2.4,-2.4],[-2.4,2.4],[2.4,2.4],[0,-2.4],[0,2.4],[-2.4,0],[2.4,0]])B(S,wc,1,1,1,tx+a,9,tz+b);B(S,'#3a2a1a',0.8,1.4,0.1,tx,5,tz+sz*-3.05)}
+ const rp=new T.Mesh(new T.BoxGeometry(3,0.4,20.9),new T.MeshStandardMaterial({color:wc2}));rp.position.set(x-h+t+1.5,wh/2-0.2,z+2);rp.rotation.x=Math.atan2(wh,20);S.add(rp);
+ B(S,wc2,3,wh,7.6,x-h+t+1.5,0,z-h+t+3.8);ctCol(x-h+t+1.5,z-h+t+3.8,3,7.6,0,wh);
+ B(S,wc,8,4.5,6,x,0,z-h+t+3);ctCol(x,z-h+t+3,8,6,0,4.5);const dr=new T.Mesh(new T.BoxGeometry(2.2,3,0.2),new T.MeshStandardMaterial({color:'#5a3a1a'}));dr.position.set(x,1.5,z-h+t+6.05);S.add(dr);for(const k of[-0.6,0,0.6])B(S,'#2a2a2a',2.3,0.12,0.22,x,0.6+k*1.6+0.9,z-h+t+6.1);
+ for(const[a,b,c]of[[12,10,'#7a5a3a'],[13.5,10.5,'#6a4a2a'],[12.5,13.5,'#7a5a3a'],[-8,13,'#6a4a2a'],[-10,12,'#7a5a3a'],[13,-12,'#6a4a2a']]){const br=new T.Mesh(new T.CylinderGeometry(0.55,0.55,1.2,10),new T.MeshStandardMaterial({color:c}));br.position.set(x+a,0.6,z+b);S.add(br);ctCol(x+a,z+b,1.1,1.1,0,1.2)}
+ for(let k=0;k<10;k++){const r=new T.Mesh(new T.DodecahedronGeometry(0.4+R()*0.5),new T.MeshStandardMaterial({color:wc2,flatShading:true}));r.position.set(x+(R()-0.5)*28,0.3,z+(R()-0.5)*20);S.add(r)}
+ const kp=[];for(let i=0;i<3;i++){const g=new T.Group(),gm=new T.MeshStandardMaterial({color:'#e0b030',metalness:0.8,roughness:0.3});const r=new T.Mesh(new T.TorusGeometry(0.18,0.06,6,12),gm);r.position.y=0.3;g.add(r);const s=new T.Mesh(new T.BoxGeometry(0.08,0.5,0.08),gm);s.position.y=-0.05;g.add(s);const sp=new T.Mesh(new T.OctahedronGeometry(0.12),new T.MeshBasicMaterial({color:'#fff8c0'}));sp.position.y=0.75;g.add(sp);S.add(g);kp.push(g)}
+ const ch=GR(S,x,0,z-h+t+1.6);B(ch,'#6a3a1a',1.6,0.9,1,0,0,0);const lid=GR(ch,0,0.9,-0.5);B(lid,'#7a4a1a',1.6,0.35,1,0,0,0.5);B(ch,'#e0b030',1.65,0.12,0.2,0,0.5,0.5);
+ const sg=GR(S,x+5,0,z+h+1.5);ctSign(sg,'🏯 القصبة القديمة','#8a4a2a',0,4.2,0,4);
+ CN.ksb={kp,lid,spots:[],got:[],open:0};cnKbDay();ctPoint(x,z-h+t+7.4,2.4,'🚪 بيت الكنز',()=>cnKbDoor());CMAP.kasba2=[x+5,z+h+4];CPLACES.push(['kasba2','🏯 القصبة القديمة'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnKbBuild(S)}catch(e){console.error(e)}}}
+{const G0=ctGround;ctGround=function(x,z){const g=G0(x,z);if(Math.abs(x-CNKB.x)<CNKB.h+0.5&&Math.abs(z-CNKB.z)<CNKB.h+0.5){const k=cnKbH(x,z);if(k>g)return k}return g}}
+function cnKbDay(){const L=CN.ksb,R=CSEED('kkeys'+today()),ids=[0,1,2,3,4,5,6,7].sort(()=>R()-0.5).slice(0,3);let st={};try{st=JSON.parse(wget('moontrap.kbkeys','{}'))}catch(e){}L.got=st.d===today()?st.k||[]:[];L.done=st.d===today()&&st.o;L.spots=ids.map(i=>CNKBK[i]);L.kp.forEach((g,i)=>{const s=L.spots[i];g.position.set(CNKB.x+s[0],s[2]+0.9,CNKB.z+s[1]);g.visible=!L.got.includes(i)})}
+function cnKbSave(){const L=CN.ksb;wset('moontrap.kbkeys',JSON.stringify({d:today(),k:L.got,o:L.done?1:0}))}
+function cnKbDoor(){const L=CN.ksb;if(L.done){ctMsg('🏯 خويتي الكنز اليوم... رجع غدا',1600);return}if(L.got.length<3){sfx('bonk');ctMsg('🔒 الباب مسدود! خاصك 3 ديال السوارت القدام ('+L.got.length+'/3) — قلّب فالحوش وفوق السور',2600);return}
+ L.done=1;cnKbSave();L.open=1;sfx('creak');cashAdd(300);setText('ctCash','💰 '+cashGet());setTimeout(()=>{sfx('chest');try{zaghrouta()}catch(e){}},500);const it=['🏺 جرة قديمة','🗡 خنجر فضي','📜 خريطة قديمة','💍 خاتم ديال الذهب','🪙 دنانير قديمة'][Math.floor(Math.random()*5)];ctMsg('💰 حليتي بيت الكنز! +300 و'+it,3000)}
+function cnKbStep(dt){const L=CN.ksb;if(!L)return;const p=CT.p,K=CNKB;if(Math.abs(p.x-K.x)>90||Math.abs(p.z-K.z)>90)return;const t=performance.now()/1000;
+ if(L.day!==today()){L.day=today();cnKbDay()}
+ L.kp.forEach((g,i)=>{if(!g.visible)return;g.rotation.y+=dt*2;const s=L.spots[i];g.position.y=s[2]+0.9+Math.sin(t*2.5+i)*0.12;if(Math.hypot(p.x-(K.x+s[0]),p.z-(K.z+s[1]))<1.6&&Math.abs((p.y||0)-s[2])<1.6){g.visible=false;L.got.push(i);cnKbSave();sfx('coin');ctMsg('🗝 لقيتي ساروت قديم! ('+L.got.length+'/3)',1600)}});
+ if(L.open){L.lid.rotation.x=Math.max(-1.6,L.lid.rotation.x-dt*1.5)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnKbStep(dt)}catch(e){console.error(e)}}}
+CT.fn257={L:()=>CN.ksb,door:cnKbDoor,step:cnKbStep,h:cnKbH};
 {const B1=cnBuild;cnBuild=function(S){B1(S);try{S.children.forEach(m=>{if(m.isMesh&&m.geometry&&m.geometry.type==='ConeGeometry'&&m.scale.x>=60&&m.material&&m.material.color&&['9a7a8a','8a6a7a'].includes(m.material.color.getHexString())&&m.position.x<-330&&Math.abs(m.position.z)<380)m.position.x-=330})}catch(e){console.error(e)}}}
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
