@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=225;
+const GAME_VERSION=226;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17198,6 +17198,30 @@ function cnFcStep(dt){const v=CT.veh,car=v&&v.k==='car';cnFcBtn(car&&wget('moont
 {const E0=ctExitVeh;ctExitVeh=function(){if(CT.veh&&CT.veh.k==='car'&&CN.fc&&CN.fc.y>0.5){ctMsg('🛬 نزل للأرض الأول! (🛬)',1600);sfx('bonk');return}return E0.apply(this,arguments)}}
 {const P0=cnGrPanel;cnGrPanel=function(){P0();try{if(!$('grC'))return;const own=wget('moontrap.flycar','')==='1';$('grC').parentNode.appendChild(own?ctBtn('🛸 كيت الطيران مركّب ✅',()=>{},'sec'):ctBtn('🛸 ركّب كيت الطيران (3000)',()=>{if(cashGet()<3000){ctMsg('💸 خاصك 3000 درهم',1500);return}cashAdd(-3000);setText('ctCash','💰 '+cashGet());wset('moontrap.flycar','1');sfx('win');ctPanel(null);ctMsg('🛸 ولّات الطوموبيل كتطير! ضغط على 🛸',2600)}))}catch(e){console.error(e)}}}
 CT.fn225={toggle:cnFcToggle,F:()=>CN.fc};
+// ---- v226: the yellow submarine at the harbour: sail it on the surface, dive under with ⬇, sweep up the sunken chests, come back up with ⬆ and step off at the dock ----
+var CNSB={hx:133,hz:12};
+function cnSbMake(S){const T=F3.T,g=new T.Group(),y=new T.MeshLambertMaterial({color:'#f2c020'}),d=new T.MeshLambertMaterial({color:'#3a3a40'}),gl=new T.MeshBasicMaterial({color:'#9ae8ff'});
+ const b=new T.Mesh(new T.CylinderGeometry(1.1,1.1,4.2,14),y);b.rotation.z=Math.PI/2;g.add(b);for(const s of[-1,1]){const e=new T.Mesh(new T.SphereGeometry(1.1,14,10),y);e.position.x=s*2.1;g.add(e)}
+ const tw=new T.Mesh(new T.CylinderGeometry(0.55,0.65,1,12),y);tw.position.set(0.3,1.3,0);g.add(tw);const pe=new T.Mesh(new T.CylinderGeometry(0.06,0.06,1,6),d);pe.position.set(0.5,2.2,0);g.add(pe);
+ for(const s of[-1,1])for(let i=0;i<3;i++){const w=new T.Mesh(new T.CircleGeometry(0.28,12),gl);w.position.set(1.2-i*1.1,0.2,s*1.08);w.rotation.y=s>0?0:Math.PI;g.add(w)}
+ const pr=new T.Group();pr.position.x=-3.25;for(let i=0;i<3;i++){const bl=new T.Mesh(new T.BoxGeometry(0.06,0.9,0.22),d);bl.rotation.x=i*Math.PI*2/3;pr.add(bl)}g.add(pr);g.userData.pr=pr;
+ const L=new T.PointLight('#fff6c0',0,18);L.position.set(3.4,0,0);g.add(L);g.userData.L=L;S.add(g);return g}
+function cnSbBuild(S){const g=cnSbMake(S);CN.sb={g,on:0,x:CNSB.hx,z:CNSB.hz,y:0,ty:0,h:Math.PI,sp:0};g.position.set(CNSB.hx,0,CNSB.hz);g.rotation.y=Math.PI;
+ ctPoint(122,12,4,'🟡 ركب الغواصة',()=>cnSbEnter());CMAP.sub=[120,12];CPLACES.push(['sub','🟡 الغواصة الصفرا'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnSbBuild(S)}catch(e){console.error(e)}}}
+function cnSbBtns(on){let w=$('sbBtns');if(on&&!w){w=document.createElement('div');w.id='sbBtns';w.style.cssText='position:absolute;right:14px;top:110px;z-index:30;display:flex;flex-direction:column;gap:6px';for(const ev of['pointerdown','touchstart'])w.addEventListener(ev,e=>e.stopPropagation());
+  w.append(ctBtn('⬆',()=>{const B=CN.sb;B.ty=Math.min(0,B.ty+1.2)}),ctBtn('⬇',()=>{const B=CN.sb;if(B.ty>-2.2){B.ty=Math.max(-2.3,B.ty-1.2);sfx('splash')}}),ctBtn('⬅ نزل',()=>cnSbExit(),'sec'));$('cityW').appendChild(w)}if(!on&&w)w.remove()}
+function cnSbEnter(){const B=CN.sb;if(CT.veh||B.on)return;if(Math.hypot(B.x-CNSB.hx,B.z-CNSB.hz)>6){B.x=CNSB.hx;B.z=CNSB.hz;B.y=0;B.ty=0}B.on=1;B.sp=0;B.hs=CT.hero.g.scale.x||1;CT.hero.g.visible=false;if(CT.pet)CT.pet.g.visible=false;cnSbBtns(true);sfx('clang');ctMsg('🟡 الغواصة! الجويستيك باش تمشي، ⬇ باش تغطس',2400)}
+function cnSbExit(){const B=CN.sb;if(B.y<-0.3){ctMsg('⬆ طلع للفوق الأول',1400);sfx('bonk');return}if(Math.hypot(B.x-CNSB.hx,B.z-CNSB.hz)>14){ctMsg('⚓ رجع للمرسى (حدا البونطون) باش تنزل',1800);sfx('bonk');return}B.on=0;cnSbBtns(false);CT.p.x=121;CT.p.z=12;CT.p.y=0;CT.hero.g.visible=true;CT.hero.g.scale.setScalar(B.hs||1);if(CT.pet)CT.pet.g.visible=true;B.g.userData.L.intensity=0;for(const id of['ctDive','ctAir']){const e=$(id);if(e)e.style.visibility=''}sfx('jump')}
+function cnSbStep(dt){const B=CN.sb;if(!B)return;const g=B.g,t=performance.now()/1000;
+ if(!B.on){B.y+=(0-B.y)*Math.min(1,dt);g.position.set(B.x,-0.35+Math.sin(t*1.2)*0.08+B.y,B.z);return}
+ const I=ctIn();if(I.f>0)B.sp=Math.min(9,B.sp+5*dt);else if(I.f<0)B.sp=Math.max(-3,B.sp-6*dt);else B.sp*=Math.pow(0.5,dt);B.h-=I.s*dt*1.1;
+ const nx=B.x+Math.cos(B.h)*B.sp*dt,nz=B.z-Math.sin(B.h)*B.sp*dt,WB=window.CNWB||{x1:1420,zN:-400,zS:400};if(cnSea(nx,nz)&&!cnLandB(nx,nz)&&nx<WB.x1&&nz>WB.zN&&nz<WB.zS&&!(typeof cnOnShip==='function'&&cnOnShip(nx,nz))){B.x=nx;B.z=nz}else{if(Math.abs(B.sp)>3){sfx('thud');CT.shk=0.2}B.sp*=-0.3}
+ B.y+=(B.ty-B.y)*Math.min(1,dt*1.5);g.position.set(B.x,-0.35+B.y+(B.y>-0.2?Math.sin(t*1.2)*0.08:0),B.z);g.rotation.set(0,B.h,(B.ty-B.y)*0.15);g.userData.pr.rotation.x+=B.sp*dt*3;g.userData.L.intensity=B.y<-0.8?2.2:0;
+ CT.p.x=B.x;CT.p.z=B.z;CT.p.y=Math.min(0,B.y);CT.p.vy=0;CT.hero.g.scale.setScalar(0.001);CN.air=1;CN.dive=B.y<-0.8?1:0;for(const id of['ctDive','ctAir']){const e=$(id);if(e)e.style.visibility='hidden'}
+ if(B.y<-1.4&&CN.chests)for(const c of CN.chests){if(c.got)continue;if(Math.hypot(c.x-B.x,c.z-B.z)<3.2){c.got=true;c.g.visible=false;let o={};try{o=JSON.parse(wget('moontrap.chests','{}'))}catch(e){}const day=new Date().toDateString();if(o.d!==day)o={d:day,g:[]};o.g.push(c.i);wset('moontrap.chests',JSON.stringify(o));const n=200+Math.floor(Math.random()*4)*100;cashAdd(n);setText('ctCash','💰 '+cashGet());sfx('chest');ctMsg('💰 الغواصة لقات كنز! +'+n+' درهم',2200)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSbStep(dt)}catch(e){console.error(e)}}}
+CT.fn226={enter:cnSbEnter,exit:cnSbExit,B:()=>CN.sb,chests:()=>CN.chests};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
