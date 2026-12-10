@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=247;
+const GAME_VERSION=248;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17608,6 +17608,27 @@ function cnLhTick(dt){const L=CN.lh;if(!L)return;const G=L.g;if(G){if(!$('lhH'))
  if(L.top){const p=CT.p;if(!cnLhRing(p.x,p.z)&&p.y<CNLH.y-1){L.top=0;cnLhDown(false)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnLhTick(dt)}catch(e){console.error(e)}}}
 CT.fn247={start:cnLhStart,step:cnLhStep2,L:()=>CN.lh};
+// ---- v248: the open-air disco: an 8x8 floor of lit tiles, a DJ, spinning beams and dancers; the dance-off is a copy game (watch the moves, repeat them), level 6 pays 200 once a day ----
+var CNDC={x:-278,z:-36};
+function cnDcBuild(S){const T=F3.T,{x,z}=CNDC,tiles=[];for(let i=0;i<8;i++)for(let j=0;j<8;j++){const m=new T.Mesh(new T.BoxGeometry(1.9,0.12,1.9),new T.MeshBasicMaterial({color:'#222'}));m.position.set(x-7+i*2,0.06,z-7+j*2);S.add(m);tiles.push(m)}
+ for(const[a,b]of[[-9,-9],[9,-9],[-9,9],[9,9]])B(S,'#2a2a30',0.4,5,0.4,x+a,0,z+b);B(S,'#1a1a22',19,0.3,19,x,5,z);const ball=new T.Mesh(new T.IcosahedronGeometry(0.8,1),new T.MeshStandardMaterial({color:'#e8e8f0',metalness:0.9,roughness:0.2,flatShading:true}));ball.position.set(x,4.2,z);S.add(ball);
+ B(S,'#3a2a4a',4,1.2,1.6,x,0,z-9.4);B(S,'#e03a8a',4.1,0.1,1.7,x,1.2,z-9.4);const dj=f3Person(S,{man:1,cl:'#1a1a1a',cl2:'#1a1a1a',skin:'#c89060',cap:'#e03a8a'});dj.g.position.set(x,0,z-10.6);
+ const beams=[];for(let k=0;k<4;k++){const c=new T.Mesh(new T.ConeGeometry(1.2,5,12,1,true),new T.MeshBasicMaterial({color:['#ff3a8a','#3ac8ff','#f0e040','#7a3aff'][k],transparent:true,opacity:0.18,depthWrite:false,side:T.DoubleSide}));c.position.set(x+[-6,6,-6,6][k],2.5,z+[-6,-6,6,6][k]);S.add(c);beams.push(c)}
+ const dn=[];for(let i=0;i<9;i++){const P=f3Person(S,{man:i%2,cl:['#e03a8a','#3ac8ff','#f0e040','#7a3aff','#3ae08a'][i%5],cl2:'#2a2a3a',skin:['#f0d0b0','#c89060','#8a5a3a'][i%3]});const px=x-5+(i%3)*5,pz=z-4+Math.floor(i/3)*4;P.g.position.set(px,0.12,pz);dn.push({P,x:px,z:pz,ph:i})}
+ ctSign(GR(S,x,0,z+10),'🪩 الديسكو','#7a3aff',0,5.6,0,4);CN.dc={tiles,ball,beams,dn,game:null};ctPoint(x,z-6.8,2.4,'🪩 تحدّي الرقص',()=>cnDcPanel());CMAP.disco=[x,z+12];CPLACES.push(['disco','🪩 الديسكو'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnDcBuild(S)}catch(e){console.error(e)}}}
+var CNDCM=[['⬅','#ff3a8a'],['⬆','#3ac8ff'],['⬇','#f0e040'],['➡','#3ae08a']];
+function cnDcPanel(){ctPanel('<h3>🪩 تحدّي الرقص</h3><p>الديدجي كيورّيك حركات... عاودهم بنفس الترتيب! كل مستوى كيزيد حركة. المستوى 6 = 200 (مرة فالنهار)</p><div id="dcB" style="display:flex;gap:6px"></div>');$('dcB').append(ctBtn('🕺 يالله',()=>cnDcStart()),ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnDcStart(){const G=CN.dc.game={lv:1,seq:[],inp:0,show:1,t:0};for(let i=0;i<3;i++)G.seq.push(Math.floor(Math.random()*4));ctPanel('<h3 id="dcH">🕺 المستوى 1 — شوف مزيان</h3><div id="dcS" style="font-size:48px;text-align:center;min-height:62px"></div><div id="dcK" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;direction:ltr"></div>');
+ CNDCM.forEach(([e,c],k)=>{const b=ctBtn(e,()=>cnDcIn(k));b.style.cssText='font-size:28px;padding:14px 0;background:'+c;for(const ev of['pointerdown','touchstart'])b.addEventListener(ev,x=>x.stopPropagation());$('dcK').appendChild(b)})}
+function cnDcIn(k){const G=CN.dc.game;if(!G||G.show)return;const want=G.seq[G.inp];$('dcS').textContent=CNDCM[k][0];if(k!==want){sfx('bonk');CN.dc.game=null;const best=+wget('moontrap.dcbest','0');if(G.lv-1>best)wset('moontrap.dcbest',String(G.lv-1));$('dcH').textContent='😅 غلطتي! وصلتي للمستوى '+G.lv;$('dcK').innerHTML='';const b=ctBtn('👍',()=>ctPanel(null));$('dcK').appendChild(b);return}
+ sfx('tick');G.inp++;if(G.inp>=G.seq.length){G.lv++;sfx('pop');if(G.lv===7&&wget('moontrap.dcday','')!==today()){wset('moontrap.dcday',today());cashAdd(200);setText('ctCash','💰 '+cashGet());sfx('win');try{zaghrouta()}catch(e){}}G.seq.push(Math.floor(Math.random()*4));G.inp=0;G.show=1;G.t=-0.6;$('dcH').textContent='🔥 المستوى '+G.lv+(G.lv===7?' · +200!':'')+' — شوف'}}
+function cnDcStep(dt){const D=CN.dc;if(!D)return;const p=CT.p,t=performance.now()/1000,near=Math.abs(p.x-CNDC.x)<90&&Math.abs(p.z-CNDC.z)<90;const G=D.game;
+ if(G&&G.show){if(!$('dcS')){D.game=null}else{G.t+=dt;const i=Math.floor(G.t/0.7);if(G.t<0)$('dcS').textContent='';else if(i<G.seq.length){const on=(G.t%0.7)<0.5;$('dcS').textContent=on?CNDCM[G.seq[i]][0]:'';if(on&&Math.abs((G.t%0.7)-0.02)<dt)sfx('tick')}else{G.show=0;$('dcS').textContent='';$('dcH').textContent='👉 دابا نتا! ('+G.seq.length+' حركات)'}}}
+ if(!near)return;const beat=Math.floor(t*2.2);if(beat!==D.beat){D.beat=beat;D.tiles.forEach((m,i)=>m.material.color.set(Math.random()<0.45?['#ff3a8a','#3ac8ff','#f0e040','#7a3aff','#3ae08a'][Math.floor(Math.random()*5)]:'#18181e'))}
+ D.ball.rotation.y+=dt*1.2;D.beams.forEach((b,k)=>{b.rotation.z=Math.sin(t*1.3+k)*0.6;b.rotation.x=Math.cos(t*1.1+k*2)*0.6});D.dn.forEach(d=>{d.P.g.position.y=0.12+Math.abs(Math.sin(t*4.4+d.ph))*0.25;d.P.g.rotation.y=Math.sin(t*1.5+d.ph)*1.5;if(d.P.arms)d.P.arms.forEach((a,i)=>a.rotation.z=Math.PI*0.7+Math.sin(t*4.4+d.ph+i*2)*0.7)})}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnDcStep(dt)}catch(e){console.error(e)}}}
+CT.fn248={start:cnDcStart,inp:cnDcIn,D:()=>CN.dc,step:cnDcStep};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
