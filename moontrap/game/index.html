@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=207;
+const GAME_VERSION=208;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16925,6 +16925,21 @@ function cnStoTell(i){const [t,s]=CNSTO[i];ctPanel('<h3>'+t+'</h3><p id="stT" st
  CN.stoI=setInterval(()=>{const e=$('stT');if(!e||!CT.panel){clearInterval(CN.stoI);return}k+=2;e.textContent=s.slice(0,k);if(k%12===0)sfx('tick');if(k>=s.length){clearInterval(CN.stoI);let h=[];try{h=JSON.parse(wget('moontrap.stories','[]'))}catch(x){}if(!h.includes(i)){h.push(i);wset('moontrap.stories',JSON.stringify(h));cashAdd(50);setText('ctCash','💰 '+cashGet());sfx('coin');ctMsg('📖 حكاية جديدة! +50 ('+h.length+'/'+CNSTO.length+')',1800)}
   const b=$('stB');if(b){b.append(ctBtn('📚 حكاية أخرى',()=>cnStoPanel()),ctBtn('✕',()=>ctPanel(null),'sec'))}}},45)}
 CT.fn207={panel:cnStoPanel,tell:cnStoTell};
+// ---- v208: the inspector's secret missions: at the police station the inspector gives you a job: find a hidden bag, catch a suspect, or carry a secret envelope against the clock ----
+function cnSpBuild(S){CN.spT=0;const k=CN.st&&CN.st.pol;if(!k)return;const x=k[0]+4,z=k[1]+3;const P=f3Person(S,{man:1,cl:'#3a3a44',cl2:'#1d1d24',skin:'#c8915e',cap:'#1d1d24'});P.g.position.set(x,0,z);CN.spX=[x,z];ctPoint(x,z+1.2,2.6,'🕵 المفتش · مهمة سرية',()=>cnSpPanel());CMAP.insp=[x,z+3];CPLACES.push(['insp','🕵 المفتش'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnSpBuild(S)}catch(e){console.error(e)}}}
+function cnSpPlace(){const keys=CPLACES.map(c=>c[0]).filter(k=>CMAP[k]&&k!=='insp');const k=keys[Math.floor(Math.random()*keys.length)];return[k,CMAP[k],(CPLACES.find(c=>c[0]===k)||[0,k])[1]]}
+function cnSpPanel(){if(CN.sp){ctPanel('<h3>🕵 المفتش</h3><p>«كمّل المهمة اللي عطيتك: '+CN.sp.txt+'»</p><div id="spB"></div>');$('spB').append(ctBtn('❌ لغي المهمة',()=>{CN.sp=null;ctPanel(null)},'sec'),ctBtn('✕',()=>ctPanel(null),'sec'));return}
+ ctPanel('<h3>🕵 المفتش: «عندي ليك خدمة... ما تقول لحد»</h3><div id="spB" style="display:flex;flex-direction:column;gap:6px"></div>');
+ $('spB').append(ctBtn('💼 لقى الصاك المخبّع · 300',()=>{const [k,c,n]=cnSpPlace();const a=Math.random()*6.28,x=c[0]+Math.cos(a)*14,z=c[1]+Math.sin(a)*14;const g=GR(CT.S,x,0,z);B(g,'#3a2a1a',1,0.7,0.4,0,0,0);CN.sp={k:'bag',x,z,g,pr:300,txt:'الصاك مخبّع حدا '+n};ctPanel(null);ctMsg('💼 الصاك مخبّع حدا '+n+'... قلّب مزيان',2600)}),
+  ctBtn('🏃 شدّ المشبوه · 350',()=>{const [k,c,n]=cnSpPlace();CN.sp={k:'sus',c,pr:350,txt:'المشبوه كيتخبّى فـ'+n,n};ctPanel(null);ctMsg('🏃 المشبوه كيتخبّى فـ'+n+'... سير ليه!',2600)}),
+  ctBtn('✉ وصّل الرسالة السرية (90 ثانية) · 250',()=>{const [k,c,n]=cnSpPlace();const P=f3Person(CT.S,{man:1,cl:'#1d1d24',skin:'#c8915e'});P.g.position.set(c[0]+3,0,c[1]+3);CN.sp={k:'env',x:c[0]+3,z:c[1]+3,P,t:90,pr:250,txt:'الرسالة لـ'+n};ctPanel(null);ctMsg('✉ وصّل الرسالة للعميل فـ'+n+' قبل 90 ثانية!',2600)}),ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnSpStep(dt){const M=CN.sp;if(!M)return;const me=CT.vp(),pay=()=>{cashAdd(M.pr);setText('ctCash','💰 '+cashGet());sfx('win');const n=+wget('moontrap.spdone','0')+1;wset('moontrap.spdone',String(n));ctMsg('🕵 المهمة تقضات! +'+M.pr+' درهم · ('+n+' مهمات)',2800);CN.sp=null};
+ if(M.k==='bag'){if(Math.hypot(me.x-M.x,me.z-M.z)<2.2){CT.S.remove(M.g);pay()}}
+ else if(M.k==='sus'){if(!M.go&&Math.hypot(me.x-M.c[0],me.z-M.c[1])<25){M.go=1;cnThfSpawn();const S=CN.thf;S.x=M.c[0]+6;S.z=M.c[1]+6;ctMsg('🏃 هاهو المشبوه! شدّو!',1800);M.watch=1}if(M.watch&&!CN.thf){CN.sp=null;ctMsg('🕵 المفتش: «مزيان! خدمة نقية» 👍',2000)}}
+ else if(M.k==='env'){M.t-=dt;M.u=(M.u||0)-dt;if(M.u<=0){M.u=1;setText('ctClock','✉ '+Math.ceil(M.t)+'s')}if(Math.hypot(me.x-M.x,me.z-M.z)<3){CT.S.remove(M.P.g);pay()}else if(M.t<=0){CT.S.remove(M.P.g);CN.sp=null;sfx('bonk');ctMsg('⌛ تعطّلتي! العميل مشى...',2200)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSpStep(dt)}catch(e){console.error(e)}}}
+CT.fn208={panel:cnSpPanel,M:()=>CN.sp};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
