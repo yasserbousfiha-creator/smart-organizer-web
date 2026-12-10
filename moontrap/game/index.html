@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=198;
+const GAME_VERSION=199;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16781,6 +16781,27 @@ function cnFerryStep(dt){const F=CN.ferry;if(!F)return;const tgt=F.leg===0?CNFR.
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnFerryStep(dt)}catch(e){console.error(e)}}}
 {const G0=ctGround;ctGround=function(x,z){if(CN.onFerry)return 2.8;return G0(x,z)}}
 CT.fn198={F:()=>CN.ferry,board:()=>cnFerryBoard(CNFR.la)};
+// ---- v199: the open-air cinema on the snow island: a big screen that plays a little film about Hammadi and Fatna, seats, and popcorn ----
+CNFREE.push([1000,580,34]);
+function cnCineBuild(S){const T=F3.T,X=1000,Z=560;const cv=document.createElement('canvas');cv.width=512;cv.height=256;const tex=new T.CanvasTexture(cv);CN.cine={cv,q:cv.getContext('2d'),tex,t:0,f:0};
+ const g=GR(S,X,0,Z);for(const s of [-1,1])B(g,'#2a2a30',0.6,14,0.6,s*12,0,0);const sc=new T.Mesh(new T.PlaneGeometry(22,11),new T.MeshBasicMaterial({map:tex,fog:false}));sc.position.set(0,8.5,0.35);g.add(sc);B(g,'#1d1d24',23,12,0.3,0,2.8,0);
+ for(let r=0;r<4;r++)for(let i=-4;i<=4;i++){const s=GR(S,X+i*2.4,0,Z+14+r*3.2);s.rotation.y=Math.PI;B(s,'#c8282c',1.6,0.5,1.4,0,0.5,0);B(s,'#c8282c',1.6,1.2,0.25,0,0.9,-0.6)}
+ const pk=GR(S,X+16,0,Z+16);B(pk,'#f2c040',3,2,2,0,0,0);ctSign(pk,'🍿 فشار','#c8282c',0,2.6,1.05,2.4);ctPoint(X+16,Z+18,2.4,'🍿 فشار · 10',()=>{const m=cashGet();if(m<10){sfx('bonk');return}wset('moontrap.cash',String(m-10));setText('ctCash','💰 '+cashGet());CN.hp=Math.min(100,CN.hp+15);sfx('coin');ctMsg('🍿 فشار سخون! ❤️ +15',1500)});
+ ctSign(S,'🎬 السينما','#7a3ac8',X-16,3,Z+12,4);CMAP.cine=[X,Z+30];CPLACES.push(['cine','🎬 السينما'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnCineBuild(S)}catch(e){console.error(e)}}}
+var CNCS=['حمّادي وفاطنة... فالقمر 🌙','حمّادي: «فاطنة! شوفي الأرض كيف صغيرة!»','فاطنة: «يلاه نرجعو... نسيت الطاجين فالعافية!» 😱','و هكا رجعو بالصاروخ... والطاجين تحرق 😂','النهاية · تبارك الله عليكم 👏'];
+function cnCineDraw(dt){const C=CN.cine;C.t+=dt;const t=C.t%50,sc=Math.min(4,Math.floor(t/10)),k=(t%10)/10,q=C.q,W=512,H=256;
+ const sky=q.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#05061a');sky.addColorStop(1,sc>=3?'#3a2a6e':'#141a40');q.fillStyle=sky;q.fillRect(0,0,W,H);q.fillStyle='#fff';for(let i=0;i<60;i++){q.globalAlpha=0.4+0.6*Math.abs(Math.sin(C.t*2+i));q.fillRect((i*97)%W,(i*53)%180,2,2)}q.globalAlpha=1;
+ if(sc<3){q.fillStyle='#d8d8d0';q.beginPath();q.arc(W/2,H+120,220,0,Math.PI*2);q.fill();q.fillStyle='#b8b8b0';for(let i=0;i<6;i++){q.beginPath();q.arc(150+i*45,H-30+(i%2)*8,10,0,Math.PI*2);q.fill()}q.fillStyle='#3a8ad8';q.beginPath();q.arc(420,60,26,0,Math.PI*2);q.fill();q.fillStyle='#3aa04a';q.fillRect(410,52,14,10)}
+ const fig=(x,y,c,hat)=>{q.fillStyle=c;q.fillRect(x-7,y-26,14,20);q.fillStyle='#d9a066';q.beginPath();q.arc(x,y-33,8,0,Math.PI*2);q.fill();if(hat){q.fillStyle='#c8282c';q.fillRect(x-6,y-45,12,6)}q.fillStyle='#2a2a30';q.fillRect(x-6,y-6,4,8);q.fillRect(x+2,y-6,4,8)};
+ if(sc===0){fig(200,H-40-Math.abs(Math.sin(C.t*4))*20,'#2b6dbc',1);fig(300,H-40,'#c8282c',0)}else if(sc===1){fig(220,H-40,'#2b6dbc',1);fig(300,H-40,'#c8282c',0);q.strokeStyle='#ffd85a';q.lineWidth=2;q.beginPath();q.moveTo(230,H-80);q.lineTo(400,70);q.stroke()}
+ else if(sc===2){fig(220+Math.sin(C.t*10)*6,H-40,'#2b6dbc',1);fig(300,H-40-Math.abs(Math.sin(C.t*6))*14,'#c8282c',0);q.font='40px sans-serif';q.fillText('🍲',360,H-60)}
+ else if(sc===3){const rx=80+k*360,ry=200-k*150;q.fillStyle='#e8e8e8';q.fillRect(rx-10,ry-30,20,40);q.fillStyle='#c8282c';q.beginPath();q.moveTo(rx-10,ry-30);q.lineTo(rx,ry-48);q.lineTo(rx+10,ry-30);q.fill();q.fillStyle='#ff8a20';q.fillRect(rx-6,ry+10,12,10+Math.random()*10);q.font='30px sans-serif';q.fillText('💨',rx-60,ry+30)}
+ else{q.font='bold 40px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#ffd85a';q.fillText('النهاية',W/2,H/2);q.textAlign='start'}
+ q.fillStyle='rgba(0,0,0,.6)';q.fillRect(0,H-34,W,34);q.font='bold 20px Tajawal,sans-serif';q.textAlign='center';q.fillStyle='#fff';q.fillText(CNCS[sc],W/2,H-11);q.textAlign='start';C.tex.needsUpdate=true}
+function cnCineStep(dt){const C=CN.cine;if(!C)return;const me=CT.vp();if(Math.hypot(me.x-1000,me.z-575)>110)return;C.f+=dt;if(C.f<0.08)return;cnCineDraw(C.f);C.f=0}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnCineStep(dt)}catch(e){console.error(e)}}}
+CT.fn199={};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
