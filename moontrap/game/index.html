@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=177;
+const GAME_VERSION=178;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16422,6 +16422,20 @@ var CNDK={id:'donkey',name:'سباق الحمير',prize:400,laps:2,rr:4,pts:[[1
 function cnDonkeyBuild(S){const g=cnDonkey(S,'#8a7a6a');g.position.set(1158,0,152);g.rotation.y=1;ctSign(S,'🫏 سباق الحمير','#8a5a2a',1150,0.2,146,4);ctPoint(1158,158,3.5,'🫏 دخل لسباق الحمير',()=>{const p=CT.p;p.x=1165;p.z=160;cnRaceStart(CNDK)});CMAP.donkey=[1158,150];CPLACES.push(['donkey','🫏 سباق الحمير'])}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnDonkeyBuild(S)}catch(e){console.error(e)}}}
 CT.fn177={race:o=>cnRaceStart(o||CNDK),R:()=>CN.race,end:()=>cnRaceEnd(false)};
+// ---- v178: the chebakia contest: pick the ingredients in the right order before the time runs out, then fry each batch at the right moment ----
+function cnChebBuild(S){const T=F3.T,g=GR(S,980,0,-40);for(const [a,b] of [[-3,-3],[3,-3],[-3,3],[3,3]])CY(g,'#8a5a2a',0.12,3,a,0,b);const rf=new T.Mesh(new T.ConeGeometry(5,2.4,4),new T.MeshLambertMaterial({color:'#c8282c'}));rf.position.y=4.2;rf.rotation.y=Math.PI/4;g.add(rf);B(g,'#c8a050',5,1,2,0,0,-1.5);
+ const pot=new T.Mesh(new T.CylinderGeometry(0.8,0.6,0.5,12),new T.MeshLambertMaterial({color:'#3a3a40'}));pot.position.set(0,1.25,-1.5);g.add(pot);ctSign(g,'🍯 مسابقة الشباكية','#c8282c',0,4.9,3.2,5);
+ ctPoint(980,-35,3.2,'🍯 دخل لمسابقة الشباكية',()=>cnChebStart());CMAP.cheb=[980,-32];CPLACES.push(['cheb','🍯 مسابقة الشباكية'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnChebBuild(S)}catch(e){console.error(e)}}}
+var CNCHI=[['🌾','الدقيق'],['🧈','الزبدة'],['🥚','البيض'],['🌸','ماء الزهر'],['🌰','الجنجلان'],['🧂','الخميرة'],['🍯','العسل']];
+function cnChebStart(){const rec=CNCHI.slice(0,6).sort(()=>Math.random()-0.5).slice(0,5);rec.push(CNCHI[6]);const S={rec,k:0,t:30,sc:0,fry:0};CN.cheb=S;sfx('jump');cnChebDraw();clearInterval(CN.chebI);
+ CN.chebI=setInterval(()=>{if(!CN.cheb||!CT.panel){clearInterval(CN.chebI);CN.cheb=null;return}const s=CN.cheb;if(s.fry){s.fx+=s.fd*0.1*(1+s.fry*0.35);if(s.fx>1||s.fx<0){s.fd=-s.fd;s.fx=Math.max(0,Math.min(1,s.fx))}const c=$('chCur');if(c)c.style.left=(s.fx*100)+'%';return}s.t-=0.1;const e=$('chT');if(e)e.textContent='⏱ '+Math.max(0,s.t).toFixed(1);if(s.t<=0){clearInterval(CN.chebI);cnChebOver(false)}},100)}
+function cnChebDraw(){const s=CN.cheb;if(!s)return;if(s.fry){ctPanel('<h3>🔥 طيّب الشباكية '+s.fry+'/3</h3><p>ضغط ملي يكون المؤشر فالذهبي</p><div style="position:relative;height:34px;border-radius:10px;background:linear-gradient(90deg,#3a2a1a,#c8902a 38%,#ffd85a 46%,#ffd85a 54%,#c8902a 62%,#3a1a0a)"><div id="chCur" style="position:absolute;top:-4px;width:6px;height:42px;background:#fff;border-radius:3px;left:0"></div></div><div id="chB" style="margin-top:12px"></div><p>النقط: '+s.sc+'</p>');$('chB').appendChild(ctBtn('🔥 دابا!',()=>{const d=Math.abs(s.fx-0.5);const pts=d<0.05?100:d<0.12?60:d<0.2?25:0;s.sc+=pts;sfx(pts>=60?'coin':'bonk');ctMsg(pts>=100?'😍 ذهبية!':pts>=60?'👍 مزيانة':pts?'😐 شوية محروقة':'🔥 تحرقات!',900);s.fry++;if(s.fry>3){clearInterval(CN.chebI);cnChebOver(true)}else{s.fx=0;s.fd=1;cnChebDraw()}}));return}
+ let h='<h3>🍯 مسابقة الشباكية</h3><div id="chT" style="font-size:20px;color:#ffd85a">⏱ '+s.t.toFixed(1)+'</div><p>الوصفة (بالترتيب):</p><div style="font-size:26px;letter-spacing:4px">';s.rec.forEach((r,i)=>h+='<span style="opacity:'+(i<s.k?0.3:1)+';'+(i===s.k?'border-bottom:3px solid #ffd85a':'')+'">'+r[0]+'</span> ');h+='</div><div id="chI" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px"></div>';ctPanel(h);
+ const L=CNCHI.slice().sort(()=>Math.random()-0.5);for(const r of L)$('chI').appendChild(ctBtn(r[0]+' '+r[1],()=>{if(r===s.rec[s.k]){s.k++;sfx('tick');s.sc+=20;if(s.k>=s.rec.length){s.fry=1;s.fx=0;s.fd=1;ctMsg('👌 العجينة واجدة! دابا القلي',1200)}cnChebDraw()}else{s.t-=3;sfx('bonk');ctMsg('❌ ماشي هادي! -3 ثواني',800)}},'sec'))}
+function cnChebOver(ok){const s=CN.cheb;CN.cheb=null;if(!s)return;const pr=ok?Math.round(30+s.sc*0.8):0;if(pr){cashAdd(pr);setText('ctCash','💰 '+cashGet())}const best=+wget('moontrap.chebbest','0');if(s.sc>best)wset('moontrap.chebbest',String(s.sc));
+ ctPanel('<h3>'+(ok?'🍯 الشباكية واجدة!':'⌛ سالا الوقت')+'</h3><p style="font-size:22px">النقط: '+s.sc+'</p><p>أحسن نتيجة: '+Math.max(best,s.sc)+'</p>'+(pr?'<p>💰 +'+pr+' درهم</p>':'')+'<div id="chE"></div>');sfx(ok?'win':'bonk');$('chE').append(ctBtn('🔁 عاود',()=>cnChebStart()),ctBtn('✕',()=>ctPanel(null),'sec'))}
+CT.fn178={start:cnChebStart,S:()=>CN.cheb};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
