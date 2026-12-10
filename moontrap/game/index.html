@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=201;
+const GAME_VERSION=202;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16831,6 +16831,28 @@ function cnFtStep(dt){CN.ftT=(CN.ftT||0)-dt;if(CN.ftT>0)return;CN.ftT=0.5;if(CN.
  if(Math.hypot(me.x-c[0],me.z-c[1])<14){s.got=1;cnFtSave(s);sfx('coin');ctMsg('✅ خديتي '+CNFT[it][0]+' '+CNFT[it][1]+'! رجع لفاطنة 🏠',2400)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnFtStep(dt)}catch(e){console.error(e)}}}
 CT.fn201={day:cnFtDay,talk:cnFtTalk,map:k=>CMAP[k]};
+// ---- v202: a Moroccan wedding on the volcano island: a big tent, guests dancing, drummers, the bride and groom carried on the gold «عمارية»; eat, give a gift, and the women answer with a zaghrouta ----
+CNFREE.push([1375,-40,30]);
+function cnMwBuild(S){const T=F3.T,X=1375,Z=-40;const tent=new T.Mesh(new T.CylinderGeometry(4,16,6,8,1,true),new T.MeshLambertMaterial({color:'#f4ecd8',side:T.DoubleSide}));tent.position.set(X,6,Z);S.add(tent);const tp=new T.Mesh(new T.ConeGeometry(4.2,3,8),new T.MeshLambertMaterial({color:'#c8282c'}));tp.position.set(X,10.5,Z);S.add(tp);
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2;CY(S,'#c8a040',0.15,3,X+Math.cos(a)*15.5,0,Z+Math.sin(a)*15.5)}const cp=new T.Mesh(new T.CircleGeometry(14,32),new T.MeshLambertMaterial({color:'#8a1a2a'}));cp.rotation.x=-Math.PI/2;cp.position.set(X,0.14,Z);S.add(cp);
+ for(let i=0;i<5;i++){const a=i/5*Math.PI*2+0.3,x=X+Math.cos(a)*9,z=Z+Math.sin(a)*9;CY(S,'#f4ecd8',1.2,0.8,x,0,z);B(S,'#c8a040',0.6,0.3,0.6,x,0.8,z)}
+ // the guests, the drummers, the amaria
+ CN.mw={g:[],dr:[],t:0,beat:0};const cols=['#2b6dbc','#e86aa0','#2a9a5a','#f2c040','#7a3ac8','#c8282c'];for(let i=0;i<10;i++){const P=f3Person(S,{man:i%2,cl:cols[i%6],skin:CNS[i%CNS.length]});CN.mw.g.push({P,a:i/10*Math.PI*2,r:5+(i%3)})}
+ for(let i=0;i<3;i++){const P=f3Person(S,{man:1,cl:'#f4f4f0',skin:CNS[(i+2)%CNS.length]});const d=new T.Mesh(new T.CylinderGeometry(0.35,0.35,0.25,12),new T.MeshLambertMaterial({color:'#d8b880'}));d.rotation.x=Math.PI/2;d.position.set(0,1.2,0.45);P.g.add(d);P.g.position.set(X-11+i*2,0,Z+8);P.g.rotation.y=2.5;CN.mw.dr.push(P)}
+ const am=GR(S,X,0,Z);const seat=GR(am,0,1.9,0);B(seat,'#d8a830',2.2,1,2.2,0,0,0);const dm=new T.Mesh(new T.SphereGeometry(1.2,12,8,0,Math.PI*2,0,Math.PI/2),new T.MeshStandardMaterial({color:'#f2c040',metalness:0.6,roughness:0.3}));dm.position.y=2.2;seat.add(dm);
+ const br=f3Person(seat,{man:0,cl:'#f4f4f0',cl2:'#f2c040',skin:'#e8b88a'});br.g.position.set(-0.4,0.9,0);br.g.scale.setScalar(0.7);const gm=f3Person(seat,{man:1,cl:'#f4f4f0',skin:'#c8915e'});gm.g.position.set(0.4,0.9,0);gm.g.scale.setScalar(0.7);
+ for(const [a,b] of [[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]]){const P=f3Person(am,{man:1,cl:'#c8282c',skin:CNS[3]});P.g.position.set(a,0,b);P.arms.forEach(x=>x.rotation.z=2.6)}CN.mw.am=am;CN.mw.seat=seat;
+ ctSign(S,'💍 العرس','#c8282c',X,3,Z-16.5,5);ctPoint(X+2,Z-14,3,'🍗 كول مع الناس',()=>{if(wget('moontrap.wedeat','')===today()){ctMsg('😄 شبعتي اليوم!',1200);return}wset('moontrap.wedeat',today());CN.hp=100;sfx('coin');ctMsg('🍗 پاستيلا، دجاج بالزيتون، حلوى... ❤️ الصحة كاملة',2400)});
+ ctPoint(X-2,Z-14,3,'🎁 عطي الهدية للعرسان · 100',()=>{const m=cashGet();if(m<100){sfx('bonk');return}wset('moontrap.cash',String(m-100));setText('ctCash','💰 '+cashGet());try{zaghrouta()}catch(e){}sfx('win');CN.mw.ex=6;ctMsg('🎉 «لولولولوي!» العيالات زغرتو ليك 💃',2600)});
+ CMAP.mwed=[X,Z-20];CPLACES.push(['mwed','💍 العرس فجزيرة البركان'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnMwBuild(S)}catch(e){console.error(e)}}}
+function cnMwDrum(){try{if(typeof ac==='undefined'||!ac)return;const n=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(120,n);o.frequency.exponentialRampToValueAtTime(45,n+0.15);g.gain.setValueAtTime(0.35,n);g.gain.exponentialRampToValueAtTime(0.0001,n+0.2);o.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+0.22)}catch(e){}}
+function cnMwStep(dt){const W=CN.mw;if(!W)return;const me=CT.vp(),d=Math.hypot(me.x-1375,me.z+40);if(d>150)return;W.t+=dt;W.ex=Math.max(0,(W.ex||0)-dt);const sp=W.ex>0?2:1;
+ for(const o of W.g){o.a+=dt*0.25*sp;o.P.g.position.set(1375+Math.cos(o.a)*o.r,Math.abs(Math.sin(W.t*5*sp+o.r))*0.25,-40+Math.sin(o.a)*o.r);o.P.g.rotation.y=-o.a+Math.sin(W.t*3)*0.6;o.P.arms.forEach((x,j)=>x.rotation.z=2+Math.sin(W.t*6*sp+j*3)*0.6)}
+ W.dr.forEach((P,i)=>{P.arms.forEach((x,j)=>x.rotation.x=-0.8+Math.sin(W.t*10+j*Math.PI+i)*0.5)});W.am.position.y=Math.abs(Math.sin(W.t*2.5))*0.5;W.am.rotation.y=Math.sin(W.t*0.4)*0.8;W.seat.rotation.z=Math.sin(W.t*2.5)*0.06;
+ if(d<45){W.beat-=dt;if(W.beat<=0){W.beat=[0.32,0.16,0.16][Math.floor(W.t*6)%3]/sp;cnMwDrum()}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnMwStep(dt)}catch(e){console.error(e)}}}
+CT.fn202={};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
