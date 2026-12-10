@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=250;
+const GAME_VERSION=251;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17682,6 +17682,28 @@ function cnHspStep(dt){const H=CN.hosp2;if(!H)return;const t=performance.now()/1
   if(!J.left.length){H.job=null;cashAdd(80);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('👩‍⚕️ مزيان! الخدمة سالات +80',1800)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnHspStep(dt)}catch(e){console.error(e)}}}
 CT.fn250={H:()=>CN.hosp2,job:cnHspJob,panel:cnHspPanel,step:cnHspStep};
+// ---- v251: the school in the west district: a classroom with desks, pupils, a teacher and a blackboard; the exam is 5 questions from 25, 4 right = 120 once a day, and the best mark stays on the report card ----
+var CNSCL={x:-520,z:-44};
+var CNSCQ=[['7 × 8 = ?','56','54','64'],['15 + 27 = ?','42','32','43'],['100 − 37 = ?','63','73','67'],['9 × 9 = ?','81','72','99'],['144 ÷ 12 = ?','12','14','11'],['شنو هي عاصمة المغرب؟','الرباط','فاس','مراكش'],['شحال من نهار فالسيمانة؟','7','5','10'],['شحال من دقيقة فالساعة؟','60','100','30'],['شنو أكبر كوكب؟','المشتري','الأرض','المريخ'],['الما كيغلي فـ شحال من درجة؟','100','50','200'],['شحال من رجل عند العنكبوت؟','8','6','10'],['شنو أطول واد فالعالم؟','النيل','الأمازون','ملوية'],['شحال من قارة كاينة؟','7','5','9'],['شنو أعلى جبل فالمغرب؟','توبقال','أوكايمدن','إفران'],['الشمس هي...؟','نجمة','كوكب','قمر'],['3 × 3 × 3 = ?','27','9','18'],['نص ديال 50؟','25','20','30'],['شحال من شهر فالعام؟','12','10','13'],['واش البطريق كيطير؟','لا','إيه','غير فالليل'],['شنو كيعطينا النحل؟','العسل','الحليب','الزيت'],['شنو أسرع حيوان فالبر؟','الفهد','الحصان','الأسد'],['شحال من ضلع عند المثلث؟','3','4','5'],['الحوت كيتنفس بـ...؟','الخياشيم','الرية','الجلد'],['شنو أقرب كوكب للشمس؟','عطارد','الزهرة','المريخ'],['0.5 + 0.25 = ?','0.75','0.30','1.25']];
+function cnSclBuild(S){const T=F3.T,{x,z}=CNSCL,W=26,D=16,H=6,zf=z+D/2,zb=z-D/2,wc='#f0e0b0';
+ B(S,'#c8b090',W,0.15,D,x,0,z);B(S,wc,W,H,0.5,x,0,zb);B(S,wc,0.5,H,D,x-W/2,0,z);B(S,wc,0.5,H,D,x+W/2,0,z);B(S,wc,10.5,H,0.5,x-7.75,0,zf);B(S,wc,10.5,H,0.5,x+7.75,0,zf);B(S,wc,5,H-3.6,0.5,x,3.6,zf);B(S,'#b84a2a',W+1.4,0.6,D+1.4,x,H,z);
+ for(let i=0;i<4;i++)B(S,'#a8d8f0',3,1.6,0.1,x-10+i*(i<2?4:4)+(i>=2?8:0),2.2,zf+0.3);
+ ctCol(x,zb,W,0.6,0,H);ctCol(x-W/2,z,0.6,D,0,H);ctCol(x+W/2,z,0.6,D,0,H);ctCol(x-7.75,zf,10.5,0.6,0,H);ctCol(x+7.75,zf,10.5,0.6,0,H);
+ B(S,'#6a4a2a',12.4,3.4,0.2,x,1.2,zb+0.4);ctSign(GR(S,x,0,zb+0.56),'✏ 7 × 8 = 56','#1e4a32',0,2.9,0,11);
+ const pups=[];for(let r=0;r<3;r++)for(let c=0;c<4;c++){const dx=x-7.5+c*5,dz=z-1+r*3.6;B(S,'#a87a4a',2.2,0.85,1.1,dx,0,dz);B(S,'#3a6aa8',0.9,0.5,0.9,dx,0,dz+1.1);ctCol(dx,dz,2.2,1.1,0,0.85);if((r*4+c)%5!==2){const P=f3Person(S,{man:(r+c)%2,cl:['#e8e8f0','#3a6aa8','#e8e8f0'][r],cl2:'#3a3a4a',skin:['#f0d0b0','#c89060','#8a5a3a'][(r+c)%3]});P.g.scale.setScalar(0.75);P.g.position.set(dx,0.3,dz+1.1);P.g.rotation.y=0;pups.push({P,ph:r*4+c})}}
+ const te=f3Person(S,{man:1,cl:'#7a5a3a',cl2:'#3a3a3a',skin:'#d8a878'});te.g.position.set(x+4,0,zb+2);te.g.rotation.y=Math.PI;B(S,'#7a4a2a',3,1,1.2,x-4,0,zb+2.6);ctCol(x-4,zb+2.6,3,1.2,0,1);
+ const fl=GR(S,x+16,0,zf+3);B(fl,'#c8c8c8',0.15,7,0.15,0,0,0);B(fl,'#c1272d',2.4,1.6,0.05,1.25,5.3,0);const st=new T.Mesh(new T.CircleGeometry(0.42,5),new T.MeshBasicMaterial({color:'#006233',side:T.DoubleSide}));st.position.set(1.25,6.1,0.04);fl.add(st);
+ ctSign(GR(S,x,0,zf+1.6),'🏫 المدرسة','#c86a2a',0,5,0,4);CN.scl={pups,te};ctPoint(x+4,zb+4,2.6,'📝 دوز الامتحان',()=>cnSclPanel());CMAP.school=[x,zf+4];CPLACES.push(['school','🏫 المدرسة'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnSclBuild(S)}catch(e){console.error(e)}}}
+function cnSclPanel(){const best=+wget('moontrap.sclbest','-1'),done=wget('moontrap.sclday','')===today();ctPanel('<h3>🏫 الأستاذ</h3><p>«الامتحان فيه 5 ديال الأسئلة. 4 صحاح = 🏅 120'+(done?' (خديتيها اليوم)':'')+'»<br>📒 أحسن نقطة: '+(best<0?'—':best+'/5')+'</p><div id="sclB" style="display:flex;gap:6px"></div>');$('sclB').append(ctBtn('📝 بدا الامتحان',()=>cnSclStart()))}
+function cnSclStart(){const q=CNSCQ.slice().sort(()=>Math.random()-0.5).slice(0,5);CN.sclx={q,i:0,ok:0};cnSclAsk()}
+function cnSclAsk(){const E=CN.sclx,Q=E.q[E.i],op=[Q[1],Q[2],Q[3]].sort(()=>Math.random()-0.5);ctPanel('<h3>📝 سؤال '+(E.i+1)+'/5 · ✔ '+E.ok+'</h3><p style="font-size:18px;direction:rtl">'+Q[0]+'</p><div id="sclO" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px"></div>');op.forEach(o=>$('sclO').appendChild(ctBtn(o,()=>cnSclAns(o))))}
+function cnSclAns(o){const E=CN.sclx;if(!E)return;const Q=E.q[E.i],good=o===Q[1];if(good){E.ok++;sfx('ding')}else sfx('bonk');E.i++;if(E.i<5){ctMsg(good?'✔ صحيح!':'✘ الجواب: '+Q[1],1000);cnSclAsk();return}
+ CN.sclx=null;const best=+wget('moontrap.sclbest','-1');if(E.ok>best)wset('moontrap.sclbest',String(E.ok));let pay='';if(E.ok>=4&&wget('moontrap.sclday','')!==today()){wset('moontrap.sclday',today());cashAdd(120);setText('ctCash','💰 '+cashGet());sfx('win');pay='<br>🏅 +120 درهم!'}
+ const m=['😬 خاصك تراجع','😕 ضعيف','🙂 لا باس','👍 مزيان','🌟 حسن','🏆 ممتاز!'][E.ok];ctPanel('<h3>📒 النقطة: '+E.ok+'/5</h3><p style="font-size:18px">'+m+pay+'</p><div id="sclB" style="display:flex;gap:6px"></div>');$('sclB').append(ctBtn('🔁 عاود',()=>cnSclStart()))}
+function cnSclStep(dt){const C2=CN.scl;if(!C2)return;const p=CT.p;if(Math.abs(p.x-CNSCL.x)>80||Math.abs(p.z-CNSCL.z)>80)return;const t=performance.now()/1000;C2.pups.forEach(u=>{u.P.g.rotation.y=Math.sin(t*0.7+u.ph)*0.25;if(u.P.arms&&u.ph%4===1)u.P.arms[0].rotation.z=Math.PI*0.9+Math.sin(t*2+u.ph)*0.2});C2.te.g.position.x=CNSCL.x+4+Math.sin(t*0.4)*3;C2.te.g.rotation.y=Math.PI+Math.cos(t*0.4)*0.6}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSclStep(dt)}catch(e){console.error(e)}}}
+CT.fn251={start:cnSclStart,ans:cnSclAns,E:()=>CN.sclx,Q:CNSCQ};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
