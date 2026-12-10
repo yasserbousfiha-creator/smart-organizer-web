@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=172;
+const GAME_VERSION=173;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13612,6 +13612,13 @@ function ctEl(){let w=$('cityW');if(w)return w;w=document.createElement('div');w
  const J=$('ctJoy'),K2=J.querySelector('i');let jid=null;const jm=e=>{const r=J.getBoundingClientRect();let x=(e.clientX-r.left-65)/50,y=(e.clientY-r.top-65)/50;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}CT.joy={x,y};K2.style.left=(40+x*42)+'px';K2.style.top=(40+y*42)+'px'};
  J.addEventListener('pointerdown',e=>{if(typeof dr!=='undefined'&&dr&&dr.id===e.pointerId)dr=null;jid=e.pointerId;J.setPointerCapture(jid);jm(e);e.stopPropagation()});J.addEventListener('pointermove',e=>{if(e.pointerId===jid)jm(e)});
  const je=()=>{jid=null;CT.joy={x:0,y:0};K2.style.left='40px';K2.style.top='40px'};J.addEventListener('pointerup',je);J.addEventListener('pointercancel',je);
+ // v173: on a phone the stick reads touch events and keeps the finger nearest to where the thumb was, never the finger ids: inside the app's WebView a second finger
+ // (on ⇄ or the hit button) could swap ids with the thumb and take over the stick, and Hammadi walked off sideways by himself
+ if('ontouchstart' in window){let jt=null;const sT=e=>{if(e.pointerType==='touch'&&e.target&&e.target.closest&&e.target.closest('#ctJoy'))e.stopPropagation()};for(const n of ['pointerdown','pointermove','pointerup','pointercancel'])w.addEventListener(n,sT,true);
+  w.addEventListener('touchstart',e=>{if(jt)return;const r=J.getBoundingClientRect();if(!r.width)return;for(const q of e.changedTouches)if(q.clientX>=r.left-12&&q.clientX<=r.right+12&&q.clientY>=r.top-12&&q.clientY<=r.bottom+12){jt={x:q.clientX,y:q.clientY};jm(q);break}},{passive:true});
+  const jT=e=>{if(!jt)return;const up=e.type!=='touchmove';let b=null,bd=1e9,gone=false;const look=(L,lift)=>{for(const q of L){const d=Math.hypot(q.clientX-jt.x,q.clientY-jt.y);if(d<bd){bd=d;b=q;gone=lift}}};look(e.touches,false);if(up)look(e.changedTouches,true);
+   if(!b||gone||bd>220){jt=null;je();return}if(e.type==='touchmove'&&e.cancelable){let mine=false;for(const q of e.changedTouches)if(q===b||q.identifier===b.identifier)mine=true;if(mine)e.preventDefault()}jt={x:b.clientX,y:b.clientY};jm(b)};
+  w.addEventListener('touchmove',jT,{passive:false});w.addEventListener('touchend',jT);w.addEventListener('touchcancel',jT);window.addEventListener('blur',()=>{jt=null})}
  // drag on the world turns the camera
  let dr=null;w.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;if(e.target!==F3.cv&&e.target.id!=='ctTags')return;dr={x:e.clientX,y:e.clientY,id:e.pointerId}});
  w.addEventListener('pointermove',e=>{if(!dr||e.pointerId!==dr.id||e.pointerId===jid||(e.buttons===0&&e.pointerType==='mouse')){if(dr&&e.pointerId===jid)dr=null;return}CT.yaw-=(e.clientX-dr.x)*0.008;CT.pitch=Math.max(-0.75,Math.min(1.2,CT.pitch+(e.clientY-dr.y)*0.005));CT.camHold=3;dr.x=e.clientX;dr.y=e.clientY});
@@ -14768,11 +14775,11 @@ function cnProjStep(dt){for(let i=CN.proj.length-1;i>=0;i--){const q=CN.proj[i];
 function cnSwitch(){CN.wpn=(CN.wpn+1)%CNW.length;wset('moontrap.cwpn',String(CN.wpn));const W=CNW[CN.wpn];ctMsg(W.em+' '+W.n,1200);sfx('clang');cnUI()}
 // the buttons: hit (or shoot), change the weapon; the stars of the police
 function cnUI(){const w=$('cityW');if(!w)return;let a=$('ctAtk');if(!a){a=document.createElement('button');a.type='button';a.className='ctb ctfast';a.id='ctAtk';a.title='ضرب';a.addEventListener('click',()=>cnAttack());
-  const s=document.createElement('button');s.type='button';s.className='ctb';s.id='ctWpn';s.title='بدل السلاح';s.addEventListener('click',()=>cnSwitch());for(const ev of ['pointerdown','touchstart'])s.addEventListener(ev,e=>e.stopPropagation());
+  const s=document.createElement('button');s.type='button';s.className='ctb ctfast';s.id='ctWpn';s.title='بدل السلاح';s.addEventListener('click',()=>cnSwitch());for(const ev of ['pointerdown','touchstart'])s.addEventListener(ev,e=>e.stopPropagation());
   const st=document.createElement('div');st.id='ctWant';w.append(a,s,st)}
  const s=$('ctWpn'),W=CNW[CN.wpn],show=CT.on&&!CT.veh&&!CN.swim&&!CF.on&&!CR.on&&!CT.panel&&!CT.flyA&&!CT.tbr&&!(CK&&CK.on);a.hidden=!show;s.hidden=!show;if(a.textContent!==W.em)a.textContent=W.em;const st='⇄ '+W.em;if(s.textContent!==st)s.textContent=st;
  const wt=$('ctWant'),ws=CN.want?'🚔 '+'⭐'.repeat(CN.want)+'☆'.repeat(5-CN.want):'';if(wt.textContent!==ws)wt.textContent=ws;wt.hidden=!ws}
-(function(){const st=document.createElement('style');st.textContent='#ctAtk{right:18px;bottom:114px;width:72px;height:72px;border-radius:50%!important;padding:0!important;font-size:32px!important;touch-action:none;background:rgba(140,30,30,.85)!important}#ctWpn{right:26px;bottom:194px;width:58px;height:44px;padding:0!important;font-size:17px!important}'+
+(function(){const st=document.createElement('style');st.textContent='#ctAtk{right:18px;bottom:114px;width:72px;height:72px;border-radius:50%!important;padding:0!important;font-size:32px!important;touch-action:none;background:rgba(140,30,30,.85)!important}#ctWpn{right:26px;bottom:194px;width:58px;height:44px;padding:0!important;font-size:17px!important;touch-action:none}#ctJoy,#ctAtk,#ctWpn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#ctJoy{touch-action:none}'+
  '#ctWant{position:absolute;left:50%;top:58px;transform:translateX(-50%);z-index:3;background:rgba(20,14,34,.8);color:#ffd85a;border-radius:12px;padding:3px 12px;font:bold 18px Tajawal,sans-serif;pointer-events:none;white-space:nowrap}'+
  '@media (max-width:560px){#ctAtk{right:auto;left:22px;bottom:172px}#ctWpn{right:auto;left:104px;bottom:186px}#ctWant{top:96px;font-size:15px}}';document.head.appendChild(st)})();
 // the weapon in Hammadi's hand
