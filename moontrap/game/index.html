@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=253;
+const GAME_VERSION=254;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17774,6 +17774,38 @@ function cnPalStep(dt){const L=CN.pal;if(!L)return;const p=CT.p,P=CNPAL,t=perfor
  if(L.ch.visible&&L.chp&&Math.hypot(p.x-L.chp[0],p.z-L.chp[1])<2.2){L.ch.visible=false;wset('moontrap.palch',today());cashAdd(150);setText('ctCash','💰 '+cashGet());sfx('chest');ctMsg('💎 لقيتي كنز القصر! +150',2200)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnPalStep(dt)}catch(e){console.error(e)}}}
 CT.fn253={L:()=>CN.pal,ticket:cnPalTicket,throne:cnPalThrone,step:cnPalStep};
+// ---- v254: the 5-star hotel in the west district: a 40 m tower with a lobby; a room for 150 (sleep, full health) or the top-floor suite for 600 a day: king bed, jacuzzi, room service and a balcony over the district, reached by the lift ----
+var CNHT={x:-520,z:52,W:20,D:16,H:40,SY:34};
+function cnHtBuild(S){const T=F3.T,{x,z,W,D,H,SY}=CNHT,zf=z-D/2,zb=z+D/2,wc='#e8e4dc',gl='#5a8ab0';
+ B(S,'#d8d0c0',W,0.15,D,x,0,z);B(S,wc,8,H,0.6,x-6,0,zf);B(S,wc,8,H,0.6,x+6,0,zf);B(S,wc,4,H-4.5,0.6,x,4.5,zf);B(S,wc,0.6,H,D,x-W/2,0,z);B(S,wc,0.6,H,D,x+W/2,0,z);B(S,wc,W,SY,0.6,x,0,zb);B(S,wc,8,H-SY,0.6,x-6,SY,zb);B(S,wc,8,H-SY,0.6,x+6,SY,zb);B(S,'#c8c0b0',W+1,0.6,D+1,x,H,z);
+ ctCol(x-6,zf,8,0.8,0,H);ctCol(x+6,zf,8,0.8,0,H);ctCol(x-W/2,z,0.8,D,0,H);ctCol(x+W/2,z,0.8,D,0,H);ctCol(x,zb,W,0.8,0,SY);
+ for(let f=1;f<9;f++)for(const s of[-1,1]){B(S,gl,6.5,2.2,0.08,x+s*5.5,f*4+1.6-(f===8?0:0),zf-0.36);B(S,gl,0.08,2.2,13,x+s*(W/2+0.36),f*4+1.6,z)}
+ for(let k=0;k<5;k++){const st=new T.Mesh(new T.OctahedronGeometry(0.5),new T.MeshBasicMaterial({color:'#f0c020'}));st.position.set(x-4+k*2,H+1.5,zf);S.add(st)}const sg=GR(S,x,0,zf-0.5);sg.rotation.y=Math.PI;ctSign(sg,'🏨 أوطيل النجوم','#8a6a1a',0,H-4,0,8);
+ B(S,'#a8a098',W-1,0.3,D-1,x,5,z);B(S,'#c8a050',6,1.2,1.6,x,0,z-1);const rc=f3Person(S,{man:0,cl:'#1a2a4a',cl2:'#1a2a4a',skin:'#d8a878'});rc.g.position.set(x,0,z+0.4);rc.g.rotation.y=Math.PI;ctCol(x,z-1,6,1.6,0,1.2);
+ for(const s of[-1,1]){B(S,'#7a3a3a',3,0.8,1.4,x+s*6,0,z-5);ctCol(x+s*6,z-5,3,1.4,0,0.8);const pl=new T.Mesh(new T.SphereGeometry(0.9,10,8),new T.MeshStandardMaterial({color:'#2e7a3a'}));pl.position.set(x+s*8.5,1.4,zf+1.2);S.add(pl);B(S,'#c8a050',1.4,1.8,0.1,x+s*2,0,zb-0.4).position&&0}B(S,'#d8b050',3.4,3.4,0.12,x,0,zb-0.36);
+ B(S,'#8a2a3a',W-1,0.12,D-1,x,SY,z);B(S,'#7a5a3a',4.4,0.7,5,x-5,SY+0.1,z+4);B(S,'#f4f0e8',4.2,0.4,4.8,x-5,SY+0.8,z+4);B(S,'#7a5a3a',4.6,2.2,0.3,x-5,SY+0.1,z+6.6);B(S,'#c8a050',4.2,0.25,1.5,x-5,SY+1.2,z+2.2);
+ const jc=new T.Mesh(new T.CylinderGeometry(1.8,1.8,0.8,20),new T.MeshStandardMaterial({color:'#f4f4f4'}));jc.position.set(x+5.5,SY+0.5,z+4);S.add(jc);const jw=new T.Mesh(new T.CircleGeometry(1.6,20),new T.MeshStandardMaterial({color:'#4ab8e8',transparent:true,opacity:0.85}));jw.rotation.x=-Math.PI/2;jw.position.set(x+5.5,SY+0.92,z+4);S.add(jw);
+ B(S,'#3a3a4a',4,0.8,1.4,x+4,SY+0.1,z-4);B(S,'#111',3.6,2,0.15,x+4,SY+1.8,zf+0.5);const tv=new T.Mesh(new T.PlaneGeometry(3.4,1.8),new T.MeshBasicMaterial({color:'#3a7ad8'}));tv.position.set(x+4,SY+2.8,zf+0.6);S.add(tv);
+ B(S,'#d8b050',3.4,3.4,0.12,x-6,SY,zf+0.4);for(const c of['#ffe08a'])for(const dx of[-4,4]){const l=new T.Mesh(new T.SphereGeometry(0.45,10,8),new T.MeshBasicMaterial({color:c}));l.position.set(x+dx,H-1,z);S.add(l)}
+ B(S,'#d8d0c0',8,0.4,3.4,x,SY-0.4,zb+1.7);for(const[a,b,w,d]of[[0,3.3,8,0.12],[-4,1.7,0.12,3.4],[4,1.7,0.12,3.4]])B(S,'#c8c8d0',w,1.1,d,x+a,SY,zb+b);B(S,'#7a5a3a',1.4,0.5,1.4,x-2,SY,zb+1.6);
+ const gi=new T.Mesh(new T.PlaneGeometry(W-1.4,H-SY-1),new T.MeshBasicMaterial({color:'#8ac0e0',transparent:true,opacity:0.25,side:T.DoubleSide}));
+ CN.htl={in:0,jw,tv};const y=SY;ctPoint(x,z-3,2.4,'🛎 الريسيبسيون',()=>cnHtPanel(),{y:0});ctPoint(x,zb-2,2.2,'🛗 طلع للسويت',()=>cnHtUp(),{y:0});
+ ctPoint(x-5,z+1,2.2,'🛏 نعس فالسويت',()=>cnHtSleep(),{y});ctPoint(x+5.5,z+1.6,2.2,'🛁 الجاكوزي',()=>cnHtJac(),{y});ctPoint(x+4,z-2,2.2,'🛎 روم سيرفيس · 80',()=>cnHtFood(),{y});ctPoint(x-6,zf+2,2.2,'🛗 هبط للبهو',()=>cnHtDown(),{y});
+ CMAP.hotel5=[x,zf-4];CPLACES.push(['hotel5','🏨 أوطيل النجوم'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnHtBuild(S)}catch(e){console.error(e)}}}
+{const G0=ctGround;ctGround=function(x,z){const g=G0(x,z),H=CN.htl;if(H&&H.in){const C=CNHT;if(Math.abs(x-C.x)<C.W/2&&z>C.z-C.D/2&&z<C.z+C.D/2+3.4)return Math.max(g,C.SY+0.12)}return g}}
+function cnHtPay(n){if(cashGet()<n){sfx('bonk');ctMsg('💸 خاصك '+n+' درهم',1400);return false}cashAdd(-n);setText('ctCash','💰 '+cashGet());return true}
+function cnHtPanel(){const has=wget('moontrap.suite','')===today();ctPanel('<h3>🏨 أوطيل النجوم ⭐⭐⭐⭐⭐</h3><p>«مرحبا بيك! شنو تحب؟»'+(has?'<br>🔑 السويت ديالك محجوزة اليوم':'')+'</p><div id="htB" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>');
+ $('htB').append(ctBtn('🛏 بيت عادية · 150',()=>{if(!cnHtPay(150))return;ctPanel(null);ctFadeDo(()=>{CN.hp=100;sfx('win');ctMsg('🛏 نعستي مزيان! الصحة كاملة',1800)})}),ctBtn(has?'🛗 طلع للسويت':'👑 السويت · 600',()=>{if(!has){if(!cnHtPay(600))return;wset('moontrap.suite',today());sfx('chest')}ctPanel(null);cnHtUp()}))}
+function cnHtUp(){if(wget('moontrap.suite','')!==today()){ctMsg('🔑 خاصك تحجز السويت فالريسيبسيون',1600);sfx('bonk');return}const H=CN.htl,C=CNHT;ctFadeDo(()=>{H.in=1;CT.p.x=C.x-6;CT.p.z=C.z-C.D/2+2.4;CT.p.y=C.SY+0.12;CT.p.vy=0;CT.yaw=Math.PI;sfx('ding');ctMsg('👑 مرحبا فالسويت! شوف البالكون من اللور',2200)})}
+function cnHtDown(){const H=CN.htl,C=CNHT;ctFadeDo(()=>{H.in=0;CT.p.x=C.x;CT.p.z=C.z+C.D/2-2.4;CT.p.y=0;CT.p.vy=0;CT.yaw=0;sfx('ding')})}
+function cnHtSleep(){ctFadeDo(()=>{CN.hp=100;CN.fresh=Date.now()+600000;sfx('win');ctMsg('👑 نعسة ديال الملوك! الصحة كاملة + كتبرا بالزربة 10 دقايق',2400)})}
+function cnHtJac(){sfx('splash');CN.fresh=Math.max(CN.fresh||0,Date.now()+300000);CN.hp=Math.min(100,CN.hp+30);ctMsg('🛁 آآآه... الجاكوزي! ❤️ +30',1800)}
+function cnHtFood(){if(!cnHtPay(80))return;CN.hp=100;sfx('coin');ctMsg('🛎 جابو ليك طاجين، عصير وحلوى 😋 ❤️ 100',2000)}
+function cnHtStep(dt){const H=CN.htl;if(!H)return;const C=CNHT,p=CT.p,t=performance.now()/1000;if(Math.abs(p.x-C.x)>90||Math.abs(p.z-C.z)>90)return;if(H.in){p.x=Math.max(C.x-C.W/2+0.8,Math.min(C.x+C.W/2-0.8,p.x));const inB=Math.abs(p.x-C.x)<3.6;p.z=Math.max(C.z-C.D/2+0.8,Math.min(C.z+C.D/2+(inB?3.1:-0.8),p.z));if(p.y<C.SY)p.y=C.SY+0.12;
+  if(!inB&&p.z>C.z+C.D/2-0.8)p.z=C.z+C.D/2-0.8}H.tv.material.color.setHSL((t*0.05)%1,0.5,0.45);H.jw.position.y=C.SY+0.92+Math.sin(t*5)*0.02}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnHtStep(dt)}catch(e){console.error(e)}}}
+CT.fn254={H:()=>CN.htl,up:cnHtUp,down:cnHtDown,step:cnHtStep};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
