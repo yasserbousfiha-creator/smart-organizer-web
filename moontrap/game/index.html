@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=248;
+const GAME_VERSION=249;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13857,7 +13857,7 @@ function ctGround(x,z){const H=CT.hill;if(H){const d=Math.hypot(x-H.x,z-H.z);if(
 // ---- one step of the city ----
 function ctStep(dt){CT.t+=dt;const I=ctIn(),v=CT.veh;
  if(!v){const p=CT.p;let mx=0,mz=0;if(!CT.panel&&!CT.sit&&(I.f||I.s)){const fx=-Math.sin(CT.yaw),fz=-Math.cos(CT.yaw);mx=fx*I.f+(-fz)*I.s;mz=fz*I.f+fx*I.s;const l=Math.hypot(mx,mz);if(l>1){mx/=l;mz/=l}}
-  const sp=I.run?9:5.2;p.x+=mx*sp*dt;p.z+=mz*sp*dt;{const WB=window.CNWB||{x1:1420,zN:-400,zS:400};p.x=Math.max(-350,Math.min(WB.x1-30,p.x));if(p.x<=124)p.z=Math.max(-290,Math.min(290,p.z));else p.z=Math.max(WB.zN+40,Math.min(WB.zS-40,p.z))}ctPush(p,0.45);
+  const sp=I.run?9:5.2;p.x+=mx*sp*dt;p.z+=mz*sp*dt;{const WB=window.CNWB||{x1:1420,zN:-400,zS:400};p.x=Math.max(-695,Math.min(WB.x1-30,p.x));if(p.x<=124)p.z=Math.max(-290,Math.min(290,p.z));else p.z=Math.max(WB.zN+40,Math.min(WB.zS-40,p.z))}ctPush(p,0.45);
   const g=ctGround(p.x,p.z);p.vy-=20*dt;p.y+=p.vy*dt;if(p.y<g){p.y=g;p.vy=0}
   const mv=Math.hypot(mx,mz);if(mv>0.05){CT.anim=null;CT.sit=null;const th=Math.atan2(-mz,mx);let d=th-p.h;d=Math.atan2(Math.sin(d),Math.cos(d));p.h+=d*Math.min(1,dt*12)}
   const H=CT.hero;H.g.position.set(p.x,p.y,p.z);H.g.rotation.y=p.h;CT.walk=(CT.walk||0)+mv*dt*(I.run?14:10);const sw=mv>0.05?Math.sin(CT.walk)*0.7:0;
@@ -13867,7 +13867,7 @@ function ctStep(dt){CT.t+=dt;const I=ctIn(),v=CT.veh;
  else if(v.k==='car'||v.k==='bike'){const q=v.k==='car'?CT.cp:CT.bp2,G=v.k==='car'?CT.carG:CT.bikeG.g;const acc=v.k==='car'?11:13;
   if(I.f>0)q.sp=Math.min(v.max*(I.run?1.15:1),q.sp+acc*dt);else if(I.f<0)q.sp=Math.max(-7,q.sp-(q.sp>0?22:8)*dt);else q.sp*=Math.pow(0.55,dt);
   q.h-=I.s*dt*(v.k==='bike'?2.1:1.7)*Math.sign(q.sp)*Math.min(1,Math.abs(q.sp)/6);const ox=q.x,oz=q.z;let mx=Math.cos(q.h)*q.sp,mz=-Math.sin(q.h)*q.sp;if(CT.wetR&&!CR.on){if(q.vx==null){q.vx=mx;q.vz=mz}const g=1-Math.pow(v.k==='bike'?0.2:0.1,dt);q.vx+=(mx-q.vx)*g;q.vz+=(mz-q.vz)*g;mx=q.vx;mz=q.vz}else{q.vx=mx;q.vz=mz}q.x+=mx*dt;q.z+=mz*dt;
-  if(!(v.k==='car'&&window.cnFcAir&&cnFcAir())&&(ctHit(q.x,q.z,v.k==='car'?1.5:0.8)||(q.x>110&&!(typeof cnIsland==='function'&&cnIsland(q.x,q.z)))||(q.x>110?(q.z<(window.CNWB?CNWB.zN:-330)||q.z>(window.CNWB?CNWB.zS:330)):Math.abs(q.z)>290)||q.x<-350)){q.x=ox;q.z=oz;if(Math.abs(q.sp)>6){sfx('crash');CT.shk=0.3}q.sp*=-0.3;q.vx=null}
+  if(!(v.k==='car'&&window.cnFcAir&&cnFcAir())&&(ctHit(q.x,q.z,v.k==='car'?1.5:0.8)||(q.x>110&&!(typeof cnIsland==='function'&&cnIsland(q.x,q.z)))||(q.x>110?(q.z<(window.CNWB?CNWB.zN:-330)||q.z>(window.CNWB?CNWB.zS:330)):Math.abs(q.z)>290)||q.x<-695)){q.x=ox;q.z=oz;if(Math.abs(q.sp)>6){sfx('crash');CT.shk=0.3}q.sp*=-0.3;q.vx=null}
   G.position.set(q.x,v.k==='bike'?0.33+ctGround(q.x,q.z):ctGround(q.x,q.z),q.z);G.rotation.set(0,q.h,v.k==='bike'?0:0);if(v.k==='bike')G.rotation.x=-I.s*Math.min(1,Math.abs(q.sp)/10)*0.35;
   if(v.k==='car'&&CT.carG.userData.wh)CT.carG.userData.wh.forEach(w=>w.rotation.z-=q.sp*dt*2.5);if(v.k==='bike')CT.bikeG.wheels.forEach(w=>w.rotation.z-=q.sp*dt*3)}
  else if(v.k==='plane'){if(!CT.colH)ctColH();const q=CT.ap,G=CT.plane;q.sp=Math.min(32,q.sp+(q.y>0.5||I.f>=0?9:-14)*dt);if(q.y<=0.01&&I.f<0)q.sp=Math.max(0,q.sp-16*dt);
@@ -17629,6 +17629,30 @@ function cnDcStep(dt){const D=CN.dc;if(!D)return;const p=CT.p,t=performance.now(
  D.ball.rotation.y+=dt*1.2;D.beams.forEach((b,k)=>{b.rotation.z=Math.sin(t*1.3+k)*0.6;b.rotation.x=Math.cos(t*1.1+k*2)*0.6});D.dn.forEach(d=>{d.P.g.position.y=0.12+Math.abs(Math.sin(t*4.4+d.ph))*0.25;d.P.g.rotation.y=Math.sin(t*1.5+d.ph)*1.5;if(d.P.arms)d.P.arms.forEach((a,i)=>a.rotation.z=Math.PI*0.7+Math.sin(t*4.4+d.ph+i*2)*0.7)})}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnDcStep(dt)}catch(e){console.error(e)}}}
 CT.fn248={start:cnDcStart,inp:cnDcIn,D:()=>CN.dc,step:cnDcStep};
+// ---- v249: the west district (ground x -410..-710 with a road along z=0) and its first house, the library: 16 books, each one a game tip; reading all of them pays 300 once ----
+var CNWST={x0:-345,x1:-690};
+function cnWestBuild(S){const T=F3.T,g=new T.Mesh(new T.PlaneGeometry(300,620),new T.MeshStandardMaterial({color:'#d8b880',roughness:0.95}));g.rotation.x=-Math.PI/2;g.position.set(-560,-0.01,0);g.receiveShadow=true;S.add(g);
+ cnRoad(S,(CNWST.x0+CNWST.x1)/2,0,CNWST.x0-CNWST.x1,12);for(const s of[-1,1]){const w=new T.Mesh(new T.PlaneGeometry(CNWST.x0-CNWST.x1,3),new T.MeshLambertMaterial({color:'#b8b4ac'}));w.rotation.x=-Math.PI/2;w.position.set((CNWST.x0+CNWST.x1)/2,0.13,s*7.5);S.add(w)}
+ for(let x=-360;x>-690;x-=24)for(const s of[-1,1]){B(S,'#6a4a2a',0.4,2.4,0.4,x,0,s*10);const c=new T.Mesh(new T.ConeGeometry(1.8,3.6,8),new T.MeshStandardMaterial({color:'#2e7a3a',roughness:0.9}));c.position.set(x,4,s*10);S.add(c)}
+ {const g=GR(S,-352,0,-9);g.rotation.y=Math.PI/2;ctSign(g,'🏛 الحي الغربي','#2a5a8a',0,4.2,0,4)};CMAP.west=[-380,4];CPLACES.push(['west','🏛 الحي الغربي'])}
+var CNLB={x:-440,z:-42};
+var CNLBT=['🔧 الميكانيسيان كيصلح الطوموبيل وكيصبغها، وكيبيع حتى كيت ديال الطيران!','🌠 ملي تشوف نجمة طايحة فالليل، تمنّى بسرعة قبل ما تغبر.','🐟 كل شهر كاينة حوتة نادرة... قلّب عليها فبحيرة الحوت.','🐢 فالليل، السلاحف كيخرجو يبيضو فالبلاج. حضي العشّ!','🌈 من بعد الشتا، قوس قزح كيبان فالسما.','💰 البنكة كتعطيك الفايدة على الفلوس اللي خليتي فيها.','🎈 المنطاد كيطلّعك للسما وكيورّيك المدينة كاملة.','🚂 القطار السريع كيدور على الجزر وعندو 3 ديال المحطات.','🪩 فالديسكو، المستوى 6 فتحدّي الرقص كيعطيك 200.','🗼 طلع الدروج ديال المنارة وشوف البحر من الفوق.','🛹 فالسكيت بارك، الدورات فالهوا كيعطيوك نقط كثر.','🚣 فسباق التجديف، ضرب يمين وشمال بالتناوب.','🐕 كلاب الزلاجة كيجريو فجزيرة التلج... سابق بيهم!','🌋 ملي كتزلزل الأرض، البركان قرّب يتفجّر!','🎳 سترايك = كاع القناني طاحو من الضربة الأولى.','🕵 المفتش ديما عندو شي مهمة... سير عندو.'];
+var CNLBC=['#a83a3a','#3a6aa8','#3a8a4a','#c8a03a','#7a3aa8','#3aa8a0','#c86a3a','#5a5a5a'];
+function cnLbBuild(S){const T=F3.T,{x,z}=CNLB,W=24,D=16,H=6.5,zf=z+D/2,zb=z-D/2,wc='#e8dcc0';
+ B(S,'#8a6a4a',W,0.15,D,x,0,z);B(S,wc,W,H,0.5,x,0,zb);B(S,wc,0.5,H,D,x-W/2,0,z);B(S,wc,0.5,H,D,x+W/2,0,z);B(S,wc,9.5,H,0.5,x-7.25,0,zf);B(S,wc,9.5,H,0.5,x+7.25,0,zf);B(S,wc,5,H-4,0.5,x,4,zf);B(S,'#8a3a2a',W+1.4,0.6,D+1.4,x,H,z);
+ for(const c of[-3,3])B(S,'#f4ecd8',0.7,4,0.7,x+c,0,zf+0.6);B(S,'#f4ecd8',7.4,0.7,1.6,x,4,zf+0.6);
+ ctCol(x,zb,W,0.6,0,H);ctCol(x-W/2,z,0.6,D,0,H);ctCol(x+W/2,z,0.6,D,0,H);ctCol(x-7.25,zf,9.5,0.6,0,H);ctCol(x+7.25,zf,9.5,0.6,0,H);
+ const shelf=(sx,sz,w,rot)=>{const g=GR(S,sx,0,sz);g.rotation.y=rot;B(g,'#5a3a1a',w,3.6,0.8,0,0,0);for(let r=0;r<4;r++)for(let k=0;k<Math.floor(w/0.32);k++){const h=0.5+((k*7+r*3)%4)*0.06;B(g,CNLBC[(k*3+r*5)%8],0.26,h,0.55,-w/2+0.2+k*0.32,0.15+r*0.88,0.18)}};
+ for(const sx of[-8,0,8])shelf(x+sx,zb+0.8,7,0);shelf(x-W/2+0.8,z+1,9,Math.PI/2);shelf(x+W/2-0.8,z+1,9,-Math.PI/2);
+ for(const tx of[-4.5,4.5]){B(S,'#7a5a3a',4,0.9,1.8,x+tx,0,z+1);B(S,'#f0e8d0',0.5,0.05,0.7,x+tx+0.6,0.9,z+1);const r=f3Person(S,{man:tx<0?1:0,cl:tx<0?'#3a5a8a':'#8a3a6a',cl2:'#2a2a3a',skin:'#d8a878'});r.g.position.set(x+tx,0,z+2.4);r.g.rotation.y=Math.PI}
+ B(S,'#6a4a2a',3,1.1,1.2,x,0,z-3.5);const lb=f3Person(S,{man:0,cl:'#4a6a4a',cl2:'#3a3a3a',skin:'#c89060'});lb.g.position.set(x,0,z-4.6);ctCol(x,z-3.5,3,1.2,0,1.1);
+ ctSign(GR(S,x,0,zf+1.6),'📚 المكتبة','#3a6aa8',0,5.4,0,4);ctPoint(x,z-1.8,2.6,'📚 قرا كتاب',()=>cnLbPanel());CMAP.lib=[x,zf+4];CPLACES.push(['lib','📚 المكتبة'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnWestBuild(S)}catch(e){console.error(e)}try{cnLbBuild(S)}catch(e){console.error(e)}}}
+function cnLbRead(){try{return JSON.parse(wget('moontrap.libread','[]'))}catch(e){return[]}}
+function cnLbPanel(msg){const rd=cnLbRead();ctPanel('<h3>📚 المكتبة · قريتي '+rd.length+'/'+CNLBT.length+'</h3><p style="min-height:3.2em;font-size:15px">'+(msg||'اختار شي كتاب... كل كتاب فيه نصيحة. قرا كاملين = 🎓 300')+'</p><div id="lbB" style="display:grid;grid-template-columns:repeat(8,1fr);gap:4px;direction:ltr"></div>');
+ CNLBT.forEach((tx,i)=>{const b=ctBtn(rd.includes(i)?'✔':'📕',()=>cnLbOpen(i));b.style.cssText='padding:8px 0;font-size:18px;background:'+CNLBC[i%8];$('lbB').appendChild(b)})}
+function cnLbOpen(i){const rd=cnLbRead();sfx('flip');let extra='';if(!rd.includes(i)){rd.push(i);wset('moontrap.libread',JSON.stringify(rd));if(rd.length===CNLBT.length&&!wget('moontrap.libdone','')){wset('moontrap.libdone','1');cashAdd(300);setText('ctCash','💰 '+cashGet());sfx('win');extra='<br>🎓 قريتي كاع الكتب! +300'}}cnLbPanel('📖 '+CNLBT[i]+extra)}
+CT.fn249={open:cnLbOpen,read:cnLbRead,panel:cnLbPanel};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
