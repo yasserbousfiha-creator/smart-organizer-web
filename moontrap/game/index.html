@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=204;
+const GAME_VERSION=205;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16879,6 +16879,20 @@ function cnEidStep(dt){const E=CN.eid;if(!E)return;const p=CT.p,me=CT.vp(),d=Mat
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnEidStep(dt)}catch(e){console.error(e)}}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{const X=515,Z=770;ctSign(S,'🐑 حولي العيد','#2a9a5a',X,2.4,Z+22,4);ctPoint(X,Z+20,3,'🐑 شري حولي العيد · 700',()=>cnEidBuy())}catch(e){console.error(e)}}}
 CT.fn204={buy:cnEidBuy,E:()=>CN.eid};
+// ---- v205: Ramadan: lanterns by the house, Fatna's iftar table at sunset (harira, dates, chebakia) and the «مسحراتي» with his drum walking the street at night ----
+function cnRmHour(){const d=new Date();return CT.hrAdm!=null?CT.hrAdm:d.getHours()+d.getMinutes()/60}
+function cnRmBuild(S){const T=F3.T,h=CMAP.home||[56,-52],X=h[0]+8,Z=h[1]+8;const tb=GR(S,X,0,Z);B(tb,'#8a5a2a',4,0.8,2,0,0,0);B(tb,'#f4ecd8',4.2,0.05,2.2,0,0.8,0);
+ const bowl=(x,c)=>{const b=new T.Mesh(new T.CylinderGeometry(0.3,0.2,0.2,12),new T.MeshLambertMaterial({color:'#c87a3a'}));b.position.set(x,0.95,0);tb.add(b);const s=new T.Mesh(new T.CircleGeometry(0.27,12),new T.MeshLambertMaterial({color:c}));s.rotation.x=-Math.PI/2;s.position.set(x,1.06,0);tb.add(s)};bowl(-1.2,'#b8582a');bowl(0,'#b8582a');bowl(1.2,'#5a2a1a');
+ CN.rmL=[];for(let i=0;i<10;i++){const a=i/10*Math.PI*2,x=h[0]+Math.cos(a)*12,z=h[1]+Math.sin(a)*12;const l=new T.Mesh(new T.OctahedronGeometry(0.35,0),new T.MeshStandardMaterial({color:['#f2c040','#e8602a','#2a9a5a','#7a3ac8'][i%4],emissive:['#f2a020','#e84020','#2a8a4a','#6a2ab8'][i%4],emissiveIntensity:0.5}));l.position.set(x,3.2+Math.sin(i)*0.3,z);l.scale.y=1.5;S.add(l);CN.rmL.push(l)}
+ ctPoint(X,Z+1.6,2.6,'🌙 فطور رمضان',()=>{const hr=cnRmHour();if(hr<17.5||hr>21){ctMsg('🌇 تسنى حتى يأذن المغرب (من 17:30 حتى 21:00)',2000);return}if(wget('moontrap.iftar','')===today()){ctMsg('😋 فطرتي اليوم، صحتك!',1400);return}wset('moontrap.iftar',today());CN.hp=100;cashAdd(100);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('🌙 الله أكبر! حريرة، تمر، شباكية، بغرير... ❤️ الصحة كاملة · +100',3200)});
+ ctSign(S,'🌙 رمضان كريم','#2a6a3a',X,2.6,Z-1.2,4);
+ const P=f3Person(S,{man:1,cl:'#f4ecd8',cl2:'#8a6a3a',skin:'#c8915e'});const dr=new T.Mesh(new T.CylinderGeometry(0.4,0.4,0.3,12),new T.MeshLambertMaterial({color:'#d8b880'}));dr.rotation.x=Math.PI/2;dr.position.set(0,1.2,0.5);P.g.add(dr);P.g.visible=false;CN.msh={P,a:0,b:0}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnRmBuild(S)}catch(e){console.error(e)}}}
+function cnRmStep(dt){const hr=cnRmHour(),M=CN.msh;if(CN.rmL&&CT.night!=null){for(const [i,l] of CN.rmL.entries()){l.material.emissiveIntensity=CT.night?1.4+Math.sin(CT.t*3+i)*0.3:0.4;l.rotation.y+=dt}}
+ if(!M)return;const on=hr>=1&&hr<4.5;M.P.g.visible=on;if(!on)return;const h=CMAP.home||[56,-52];M.a+=dt*0.06;const x=h[0]+Math.cos(M.a)*25,z=h[1]+Math.sin(M.a)*25;M.P.g.position.set(x,0,z);M.P.g.rotation.y=-M.a;M.P.legs.forEach((l,j)=>l.rotation.z=Math.sin(CT.t*5+(j?Math.PI:0))*0.4);
+ const me=CT.vp();if(Math.hypot(me.x-x,me.z-z)<40){M.b-=dt;if(M.b<=0){M.b=0.45;try{cnMwDrum()}catch(e){}}if(!CN.mshSaid){CN.mshSaid=1;ctMsg('🥁 «نوضو تسحرو آ عباد الله!» 🌙',2600)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnRmStep(dt)}catch(e){console.error(e)}}}
+CT.fn205={};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
