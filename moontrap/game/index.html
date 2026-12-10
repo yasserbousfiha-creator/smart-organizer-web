@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=234;
+const GAME_VERSION=235;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17371,6 +17371,20 @@ function cnPkStep(dt){const K=CN.pk;if(!K)return;K.t+=dt;K.u-=dt;if(K.u<=0){K.u=
  if(Math.abs(p.x-L[0])<L[2]/2&&Math.abs(p.z-L[1])<L[3]/2&&p.y>L[4]-0.3){CN.pk=null;const tm=K.t,best=+wget('moontrap.pkbest','0');if(!best||tm<best)wset('moontrap.pkbest',String(tm));let pay=0;if(tm<40&&wget('moontrap.pkday','')!==today()){wset('moontrap.pkday',today());pay=250;cashAdd(pay);setText('ctCash','💰 '+cashGet())}sfx(pay?'win':'ding');ctMsg('🚩 وصلتي فـ'+tm.toFixed(1)+'s'+(pay?' · +250':'')+(!best||tm<best?' · رقم جديد!':''),3000)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnPkStep(dt)}catch(e){console.error(e)}}}
 CT.fn234={top:cnPkTop,K:()=>CN.pk,start:()=>{CN.pk={t:0,u:0}}};
+// ---- v235: the butterfly net: buy it at the garden (30), catch the butterflies of v217, fill the album of six colours (300 when complete) ----
+var CNBFN={'f0c020':'🟡 الصفرا','3a8aff':'🔵 الزرقا','ff6ab0':'🌸 الوردية','f08a20':'🟠 البرتقالية','ffffff':'⚪ البيضا','9a4ae0':'🟣 البنفسجية'};
+function cnBnGet(){try{return JSON.parse(wget('moontrap.bfly','{}'))}catch(e){return{}}}
+function cnBnPanel(){const own=wget('moontrap.bnet','')==='1',A=cnBnGet(),n=Object.keys(CNBFN).filter(k=>A[k]).length;ctPanel('<h3>🦋 الألبوم ديال الفراشات</h3><p>'+(own?'عندك الشبكة! قرّب من شي فراشة فالجنان وشدّها.':'شري الشبكة ب30 وبدا تجمع!')+'</p><div id="bnL" style="display:grid;grid-template-columns:1fr 1fr;gap:4px"></div><p>'+n+'/6'+(n>=6?' ✅ كاملين!':'')+'</p><div id="bnB" style="display:flex;gap:6px"></div>');
+ for(const k in CNBFN){const d=document.createElement('div');d.textContent=(A[k]?'✅ ':'❔ ')+CNBFN[k]+(A[k]?' ×'+A[k]:'');d.style.opacity=A[k]?1:0.55;$('bnL').appendChild(d)}
+ if(!own)$('bnB').appendChild(ctBtn('🥅 شري الشبكة (30)',()=>{if(cashGet()<30){ctMsg('💸 خاصك 30',1400);return}cashAdd(-30);setText('ctCash','💰 '+cashGet());wset('moontrap.bnet','1');sfx('buy');cnBnPanel()}));$('bnB').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'))}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{if(CMAP.garden)ctPoint(CMAP.garden[0]-6,CMAP.garden[1]-8,2.4,'🦋 ألبوم الفراشات',()=>cnBnPanel())}catch(e){console.error(e)}}}
+function cnBnNear(){if(!CN.bd||!CN.bd.bf)return null;const p=CT.p;let best=null,bd=2.6;for(const b of CN.bd.bf){if(b.gone>0||!b.g.visible)continue;const q=b.g.position,d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd&&q.y<p.y+3.2){bd=d;best=b}}return best}
+function cnBnCatch(b){const k=b.w[0].children[0].material.color.getHexString(),A=cnBnGet();A[k]=(A[k]||0)+1;wset('moontrap.bfly',JSON.stringify(A));b.gone=60;b.g.visible=false;sfx('pop');const n=Object.keys(CNBFN).filter(q=>A[q]).length;
+ if(n>=6&&!wget('moontrap.bflydone','')){wset('moontrap.bflydone','1');cashAdd(300);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('🦋 الألبوم كامل! +300 درهم 🏆',3000)}else ctMsg('🦋 شدّيتي '+(CNBFN[k]||'فراشة')+'! ('+n+'/6) — من بعد خليناها تطير',2200)}
+function cnBnStep(dt){if(!CN.bd||!CN.bd.bf)return;for(const b of CN.bd.bf)if(b.gone>0){b.gone-=dt;if(b.gone<=0)b.g.visible=true}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnBnStep(dt)}catch(e){console.error(e)}}}
+{const PR=ctPrompt;ctPrompt=function(){PR();const b=$('ctAct');if(CT.veh||CT.panel||!b.hidden||wget('moontrap.bnet','')!=='1')return;const f=cnBnNear();if(f){const t='🥅 شد الفراشة';CT.near={x:CT.p.x,z:CT.p.z,t,f:()=>cnBnCatch(f)};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
+CT.fn235={near:cnBnNear,catch:cnBnCatch,get:cnBnGet};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
