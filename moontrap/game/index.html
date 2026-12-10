@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=226;
+const GAME_VERSION=227;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17222,6 +17222,21 @@ function cnSbStep(dt){const B=CN.sb;if(!B)return;const g=B.g,t=performance.now()
  if(B.y<-1.4&&CN.chests)for(const c of CN.chests){if(c.got)continue;if(Math.hypot(c.x-B.x,c.z-B.z)<3.2){c.got=true;c.g.visible=false;let o={};try{o=JSON.parse(wget('moontrap.chests','{}'))}catch(e){}const day=new Date().toDateString();if(o.d!==day)o={d:day,g:[]};o.g.push(c.i);wset('moontrap.chests',JSON.stringify(o));const n=200+Math.floor(Math.random()*4)*100;cashAdd(n);setText('ctCash','💰 '+cashGet());sfx('chest');ctMsg('💰 الغواصة لقات كنز! +'+n+' درهم',2200)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSbStep(dt)}catch(e){console.error(e)}}}
 CT.fn226={enter:cnSbEnter,exit:cnSbExit,B:()=>CN.sb,chests:()=>CN.chests};
+// ---- v227: the hot-air balloon: 100 dh for a ninety-second flight over the city, the beach and the first island, then a soft landing back at the field ----
+var CNBL={x:-80,z:58,wp:[[-80,58],[-10,10],[116,-26],[330,-60],[470,40],[260,140],[60,90],[-80,58]]};
+function cnBlMake(S){const T=F3.T,g=new T.Group(),cols=['#e03a3a','#f0c020','#2a7ad0','#f4f4f0','#2a9a4a','#f08a20'];for(let i=0;i<12;i++){const m=new T.Mesh(new T.SphereGeometry(5,4,14,i/12*Math.PI*2,Math.PI*2/12,0,Math.PI*0.78),new T.MeshLambertMaterial({color:cols[i%6],side:T.DoubleSide}));m.scale.y=1.25;m.position.y=9.5;g.add(m)}
+ B(g,'#8a5a2a',1.8,1.1,1.8,0,0,0);B(g,'#6a4020',1.9,0.12,1.9,0,1.1,0);for(const[x,z]of[[-0.85,-0.85],[0.85,-0.85],[-0.85,0.85],[0.85,0.85]]){const r=new T.Mesh(new T.CylinderGeometry(0.03,0.03,4.2,4),new T.MeshLambertMaterial({color:'#4a3a2a'}));r.position.set(x*1.6,3.2,z*1.6);r.rotation.set(z*0.22,0,-x*0.22);g.add(r)}
+ const f=new T.Mesh(new T.ConeGeometry(0.35,1.1,8),new T.MeshBasicMaterial({color:'#ffa020'}));f.position.y=2.4;g.add(f);g.userData.f=f;const P=f3Person(g,{man:1,cl:'#2a5ad0',cl2:'#2a5ad0',skin:'#d8a070'});P.g.position.set(0,0.3,0);P.g.scale.setScalar(0.85);P.g.visible=false;g.userData.P=P;S.add(g);return g}
+function cnBlBuild(S){const g=cnBlMake(S);g.position.set(CNBL.x,0,CNBL.z);CN.bl={g,on:0};ctCol(CNBL.x,CNBL.z,1.2,1.2);ctPoint(CNBL.x+3,CNBL.z-3,3,'🎈 دورة بالمنطاد · 100',()=>cnBlStart());CMAP.balloon=[CNBL.x+3,CNBL.z-6];CPLACES.push(['balloon','🎈 المنطاد'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnBlBuild(S)}catch(e){console.error(e)}}}
+function cnBlStart(){const L=CN.bl;if(L.on||CT.veh)return;if(cashGet()<100){ctMsg('💸 خاصك 100 درهم',1500);return}cashAdd(-100);setText('ctCash','💰 '+cashGet());L.on=1;L.i=0;L.u=0;L.y=0;L.t=0;L.hs=CT.hero.g.scale.x||1;CT.hero.g.scale.setScalar(0.001);if(CT.pet)CT.pet.g.visible=false;L.g.userData.P.g.visible=true;sfx('fire');ctMsg('🎈 يالله! المنطاد طالع... شوف المدينة من الفوق',2600)}
+function cnBlEnd(){const L=CN.bl;L.on=0;L.g.position.set(CNBL.x,0,CNBL.z);L.g.userData.P.g.visible=false;CT.p.x=CNBL.x+3;CT.p.z=CNBL.z-3;CT.p.y=0;CT.p.vy=0;CT.hero.g.scale.setScalar(L.hs||1);if(CT.pet){CT.pet.g.visible=true;CT.pet.x=CT.p.x-1;CT.pet.z=CT.p.z}sfx('thud');const k='moontrap.balloon';if(wget(k,'')!==today()){wset(k,today());cashAdd(50);setText('ctCash','💰 '+cashGet());ctMsg('🎈 وصلتي بالسلامة! أول دورة اليوم: +50 هدية',2600)}else ctMsg('🎈 وصلتي بالسلامة!',1800)}
+function cnBlStep(dt){const L=CN.bl;if(!L)return;const g=L.g,t=performance.now()/1000;g.userData.f.scale.setScalar(L.on?0.8+Math.random()*0.5:0.3);if(!L.on){g.position.y=Math.sin(t*0.8)*0.06;return}
+ L.t+=dt;const W=CNBL.wp,n=W.length-1;const a=W[L.i],b=W[L.i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]);L.u+=dt*11/Math.max(1,d);if(L.u>=1){L.u=0;L.i++;if(L.i>=n){cnBlEnd();return}}
+ const x=a[0]+(b[0]-a[0])*L.u,z=a[1]+(b[1]-a[1])*L.u,last=L.i===n-1,ty=last?Math.max(0,46*(1-L.u)*2>46?46:46*(1-L.u)*2):Math.min(46,L.t*5);L.y+=(ty-L.y)*Math.min(1,dt*0.8);if(last&&L.u>0.9)L.y=Math.max(0,L.y-dt*4);
+ g.position.set(x,L.y+Math.sin(t*0.9)*0.3,z);g.rotation.y+=dt*0.05;CT.p.x=x;CT.p.z=z;CT.p.y=Math.max(0,L.y-1);CT.p.vy=0;CT.hero.g.scale.setScalar(0.001)}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnBlStep(dt)}catch(e){console.error(e);CN.bl.on=0}}}
+CT.fn227={start:cnBlStart,L:()=>CN.bl};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
