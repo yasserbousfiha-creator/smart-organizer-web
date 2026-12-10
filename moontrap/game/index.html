@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=208;
+const GAME_VERSION=209;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16940,6 +16940,27 @@ function cnSpStep(dt){const M=CN.sp;if(!M)return;const me=CT.vp(),pay=()=>{cashA
  else if(M.k==='env'){M.t-=dt;M.u=(M.u||0)-dt;if(M.u<=0){M.u=1;setText('ctClock','✉ '+Math.ceil(M.t)+'s')}if(Math.hypot(me.x-M.x,me.z-M.z)<3){CT.S.remove(M.P.g);pay()}else if(M.t<=0){CT.S.remove(M.P.g);CN.sp=null;sfx('bonk');ctMsg('⌛ تعطّلتي! العميل مشى...',2200)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSpStep(dt)}catch(e){console.error(e)}}}
 CT.fn208={panel:cnSpPanel,M:()=>CN.sp};
+// ---- v209: train your pet: sit, jump, spin, play dead, fetch; 3 lessons each (5 dh a treat), a show once a day when all are learned ----
+var CNTR=[['sit','🪑 گلس'],['jmp','⬆ نقز'],['spn','🌀 دور'],['ded','💀 دير راسك ميت'],['fet','🎾 جيب الكورة']];
+function cnTrGet(){try{return JSON.parse(wget('moontrap.tricks','{}'))}catch(e){return{}}}
+function cnTrPanel(){if(!CT.pet){ctMsg('🐾 ما عندكش حيوان! شريه من الحانوت',2000);return}const K=cnTrGet(),all=CNTR.every(([k])=>(K[k]||0)>=3);
+ ctPanel('<h3>🐶 درّب الحيوان ديالك</h3><p style="font-size:13px">كل درس = 🦴 حلوة بـ 5 درهم. 3 دروس وكيتعلّم الحركة (+30 أول مرة).</p><div id="trL" style="display:flex;flex-direction:column;gap:6px"></div>');
+ CNTR.forEach(([k,t])=>{const n=K[k]||0;$('trL').appendChild(n>=3?ctBtn('✅ '+t+' — دير الحركة',()=>{ctPanel(null);cnTrDo(k)}):ctBtn('📘 '+t+' ('+n+'/3) — درس 🦴',()=>cnTrLearn(k),'sec'))});
+ if(all)$('trL').appendChild(ctBtn('🎪 عرض للناس (مرة فالنهار)',()=>{ctPanel(null);cnTrShow()}));$('trL').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnTrLearn(k){if(cashGet()<5){ctMsg('💸 ما عندكش 5 درهم',1500);return}cashAdd(-5);setText('ctCash','💰 '+cashGet());const K=cnTrGet();K[k]=(K[k]||0)+1;wset('moontrap.tricks',JSON.stringify(K));ctPanel(null);
+ if(K[k]>=3){cashAdd(30);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('🎓 تعلّم «'+CNTR.find(a=>a[0]===k)[1]+'»! +30',2400)}else ctMsg('🦴 ميام! ('+K[k]+'/3) — عاود باش يحفظ',1800);cnTrDo(k,K[k]<3)}
+function cnTrDo(k,bad){if(!CT.pet)return;const p=CT.p;CN.tr={k,t:0,bad,px:CT.pet.x,pz:CT.pet.z};if(k==='fet'){const a=CT.yaw||0;CN.tr.bx=p.x-Math.sin(a)*12;CN.tr.bz=p.z-Math.cos(a)*12;const T=F3.T,b=new T.Mesh(new T.SphereGeometry(0.18,8,6),new T.MeshLambertMaterial({color:'#d8f040'}));b.position.set(CN.tr.bx,ctGround(CN.tr.bx,CN.tr.bz)+0.18,CN.tr.bz);CT.S.add(b);CN.tr.b=b;CN.tr.ph=0;sfx('boing')}}
+function cnTrShow(){if(wget('moontrap.trshow','')===today()){ctMsg('🎪 درتي العرض اليوم، غدّا عاود',1800);return}wset('moontrap.trshow',today());CN.trq=['sit','jmp','spn','ded'];ctMsg('🎪 العرض بدا! الناس كيتفرجو 👏',2000);setTimeout(()=>{cashAdd(100);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('👏👏 الناس عجبهم الحال! +100 درهم',2600)},9000)}
+function cnTrStep(dt){if(!CT.pet)return;if(!CN.tr&&CN.trq&&CN.trq.length)cnTrDo(CN.trq.shift());const M=CN.tr;if(!M)return;const g=CT.pet.g;M.t+=dt;const y0=ctGround(CT.pet.x,CT.pet.z),f=M.bad?0.4:1;
+ if(M.k==='sit'){g.rotation.z=Math.min(M.t*3,0.5)*f;g.position.y=y0-0.08*f;if(M.t>1.8)M.end=1}
+ else if(M.k==='jmp'){g.position.y=y0+Math.max(0,Math.sin(M.t*6))*1.1*f;if(M.t>Math.PI/3*2){M.end=1}}
+ else if(M.k==='spn'){g.rotation.y+=M.t*Math.PI*2*f;if(M.t>1)M.end=1}
+ else if(M.k==='ded'){g.rotation.x=Math.min(M.t*4,1.57)*f;g.position.y=y0+0.05;if(M.t>2.2)M.end=1}
+ else if(M.k==='fet'){const tx=M.ph?CT.p.x:M.bx,tz=M.ph?CT.p.z:M.bz,dx=tx-M.px,dz=tz-M.pz,d=Math.hypot(dx,dz);if(d>1.2){const s=Math.min(d,10*dt*(M.bad?0.4:1));M.px+=dx/d*s;M.pz+=dz/d*s}else if(!M.ph){M.ph=1}else M.end=1;CT.pet.x=M.px;CT.pet.z=M.pz;g.position.set(M.px,ctGround(M.px,M.pz),M.pz);g.rotation.y=Math.atan2(-dz,dx);if(M.ph)M.b.position.set(M.px+Math.cos(g.rotation.y)*0.4,g.position.y+0.35,M.pz-Math.sin(g.rotation.y)*0.4);if(M.t>12)M.end=1}
+ if(M.end){g.rotation.x=0;g.rotation.z=0;if(M.b)CT.S.remove(M.b);if(M.bad)ctMsg('🐶 مازال ما حفظهاش مزيان...',1300);else if(M.k==='fet'&&M.ph){sfx('baa');ctMsg('🎾 جابها! برافو 🐶',1300)}CN.tr=null}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnTrStep(dt)}catch(e){console.error(e);CN.tr=null}}}
+{const PR=ctPrompt;ctPrompt=function(){PR();const b=$('ctAct');if(CT.veh||CT.panel||!CT.pet||!CT.pet.g.visible||CN.tr||!b.hidden)return;const p=CT.p;if(Math.hypot(CT.pet.x-p.x,CT.pet.z-p.z)<2.6){const t='🐶 درّب الحيوان';CT.near={x:p.x,z:p.z,t,f:()=>cnTrPanel()};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
+CT.fn209={panel:cnTrPanel,do:cnTrDo,M:()=>CN.tr,get:cnTrGet};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
