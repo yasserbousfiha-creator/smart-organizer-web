@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=232;
+const GAME_VERSION=233;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17347,6 +17347,18 @@ function cnYtStep(dt){const p=CT.p,Y=CN.yt;if(!Y)return;const t=performance.now(
  const inP=!CT.veh&&cnYtPool(p.x,p.z)&&cnYtDeck(p.x,p.z);if(inP&&!Y.inP){sfx('splash');const k='moontrap.ytpool';if(wget(k,'')!==today()){wset(k,today());ctMsg('🏊 بيسين فوق اليخت! هادي هي الحياة 😎',2200)}}Y.inP=inP}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnYtStep(dt)}catch(e){console.error(e)}}}
 CT.fn232={panel:cnYtPanel,party:cnYtParty,gy:(x,z)=>ctGround(x,z)};
+// ---- v233: the snow rally: drive your own car over the bridge to the snow island and race three rivals round it on slippery snow (2 laps, 900 for the win) ----
+var CNSR={id:'snowrally',name:'رالي التلج',prize:900,laps:2,rr:8,tmax:420,pts:[[700,610],[900,545],[1120,600],[1300,780],[1335,1000],[1180,1225],[900,1275],[640,1205],[520,980],[600,700]],
+ npc:[{sp:19,c:'#2a6ad0'},{sp:18,c:'#e0a020'},{sp:17,c:'#1a1a1a'}],mk:(S,n,k)=>{const T=F3.T,g=new T.Group();S.add(g);const w=new T.Group();g.add(w);f3Car(w,Object.assign({},CARS2[(k+2)%CARS2.length],{col:n.c}),1);w.rotation.y=-Math.PI/2;return g},yAt:(x,z)=>ctGround(x,z),
+ need:()=>CT.veh&&CT.veh.k==='car',needMsg:'خرجتي من الطوموبيل'};
+function cnSrBuild(S){const x=612,z=640;ctSign(GR(S,x-8,0,z),'🏁 رالي التلج','#2a5a8a',0,3,0,5);B(S,'#e03a3a',0.3,3,0.3,x-8,0,z-3);B(S,'#e03a3a',0.3,3,0.3,x-8,0,z+3);ctPoint(x,z,5,'🏁 رالي التلج (بالطوموبيل)',()=>cnSrGo());CMAP.srally=[x,z];CPLACES.push(['srally','🏁 رالي التلج'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnSrBuild(S)}catch(e){console.error(e)}}}
+function cnSrGo(){if(CN.race)return;if(!(CT.veh&&CT.veh.k==='car')){ctMsg('🚗 جيب الطوموبيل ديالك! (دوز من القنطرة)',2200);return}ctPanel('<h3>🏁 رالي التلج</h3><p>جوج دورات فوق التلج الزلّاق مع 3 ديال المتسابقين. الأول كيربح <b>900</b>.<br><small>التلج كيزلق! فرّن قبل الدورات.</small></p><div id="srB" style="display:flex;gap:6px"></div>');$('srB').append(ctBtn('🏁 يالله',()=>{ctPanel(null);cnRaceStart(CNSR)}),ctBtn('✕',()=>ctPanel(null),'sec'))}
+{const P0=ctPrompt;ctPrompt=function(){P0();const b=$('ctAct');if(!CT.veh||CT.veh.k!=='car'||CT.panel||CN.race||!CT.cp)return;if(Math.hypot(CT.cp.x-612,CT.cp.z-640)<8){const t='🏁 رالي التلج';CT.near={x:CT.cp.x,z:CT.cp.z,t,f:()=>cnSrGo()};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
+function cnSrSnow(){const v=CT.veh;if(!v||v.k!=='car'||!CT.cp)return false;const q=CT.cp;return((q.x-CNI3.x)/CNI3.r)**2+((q.z-CNI3.z)/CNI3.rz)**2<1}
+{const D0=ctDayNight;ctDayNight=function(){D0.apply(this,arguments);try{if(cnSrSnow())CT.wetR=1}catch(e){}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{if(cnSrSnow())CT.wetR=1}catch(e){}}}
+CT.fn233={go:cnSrGo,cfg:CNSR};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
