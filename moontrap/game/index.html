@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=219;
+const GAME_VERSION=220;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17121,6 +17121,18 @@ function cnTtStep(dt){const M=CN.tt;if(!M)return;const me=CT.p,t=performance.now
  if(!live.length){const n=M.saved,pay=n*5+(n>=8?40:0);CT.S.remove(M.gl.g);CT.S.remove(M.wn);CN.tt=null;wset('moontrap.ttday',today());cashAdd(pay);setText('ctCash','💰 '+cashGet());sfx(n>=8?'win':'pop');ctMsg('🐢 وصلو '+n+'/10 للبحر! +'+pay+(n>=8?' · بطل الفكارن 🏅':''),3000)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnTtStep(dt)}catch(e){console.error(e)}}}
 CT.fn219={start:cnTtStart,M:()=>CN.tt,step:cnTtStep};
+// ---- v220: shooting stars at night: a streak crosses the sky in front of you and for 4 seconds you can make a wish (a gift, 3 wishes a night) ----
+function cnShMake(){const T=F3.T,g=new T.Group();const h=new T.Mesh(new T.SphereGeometry(1.6,8,6),new T.MeshBasicMaterial({color:'#fffbe0',fog:false,transparent:true,depthTest:false}));g.add(h);for(let i=1;i<=8;i++){const m=new T.Mesh(new T.SphereGeometry(1.4-i*0.14,6,4),new T.MeshBasicMaterial({color:'#ffe9a0',fog:false,transparent:true,opacity:0.8-i*0.09,depthWrite:false,depthTest:false}));m.position.x=-i*3.2;g.add(m)}g.scale.setScalar(3);g.visible=false;g.renderOrder=999;g.children.forEach(m=>m.renderOrder=999);CT.S.add(g);return g}
+function cnShFire(){const c=CT.cam;if(!c)return;const H=CN.sh;if(!H.g)H.g=cnShMake();const T=F3.T,f=new T.Vector3();c.getWorldDirection(f);const up=new T.Vector3(0,1,0).applyQuaternion(c.quaternion),rt=new T.Vector3(1,0,0).applyQuaternion(c.quaternion),side=Math.random()<0.5?1:-1,D=400,hv=Math.tan((c.fov||40)*Math.PI/360)*D;
+ H.p0=c.position.clone().addScaledVector(f,D).addScaledVector(up,hv*(0.62+Math.random()*0.2)).addScaledVector(rt,-side*hv*c.aspect*0.7);H.v=rt.clone().multiplyScalar(side*hv*c.aspect*1.1).addScaledVector(up,-hv*0.25);H.t=0;H.g.visible=true;H.g.position.copy(H.p0);
+ const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(1,0,0),H.v.clone().normalize());H.g.quaternion.copy(q);cnShBtn(true);H.bt=4;sfx('warp')}
+function cnShBtn(on){let b=$('shWish');if(on&&!b){b=ctBtn('🌠 تمنّى!',()=>cnShWish());b.id='shWish';b.style.cssText='position:absolute;top:70px;left:50%;transform:translateX(-50%);z-index:30;font-size:20px;padding:10px 22px';for(const ev of['pointerdown','touchstart'])b.addEventListener(ev,e=>e.stopPropagation());$('cityW').appendChild(b)}if(!on&&b)b.remove()}
+function cnShWish(){cnShBtn(false);const H=CN.sh;H.bt=0;const k='moontrap.wish',d=today();let n=0;try{const o=JSON.parse(wget(k,'{}'));n=o.d===d?o.n:0}catch(e){}if(n>=3){ctMsg('🌠 درتي 3 أمنيات الليلة. النجوم عياو 😴',2000);return}wset(k,JSON.stringify({d,n:n+1}));
+ const r=Math.random(),g=r<0.05?500:r<0.3?200:r<0.65?100:50;cashAdd(g);setText('ctCash','💰 '+cashGet());sfx(g>=200?'win':'chest');ctMsg(['✨ الأمنية ديالك تحققات!','🌠 النجمة سمعاتك!','💫 الله يحقق ليك كلشي!'][n%3]+' +'+g+' درهم'+(g>=500?' 🤩':''),2800)}
+function cnShStep(dt){const H=CN.sh||(CN.sh={w:25});if(H.bt>0){H.bt-=dt;if(H.bt<=0)cnShBtn(false)}if(H.g&&H.g.visible){H.t+=dt;H.g.position.copy(H.p0).addScaledVector(H.v,H.t);const o=Math.min(1,H.t*4,(1.4-H.t)*3);H.g.children.forEach((m,i)=>m.material.opacity=Math.max(0,o*(i?0.8-i*0.09:1)));if(H.t>1.4)H.g.visible=false}
+ if(!CT.night||CT.veh&&CT.veh.k==='plane'||CN.hh||CT.room){return}H.w-=dt;if(H.w<=0){H.w=35+Math.random()*50;cnShFire()}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnShStep(dt)}catch(e){console.error(e)}}}
+CT.fn220={fire:cnShFire,wish:cnShWish,H:()=>CN.sh,step:cnShStep};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
