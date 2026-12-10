@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=220;
+const GAME_VERSION=221;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17133,6 +17133,16 @@ function cnShStep(dt){const H=CN.sh||(CN.sh={w:25});if(H.bt>0){H.bt-=dt;if(H.bt<
  if(!CT.night||CT.veh&&CT.veh.k==='plane'||CN.hh||CT.room){return}H.w-=dt;if(H.w<=0){H.w=35+Math.random()*50;cnShFire()}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnShStep(dt)}catch(e){console.error(e)}}}
 CT.fn220={fire:cnShFire,wish:cnShWish,H:()=>CN.sh,step:cnShStep};
+// ---- v221: morning fog: from 5 to 10 a ring of soft cloud wraps the snow mountain and the volcano at mid height; climb above it once a day for a surprise ----
+function cnMfBuild(S){const T=F3.T,mat=new T.MeshLambertMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false,emissive:'#c4c4cc'});CN.mf={mat,rings:[]};const geo=new T.SphereGeometry(1,16,10);
+ const M=[[CNSM.x,CNSM.z,CNSM.R*0.92,10,60,CNSM.H*0.5],[CNVO.x,CNVO.z,CNVO.R*0.9,6,40,CNVO.H*0.5]];for(const[x,z,r,y,n,top]of M){const g=new T.Group();g.position.set(x,y,z);for(let i=0;i<n;i++){const a=i/n*Math.PI*2+Math.random()*0.2,rr=r*(0.85+Math.random()*0.35),m=new T.Mesh(geo,mat);m.position.set(Math.cos(a)*rr,(Math.random()-0.5)*4,Math.sin(a)*rr);m.scale.set(14+Math.random()*10,3.5+Math.random()*2.5,12+Math.random()*8);g.add(m)}g.visible=false;S.add(g);CN.mf.rings.push({g,x,z,y,r,top})}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnMfBuild(S)}catch(e){console.error(e)}}}
+function cnMfHr(){if(CT.hrAdm!=null)return CT.hrAdm;const d=new Date();return d.getHours()+d.getMinutes()/60}
+function cnMfStep(dt){const F=CN.mf;if(!F)return;const h=cnMfHr(),o=h<4.5||h>10?0:Math.min(1,(h-4.5)/1,(10-h)/1.5)*0.6;F.mat.opacity=o;const me=CT.vp();
+ for(const R of F.rings){R.g.visible=o>0.01&&Math.hypot(me.x-R.x,me.z-R.z)<700;if(R.g.visible)R.g.rotation.y+=dt*0.006;
+  if(o>0.3&&!CT.veh&&Math.hypot(me.x-R.x,me.z-R.z)<R.r*1.3&&CT.p.y+ctGround(me.x,me.z)>R.top&&wget('moontrap.mfday','')!==today()){wset('moontrap.mfday',today());cashAdd(40);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('☁ نتا فوق السحاب! منظر ما كيتنساش +40',3000)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnMfStep(dt)}catch(e){console.error(e)}}}
+CT.fn221={F:()=>CN.mf,step:cnMfStep};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
