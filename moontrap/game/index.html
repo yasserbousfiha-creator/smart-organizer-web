@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=266;
+const GAME_VERSION=267;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -18148,6 +18148,24 @@ function cnRobStep(dt){const R=CN.rob,me=CT.vp(),t=performance.now()/1000;if(!R)
  else if(V.st==='stop'){V.g.position.y=Math.sin(t*30)*0.02;if(R.rs.every(r=>r.st==='down'||r.st==='gone')){if(R.rs.some(r=>r.st==='gone'))cnRobEnd(false,'🏃 شي واحد هرب... ولكن شدّيتي '+R.rs.filter(r=>r.st==='down').length);else cnRobEnd(true,'')}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnRobStep(dt)}catch(e){console.error(e);CN.rob=null}}}
 CT.fn266={start:cnRobStart,R:()=>CN.rob,hit:cnRobHit,step:cnRobStep};
+// ---- v267: the big boxing tournament at the snow-island ring: stands with a cheering crowd and a referee; pay 100 to enter and win three fights in a row (quarter-final, semi-final, final) against named boxers for 100, 200 and the champion's belt + 700 ----
+var CNBT={x:1320,z:760,R:[['ربع النهائي',2,100],['نص النهائي',4,200],['النهائي',6,700]],N:['عزيز البلدوزر','رشيد البرق','ياسين الثلج','كريم المطرقة','نبيل العاصفة','الحاج التنين']};
+function cnBtBuild(S){const T=F3.T,{x,z}=CNBT,crowd=[];for(const[ax,az,rot,w]of[[-11,0,Math.PI/2,16],[11,0,-Math.PI/2,16],[0,11,Math.PI,22]]){const g=GR(S,x+ax,0,z+az);g.rotation.y=rot;for(let k=0;k<3;k++){B(g,['#4a4a5a','#5a5a6a','#4a4a5a'][k],w,0.6+k*0.7,1.6,0,0,k*1.6);}ctCol(x+ax,z+az+(az?1.6:0),rot===Math.PI?22:5,rot===Math.PI?5:16,0,2.4);
+  for(let k=0;k<3;k++)for(let i=0;i<5;i++){const P=f3Person(g,{man:(i+k)%2,cl:['#c8282c','#2b6dbc','#f0c020','#3a8a5a','#7a3ac8'][(i+k*2)%5],cl2:'#2a2a3a',skin:['#f0d0b0','#c89060','#8a5a3a'][(i+k)%3]});P.g.position.set(-w/2+2+i*(w-4)/4,0.6+k*0.7,k*1.6+0.2);P.g.rotation.y=Math.PI;P.g.scale.setScalar(0.85);crowd.push({P,ph:i*1.3+k})}}
+ const rf=f3Person(S,{man:1,cl:'#f4f4f4',cl2:'#1a1a1a',skin:'#d8a878'});rf.g.position.set(x+4.5,1.05,z+4.5);
+ const bn=GR(S,x,0,z+15.5);B(bn,'#c8a020',0.3,6,0.3,-6,0,0);B(bn,'#c8a020',0.3,6,0.3,6,0,0);ctSign(bn,'🏆 البطولة الكبيرة ديال الملاكمة','#8a1a1a',0,6.6,0,9);
+ const belt=GR(S,x-4,0,z-8.6);B(belt,'#6a4a2a',1.4,1.2,1.4,0,0,0);const bl=new T.Mesh(new T.TorusGeometry(0.5,0.12,8,20),new T.MeshStandardMaterial({color:'#f0c020',metalness:0.9,roughness:0.2}));bl.position.y=1.7;belt.add(bl);
+ CN.btr={crowd,rf,bl,tour:null};ctPoint(x-4,z-7.4,2.4,'🏆 البطولة · 100',()=>cnBtPanel())}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnBtBuild(S)}catch(e){console.error(e)}}}
+function cnBtPanel(){if(CN.box||CN.btr.tour)return;const w=+wget('moontrap.belt','0');ctPanel('<h3>🏆 البطولة الكبيرة</h3><p>3 ديال الماتشات وراء بعضهم: ربع النهائي، نص النهائي والنهائي.<br>إلا ربحتي كلشي = 🥇 الحزام ديال البطل + 1000 فالمجموع'+(w?'<br>🥇 ربحتي الحزام '+w+' مرات':'')+'</p><div class="row" id="btB"></div>');$('btB').append(ctBtn('🥊 دخل · 100',()=>{if(cashGet()<100){sfx('bonk');ctMsg('💸 خاصك 100 درهم',1300);return}cashAdd(-100);setText('ctCash','💰 '+cashGet());ctPanel(null);const N=CNBT.N.slice(0,5).sort(()=>Math.random()-0.5);CN.btr.tour={r:0,names:[N[0],N[1],CNBT.N[5]]};CN.hp=100;cnBtFight()}))}
+function cnBtFight(){const B=CN.btr,U=B.tour,[rn,lv]=CNBT.R[U.r],T=F3.T;const P=f3Person(CT.S,{man:1,cl:['#2b6dbc','#3a8a5a','#1a1a1a'][U.r],skin:CNS[(lv+U.r)%CNS.length]});P.g.scale.setScalar(1+lv*0.05);for(const a of P.arms){const gl=new T.Mesh(new T.SphereGeometry(0.22,8,6),new T.MeshLambertMaterial({color:'#c8282c'}));gl.position.y=-0.75;a.add(gl)}
+ CN.box={P,x:1322,z:760,hp:100+U.r*20,lv,cd:2,t:0,hit:0,tour:1};CT.p.x=1318;CT.p.z=760;CT.p.y=1.1;CT.yaw=-Math.PI/2;sfx('ding');ctMsg('🔔 '+rn+': حمّادي ضد '+U.names[U.r]+'!',2600)}
+{const B0=cnBoxStep;cnBoxStep=function(dt){const X=CN.box,B=CN.btr;if(X&&X.tour&&B&&B.tour){if(X.hp<=0){CT.S.remove(X.P.g);CN.box=null;const U=B.tour,[rn,,pr]=CNBT.R[U.r];cashAdd(pr);setText('ctCash','💰 '+cashGet());sfx('win');U.r++;if(U.r>=3){B.tour=null;const w=+wget('moontrap.belt','0')+1;wset('moontrap.belt',String(w));try{zaghrouta()}catch(e){}ctMsg('🥇 بطل البطولة! الحزام ديالك! +'+pr+' (مجموع 1000) 🏆',3600);CT.p.z=748;CT.p.y=0}else{CN.hp=Math.min(100,CN.hp+40);ctMsg('🥊 K.O.! ربحتي '+rn+' +'+pr+' · ❤️ +40 · الماتش الجاي...',2600);setTimeout(()=>{if(CN.btr.tour)cnBtFight()},3000)}return}
+  B0(dt);if(!CN.box){B.tour=null;ctMsg('😵 خرجتي من البطولة... عاود المرة الجاية',2400)}return}B0(dt)}}
+function cnBtStep(dt){const B=CN.btr;if(!B)return;const p=CT.p;if(Math.abs(p.x-CNBT.x)>80||Math.abs(p.z-CNBT.z)>80)return;const t=performance.now()/1000,live=!!(CN.box);B.crowd.forEach(c=>{c.P.g.position.y=(c.P.g.userData.by??(c.P.g.userData.by=c.P.g.position.y))+(live?Math.abs(Math.sin(t*7+c.ph))*0.25:0);if(c.P.arms)c.P.arms.forEach((a,i)=>a.rotation.z=live?Math.PI*0.85+Math.sin(t*7+c.ph+i)*0.3:0)});B.bl.rotation.y+=dt*1.5;
+ if(CN.box){const X=CN.box;B.rf.g.position.set((p.x+X.x)/2+Math.sin(t)*0.5,1.05,(p.z+X.z)/2+3);B.rf.g.rotation.y=Math.PI}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnBtStep(dt)}catch(e){console.error(e)}}}
+CT.fn267={B:()=>CN.btr,panel:cnBtPanel,fight:cnBtFight};
 {const B1=cnBuild;cnBuild=function(S){B1(S);try{S.children.forEach(m=>{if(m.isMesh&&m.geometry&&m.geometry.type==='ConeGeometry'&&m.scale.x>=60&&m.material&&m.material.color&&['9a7a8a','8a6a7a'].includes(m.material.color.getHexString())&&m.position.x<-330&&Math.abs(m.position.z)<380)m.position.x-=330})}catch(e){console.error(e)}}}
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
