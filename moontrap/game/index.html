@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=174;
+const GAME_VERSION=175;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16146,10 +16146,10 @@ ctMapPanel=function(){const all=CN.mapAll,W=all?480:360,H=all?240:300,P=ctPanel(
  $('ctMz').appendChild(ctBtn(all?'🔍 غير المدينة':'🌍 الدنيا كاملة',()=>{CN.mapAll=!CN.mapAll;ctMapPanel()},'sec'));
  for(const [k,t] of CPLACES)if(CMAP[k])P.querySelector('#ctMl').appendChild(ctBtn(t,()=>ctTaxiTo(k),'sec'))};
 // ---- v164: the map moves: drag it with the finger, zoom with ➕ ➖ (or two fingers / the mouse wheel), 📍 centres on you; names never pile up, and a tap on a place shows its name with the taxi button ----
-CN.mv=CN.mv||{cx:510,cz:0,s:3.8};
+CN.mv=CN.mv||{cx:620,cz:460,s:5.2};
 ctMapPanel=function(){const P=ctPanel('<h3>🗺 الخريطة</h3><canvas id="ctMapC" width="480" height="300" style="width:100%;max-width:480px;background:#2b7ac0;border-radius:10px;touch-action:none;cursor:grab"></canvas><div class="row" id="ctMz"></div><div id="ctMi" style="min-height:22px"></div><div class="row" id="ctMl" style="flex-wrap:wrap;max-height:110px;overflow:auto"></div>');
  const cv=P.querySelector('#ctMapC'),V=CN.mv;const draw=()=>cnMapDraw(cv);
- const Z=$('ctMz');Z.appendChild(ctBtn('➕',()=>{V.s=Math.max(0.35,V.s/1.5);draw()},'sec'));Z.appendChild(ctBtn('➖',()=>{V.s=Math.min(4,V.s*1.5);draw()},'sec'));Z.appendChild(ctBtn('📍 فين أنا',()=>{const p=CT.vp();V.cx=p.x;V.cz=p.z;V.s=Math.min(V.s,1);draw()},'sec'));Z.appendChild(ctBtn('🌍 كلشي',()=>{V.cx=510;V.cz=0;V.s=3.8;draw()},'sec'));
+ const Z=$('ctMz');Z.appendChild(ctBtn('➕',()=>{V.s=Math.max(0.35,V.s/1.5);draw()},'sec'));Z.appendChild(ctBtn('➖',()=>{V.s=Math.min(6,V.s*1.5);draw()},'sec'));Z.appendChild(ctBtn('📍 فين أنا',()=>{const p=CT.vp();V.cx=p.x;V.cz=p.z;V.s=Math.min(V.s,1);draw()},'sec'));Z.appendChild(ctBtn('🌍 كلشي',()=>{V.cx=620;V.cz=460;V.s=5.2;draw()},'sec'));
  const pts=new Map();let moved=0,pinch=0;const toW=(px,pz)=>{const r=cv.getBoundingClientRect(),k=cv.width/r.width;return[V.cx+((px-r.left)*k-cv.width/2)*V.s,V.cz+((pz-r.top)*k-cv.height/2)*V.s]};
  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
  cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;const o=pts.get(e.pointerId),r=cv.getBoundingClientRect(),k=cv.width/r.width;if(pts.size===1){const dx=e.clientX-o[0],dy=e.clientY-o[1];if(Math.abs(dx)+Math.abs(dy)>2)moved=1;V.cx-=dx*k*V.s;V.cz-=dy*k*V.s}pts.set(e.pointerId,[e.clientX,e.clientY]);
@@ -16278,7 +16278,7 @@ function cnIsland2b(S){const T=F3.T,rr=CSEED('island4'),V=CNVO;
  {const FX=1395,FZ=195;const g=GR(S,FX,0,FZ);B(g,'#8a6a3a',60,0.06,40,0,0.12,0);for(let i=0;i<5;i++)for(let j=0;j<4;j++){const x=-24+i*12,z=-15+j*10;CY(g,'#6a4a2a',0.3,2.2,x,0,z);const c=new T.Mesh(new T.SphereGeometry(2.2,10,8),new T.MeshLambertMaterial({color:'#2f7a2a'}));c.position.set(x,3.4,z);g.add(c);for(let k=0;k<4;k++){const m=new T.Mesh(new T.SphereGeometry(0.32,6,5),new T.MeshLambertMaterial({color:'#f2a020'}));m.position.set(x+Math.cos(k*1.6)*1.9,3+Math.sin(k*2.3)*0.6,z+Math.sin(k*1.6)*1.9);g.add(m)}}
   ctSign(S,'🥭 فيرمة المانڭو','#e8902a',FX,0.2,FZ-22,5);ctPoint(FX,FZ-20,4,'🥭 جني المانڭو',()=>{const n=Date.now(),l=+wget('moontrap.mango','0');if(n-l<60000){ctMsg('🥭 مازال ما طابوش... رجع من بعد',1300);return}wset('moontrap.mango',String(n));CN.hp=Math.min(100,CN.hp+25);cashAdd(30);setText('ctCash','💰 '+cashGet());sfx('coin');ctMsg('🥭 جنيتي المانڭو! ❤️ +25 · +30 درهم',2000)});CMAP.mango=[FX,FZ-24];CPLACES.push(['mango','🥭 فيرمة المانڭو'])}
  // turtles on the beach
- CN.turt=[];for(let i=0;i<6;i++){const a=1.4+i*0.25,x=CNI2.x+Math.cos(a)*(CNI2.r-5),z=CNI2.z+Math.sin(a)*(CNI2.rz-5);const g=GR(S,x,0,z);const sh=new T.Mesh(new T.SphereGeometry(0.8,10,6,0,Math.PI*2,0,Math.PI/2),new T.MeshLambertMaterial({color:'#4a7a3a'}));sh.scale.y=0.6;g.add(sh);SP(g,'#8aa860',0.9,0.15,0,0,0,0,{r:0.3});CN.turt.push({g,a,x,z})}
+ CN.turt=[];for(let i=0;i<6;i++){const a=1.4+i*0.25,x=CNI2.x+Math.cos(a)*(CNI2.r-5),z=CNI2.z+Math.sin(a)*(CNI2.rz-5);const g=GR(S,x,0,z);const sh=new T.Mesh(new T.SphereGeometry(0.8,10,6,0,Math.PI*2,0,Math.PI/2),new T.MeshLambertMaterial({color:'#4a7a3a'}));sh.scale.y=0.6;g.add(sh);SP(g,'#8aa860',0,0.15,0.9,0.3);CN.turt.push({g,a,x,z})}
  // more palms over the new land
  const VX=1120,VZ=110,no=(x,z)=>Math.hypot(x-V.x,z-V.z)<V.R+5||Math.abs(z)<10&&x<1100||Math.abs(x-1060)<10||Math.abs(z-140)<9&&x>1055&&x<1460||Math.abs(x-1450)<10&&Math.abs(z-10)<150||Math.abs(z-10)<9&&x>1450||Math.hypot(x-VX,z-VZ)<30||Math.hypot(x-1460,z-185)<36||Math.hypot(x-1395,z-195)<40||Math.hypot(x-1298,z-150)<20||Math.hypot(x-1562,z+14)<10||ctHit(x,z,2);
  for(let n=0,t=0;n<110&&t<4000;t++){const a=rr()*Math.PI*2,d=Math.sqrt(rr())*0.93,x=CNI2.x+Math.cos(a)*CNI2.r*d,z=CNI2.z+Math.sin(a)*CNI2.rz*d;if(x<1260&&Math.abs(z)<220||no(x,z))continue;try{raceObj(S,{t:'palm',v:[x,z],off:-1},false,{});n++}catch(e){break}}}
@@ -16296,8 +16296,93 @@ function cnIsland2bStep(dt){const p=CT.p;
  q.fillStyle='#2b9ad8';q.beginPath();q.ellipse(mx(1460),mz(-180),20*k,15*k,0,0,Math.PI*2);q.fill();q.font=(V.s>2?11:V.s>1.2?14:18)+'px sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#000';
  for(const key of ['zipl','springs','wfall','lhouse','mango']){const c=CMAP[key],t=(CPLACES.find(u=>u[0]===key)||[0,''])[1];if(c)q.fillText(t.split(' ')[0],mx(c[0]),mz(c[1]))}}}
 CT.fn174={zip:()=>{CN.zip={t:0}},ab:()=>CN.zipAB};
+// ---- v175: the snow island, the biggest of all (480 x 420), south of the first island across a long bridge: a snowy mountain with a cable car,
+//      skiing down and a treasure at the top, a frozen lake to skate on, igloos, penguins, polar bears, pines, snowmen, a chalet, snow falling, the northern lights ----
+CNWB.zS=1360;
+var CNI3={x:900,z:880,r:480,rz:420},CNSM={x:900,z:1010,R:190,H:95,rt:10};
+{const I0=cnIsland;cnIsland=function(x,z){return I0(x,z)||((x-CNI3.x)/CNI3.r)**2+((z-CNI3.z)/CNI3.rz)**2<1||(x>593&&x<607&&z>240&&z<570)}}
+CN.lands.push((x,z)=>((x-CNI3.x)/(CNI3.r+2))**2+((z-CNI3.z)/(CNI3.rz+2))**2<1);
+function cnOnI3(x,z){return ((x-CNI3.x)/CNI3.r)**2+((z-CNI3.z)/CNI3.rz)**2<1.02}
+function cnMtH(x,z){const M=CNSM,r=Math.hypot(x-M.x,z-M.z);if(r>=M.R)return null;if(r<M.rt)return M.H*(1-M.rt/M.R);return M.H*(1-r/M.R)}
+{const G0=ctGround;ctGround=function(x,z){const h=cnMtH(x,z);if(h!=null&&!CN.inRoom)return Math.max(h,0);return G0(x,z)}}
+function cnIsland3(S){const T=F3.T,{x:CX,z:CZ,r:CR,rz:RZ}=CNI3,M=CNSM,rr=CSEED('island5');
+ const is=new T.Mesh(new T.CylinderGeometry(CR,CR+6,2,72),new T.MeshLambertMaterial({color:'#dfe8ef'}));is.scale.z=RZ/CR;is.position.set(CX,-0.95,CZ);S.add(is);
+ const gr=new T.Mesh(new T.CylinderGeometry(CR*0.94,CR*0.94,0.1,64),new T.MeshLambertMaterial({color:'#f6f9fc'}));gr.scale.z=RZ/CR;gr.position.set(CX,0.06,CZ);S.add(gr);
+ for(const o of [1.5,4.5]){const m=new T.Mesh(new T.RingGeometry(1,1+1.6/CR,160),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.5,depthWrite:false}));m.rotation.x=-Math.PI/2;m.scale.set(CR+o,RZ+o,1);m.position.set(CX,-0.12,CZ);m.userData={I:CNI3,o};S.add(m);(CN.foam=CN.foam||[]).push(m)}
+ const road=(x,z,w,d)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshLambertMaterial({color:'#4a4e58'}));m.rotation.x=-Math.PI/2;m.position.set(x,0.14,z);S.add(m)};
+ // the long bridge from the first island
+ {const g=GR(S,600,0,405);B(g,'#9aa0aa',12,0.6,330,0,-0.3,0);B(g,'#2e2e34',10,0.05,330,0,0.3,0);for(const s of [-1,1]){B(g,'#7ac8f0',0.3,1,330,s*6,0.3,0);for(let i=-160;i<=160;i+=20)B(g,'#a8a49c',1.2,7.2,1.2,s*5,-7.5,i)}
+  for(const z of [-120,0,120]){const tw=GR(g,0,0,z);for(const s of [-1,1])B(tw,'#e8f0f8',1,22,1,s*6.4,0,0);B(tw,'#e8f0f8',13.8,1,1,0,21,0)}ctSign(g,'❄ قنطرة التلج','#2b6dbc',0,18,-150,8)}
+ road(600,630,14,150);road(925,700,650,14);road(1250,780,14,170);road(700,830,14,250);
+ // the mountain: walkable, white, with a few rocks
+ {const g=GR(S,M.x,0,M.z),hTop=M.H*(1-M.rt/M.R);const mm=new T.Mesh(new T.CylinderGeometry(M.rt,M.R,hTop,64,10,true),new T.MeshLambertMaterial({color:'#f4f7fb',side:T.DoubleSide}));mm.position.y=hTop/2;g.add(mm);
+  const cap=new T.Mesh(new T.CircleGeometry(M.rt,32),new T.MeshLambertMaterial({color:'#ffffff'}));cap.rotation.x=-Math.PI/2;cap.position.y=hTop+0.05;g.add(cap);
+  for(let i=0;i<26;i++){const a=rr()*Math.PI*2,r=M.rt+rr()*(M.R-M.rt-8),m=new T.Mesh(new T.DodecahedronGeometry(1.5+rr()*2.5,0),new T.MeshLambertMaterial({color:'#7a808a'}));m.position.set(Math.cos(a)*r,M.H*(1-r/M.R)-0.6,Math.sin(a)*r);g.add(m)}
+  // the cable car from the foot to the top
+  const bx=M.x-M.R-10,bz=M.z;const st=ctBld(S,bx-6,bz,10,10,6,'#8a5a3a',{band:'#c8282c',ry:Math.PI/2,dw:3});ctSign(st,'🚡 التيليفيريك','#c8282c',0,7,5.2,6);
+  const cb=new T.Mesh(new T.CylinderGeometry(0.08,0.08,Math.hypot(M.R+10,hTop),5),new T.MeshLambertMaterial({color:'#2a2a2a'}));cb.position.set((bx+M.x)/2,hTop/2+8,bz+3);cb.rotation.z=-Math.atan2(M.R+10,hTop);S.add(cb);
+  const cab=GR(S,bx,8,bz+3);B(cab,'#c8282c',3,2.4,3,0,-3,0);B(cab,'#bfe4ff',3.1,1,3.1,0,-2,0);CY(cab,'#2a2a2a',0.06,3,0,-0.6,0);CN.cab={g:cab,a:[bx,8,bz+3],b:[M.x-M.rt,hTop+8,bz+3],t:0};
+  ctPoint(bx-2,bz,4,'🚡 طلع للفوق · 20',()=>{const m=cashGet();if(m<20){sfx('bonk');ctMsg('خاصك 20 درهم',1300);return}wset('moontrap.cash',String(m-20));setText('ctCash','💰 '+cashGet());ctFadeDo(()=>{const p=CT.p;p.x=M.x-M.rt+3;p.z=M.z+4;p.y=hTop+0.5;p.vy=0;CT.yaw=Math.PI/2;ctMsg('🏔 وصلتي لفوق الجبل! شوف هاد المنظر 😍',2400)})});
+  ctPoint(M.x+M.rt-2,M.z,3,'⛷ نزل بالسكي',()=>{CN.ski={a:0,sp:6};sfx('jump');ctMsg('⛷ يلاه! وجّه بالستيك يمين وليسار',2200)});
+  const ch=GR(S,M.x,hTop,M.z-M.rt+3);B(ch,'#8a5a2a',1.4,0.9,0.9,0,0,0);B(ch,'#7ac8f0',1.45,0.15,0.95,0,0.6,0);
+  ctPoint(M.x,M.z-M.rt+3,2.4,'🏴‍☠️ كنز الجبل',()=>{const d=today();if(wget('moontrap.mtch','')===d){ctMsg('😅 خديتيه اليوم، رجع غدا',1500);return}wset('moontrap.mtch',d);cashAdd(1500);setText('ctCash','💰 '+cashGet());sfx('chest');ctMsg('🏔🏴‍☠️ كنز الجبل! +1500 درهم',2400)});
+  const fl=GR(S,M.x,hTop,M.z);CY(fl,'#2a2a2a',0.08,6,0,0,0);B(fl,'#c8282c',2.4,1.5,0.05,1.2,4.4,0);
+  CMAP.ski=[bx-6,bz];CPLACES.push(['ski','🚡 الجبل والسكي'])}
+ // the chalet: sleep and hot chocolate
+ {const h=ctBld(S,700,610,26,14,12,'#8a5a3a',{band:'#f4f4f0',ry:0,dw:3});ctSign(h,'🏔 شالي التلج','#2b6dbc',0,13,7.2,8);const f=h.userData.front;const rf=new T.Mesh(new T.ConeGeometry(19,7,4),new T.MeshLambertMaterial({color:'#ffffff'}));rf.position.set(700,15.5,610);rf.rotation.y=Math.PI/4;rf.scale.z=0.55;S.add(rf);
+  ctPoint(f[0]-5,f[1],3,'☕ شكلاط سخون · 20',()=>{const m=cashGet();if(m<20){sfx('bonk');ctMsg('خاصك 20 درهم',1300);return}wset('moontrap.cash',String(m-20));setText('ctCash','💰 '+cashGet());CN.hp=Math.min(100,CN.hp+30);sfx('coin');ctMsg('☕ شكلاط سخون! سخنتي ❤️ +30',1800)});
+  ctPoint(f[0]+5,f[1],3,'🛏 بات فالشالي · 150',()=>{const m=cashGet();if(m<150){sfx('bonk');ctMsg('خاصك 150 درهم',1300);return}wset('moontrap.cash',String(m-150));setText('ctCash','💰 '+cashGet());ctFadeDo(()=>{CN.hp=100;sfx('win');ctMsg('🏔 نعستي حدا العافية · الصحة كاملة 😴',2200)})});
+  CMAP.chalet=[f[0],f[1]];CPLACES.push(['chalet','🏔 شالي التلج'])}
+ // the frozen lake: skaters go round, and you slide on it
+ {const RX=1150,RZ=760;const ice=new T.Mesh(new T.CircleGeometry(1,48),new T.MeshStandardMaterial({color:'#bfe8ff',roughness:0.05,metalness:0.2}));ice.rotation.x=-Math.PI/2;ice.scale.set(45,32,1);ice.position.set(RX,0.16,RZ+40);S.add(ice);CN.rink=[RX,RZ+40,45,32];
+  ctSign(S,'⛸ البحيرة المجمّدة','#2b6dbc',RX,0.2,RZ+5,6);CN.skaters=[];for(let i=0;i<8;i++){const P=f3Person(S,{man:i%2,cl:['#c8282c','#2b6dbc','#f2c040','#7a3ac8'][i%4],skin:CNS[i%CNS.length]});CN.skaters.push({P,a:i/8*Math.PI*2,r:0.5+(i%3)*0.15})}CMAP.rink=[RX,RZ+10];CPLACES.push(['rink','⛸ البحيرة المجمّدة'])}
+ // the igloo village round a fire
+ {const VX=620,VZ=960;for(let i=0;i<8;i++){const a=i/8*Math.PI*2,x=VX+Math.cos(a)*24,z=VZ+Math.sin(a)*20,g=GR(S,x,0,z);g.rotation.y=-a-Math.PI/2;const d=new T.Mesh(new T.SphereGeometry(4,16,10,0,Math.PI*2,0,Math.PI/2),new T.MeshLambertMaterial({color:'#f4f8fc'}));g.add(d);const e=new T.Mesh(new T.CylinderGeometry(1.4,1.4,2.6,12,1,false,0,Math.PI),new T.MeshLambertMaterial({color:'#e8f0f8'}));e.rotation.x=Math.PI/2;e.rotation.z=Math.PI/2;e.position.set(0,0,3.8);g.add(e);B(g,'#2a3040',1.6,1.6,0.1,0,0,5.1);try{ctCol(x,z,7,7,0,4)}catch(e){}}
+  const f=GR(S,VX,0,VZ);const fl=new T.Mesh(new T.ConeGeometry(0.8,1.8,8),new T.MeshStandardMaterial({color:'#ffa020',emissive:'#ff6000',emissiveIntensity:1.2}));fl.position.y=1;f.add(fl);CN.fireS=fl;const pl=new T.PointLight('#ff8a30',1.4,30);pl.position.y=2.5;f.add(pl);
+  CN.inuit=[];for(let i=0;i<7;i++){const P=f3Person(S,{man:i%2,cl:['#c8282c','#2b6dbc','#8a5a3a','#2a9a5a'][i%4],skin:CNS[(i+2)%CNS.length]});CN.inuit.push({P,a:i/7*Math.PI*2,sp:(i%2?1:-1)*0.2})}ctSign(S,'🛖 قرية الإيغلو','#2b6dbc',VX,0.2,VZ-26,5);CMAP.igloo=[VX,VZ-30];CPLACES.push(['igloo','🛖 قرية الإيغلو'])}
+ // penguins and polar bears
+ CN.peng=[];for(let i=0;i<14;i++){const g=GR(S,0,0,0);SP(g,'#1d1d24',0,0.9,0,0.55,0.9,0.5);SP(g,'#f4f4f0',0,0.85,0.25,0.4,0.7,0.35);SP(g,'#1d1d24',0,1.9,0,0.4);SP(g,'#f2a020',0,1.85,0.42,0.12,0.08,0.2);CN.peng.push({g,a:i/14*Math.PI*2,c:[1290,950+(i%3)*8],r:8+(i%4)*3})}
+ CN.bears=[];for(let i=0;i<3;i++){const g=GR(S,0,0,0);SP(g,'#f4f2ea',0,1.6,0,1.2,1.1,2.1);SP(g,'#f4f2ea',0,2.2,2.1,0.75);SP(g,'#1d1d24',0,2.1,2.85,0.15);for(const [a,b] of [[-0.7,-1.3],[0.7,-1.3],[-0.7,1.3],[0.7,1.3]])CY(g,'#ece8dc',0.35,1.2,a,0,b);CN.bears.push({g,x:1150+i*40,z:1080+i*30,h:i,t:0})}
+ CMAP.peng=[1290,930];CPLACES.push(['peng','🐧 البطاريق'])
+ // snowmen
+ const snowman=(x,z)=>{const g=GR(S,x,0,z);SP(g,'#ffffff',0,1,0,1.1);SP(g,'#ffffff',0,2.4,0,0.8);SP(g,'#ffffff',0,3.5,0,0.55);const n=new T.Mesh(new T.ConeGeometry(0.1,0.6,6),new T.MeshLambertMaterial({color:'#f28a20'}));n.rotation.x=Math.PI/2;n.position.set(0,3.5,0.75);g.add(n);for(const s of [-1,1])SP(g,'#1d1d24',s*0.2,3.65,0.48,0.07);CY(g,'#1d1d24',0.4,0.6,0,3.95,0);B(g,'#c8282c',1.2,0.2,1.2,0,2.95,0);return g};
+ for(const [x,z] of [[640,660],[760,660],[1080,700],[560,900],[1200,860],[990,1260],[700,1180],[1300,820]])snowman(x,z);
+ ctPoint(740,640,3,'⛄ صاوب رجل التلج',()=>{CN.sm=(CN.sm||0)+1;if(CN.sm>6){ctMsg('⛄ صاوبتي بزاف اليوم 😄',1300);return}const p=CT.p;snowman(p.x+Math.sin(-CT.yaw)*-3,p.z-Math.cos(CT.yaw)*3);cashAdd(10);setText('ctCash','💰 '+cashGet());sfx('coin');ctMsg('⛄ صاوبتي رجل التلج! +10',1600)});
+ // snowy pines (instanced)
+ {const pts=[];for(let t=0;t<6000&&pts.length<240;t++){const a=rr()*Math.PI*2,d=Math.sqrt(rr())*0.92,x=CX+Math.cos(a)*CR*d,z=CZ+Math.sin(a)*RZ*d;if(Math.hypot(x-M.x,z-M.z)<M.R+6||Math.abs(x-600)<14&&z<720||Math.abs(z-700)<12&&x>590&&x<1260||Math.abs(x-1250)<12&&z>690&&z<870||Math.abs(x-700)<12&&z>700&&z<960||Math.hypot(x-700,z-610)<26||Math.hypot((x-1150)/52,(z-800)/40)<1||Math.hypot(x-620,z-960)<34||Math.hypot(x-1290,z-955)<26||Math.hypot(x-(M.x-M.R-16),z-M.z)<14||ctHit(x,z,2))continue;pts.push([x,z,0.8+rr()*0.6])}
+  const mk=(geo,col,y)=>{const im=new T.InstancedMesh(geo,new T.MeshLambertMaterial({color:col}),pts.length),o=new T.Object3D();pts.forEach(([x,z,s],i)=>{o.position.set(x,y*s,z);o.scale.setScalar(s);o.updateMatrix();im.setMatrixAt(i,o.matrix)});S.add(im)};
+  mk(new T.CylinderGeometry(0.35,0.45,2.4,6),'#5a3a1a',1.2);mk(new T.ConeGeometry(3,5,8),'#2a5a3a',4.4);mk(new T.ConeGeometry(2.2,3.6,8),'#2f6a42',6.6);mk(new T.ConeGeometry(1.3,2.2,8),'#f4f8fc',8.3);for(const [x,z,s] of pts)try{ctCol(x,z,1.2*s,1.2*s,0,8)}catch(e){}}
+ // falling snow round the camera and the northern lights at night
+ {const n=500,a=new Float32Array(n*3);for(let i=0;i<n;i++)a.set([(Math.random()-0.5)*80,Math.random()*40,(Math.random()-0.5)*80],i*3);const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));const sn=new T.Points(g,new T.PointsMaterial({color:'#ffffff',size:0.35,transparent:true,opacity:0.9}));sn.visible=false;sn.frustumCulled=false;S.add(sn);CN.snowP=sn;
+  CN.aur=[];for(let i=0;i<3;i++){const geo=new T.PlaneGeometry(500,60,40,1),p=geo.attributes.position;for(let k=0;k<p.count;k++)p.setZ(k,Math.sin(p.getX(k)*0.02+i)*40);const m=new T.Mesh(geo,new T.MeshBasicMaterial({color:['#40ffa0','#60c0ff','#c070ff'][i],transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false,fog:false,blending:T.AdditiveBlending}));m.position.set(CX,170+i*25,CZ+300+i*20);S.add(m);CN.aur.push(m)}}
+ CMAP.snowis=[600,580];CPLACES.push(['snowis','❄ جزيرة التلج'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnIsland3(S)}catch(e){console.error(e)}}}
+function cnIsland3Step(dt){const p=CT.p,M=CNSM,me=CT.vp();
+ if(CN.ski){const s=CN.ski,r=Math.hypot(p.x-M.x,p.z-M.z);if(CT.veh||r>M.R+4||(s.t=(s.t||0)+dt)>40){CN.ski=null;ctMsg(r>M.R?'⛷ برافو! وصلتي التحت 🏆':'⛷ سالا السكي',1800);if(r>M.R){cashAdd(50);setText('ctCash','💰 '+cashGet());sfx('win')}}else{
+  const out=Math.atan2(p.z-M.z,p.x-M.x)+(CT.joy?CT.joy.x:0)*0.9+((CT.keys.ArrowRight||CT.keys.KeyD)?0.9:0)-((CT.keys.ArrowLeft||CT.keys.KeyA)?0.9:0);s.sp=Math.min(26,s.sp+dt*8);p.x+=Math.cos(out)*s.sp*dt;p.z+=Math.sin(out)*s.sp*dt;CT.yaw=Math.atan2(-Math.cos(out),-Math.sin(out));if(r<M.rt+1){p.x=M.x+Math.cos(out)*(M.rt+1.5);p.z=M.z+Math.sin(out)*(M.rt+1.5)}}}
+ const on3=cnOnI3(me.x,me.z);if(CN.snowP){CN.snowP.visible=on3&&!CN.inRoom;if(on3){const P=CN.snowP.geometry.attributes.position;const c=CT.cam.position;for(let i=0;i<P.count;i++){let y=P.getY(i)-dt*(3+(i%5)*0.4);let x=P.getX(i)+Math.sin(CT.t+i)*dt*0.5;if(y<c.y-15){y=c.y+25;x=c.x+(Math.random()-0.5)*80;P.setZ(i,c.z+(Math.random()-0.5)*80)}P.setY(i,y);P.setX(i,x)}P.needsUpdate=true}}
+ if(CN.aur){const nt=!!CT.night;for(const [i,m] of CN.aur.entries()){m.material.opacity+=((nt?0.6:0)-m.material.opacity)*Math.min(1,dt);m.visible=m.material.opacity>0.01;if(m.visible){m.position.x=CNI3.x+Math.sin(CT.t*0.05+i)*60}}}
+ if(Math.hypot(me.x-CNI3.x,me.z-CNI3.z)>620)return;
+ if(CN.cab){const c=CN.cab;c.t+=dt*0.05;const t=(Math.sin(c.t*Math.PI*2)+1)/2;c.g.position.set(c.a[0]+(c.b[0]-c.a[0])*t,c.a[1]+(c.b[1]-c.a[1])*t,c.a[2])}
+ if(CN.fireS)CN.fireS.scale.set(1+Math.sin(CT.t*13)*0.12,1+Math.sin(CT.t*9)*0.2,1);
+ if(CN.skaters){const [X,Z,A,Bz]=CN.rink;for(const o of CN.skaters){o.a+=dt*0.35;const x=X+Math.cos(o.a)*A*o.r*1.4,z=Z+Math.sin(o.a)*Bz*o.r*1.4;o.P.g.position.set(x,0.2,z);o.P.g.rotation.y=-o.a;o.P.legs.forEach((l,j)=>l.rotation.z=Math.sin(CT.t*3+o.a*9+(j?Math.PI:0))*0.5);o.P.g.rotation.z=Math.sin(CT.t*3+o.a*9)*0.12}}
+ if(CN.inuit)for(const o of CN.inuit){o.a+=o.sp*dt;o.P.g.position.set(620+Math.cos(o.a)*9,0,960+Math.sin(o.a)*7);o.P.g.rotation.y=-o.a+(o.sp>0?0:Math.PI);o.P.legs.forEach((l,j)=>l.rotation.z=Math.sin(CT.t*5+o.a*20+(j?Math.PI:0))*0.4)}
+ if(CN.peng)for(const o of CN.peng){o.a+=dt*0.25;o.g.position.set(o.c[0]+Math.cos(o.a)*o.r,0,o.c[1]+Math.sin(o.a)*o.r*0.6);o.g.rotation.y=-o.a;o.g.rotation.z=Math.sin(CT.t*8+o.r)*0.15}
+ if(CN.bears)for(const b of CN.bears){b.t-=dt;if(b.t<=0){b.t=4+Math.random()*5;b.h+=(Math.random()-0.5)*2}let nx=b.x+Math.sin(b.h)*2.2*dt,nz=b.z+Math.cos(b.h)*2.2*dt;if(Math.hypot(nx-1220,nz-1120)>90||cnMtH(nx,nz)!=null){b.h+=Math.PI;nx=b.x;nz=b.z}b.x=nx;b.z=nz;b.g.position.set(b.x,0,b.z);b.g.rotation.y=b.h;
+  if(!CT.veh&&Math.hypot(p.x-b.x,p.z-b.z)<4){cnHurt(10,'🐻‍❄️ الدب الأبيض ضربك!');const a=Math.atan2(p.z-b.z,p.x-b.x);p.x=b.x+Math.cos(a)*7;p.z=b.z+Math.sin(a)*7;sfx('bonk');CT.shk=0.4}}
+ // ice: you keep sliding
+ if(CN.rink&&!CT.veh){const [X,Z,A,Bz]=CN.rink;const on=((p.x-X)/A)**2+((p.z-Z)/Bz)**2<1;if(on&&CN.lp&&dt>0){const k=Math.exp(-dt*0.7);CN.iv=CN.iv||{x:0,z:0};CN.iv.x=CN.iv.x*k+(p.x-CN.lp.x)/dt*(1-k);CN.iv.z=CN.iv.z*k+(p.z-CN.lp.z)/dt*(1-k);p.x+=CN.iv.x*dt*0.9;p.z+=CN.iv.z*dt*0.9;if(!CN.onIce){CN.onIce=1;ctMsg('⛸ كتزلق على الجليد! 😄',1500)}}else{CN.iv={x:0,z:0};CN.onIce=0}CN.lp={x:p.x,z:p.z}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnIsland3Step(dt)}catch(e){console.error(e)}}}
+{const M0=cnMapDraw;cnMapDraw=function(cv){M0(cv);const V=CN.mv,W=cv.width,H=cv.height,q=cv.getContext('2d'),mx=x=>(x-V.cx)/V.s+W/2,mz=z=>(z-V.cz)/V.s+H/2,k=1/V.s;
+ q.fillStyle='#dfe8ef';q.beginPath();q.ellipse(mx(CNI3.x),mz(CNI3.z),CNI3.r*k,CNI3.rz*k,0,0,Math.PI*2);q.fill();q.fillStyle='#f8fbff';q.beginPath();q.ellipse(mx(CNI3.x),mz(CNI3.z),CNI3.r*0.94*k,CNI3.rz*0.94*k,0,0,Math.PI*2);q.fill();
+ q.fillStyle='#b8c4d0';q.beginPath();q.arc(mx(CNSM.x),mz(CNSM.z),CNSM.R*k,0,Math.PI*2);q.fill();q.fillStyle='#ffffff';q.beginPath();q.arc(mx(CNSM.x),mz(CNSM.z),Math.max(2,CNSM.R*0.3*k),0,Math.PI*2);q.fill();
+ q.fillStyle='#bfe8ff';q.beginPath();q.ellipse(mx(1150),mz(800),45*k,32*k,0,0,Math.PI*2);q.fill();
+ q.strokeStyle='#4a4a52';q.lineWidth=Math.max(2,Math.min(9,12*k));for(const [a,b] of [[[600,555],[600,705]],[[600,700],[1250,700]],[[1250,695],[1250,865]],[[700,700],[700,955]]]){q.beginPath();q.moveTo(mx(a[0]),mz(a[1]));q.lineTo(mx(b[0]),mz(b[1]));q.stroke()}q.strokeStyle='#7ac8f0';q.beginPath();q.moveTo(mx(600),mz(240));q.lineTo(mx(600),mz(570));q.stroke();
+ q.font='bold 16px Tajawal,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillStyle='#2b4a6a';q.fillText('❄ جزيرة التلج',mx(CNI3.x),mz(CNI3.z+CNI3.rz*0.75));q.font=(V.s>2?11:V.s>1.2?14:18)+'px sans-serif';q.fillStyle='#000';
+ for(const key of ['ski','chalet','rink','igloo','peng']){const c=CMAP[key],t=(CPLACES.find(u=>u[0]===key)||[0,''])[1];if(c)q.fillText(t.split(' ')[0],mx(c[0]),mz(c[1]))}}}
+CT.fn175={ski:()=>{CN.ski={a:0,sp:6}},mt:()=>CNSM,on3:cnOnI3};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
-function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/12),NZ=Math.round(D/12),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
+function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
  for(let i=0;i<n;i++){const x=pos.getX(i)+SX,z=-pos.getY(i)+SZ;let d=60;for(const r of [4,10,18,30,45])if(d===60)for(let a=0;a<8;a++)if(land(x+Math.cos(a*0.785)*r,z+Math.sin(a*0.785)*r)){d=r;break}
   if(land(x,z))d=0;const k=Math.min(1,d/45);if(k<0.4)c.copy(shal).lerp(mid,k/0.4);else c.copy(mid).lerp(deep,(k-0.4)/0.6);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;amp[i]=0.12+0.38*k}
