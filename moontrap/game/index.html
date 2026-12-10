@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=196;
+const GAME_VERSION=197;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16739,6 +16739,30 @@ function cnHhStep(dt){const H=CN.hh;if(!H){if(CT.sky&&!CT.sky.visible&&!CN.hhWas
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnHhStep(dt)}catch(e){console.error(e)}}}
 {const PR=ctPrompt;ctPrompt=function(){PR();if(!CN.hh||CT.panel)return;const p=CT.p,[x,z]=cnHhC(0);if(Math.hypot(p.x-x,p.z-z+1.5)<1.6){const b=$('ctAct'),t='🏃 هرب للباب';CT.near={x:p.x,z:p.z,t,f:()=>cnHhOut(false)};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
 CT.fn196={go:()=>cnHorror(),H:()=>CN.hh,cell:cnHhC,n:CNHP.length};
+// ---- v197: the zoo on the north of the volcano island: a camel, a lion, monkeys, an elephant, a giraffe and zebras in their pens; feed them and they answer ----
+CNFREE.push([1250,-250,52]);
+function cnZooAnimal(par,k){const T=F3.T,g=new T.Group();par.add(g);const legs=[];const leg=(c,x,z,h,r)=>{const l=new T.Group();l.position.set(x,h,z);CY(l,c,r||0.15,h,0,-h,0);g.add(l);legs.push(l)};
+ if(k==='camel'){const c='#c89a5a';SP(g,c,0,2.1,0,0.8,0.7,1.5);SP(g,c,0,2.9,-0.2,0.5,0.5,0.6);leg(c,-0.4,-0.9,1.8);leg(c,0.4,-0.9,1.8);leg(c,-0.4,0.9,1.8);leg(c,0.4,0.9,1.8);const n=new T.Mesh(new T.CylinderGeometry(0.2,0.28,1.4,8),new T.MeshLambertMaterial({color:c}));n.position.set(0,2.8,1.6);n.rotation.x=0.6;g.add(n);SP(g,c,0,3.4,2.05,0.28,0.25,0.45)}
+ else if(k==='lion'){const c='#d8a040';SP(g,c,0,1,0,0.6,0.55,1.1);SP(g,'#8a4a1a',0,1.4,1.05,0.75,0.75,0.5);SP(g,c,0,1.4,1.3,0.42);SP(g,'#1d1d24',0,1.35,1.72,0.1);leg(c,-0.3,-0.7,0.6);leg(c,0.3,-0.7,0.6);leg(c,-0.3,0.7,0.6);leg(c,0.3,0.7,0.6)}
+ else if(k==='monkey'){const c='#6a4a2a';SP(g,c,0,0.9,0,0.38,0.5,0.32);SP(g,c,0,1.55,0,0.3);SP(g,'#e8c8a0',0,1.5,0.22,0.2,0.17,0.1);for(const s of [-1,1])SP(g,c,s*0.3,1.6,0,0.1);leg(c,-0.15,0,0.5,0.08);leg(c,0.15,0,0.5,0.08)}
+ else if(k==='elephant'){const c='#8a8a92';SP(g,c,0,2.2,0,1.3,1.2,1.9);SP(g,c,0,2.7,1.9,0.85);for(const s of [-1,1]){const e=new T.Mesh(new T.CircleGeometry(0.8,12),new T.MeshLambertMaterial({color:'#7a7a82',side:T.DoubleSide}));e.position.set(s*0.85,2.8,1.7);e.rotation.y=s*1.2;g.add(e)}const tr=new T.Mesh(new T.CylinderGeometry(0.12,0.25,1.8,8),new T.MeshLambertMaterial({color:c}));tr.position.set(0,1.9,2.6);tr.rotation.x=0.3;g.add(tr);leg(c,-0.7,-1.1,1.3,0.35);leg(c,0.7,-1.1,1.3,0.35);leg(c,-0.7,1.1,1.3,0.35);leg(c,0.7,1.1,1.3,0.35)}
+ else if(k==='giraffe'){const c='#e8b050';SP(g,c,0,2.6,0,0.6,0.6,1.1);const n=new T.Mesh(new T.CylinderGeometry(0.18,0.3,2.8,8),new T.MeshLambertMaterial({color:c}));n.position.set(0,4,0.9);n.rotation.x=0.35;g.add(n);SP(g,c,0,5.4,1.45,0.3,0.28,0.5);for(let i=0;i<10;i++)SP(g,'#8a5a2a',Math.sin(i*2.1)*0.55,2.6+Math.cos(i*1.7)*0.3,Math.cos(i*2.9)*0.9,0.16,0.16,0.06);leg(c,-0.35,-0.7,2.2,0.1);leg(c,0.35,-0.7,2.2,0.1);leg(c,-0.35,0.7,2.2,0.1);leg(c,0.35,0.7,2.2,0.1)}
+ else{const c='#f4f4f0';SP(g,c,0,1.3,0,0.55,0.55,1.05);for(let i=-3;i<=3;i++)B(g,'#1d1d24',1.15,0.95,0.12,0,0.85,i*0.28);SP(g,c,0,1.7,1.15,0.28,0.3,0.5);leg(c,-0.3,-0.7,0.9,0.1);leg(c,0.3,-0.7,0.9,0.1);leg(c,-0.3,0.7,0.9,0.1);leg(c,0.3,0.7,0.9,0.1)}
+ g.userData.legs=legs;return g}
+var CNZA=[['camel','🐪 الجمل','الجمل يقدر يبقى أسبوع بلا ما يشرب!'],['lion','🦁 السبع','السبع كينعس 20 ساعة فالنهار 😴'],['monkey','🐒 القرود','القرود كيحبو الموز... وكيحبو يسرقو الطرابش!'],['elephant','🐘 الفيل','الفيل ما كينساش... عمرو!'],['giraffe','🦒 الزرافة','الزرافة عندها نفس العدد ديال عظام الرقبة بحالك'],['zebra','🦓 الزيبرا','كل زيبرا عندها خطوط مختلفة على الأخرى']];
+function cnZooBuild(S){const T=F3.T,X=1250,Z=-250;CN.zoo=[];
+ const gate=GR(S,X,0,Z+48);for(const s of [-1,1])B(gate,'#8a5a2a',1,5,1,s*4,0,0);B(gate,'#8a5a2a',9,1,1,0,5,0);ctSign(gate,'🦁 حديقة الحيوانات','#2a9a5a',0,6.3,0.6,7);
+ CNZA.forEach(([k,n,fact],i)=>{const a=-Math.PI/2+(i-2.5)*0.5,cx=X+Math.cos(a+Math.PI)*30*(i%2?1:1),cz=Z+Math.sin(a)*30;const px=X+(i%3-1)*28,pz=Z-18+Math.floor(i/3)*30;
+  const W=12,D=10;for(const [w,d,x,z] of [[W,0.15,0,-D/2],[W,0.15,0,D/2],[0.15,D,-W/2,0],[0.15,D,W/2,0]]){for(const h of [0.5,1.1])B(S,'#6a4a2a',w||0.12,0.1,d||0.12,px+x,h,pz+z);try{ctCol(px+x,pz+z,w+0.2,d+0.2,0,1.3)}catch(e){}}
+  const gr=new T.Mesh(new T.PlaneGeometry(W,D),new T.MeshLambertMaterial({color:k==='camel'||k==='lion'?'#d8c088':'#5a9a4a'}));gr.rotation.x=-Math.PI/2;gr.position.set(px,0.12,pz);S.add(gr);
+  const n0=k==='monkey'?3:k==='zebra'?2:1;for(let j=0;j<n0;j++){const g=cnZooAnimal(S,k);if(k==='monkey')g.scale.setScalar(0.9);CN.zoo.push({g,k,cx:px,cz:pz,a:Math.random()*6,j,hop:0})}
+  ctSign(S,n,'#2a6a3a',px,1.6,pz+D/2+0.5,3);ctPoint(px,pz+D/2+1.6,2.6,n+' · وكّل (5)',()=>{const m=cashGet();if(m<5){sfx('bonk');return}wset('moontrap.cash',String(m-5));setText('ctCash','💰 '+cashGet());for(const o of CN.zoo)if(o.k===k)o.hop=1.2;sfx(k==='lion'?'roar':k==='monkey'?'boing':'grunt');ctMsg(n+': '+fact,3000)})});
+ CMAP.zoo=[X,Z+52];CPLACES.push(['zoo','🦁 حديقة الحيوانات'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnZooBuild(S)}catch(e){console.error(e)}}}
+function cnZooStep(dt){if(!CN.zoo)return;const me=CT.vp();if(Math.hypot(me.x-1250,me.z+250)>200)return;for(const o of CN.zoo){o.a+=dt*(o.k==='monkey'?0.8:0.25);const r=o.k==='monkey'?2.5:3;const x=o.cx+Math.cos(o.a+o.j*2)*r,z=o.cz+Math.sin(o.a+o.j*2)*r*0.6;o.hop=Math.max(0,o.hop-dt);
+  o.g.position.set(x,o.hop>0?Math.abs(Math.sin(o.hop*8))*(o.k==='monkey'?1.2:0.4):0,z);o.g.rotation.y=-(o.a+o.j*2);(o.g.userData.legs||[]).forEach((l,i)=>l.rotation.x=Math.sin(CT.t*5+i*1.6+o.j)*0.35)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnZooStep(dt)}catch(e){console.error(e)}}}
+CT.fn197={};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
