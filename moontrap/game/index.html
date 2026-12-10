@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=233;
+const GAME_VERSION=234;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17359,6 +17359,18 @@ function cnSrSnow(){const v=CT.veh;if(!v||v.k!=='car'||!CT.cp)return false;const
 {const D0=ctDayNight;ctDayNight=function(){D0.apply(this,arguments);try{if(cnSrSnow())CT.wetR=1}catch(e){}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{if(cnSrSnow())CT.wetR=1}catch(e){}}}
 CT.fn233={go:cnSrGo,cfg:CNSR};
+// ---- v234: rooftop parkour at the desert edge: jump up eleven crates and roofs to the flag against the clock (run + jump); under 40 seconds pays 250 once a day ----
+var CNPKR=[[-300,-150,4,4,0.9],[-300,-143.5,3,3,1.8],[-300,-137,3,3,2.7],[-300,-130.5,3,3,2.7],[-300,-124,3,3,3.6],[-300,-117,3,3,4.5],[-300,-110,2,5,4.5],[-300,-102.5,3,3,5.4],[-300,-96,3,3,6.3],[-300,-89.5,3,3,7.2],[-300,-81,7,7,8]];
+function cnPkTop(x,z){for(const P of CNPKR)if(Math.abs(x-P[0])<P[2]/2&&Math.abs(z-P[1])<P[3]/2)return P[4];return null}
+{const G0=ctGround;ctGround=function(x,z){const g=G0(x,z);if(CT.p&&Math.abs(x-CT.p.x)<1e-6&&Math.abs(z-CT.p.z)<1e-6){const t=cnPkTop(x,z);if(t!=null&&CT.p.y>=t-0.6)return Math.max(g,t)}return g}}
+function cnPkBuild(S){const cols=['#8a5a32','#a87040','#c8b8a0','#d8c8a8'];CNPKR.forEach((P,i)=>{B(S,i===CNPKR.length-1?'#d8d0c0':cols[i%4],P[2],P[4],P[3],P[0],0,P[1]);ctCol(P[0],P[1],P[2],P[3],0,P[4])});const L=CNPKR[CNPKR.length-1];B(S,'#6a4a2a',0.15,3,0.15,L[0],L[4],L[1]);B(S,'#e03a3a',1.4,0.9,0.05,L[0]+0.7,L[4]+2.1,L[1]);
+ const s=CNPKR[0];{const sg=GR(S,s[0]+5,0,s[1]-4);sg.rotation.y=Math.PI;ctSign(sg,'🧗 الباركور','#2a2a30',0,2.4,0,3.5)}ctPoint(s[0]+4,s[1]-5,2.6,'🧗 تحدي الباركور ⏱',()=>cnPkPanel());CMAP.parkour=[s[0]+4,s[1]-7];CPLACES.push(['parkour','🧗 تحدي الباركور'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnPkBuild(S)}catch(e){console.error(e)}}}
+function cnPkPanel(){const best=+wget('moontrap.pkbest','0');ctPanel('<h3>🧗 تحدي الباركور</h3><p>طلع للراية الحمرا فوق السطح لخر! جري (⏩) ونقز ⤴ من صندوق لصندوق.<br>تحت 40 ثانية = 250 (مرة فالنهار)'+(best?'<br>🏆 أحسن وقت: '+best.toFixed(1)+'s':'')+'</p><div id="pkB" style="display:flex;gap:6px"></div>');$('pkB').append(ctBtn('⏱ بدا',()=>{ctPanel(null);CN.pk={t:0,u:0};sfx('tick');ctMsg('⏱ يالله! طلع للراية',1600)}),ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnPkStep(dt){const K=CN.pk;if(!K)return;K.t+=dt;K.u-=dt;if(K.u<=0){K.u=0.2;try{setText('ctClock','🧗 '+K.t.toFixed(1)+'s')}catch(e){}}const L=CNPKR[CNPKR.length-1],p=CT.p;if(CT.veh||K.t>180){CN.pk=null;ctMsg('🧗 التحدي تحبس',1400);return}
+ if(Math.abs(p.x-L[0])<L[2]/2&&Math.abs(p.z-L[1])<L[3]/2&&p.y>L[4]-0.3){CN.pk=null;const tm=K.t,best=+wget('moontrap.pkbest','0');if(!best||tm<best)wset('moontrap.pkbest',String(tm));let pay=0;if(tm<40&&wget('moontrap.pkday','')!==today()){wset('moontrap.pkday',today());pay=250;cashAdd(pay);setText('ctCash','💰 '+cashGet())}sfx(pay?'win':'ding');ctMsg('🚩 وصلتي فـ'+tm.toFixed(1)+'s'+(pay?' · +250':'')+(!best||tm<best?' · رقم جديد!':''),3000)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnPkStep(dt)}catch(e){console.error(e)}}}
+CT.fn234={top:cnPkTop,K:()=>CN.pk,start:()=>{CN.pk={t:0,u:0}}};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
