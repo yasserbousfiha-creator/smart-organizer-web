@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=231;
+const GAME_VERSION=232;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17324,6 +17324,29 @@ function cnSkStep(dt){cnSkToggleBtn();const K=CN.sk;if(!K||!K.on)return;const I=
  const gy=ctGround(K.x,K.z),g=K.M.g;g.position.set(K.x,gy+K.y,K.z);g.rotation.y=K.h;K.M.P.g.rotation.x=K.air?0:Math.sin(t*3)*0.03;CT.p.x=K.x;CT.p.z=K.z;CT.p.y=gy+K.y;CT.p.vy=0;CT.hero.g.scale.setScalar(0.001)}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSkStep(dt)}catch(e){console.error(e)}}}
 CT.fn231={on:cnSkOn,off:cnSkOff,trick:cnSkTrick,K:()=>CN.sk};
+// ---- v232: the big yacht moored off the beach: walk up the gangway, swim in the pool on deck; buy it (6000) to throw deck parties and collect charter money each day ----
+var CNYT={x:150,z:-62,hw:5,hl:18,y:2.4,gx0:121};
+function cnYtDeck(x,z){const Y=CNYT;return Math.abs(x-Y.x)<Y.hw&&Math.abs(z-Y.z)<Y.hl-(Math.abs(x-Y.x)>Y.hw-1.6?Math.max(0,(z-Y.z)-(Y.hl-6))*0:0)}
+function cnYtPool(x,z){return Math.abs(x-CNYT.x)<2.6&&z>CNYT.z+7&&z<CNYT.z+14}
+function cnYtGang(x,z){return x>CNYT.gx0&&x<CNYT.x-CNYT.hw+0.2&&Math.abs(z-CNYT.z)<1.1}
+{const G0=ctGround;ctGround=function(x,z){if(cnYtGang(x,z))return CNYT.y*Math.min(1,Math.max(0,(x-CNYT.gx0)/(CNYT.x-CNYT.hw-CNYT.gx0)));if(cnYtDeck(x,z))return cnYtPool(x,z)?CNYT.y-1:CNYT.y;return G0(x,z)}}
+function cnYtBuild(S){const T=F3.T,{x,z,hw,hl,y}=CNYT,g=GR(S,x,0,z);const hull=new T.Mesh(new T.BoxGeometry(hw*2,y+1.2,hl*2),new T.MeshLambertMaterial({color:'#f4f4f6'}));hull.position.y=(y+1.2)/2-1.2;g.add(hull);
+ const bow=new T.Mesh(new T.CylinderGeometry(0.01,hw,6,3,1),new T.MeshLambertMaterial({color:'#f4f4f6'}));bow.rotation.set(Math.PI/2,0,0);bow.scale.set(1,1,0.6);bow.position.set(0,y/2-0.6,-hl-3);g.add(bow);B(g,'#1a3a6a',hw*2+0.05,0.5,hl*2+0.05,0,-0.2,0);B(g,'#b08a5a',hw*2-0.4,0.06,hl*2-0.4,0,y-0.06,0);
+ B(g,'#e8e8ec',hw*2-2,3,10,0,y,-6);B(g,'#2a3a4a',hw*2-1.9,1,10.1,0,y+1.6,-6);B(g,'#e8e8ec',hw*2-3,2.4,6,0,y+3,-7);B(g,'#2a3a4a',hw*2-2.9,0.8,6.1,0,y+4.1,-7);B(g,'#c03a2a',0.2,3,0.2,0,y+5.4,-8);ctCol(x,z-6,hw-1,5);
+ B(g,'#6ab8e0',5.2,0.1,7,0,y-0.15,10.5);B(g,'#3a8ac8',5.2,0.95,7,0,y-1.1,10.5);for(const s of[-1,1])B(g,'#c8c8cc',0.08,1,hl*2-0.4,s*(hw-0.1),y,0);
+ for(let i=0;i<3;i++){B(g,'#f4f0e4',1.2,0.35,2.2,3.4,y,2+i*2.6);B(g,'#e03a3a',1.2,0.1,0.7,3.4,y+0.35,1.2+i*2.6)}
+ const gw=CNYT.x-CNYT.hw-CNYT.gx0,gm=new T.Mesh(new T.BoxGeometry(gw,0.15,2),new T.MeshLambertMaterial({color:'#9a7a52'}));gm.position.set(CNYT.gx0+gw/2,y/2,z);gm.rotation.z=Math.atan2(y,gw);S.add(gm);
+ ctSign(g,'🛥 YACHT','#1a3a6a',0,y+5.2,-4,4);ctPoint(CNYT.gx0+1,z-2,3,'🛥 اليخت الكبير',()=>cnYtPanel());CMAP.yacht=[CNYT.gx0-2,z];CPLACES.push(['yacht','🛥 اليخت الكبير']);CN.yt={party:null}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnYtBuild(S)}catch(e){console.error(e)}}}
+function cnYtPanel(){const own=wget('moontrap.yacht','')==='1';ctPanel('<h3>🛥 اليخت الكبير</h3><p>'+(own?'اليخت ديالك! 😎 كل نهار كيكريوه السياح: <b>+150</b> ملي تزورو.':'يخت فخم فيه بيسين فوق. طلع تشوفو، ولا شريه ب6000.')+'</p><div id="ytB" style="display:flex;flex-direction:column;gap:6px"></div>');
+ if(!own)$('ytB').appendChild(ctBtn('💰 شري اليخت (6000)',()=>{if(cashGet()<6000){ctMsg('💸 خاصك 6000 درهم',1500);return}cashAdd(-6000);setText('ctCash','💰 '+cashGet());wset('moontrap.yacht','1');sfx('win');try{zaghrouta()}catch(e){}ctPanel(null);ctMsg('🛥 مبروك! اليخت ولّا ديالك',2600)}));
+ else{if(wget('moontrap.ytday','')!==today())$('ytB').appendChild(ctBtn('💵 خود فلوس الكراء ديال اليوم (+150)',()=>{wset('moontrap.ytday',today());cashAdd(150);setText('ctCash','💰 '+cashGet());sfx('coin');ctPanel(null);ctMsg('💵 +150 من الكراء',1600)}));$('ytB').appendChild(ctBtn(CN.yt.party?'🛑 سالي الحفلة':'🎉 دير حفلة فاليخت',()=>{ctPanel(null);cnYtParty(!CN.yt.party)}))}
+ $('ytB').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnYtParty(on){const Y=CN.yt;if(Y.party){Y.party.forEach(P=>CT.S.remove(P.g));Y.party=null}if(!on)return;Y.party=[];for(let i=0;i<8;i++){const P=f3Person(CT.S,{man:i%2,cl:['#e03a8a','#f0c020','#3ac8e0','#f4f4f0'][i%4],cl2:'#2a2a3a',skin:['#f0d0b0','#c89060','#8a5a3a'][i%3]});const x=CNYT.x+(i%2?2.2:-2.2),z=CNYT.z+2+Math.floor(i/2)*2.4;P.g.position.set(x,CNYT.y,z);P.ph=i;Y.party.push(P)}sfx('win');ctMsg('🎉 الحفلة بدات! 🎶',2000)}
+function cnYtStep(dt){const p=CT.p,Y=CN.yt;if(!Y)return;const t=performance.now()/1000;if(Y.party)Y.party.forEach(P=>{P.g.position.y=CNYT.y+Math.abs(Math.sin(t*5+P.ph))*0.3;P.g.rotation.y=Math.sin(t*2+P.ph)*1.2;if(P.arms)P.arms.forEach((a,i)=>a.rotation.z=Math.PI*0.8+Math.sin(t*6+i+P.ph)*0.5)});
+ const inP=!CT.veh&&cnYtPool(p.x,p.z)&&cnYtDeck(p.x,p.z);if(inP&&!Y.inP){sfx('splash');const k='moontrap.ytpool';if(wget(k,'')!==today()){wset(k,today());ctMsg('🏊 بيسين فوق اليخت! هادي هي الحياة 😎',2200)}}Y.inP=inP}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnYtStep(dt)}catch(e){console.error(e)}}}
+CT.fn232={panel:cnYtPanel,party:cnYtParty,gy:(x,z)=>ctGround(x,z)};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
