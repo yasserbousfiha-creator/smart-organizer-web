@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=230;
+const GAME_VERSION=231;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17298,6 +17298,32 @@ function cnDsStep(dt){const D=CN.ds;if(!D||!D.on)return;const I=ctIn(),t=perform
   if(R.i>=R.fl.length){const tm=R.t,best=+wget('moontrap.sledbest','0');if(!best||tm<best)wset('moontrap.sledbest',String(tm));const win=tm<80;if(win){cashAdd(150);setText('ctCash','💰 '+cashGet());sfx('win')}cnDsOff((win?'🏆 سالينا فـ'+tm.toFixed(1)+'s! +150':'🏁 سالينا فـ'+tm.toFixed(1)+'s — خاصك تحت 80')+(!best||tm<best?' · رقم جديد!':''))}else ctMsg('🚩 '+(R.i+1)+'/'+R.fl.length,900)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnDsStep(dt)}catch(e){console.error(e)}}}
 CT.fn230={on:cnDsOn,off:cnDsOff,D:()=>CN.ds};
+// ---- v231: the skateboard: buy one at the skate park (150), roll it anywhere with 🛹, jump tricks with 🤸 (kickflip, 360, shove-it...), launch off the park ramps for big air; 1000 points in one session pays 200 once a day ----
+var CNSK8={x:-270,z:-200,ramps:[[-282,-212,0],[-258,-188,Math.PI],[-282,-186,Math.PI/2],[-258,-214,-Math.PI/2]]};
+function cnSkBuild(S){const T=F3.T,{x,z}=CNSK8;B(S,'#a8a8a4',44,0.12,44,x,0,z);const gc=['#e03a8a','#3ac8e0','#f0c020','#7a3ad0'];for(let i=0;i<4;i++){const a=i*Math.PI/2;B(S,gc[i],14,2.2,0.5,x+Math.cos(a)*22.5,0,z+Math.sin(a)*22.5).rotation.y=a+Math.PI/2}
+ for(const[rx,rz,ry]of CNSK8.ramps){const g=GR(S,rx,0,rz);g.rotation.y=ry;const w=new T.Mesh(new T.BoxGeometry(6,0.3,5),new T.MeshLambertMaterial({color:'#8a8a90'}));w.position.y=0.8;w.rotation.z=0.32;g.add(w);B(g,'#6a6a70',0.3,1.8,5,2.9,0,0)}
+ for(const s of[-1,1]){B(S,'#d0d0d8',10,0.08,0.08,x+s*6,0.6,z);for(const e of[-1,1])B(S,'#6a6a70',0.1,0.6,0.1,x+s*6+e*4.8,0,z)}
+ B(S,'#e05a2a',3,2.4,2,x+20,0,z-24.5);ctSign(GR(S,x+20,0,z-24),'🛹 السكيت بارك','#2a2a30',0,3.2,1.2,4);ctPoint(x+20,z-21.5,3,'🛹 السكيت بورد',()=>cnSkPanel());CMAP.skate=[x+20,z-19];CPLACES.push(['skate','🛹 السكيت بارك'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnSkBuild(S)}catch(e){console.error(e)}}}
+function cnSkPanel(){const own=wget('moontrap.skate','')==='1',best=+wget('moontrap.skbest','0');ctPanel('<h3>🛹 السكيت بارك</h3><p>'+(own?'عندك البورد! ضغط على 🛹 فأي بلاصة.':'شري البورد ب150 وولّي سكيتر!')+(best?'<br>🏆 أحسن سكور: '+best:'')+'<br><small>🤸 = حركة فالهوا. الرامبات كيطيروك عالي. 1000 نقطة فسيشن وحدة = 200 (مرة فالنهار)</small></p><div id="skB" style="display:flex;gap:6px"></div>');
+ if(!own)$('skB').appendChild(ctBtn('💰 شري البورد (150)',()=>{if(cashGet()<150){ctMsg('💸 خاصك 150 درهم',1400);return}cashAdd(-150);setText('ctCash','💰 '+cashGet());wset('moontrap.skate','1');sfx('buy');ctPanel(null);cnSkOn()}));else $('skB').appendChild(ctBtn('🛹 يالله',()=>{ctPanel(null);cnSkOn()}));$('skB').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnSkMake(){const T=F3.T,g=new T.Group(),bd=new T.Group();B(bd,'#2a2a30',1.3,0.07,0.38,0,0.12,0);B(bd,'#e03a3a',1.2,0.02,0.34,0,0.19,0);for(const sx of[-0.42,0.42])for(const sz of[-0.14,0.14]){const w=new T.Mesh(new T.CylinderGeometry(0.06,0.06,0.06,8),new T.MeshLambertMaterial({color:'#f0e0a0'}));w.rotation.x=Math.PI/2;w.position.set(sx,0.06,sz);bd.add(w)}g.add(bd);
+ const P=f3Person(g,{man:1,cl:'#2a8ad0',cl2:'#3a3a40',skin:'#d8a070',cap:'#e03a3a'});P.g.position.y=0.2;P.g.rotation.y=Math.PI/2;CT.S.add(g);return{g,bd,P}}
+function cnSkBtns(on){let w=$('skBtns');if(on&&!w){w=document.createElement('div');w.id='skBtns';w.style.cssText='position:absolute;right:14px;top:110px;z-index:30;display:flex;flex-direction:column;gap:6px';for(const ev of['pointerdown','touchstart'])w.addEventListener(ev,e=>e.stopPropagation());w.append(ctBtn('🤸',()=>cnSkTrick()),ctBtn('⬅ نزل',()=>cnSkOff(),'sec'));$('cityW').appendChild(w)}if(!on&&w)w.remove()}
+function cnSkToggleBtn(){const show=wget('moontrap.skate','')==='1'&&!CT.veh&&!(CN.sk&&CN.sk.on)&&!CT.room&&!CN.swim&&!CT.panel;let b=$('skGo');if(show&&!b){b=ctBtn('🛹',()=>cnSkOn());b.id='skGo';b.style.cssText='position:absolute;right:14px;top:120px;z-index:29;font-size:20px;padding:6px 10px';for(const ev of['pointerdown','touchstart'])b.addEventListener(ev,e=>e.stopPropagation());$('cityW').appendChild(b)}if(!show&&b)b.remove()}
+function cnSkOn(){if(CT.veh)return;const K=CN.sk||(CN.sk={});if(K.on)return;if(!K.M)K.M=cnSkMake();K.M.g.visible=true;Object.assign(K,{on:1,x:CT.p.x,z:CT.p.z,h:-(CT.yaw||0)-Math.PI/2,sp:0,y:0,vy:0,air:0,trick:null,score:0,paid:0,hs:CT.hero.g.scale.x||1});if(CT.pet)CT.pet.g.visible=false;cnSkBtns(true);sfx('roll');ctMsg('🛹 زيد القدّام وضغط 🤸 فالهوا',1800)}
+function cnSkOff(){const K=CN.sk;if(!K||!K.on)return;K.on=0;K.M.g.visible=false;cnSkBtns(false);CT.p.x=K.x;CT.p.z=K.z;CT.p.y=0;CT.p.vy=0;CT.hero.g.scale.setScalar(K.hs||1);if(CT.pet){CT.pet.g.visible=true;CT.pet.x=CT.p.x-1;CT.pet.z=CT.p.z}const best=+wget('moontrap.skbest','0');if(K.score>best)wset('moontrap.skbest',String(K.score));if(K.score)ctMsg('🛹 السكور: '+K.score+(K.score>best?' · رقم جديد!':''),2200)}
+var CNSKT=[['Kickflip','x',1,120],['360','y',1,150],['Shove-it','y',0.5,90],['Heelflip','x',-1,120],['Double flip','x',2,220]];
+function cnSkTrick(){const K=CN.sk;if(!K||!K.on||K.air)return;K.vy=K.ramp?10:6.5;K.air=1;K.trick=CNSKT[Math.floor(Math.random()*CNSKT.length)];K.tt=0;sfx('jump')}
+function cnSkStep(dt){cnSkToggleBtn();const K=CN.sk;if(!K||!K.on)return;const I=ctIn(),t=performance.now()/1000;if(I.f>0)K.sp=Math.min(13,K.sp+6*dt);else if(I.f<0)K.sp=Math.max(0,K.sp-10*dt);else K.sp*=Math.pow(0.8,dt);if(!K.air)K.h-=I.s*dt*2*Math.min(1,K.sp/3);
+ const nx=K.x+Math.cos(K.h)*K.sp*dt,nz=K.z-Math.sin(K.h)*K.sp*dt,sea=nx>110&&!(typeof cnIsland==='function'&&cnIsland(nx,nz));if(!sea&&nx>-350&&!(K.y<1&&ctHit(nx,nz,0.5))){K.x=nx;K.z=nz}else{if(K.sp>5){sfx('thud');CT.shk=0.2;ctMsg('😵 طحتي!',900)}K.sp=0}
+ K.ramp=0;for(const[rx,rz]of CNSK8.ramps)if(Math.abs(K.x-rx)<3.2&&Math.abs(K.z-rz)<3.2)K.ramp=1;if(K.ramp&&!K.air&&K.sp>6){K.air=1;K.vy=9;K.trick=CNSKT[Math.floor(Math.random()*CNSKT.length)];K.tt=0;K.big=1;sfx('whoosh')}
+ const bd=K.M.bd;if(K.air){K.vy-=18*dt;K.y+=K.vy*dt;K.tt+=dt;const tr=K.trick,r=Math.min(1,K.tt/0.6)*Math.PI*2*tr[2];if(tr[1]==='x'){bd.rotation.x=r}else{bd.rotation.y=r}
+  if(K.y<=0){K.y=0;K.air=0;bd.rotation.set(0,0,0);if(K.tt>0.45){const pts=Math.round(tr[3]*(K.big?2:1));K.score+=pts;sfx('pop');ctMsg('🤸 '+tr[0]+(K.big?' BIG AIR':'')+' +'+pts+' · '+K.score,1200);
+   if(K.score>=1000&&!K.paid&&wget('moontrap.skday','')!==today()){K.paid=1;wset('moontrap.skday',today());cashAdd(200);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('🏆 1000 نقطة! +200 درهم',2400)}}else{K.sp*=0.5;ctMsg('😬 ما كملتيهاش',800)}K.big=0}}
+ const gy=ctGround(K.x,K.z),g=K.M.g;g.position.set(K.x,gy+K.y,K.z);g.rotation.y=K.h;K.M.P.g.rotation.x=K.air?0:Math.sin(t*3)*0.03;CT.p.x=K.x;CT.p.z=K.z;CT.p.y=gy+K.y;CT.p.vy=0;CT.hero.g.scale.setScalar(0.001)}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSkStep(dt)}catch(e){console.error(e)}}}
+CT.fn231={on:cnSkOn,off:cnSkOff,trick:cnSkTrick,K:()=>CN.sk};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
