@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=193;
+const GAME_VERSION=194;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13920,10 +13920,16 @@ function ctDayNight(){const d=new Date(),hr=CT.hrAdm!=null?CT.hrAdm:d.getHours()
  if((wet||snow)&&!CT.rainO){CT.rainO=rainMake(CT.S,1600);CT.flash=wet?0:null;if(snow)CT.rainO.m.material.color.set('#ffffff')}if(!(wet||snow)&&CT.rainO){CT.S.remove(CT.rainO.m);CT.rainO=null;CT.flash=null;CT.hemi.intensity=CT.hi}
  setText('ctClock',(night?'🌙 ':dusk?'🌇 ':'☀️ ')+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+(wet?' 🌧':snow?' ❄':''))}
 // ---- the camera ----
+// how far the camera can sit behind Hammadi before a wall is in the way (walls = the colliders of the buildings)
+function ctCamClear(tg,pit,dist,dt){const air=CT.veh&&(CT.veh.k==='plane'||CT.veh.k==='heli')&&(tg.y>8);if(air||(typeof CN!=='undefined'&&CN.inRoom)){CT.camD=dist;return dist}
+ const sx=Math.sin(CT.yaw)*Math.cos(pit),sz=Math.cos(CT.yaw)*Math.cos(pit),sy=Math.sin(pit),ex=tg.x+sx*dist,ez=tg.z+sz*dist,L=[];
+ for(const c of CT.col){const m=Math.max(c.w,c.d)/2+1;if(Math.max(tg.x,ex)+m<c.x||Math.min(tg.x,ex)-m>c.x||Math.max(tg.z,ez)+m<c.z||Math.min(tg.z,ez)-m>c.z)continue;L.push(c)}
+ let hit=dist;if(L.length)for(let s=0.7;s<dist;s+=0.3){const x=tg.x+sx*s,z=tg.z+sz*s,y=tg.y+sy*s;let k=false;for(const c of L){if(c.h&&y>c.h-0.2)continue;const q=ctLoc(c,x,z);if(Math.abs(q[0])<c.w/2+0.3&&Math.abs(q[1])<c.d/2+0.3){k=true;break}}if(k){hit=Math.max(0.6,s-0.5);break}}
+ if(CT.camD==null||hit<CT.camD)CT.camD=hit;else CT.camD+=(hit-CT.camD)*Math.min(1,dt*2.2);return Math.min(dist,CT.camD)}
 function ctCamStep(dt){const v=CT.veh,p=CT.vp(),tg=new F3.T.Vector3(p.x,(p.y||0)+(v&&v.k==='plane'?2:1.5),p.z);
  const dist=(v?({car:11,bike:9,plane:20,boat:13,ride:9}[v.k]||9):7.5)*(CT.far?1.9:1)*(CT.zoom||1);
  CT.camHold=(CT.camHold||0)-dt;if(v&&Math.abs(p.sp||0)>2&&!(CT.camHold>0)){const want=Math.atan2(-Math.cos(p.h),Math.sin(p.h));let d=want-CT.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CT.yaw+=d*Math.min(1,dt*2.2)}
- const pit0=v&&v.k==='plane'&&CT.pitch>0.25?0.25:CT.pitch,pit=Math.max(0.04,pit0);let cx=tg.x+Math.sin(CT.yaw)*Math.cos(pit)*dist,cz=tg.z+Math.cos(CT.yaw)*Math.cos(pit)*dist,cy=tg.y+Math.sin(pit)*dist;cy=Math.max(cy,ctGround(cx,cz)+0.8);if(pit0<0.04)tg.y+=(0.04-pit0)*dist*1.7;
+ const pit0=v&&v.k==='plane'&&CT.pitch>0.25?0.25:CT.pitch,pit=Math.max(0.04,pit0);const dd=ctCamClear(tg,pit,dist,dt);let cx=tg.x+Math.sin(CT.yaw)*Math.cos(pit)*dd,cz=tg.z+Math.cos(CT.yaw)*Math.cos(pit)*dd,cy=tg.y+Math.sin(pit)*dd;cy=Math.max(cy,ctGround(cx,cz)+0.8);if(pit0<0.04)tg.y+=(0.04-pit0)*dist*1.7;
  const sh=CT.shk>0?(CT.shk-=dt,0.25):0;CT.cam.position.set(cx+(Math.random()-0.5)*sh,cy+(Math.random()-0.5)*sh,cz);CT.cam.lookAt(tg);
  CT.sky.position.copy(CT.cam.position);CT.stars.position.copy(CT.cam.position);const sd=CT.sunDir||new F3.T.Vector3(0.3,0.8,-0.5);CT.sunD.position.copy(CT.cam.position).addScaledVector(sd,700);CT.moon.position.copy(CT.cam.position).addScaledVector(new F3.T.Vector3(-sd.x,Math.abs(sd.y)+0.3,-sd.z).normalize(),700);
  CT.sun.position.set(p.x+sd.x*80,sd.y*80,p.z+sd.z*80);CT.sun.target.position.set(p.x,0,p.z)}
