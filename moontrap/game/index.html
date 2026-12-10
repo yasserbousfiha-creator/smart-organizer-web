@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=235;
+const GAME_VERSION=236;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17385,6 +17385,21 @@ function cnBnStep(dt){if(!CN.bd||!CN.bd.bf)return;for(const b of CN.bd.bf)if(b.g
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnBnStep(dt)}catch(e){console.error(e)}}}
 {const PR=ctPrompt;ctPrompt=function(){PR();const b=$('ctAct');if(CT.veh||CT.panel||!b.hidden||wget('moontrap.bnet','')!=='1')return;const f=cnBnNear();if(f){const t='🥅 شد الفراشة';CT.near={x:CT.p.x,z:CT.p.z,t,f:()=>cnBnCatch(f)};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
 CT.fn235={near:cnBnNear,catch:cnBnCatch,get:cnBnGet};
+// ---- v236: the msemen eating contest at the long table: 30 seconds, tap to eat against three big eaters, but eat too fast and you choke (entry 20, the winner takes 250) ----
+var CNEC={x:0,z:70,rv:[['🧔 الحاج بوكرش',3.1],['👨‍🍳 الشاف ميمون',3.5],['💪 العملاق زكرياء',3.9]]};
+function cnEcBuild(S){const{x,z}=CNEC,g=GR(S,x,0,z);B(g,'#8a5a32',9,0.9,2,0,0,0);B(g,'#f4ecd8',9.2,0.05,2.2,0,0.9,0);for(let i=0;i<4;i++){const P=f3Person(g,{man:1,cl:['#2a5ad0','#7a3a2a','#f4f4f0','#3a8a3a'][i],cl2:'#3a3a3a',skin:['#d8a070','#a8754a','#c89060','#8a5a3a'][i]});P.g.position.set(-3.3+i*2.2,0,-1.4);P.g.scale.setScalar(i===3?1.2:1);if(i===0)P.g.visible=false;
+ for(let k=0;k<3;k++)B(g,'#e8c070',0.6,0.06+k*0.02,0.6,-3.3+i*2.2,0.95+k*0.07,0)}ctSign(g,'🍽 مسابقة الماكلة','#c03a2a',0,3,1.2,5);ctCol(x,z,4.5,1);ctPoint(x,z+2.4,2.8,'🍽 مسابقة الماكلة · 20',()=>cnEcPanel());CMAP.eat=[x,z+4];CPLACES.push(['eat','🍽 مسابقة الماكلة'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnEcBuild(S)}catch(e){console.error(e)}}}
+function cnEcPanel(){ctPanel('<h3>🍽 مسابقة المسمن</h3><p>30 ثانية: ضغط بالزربة باش تاكل! كل 10 لقمات = طبسيل. <b>ولكن</b> إلا كليتي بالزربة بزاف كتغص 🥵.<br>الدخول 20 · الأول كيربح <b>250</b></p><div id="ecB" style="display:flex;gap:6px"></div>');$('ecB').append(ctBtn('🍽 يالله',()=>cnEcStart()),ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnEcStart(){if(cashGet()<20){ctMsg('💸 خاصك 20',1400);return}cashAdd(-20);setText('ctCash','💰 '+cashGet());const E=CN.ec={t:30,me:0,rv:CNEC.rv.map(r=>({n:r[0],r:r[1],b:0})),taps:[],choke:0,go:-3};
+ ctPanel('<h3>🍽 كول! كول! كول!</h3><div id="ecT" style="font-size:20px;text-align:center">3</div><div id="ecBars"></div><div id="ecMsg" style="text-align:center;min-height:22px"></div>');const big=ctBtn('🍽 كول',()=>cnEcTap());big.id='ecTap';big.style.cssText='width:100%;font-size:28px;padding:18px;margin-top:6px';$('ctPanel').appendChild(big);cnEcDraw()}
+function cnEcTap(){const E=CN.ec;if(!E||E.go<0||E.t<=0)return;const now=performance.now()/1000;if(E.choke>0){sfx('bonk');return}E.taps=E.taps.filter(t=>now-t<1);E.taps.push(now);if(E.taps.length>9){E.choke=1.6;sfx('gulp');$('ecMsg').textContent='🥵 غصّيتي! شرب الما...';return}E.me++;if(E.me%10===0)sfx('pop')}
+function cnEcDraw(){const E=CN.ec,w=$('ecBars');if(!E||!w)return;const all=[['😋 نتا',E.me,'#f0c020'],...E.rv.map(r=>[r.n,Math.floor(r.b),'#c0c0c8'])],mx=Math.max(30,...all.map(a=>a[1]));w.innerHTML=all.map(([n,b,c])=>'<div style="margin:4px 0;font-size:13px">'+n+' · '+Math.floor(b/10)+' طباسل ('+b+' لقمة)<div style="background:#2a2a3a;border-radius:6px;height:10px"><div style="width:'+(b/mx*100)+'%;background:'+c+';height:10px;border-radius:6px"></div></div></div>').join('')}
+function cnEcStep(dt){const E=CN.ec;if(!E)return;if(!$('ecBars')){CN.ec=null;return}if(E.go<0){E.go+=dt;$('ecT').textContent=E.go<0?String(Math.ceil(-E.go)):'⏱ 30';if(E.go>=0)sfx('tick');return}
+ E.t-=dt;if(E.choke>0){E.choke-=dt;if(E.choke<=0)$('ecMsg').textContent=''}for(const r of E.rv){r.b+=r.r*dt*(0.75+Math.random()*0.5)*(E.t<8?1.15:1)}$('ecT').textContent='⏱ '+Math.max(0,Math.ceil(E.t));cnEcDraw();
+ if(E.t<=0){CN.ec=null;const best=Math.max(...E.rv.map(r=>r.b)),win=E.me>best;if(win){cashAdd(250);setText('ctCash','💰 '+cashGet());sfx('win');try{zaghrouta()}catch(e){}}else sfx('bonk');$('ecMsg').textContent=win?'🏆 ربحتي! كليتي '+Math.floor(E.me/10)+' طباسل · +250':'😅 خسرتي... '+E.rv.find(r=>r.b===best).n+' كلا كثر منك';const b=$('ecTap');b.textContent='👍';b.onclick=null;b.addEventListener('click',()=>ctPanel(null))}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnEcStep(dt)}catch(e){console.error(e);CN.ec=null}}}
+CT.fn236={start:cnEcStart,tap:cnEcTap,E:()=>CN.ec,step:cnEcStep};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
