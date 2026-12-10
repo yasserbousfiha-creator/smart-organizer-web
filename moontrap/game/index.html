@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=244;
+const GAME_VERSION=245;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17551,6 +17551,28 @@ function cnNtStep(dt){const N=CN.nt;if(!N)return;N.t-=dt;N.u-=dt;if(N.u<=0){N.u=
   if(d<1.4){o.got=1;CT.S.remove(o.m);sfx('coin');const n=N.L.filter(q=>q.got).length;ctMsg('✨ ذهبة! '+n+'/5',1000);if(n>=5){cnNtEnd(true);return}}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnNtStep(dt)}catch(e){console.error(e);cnNtEnd(false)}}}
 CT.fn244={start:cnNtStart,N:()=>CN.nt,step:cnNtStep};
+// ---- v245: the snowball fight: four kids behind snow walls on the snow island; ❄ throws at the nearest one in front of you, three hits knocks a kid out, they throw back (ten hits and you lose); win for 200 ----
+var CNSB2={x:1150,z:650};
+function cnSnBuild(S){const{x,z}=CNSB2;for(const[a,b,r]of[[-6,-10,0.2],[5,-12,-0.3],[0,-16,0],[-9,-17,0.4],[8,-18,0]])B(S,'#f4f8ff',3,1.1,0.8,x+a,ctGround(x+a,z+b),z+b).rotation.y=r;
+ {const sg=GR(S,x+7,ctGround(x+7,z-2),z-2);sg.rotation.y=Math.PI;ctSign(sg,'❄ حرب التلج','#2a6aaa',0,2.4,0,3.5)}ctPoint(x,z+1,2.8,'❄ حرب كورات التلج',()=>cnSnPanel());CMAP.snowball=[x,z+4];CPLACES.push(['snowball','❄ حرب كورات التلج'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnSnBuild(S)}catch(e){console.error(e)}}}
+function cnSnPanel(){if(CN.sn)return;ctPanel('<h3>❄ حرب كورات التلج</h3><p>ربعة دالدراري مخبّعين ورا الحيوط ديال التلج! ❄ = ترمي على اللي قدامك. 3 ضربات وكيطيح. إلا ضربوك 10 مرات خسرتي. الربح = 200</p><div id="snB" style="display:flex;gap:6px"></div>');$('snB').append(ctBtn('❄ يالله',()=>{ctPanel(null);cnSnStart()}),ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnSnStart(){const{x,z}=CNSB2,K=[];for(let i=0;i<4;i++){const P=f3Person(CT.S,{man:i%2,cl:['#e03a3a','#2a7ad0','#3ac83a','#f0c020'][i],cl2:'#3a3a5a',skin:['#f0d0b0','#c89060','#8a5a3a','#d8a070'][i],cap:'#f4f4f4'});P.g.scale.setScalar(0.75);const kx=x-8+i*5.3,kz=z-14-Math.random()*4;P.g.position.set(kx,ctGround(kx,kz),kz);K.push({P,x:kx,z:kz,hx:kx,hz:kz,hp:3,cd:2+Math.random()*2,ph:Math.random()*6})}
+ CN.sn={K,balls:[],hp:10,t:0};CT.p.x=x;CT.p.z=z;cnSnBtn(true);sfx('jump');ctMsg('❄ الحرب بدات! ضغط ❄ باش ترمي',2000)}
+function cnSnBtn(on){let b=$('snTh');if(on&&!b){b=ctBtn('❄',()=>cnSnThrow());b.id='snTh';b.style.cssText='position:absolute;right:120px;bottom:130px;z-index:30;font-size:30px;padding:14px 18px;border-radius:50%';for(const ev of['pointerdown','touchstart'])b.addEventListener(ev,e=>e.stopPropagation());$('cityW').appendChild(b)}if(!on&&b)b.remove()}
+function cnSnBall(x,y,z,tx,tz,mine){const T=F3.T,m=new T.Mesh(new T.SphereGeometry(0.16,8,6),new T.MeshLambertMaterial({color:'#ffffff'}));m.position.set(x,y,z);CT.S.add(m);const d=Math.hypot(tx-x,tz-z)||1,tt=Math.max(0.4,d/16);CN.sn.balls.push({m,vx:(tx-x)/tt,vz:(tz-z)/tt,vy:5*tt,mine,t:0})}
+function cnSnThrow(){const N=CN.sn;if(!N||N.cd>0)return;N.cd=0.45;const p=CT.p,fx=-Math.sin(CT.yaw),fz=-Math.cos(CT.yaw);let tg=null,bs=-1;for(const k of N.K){if(k.hp<=0)continue;const dx=k.x-p.x,dz=k.z-p.z,d=Math.hypot(dx,dz),c=(dx*fx+dz*fz)/(d||1);const s=c*2-d/30;if(c>0.3&&s>bs){bs=s;tg=k}}
+ const tx=tg?tg.x+(Math.random()-0.5)*0.6:p.x+fx*14,tz=tg?tg.z+(Math.random()-0.5)*0.6:p.z+fz*14;cnSnBall(p.x,(p.y||0)+1.5,p.z,tx,tz,1);sfx('throw')}
+function cnSnEnd(win){const N=CN.sn;if(!N)return;N.K.forEach(k=>CT.S.remove(k.P.g));N.balls.forEach(b=>CT.S.remove(b.m));CN.sn=null;cnSnBtn(false);try{setText('ctClock','')}catch(e){}if(win){cashAdd(200);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('🏆 غلبتي الدراري! +200',2600)}else{sfx('bonk');ctMsg('🥶 غرّقوك فالتلج! عاود',2200)}}
+function cnSnStep(dt){const N=CN.sn;if(!N)return;N.t+=dt;N.cd=(N.cd||0)-dt;const p=CT.p,t=performance.now()/1000;try{setText('ctClock','❄ '+'❤'.repeat(Math.max(0,Math.ceil(N.hp/2)))+' · 👦'+N.K.filter(k=>k.hp>0).length)}catch(e){}if(CT.veh||Math.hypot(p.x-CNSB2.x,p.z-CNSB2.z)>60){cnSnEnd(false);return}
+ for(const k of N.K){if(k.hp<=0){k.P.g.rotation.x=Math.min(1.4,k.P.g.rotation.x+dt*3);continue}k.ph+=dt;k.x=k.hx+Math.sin(k.ph*0.9)*2.5;k.P.g.position.set(k.x,ctGround(k.x,k.z)+(k.duck>0?-0.3:0),k.z);k.P.g.rotation.y=Math.atan2(p.x-k.x,p.z-k.z);k.duck=(k.duck||0)-dt;k.cd-=dt;
+  if(k.cd<=0){k.cd=1.6+Math.random()*1.8;cnSnBall(k.x,1.2,k.z,p.x+(Math.random()-0.5)*2.2,p.z+(Math.random()-0.5)*2.2,0);sfx('throw')}}
+ for(let i=N.balls.length-1;i>=0;i--){const b=N.balls[i];b.t+=dt;b.vy-=10*dt;b.m.position.x+=b.vx*dt;b.m.position.z+=b.vz*dt;b.m.position.y+=b.vy*dt;const q=b.m.position;let hit=false;
+  if(b.mine){for(const k of N.K){if(k.hp<=0)continue;if(Math.hypot(q.x-k.x,q.z-k.z)<0.7&&q.y<ctGround(k.x,k.z)+1.6){k.hp--;k.duck=0.5;sfx('splat');hit=true;if(k.hp<=0)ctMsg('💥 طاح واحد!',900);break}}}else if(Math.hypot(q.x-p.x,q.z-p.z)<0.6&&q.y<(p.y||0)+1.9){N.hp--;CT.shk=0.25;sfx('splat');hit=true}
+  if(hit||q.y<ctGround(q.x,q.z)||b.t>4){CT.S.remove(b.m);N.balls.splice(i,1)}}
+ if(N.hp<=0){cnSnEnd(false);return}if(N.K.every(k=>k.hp<=0))cnSnEnd(true)}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSnStep(dt)}catch(e){console.error(e);cnSnEnd(false)}}}
+CT.fn245={start:cnSnStart,throw:cnSnThrow,N:()=>CN.sn,step:cnSnStep};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
