@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=189;
+const GAME_VERSION=190;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16609,6 +16609,26 @@ function cnAbStep(dt){const G=CN.ghost;if(!G)return;const me=CT.vp();const near=
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnAbStep(dt)}catch(e){console.error(e)}}}
 {const M0=cnMapDraw;cnMapDraw=function(cv){M0(cv);const V=CN.mv,W=cv.width,H=cv.height,q=cv.getContext('2d'),mx=x=>(x-V.cx)/V.s+W/2,mz=z=>(z-V.cz)/V.s+H/2,k=1/V.s;q.fillStyle='#d8c898';q.beginPath();q.ellipse(mx(CNI4.x),mz(CNI4.z),CNI4.r*k,CNI4.rz*k,0,0,Math.PI*2);q.fill();q.font='14px sans-serif';q.textAlign='center';q.fillStyle='#000';q.fillText('☠',mx(CNI4.x),mz(CNI4.z))}}
 CT.fn189={};
+// ---- v190: the Thursday market on the snow island: haggle with the sellers (offer less, they answer), a sheep that follows you, melons and vegetables that heal ----
+CNFREE.push([515,770,34]);
+var CNKH=[['🐑','حولي',900,'sheep'],['🍉','دلاحة',40,'melon'],['🧺','قفة ديال الخضرة',60,'veg'],['🫖','براد ديال النحاس',150,'pot']];
+function cnKhBuild(S){const T=F3.T,X=515,Z=770;CNKH.forEach((it,i)=>{const a=i/4*Math.PI*2+0.4,x=X+Math.cos(a)*14,z=Z+Math.sin(a)*12,g=GR(S,x,0,z);g.rotation.y=-a-Math.PI/2;for(const [u,v] of [[-2,-1.5],[2,-1.5],[-2,1.5],[2,1.5]])CY(g,'#6a4a2a',0.1,2.6,u,0,v);
+  const rf=new T.Mesh(new T.BoxGeometry(5,0.15,4),new T.MeshLambertMaterial({color:['#c8282c','#2a9a5a','#f2c040','#2b6dbc'][i]}));rf.position.y=2.7;rf.rotation.x=0.1;g.add(rf);B(g,'#a8885a',4,1,1.6,0,0,0.6);ctSign(g,it[0]+' '+it[1],'#5a3a1a',0,3.4,1.9,3.2);
+  const P=f3Person(g,{man:1,cl:['#8a5a3a','#2a6a3a','#6a3a6a','#3a5a8a'][i],skin:CNS[i%CNS.length]});P.g.position.set(0,0,-0.8);if(it[3]==='sheep')for(let k=0;k<3;k++)cnSoukSheep(g,-1.5+k*1.5,3);
+  ctPoint(x+Math.cos(a)*-3,z+Math.sin(a)*-3,2.8,it[0]+' شري '+it[1]+' (ساوم!)',()=>cnKhHaggle(i))});
+ ctSign(S,'🛍 سوق الخميس','#c8282c',X,0.2,Z-20,5);CMAP.khmis=[X,Z-22];CPLACES.push(['khmis','🛍 سوق الخميس'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnKhBuild(S)}catch(e){console.error(e)}}}
+function cnKhHaggle(i){const it=CNKH[i],thu=new Date().getDay()===4,base=Math.round(it[2]*(thu?0.85:1)),H={i,ask:base,min:Math.round(base*(0.6+Math.random()*0.25)),r:0};CN.khH=H;cnKhDraw(thu?'🎉 اليوم الخميس! كلشي رخيص':'')}
+function cnKhDraw(msg){const H=CN.khH,it=CNKH[H.i];ctPanel('<h3>'+it[0]+' '+it[1]+'</h3><p style="font-size:20px">البيّاع: «'+H.ask+' درهم، آخر كلمة!»</p>'+(msg?'<p style="color:#ffd85a">'+msg+'</p>':'')+'<p>شحال تعطيه؟</p><div id="khB" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center"></div>');
+ for(const f of [0.5,0.65,0.8,1]){const o=Math.round(H.ask*f);$('khB').appendChild(ctBtn((f===1?'✅ ':'🤝 ')+o,()=>cnKhOffer(o),f===1?'':'sec'))}$('khB').appendChild(ctBtn('✕ سير بحالك',()=>ctPanel(null),'sec'))}
+function cnKhOffer(o){const H=CN.khH;if(!H)return;if(o>=H.min||o>=H.ask){if(cashGet()<o){sfx('bonk');ctMsg('ما عندكش '+o+' درهم',1400);return}wset('moontrap.cash',String(cashGet()-o));setText('ctCash','💰 '+cashGet());ctPanel(null);sfx('coin');cnKhGot(H.i,o);return}
+ H.r++;if(H.r>=3){ctPanel(null);sfx('bonk');ctMsg('😤 البيّاع: «سير الله يسهّل! ما بقيتش نبيع ليك»',2200);return}H.ask=Math.max(H.min,Math.round(H.ask*(0.88+Math.random()*0.05)));const L=['«واش كتضحك عليّا؟ 😂»','«هادي ما تخلّصش حتى الكرا ديال الحمار»','«زيد شوية، الله يرحم الوالدين»'];cnKhDraw(L[Math.floor(Math.random()*L.length)])}
+function cnKhGot(i,o){const k=CNKH[i][3],save=Math.round(CNKH[i][2]-o);const sv=save>0?' · وفّرتي '+save+' 😎':'';
+ if(k==='sheep'){if(CN.khSheep)CT.S.remove(CN.khSheep.g);const g=cnSoukSheep(CT.S,CT.p.x+2,CT.p.z);CN.khSheep={g:g||null,x:CT.p.x+2,z:CT.p.z,t:0};ctMsg('🐑 شريتي الحولي! غادي يتبعك'+sv,2400)}
+ else if(k==='melon'){CN.hp=Math.min(100,CN.hp+40);ctMsg('🍉 دلاحة باردة! ❤️ +40'+sv,2000)}else if(k==='veg'){CN.hp=Math.min(100,CN.hp+25);ctMsg('🧺 خضرة طرية ❤️ +25'+sv,2000)}else{wset('moontrap.teapots',String(+wget('moontrap.teapots','0')+1));ctMsg('🫖 براد زوين للدار'+sv,2000)}}
+function cnKhStep(dt){const s=CN.khSheep;if(!s||!s.g)return;const p=CT.p,d=Math.hypot(p.x-s.x,p.z-s.z);if(d>60){CT.S.remove(s.g);CN.khSheep=null;ctMsg('🐑 الحولي تلف ليك! 😅',1600);return}if(d>2.5){const k=Math.min(1,dt*(d>8?2.5:1.4));s.x+=(p.x-s.x)*k*0.6;s.z+=(p.z-s.z)*k*0.6}s.g.position.set(s.x,0,s.z);s.g.rotation.y=Math.atan2(p.x-s.x,p.z-s.z)-Math.PI/2;s.t-=dt;if(s.t<=0){s.t=6+Math.random()*8;try{sfx('baa')}catch(e){}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnKhStep(dt)}catch(e){console.error(e)}}}
+CT.fn190={h:cnKhHaggle,offer:cnKhOffer,H:()=>CN.khH};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
