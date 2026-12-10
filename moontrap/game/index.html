@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=249;
+const GAME_VERSION=250;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17653,6 +17653,35 @@ function cnLbPanel(msg){const rd=cnLbRead();ctPanel('<h3>📚 المكتبة · 
  CNLBT.forEach((tx,i)=>{const b=ctBtn(rd.includes(i)?'✔':'📕',()=>cnLbOpen(i));b.style.cssText='padding:8px 0;font-size:18px;background:'+CNLBC[i%8];$('lbB').appendChild(b)})}
 function cnLbOpen(i){const rd=cnLbRead();sfx('flip');let extra='';if(!rd.includes(i)){rd.push(i);wset('moontrap.libread',JSON.stringify(rd));if(rd.length===CNLBT.length&&!wget('moontrap.libdone','')){wset('moontrap.libdone','1');cashAdd(300);setText('ctCash','💰 '+cashGet());sfx('win');extra='<br>🎓 قريتي كاع الكتب! +300'}}cnLbPanel('📖 '+CNLBT[i]+extra)}
 CT.fn249={open:cnLbOpen,read:cnLbRead,panel:cnLbPanel};
+// ---- v250: the big hospital in the west district: a doctor, 6 beds, an ambulance; free check-up once a day, a full cure for 40, a vitamin shot (fast healing 5 min) for 150, and a nurse job (bring medicine to 3 patients) for 80 ----
+var CNHS={x:-440,z:44};
+function cnHspBuild(S){const T=F3.T,{x,z}=CNHS,W=28,D=18,H=7,zf=z-D/2,zb=z+D/2,wc='#f4f4f4';
+ B(S,'#d8e4e8',W,0.15,D,x,0,z);B(S,wc,W,H,0.5,x,0,zb);B(S,wc,0.5,H,D,x-W/2,0,z);B(S,wc,0.5,H,D,x+W/2,0,z);B(S,wc,11,H,0.5,x-8.5,0,zf);B(S,wc,11,H,0.5,x+8.5,0,zf);B(S,wc,6,H-4,0.5,x,4,zf);B(S,'#c8d0d8',W+1.4,0.6,D+1.4,x,H,z);
+ B(S,'#3aa0d0',W+0.1,0.6,0.1,x,2.6,zf-0.3);for(const[a,b,c,d]of[[2.4,0.7,0,4.6],[0.7,2.4,0,4.6]]){const m=new T.Mesh(new T.BoxGeometry(a,b,0.2),new T.MeshBasicMaterial({color:'#e02a2a'}));m.position.set(x+9,d+0.6,zf-0.4);S.add(m);const m2=m.clone();m2.position.x=x-9;S.add(m2)}
+ ctCol(x,zb,W,0.6,0,H);ctCol(x-W/2,z,0.6,D,0,H);ctCol(x+W/2,z,0.6,D,0,H);ctCol(x-8.5,zf,11,0.6,0,H);ctCol(x+8.5,zf,11,0.6,0,H);
+ const beds=[];for(let i=0;i<6;i++){const bx=x-10+(i%3)*10,bz=z+(i<3?-1.5:5.5);B(S,'#c8c8d0',2,0.6,3.6,bx,0,bz);B(S,'#ffffff',1.9,0.15,3.4,bx,0.6,bz);B(S,'#ffffff',1.6,0.2,0.7,bx,0.75,bz-1.3);B(S,'#7ab0e0',1.95,0.12,2.2,bx,0.75,bz+0.5);
+  const pt=i===0||i===4?null:f3Person(S,{man:i%2,cl:'#9ac0e0',cl2:'#9ac0e0',skin:['#f0d0b0','#c89060','#8a5a3a'][i%3]});if(pt){pt.g.rotation.x=-Math.PI/2;pt.g.position.set(bx,0.85,bz-1.5)}ctCol(bx,bz,2,3.6,0,0.9);beds.push({x:bx,z:bz,pt})}
+ B(S,'#5a8ab0',5,1.1,1.2,x,0,zf+3);ctCol(x,zf+3,5,1.2,0,1.1);const dr=f3Person(S,{man:1,cl:'#f8f8f8',cl2:'#e0e0e8',skin:'#d8a878'});dr.g.position.set(x,0,zf+4.2);dr.g.rotation.y=Math.PI;
+ const nu=f3Person(S,{man:0,cl:'#7ac8c0',cl2:'#7ac8c0',skin:'#c89060'});nu.g.position.set(x+6,0,zf+3);nu.g.rotation.y=Math.PI;
+ const am=GR(S,x-20,0,zf-6);B(am,'#f8f8f8',2.4,2.6,5.6,0,0.5,0);B(am,'#e02a2a',2.45,0.4,5.65,0,1.5,0);B(am,'#3a6a9a',2.2,0.8,0.1,0,2,-2.82);B(am,'#3a6aff',0.8,0.3,0.5,0,3.1,-1.6);B(am,'#ff2a2a',0.8,0.3,0.5,0,3.1,1.6);for(const[a,b]of[[-1.1,-1.8],[1.1,-1.8],[-1.1,1.8],[1.1,1.8]]){const w=new T.Mesh(new T.CylinderGeometry(0.5,0.5,0.4,14),new T.MeshStandardMaterial({color:'#1a1a1a'}));w.rotation.z=Math.PI/2;w.position.set(a,0.5,b);am.add(w)}ctCol(x-20,zf-6,2.6,5.8,0,3);
+ const g=GR(S,x,0,zf-1.6);g.rotation.y=Math.PI;ctSign(g,'🏥 المستشفى الكبير','#2a8a5a',0,5.4,0,4);
+ CN.hosp2={beds,am,job:null};ctPoint(x,zf+1.6,2.6,'🏥 الدكتور',()=>cnHspPanel());CMAP.hosp2=[x,zf-4];CPLACES.push(['hosp2','🏥 المستشفى الكبير'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnHspBuild(S)}catch(e){console.error(e)}}}
+function cnHspPay(n){const m=cashGet();if(m<n){sfx('bonk');ctMsg('💸 خاصك '+n+' درهم',1300);return false}cashAdd(-n);setText('ctCash','💰 '+cashGet());return true}
+function cnHspPanel(){const hp=Math.round(CN.hp),free=wget('moontrap.hsday','')!==today(),J=CN.hosp2.job;ctPanel('<h3>🏥 المستشفى الكبير · ❤️ '+hp+'/100</h3><p>«مرحبا! شنو بغيتي؟»'+(J?'<br>💊 باقي '+J.left.length+' ديال المرضى خاصهم الدوا':'')+'</p><div id="hsB" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>');
+ const add=(t,f)=>$('hsB').appendChild(ctBtn(t,f));
+ add(free?'🩺 فحص فابور (مرة فالنهار)':'🩺 فحص (دزتي اليوم)',()=>{if(!free){sfx('bonk');ctMsg('🩺 «رجع غدا إن شاء الله»',1300);return}wset('moontrap.hsday',today());ctPanel(null);ctFadeDo(()=>{CN.hp=100;sfx('win');ctMsg('🩺 «كلشي مزيان! صحتك حديد» ❤️ 100',1800)})});
+ add('🛏 علاج كامل · 40',()=>{if(CN.hp>=100){ctMsg('🏥 «صحتك مزيانة، الله يحفظك»',1500);return}if(!cnHspPay(40))return;ctPanel(null);ctFadeDo(()=>{CN.hp=100;sfx('win');ctMsg('🛏 ريّحتي فالفراش... ❤️ 100',1600)})});
+ add('💉 ڤيتامين · 150',()=>{if(!cnHspPay(150))return;CN.fresh=Date.now()+300000;CN.hp=Math.min(100,CN.hp+20);sfx('zap');ctPanel(null);ctMsg('💉 ڤيتامين! كتبرا بالزربة 5 دقايق',1800)});
+ add(J?'💊 كمّل الخدمة':'👩‍⚕️ خدم ممرض · 80',()=>{ctPanel(null);if(!J)cnHspJob()})}
+function cnHspJob(){const bs=CN.hosp2.beds.filter(b=>b.pt);const L=bs.slice().sort(()=>Math.random()-0.5).slice(0,3);CN.hosp2.job={left:L,mk:[]};const T=F3.T;
+ for(const b of L){const m=new T.Mesh(new T.OctahedronGeometry(0.35),new T.MeshBasicMaterial({color:'#3ae08a'}));m.position.set(b.x+1.6,1.8,b.z);CT.S.add(m);CN.hosp2.job.mk.push(m);b.mk=m}sfx('ding');ctMsg('💊 دّي الدوا لـ 3 ديال المرضى (العلامة الخضرا)',2000)}
+function cnHspStep(dt){const H=CN.hosp2;if(!H)return;const t=performance.now()/1000,p=CT.p;const near=Math.abs(p.x-CNHS.x)<120&&Math.abs(p.z-CNHS.z)<120;if(!near)return;
+ H.am.children.forEach((c,i)=>{if(i===3||i===4)c.material.color&&c.material.color.set(((Math.floor(t*4)+i)%2)?(i===3?'#3a6aff':'#ff2a2a'):'#333')});
+ const J=H.job;if(J){for(const m of J.mk)m.rotation.y+=dt*3;for(const b of J.left.slice()){if(Math.hypot(p.x-(b.x+1.4),p.z-b.z)<1.8){J.left.splice(J.left.indexOf(b),1);CT.S.remove(b.mk);sfx('pop');ctMsg('💊 «شكرا! الله يخليك»',1100)}}
+  if(!J.left.length){H.job=null;cashAdd(80);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('👩‍⚕️ مزيان! الخدمة سالات +80',1800)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnHspStep(dt)}catch(e){console.error(e)}}}
+CT.fn250={H:()=>CN.hosp2,job:cnHspJob,panel:cnHspPanel,step:cnHspStep};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
