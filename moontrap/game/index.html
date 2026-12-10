@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=242;
+const GAME_VERSION=243;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17522,6 +17522,20 @@ function cnKrStep(dt){const K=CN.kr,c=$('krC');if(!K)return;if(!c){CN.kr=null;re
  const end=CNKR.notes[CNKR.notes.length-1][0]+0.8;if(K.t>end){CN.kr=null;const pc=Math.round(K.hit/CNKR.notes.length*100),win=pc>=70;if(win){cashAdd(150);setText('ctCash','💰 '+cashGet());sfx('win');try{zaghrouta()}catch(e){}}else sfx('pop');ctPanel('<h3>'+(win?'👏👏 الجمهور حماق!':'🙂 مزيان، ولكن...')+'</h3><p>'+pc+'% صحيحة'+(win?' · +150 درهم':' — خاصك 70%')+'</p><div id="krE"></div>');$('krE').appendChild(ctBtn('👍',()=>ctPanel(null)))}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnKrStep(dt)}catch(e){console.error(e);CN.kr=null}}}
 CT.fn242={start:cnKrStart,tap:cnKrTap,K:()=>CN.kr,step:cnKrStep,notes:CNKR.notes};
+// ---- v243: the car show: drive a car onto the empty podium beside three show cars; the crowd votes on class, custom paint and condition; first place pays 300 once a day ----
+var CNSHW={x:-290,z:266,pods:[[-302,266],[-296,266],[-284,266],[-278,266]]};
+function cnCsBuild(S){const T=F3.T;CN.cs={cars:[]};CNSHW.pods.forEach(([x,z],i)=>{const m=new T.Mesh(new T.CylinderGeometry(2.6,2.8,0.3,24),new T.MeshLambertMaterial({color:'#c8c8d0'}));m.position.set(x,0.15,z);S.add(m);if(i<2||i>2){const k=[CARS2.length-1,Math.floor(CARS2.length*0.6),Math.floor(CARS2.length*0.8)][i>2?2:i],g=new T.Group();g.position.set(x,0.3,z);g.rotation.y=-Math.PI/2;S.add(g);f3Car(g,Object.assign({},CARS2[k],{col:['#e03a3a','#f0c020','#2a2a30'][i>2?2:i]}),0);CN.cs.cars.push(CARS2[k])}});
+ const[cx,cz]=CNSHW.pods[2];B(S,'#f0c020',5.4,0.32,5.4,cx,0,cz).visible=false;{const sg=GR(S,CNSHW.x,0,CNSHW.z+5);sg.rotation.y=Math.PI;ctSign(sg,'🏆 مسابقة أحسن طوموبيل','#7a2a6a',0,3,0,7)}for(let i=0;i<10;i++){const P=f3Person(S,{man:i%2,cl:['#e03a8a','#2a7ad0','#f0c020','#3a8a3a','#f4f4f0'][i%5],cl2:'#3a3a3a',skin:['#f0d0b0','#c89060','#8a5a3a'][i%3]});P.g.position.set(-304+i*3,0,258);CN.cs.cars.length;CN.cs.fans=(CN.cs.fans||[]).concat(P)}
+ CMAP.carshow=[cx,cz-8];CPLACES.push(['carshow','🏆 مسابقة الطوموبيلات'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnCsBuild(S)}catch(e){console.error(e)}}}
+function cnCsJudge(){const v=CT.veh;if(!v||v.k!=='car')return;if(wget('moontrap.csday','')===today()){ctMsg('🏆 شاركتي اليوم. رجع غدّا',1800);return}const def=v.cn?v.cn.def:curCar(),idx=Math.max(0,CARS2.findIndex(c=>c.id===def.id)),cls=idx/(CARS2.length-1)*5,paint=wget('moontrap.paint.'+((def&&(def.id||def.n))||'car'),'')?1.5:0,hp=v.cn&&v.cn.hp!=null?v.cn.hp/100*1.5:1.5,flyk=wget('moontrap.flycar','')==='1'?1:0;
+ const me=Math.min(10,+(2+cls+paint+hp+flyk*0.5+Math.random()).toFixed(1)),rv=[7.2,8.1,8.9].map(s=>+(s+Math.random()*0.8-0.4).toFixed(1)),all=[['😎 الطوموبيل ديالك',me],['🔴 الحمرا',rv[0]],['🟡 الصفرا',rv[1]],['⚫ الكحلا',rv[2]]].sort((a,b)=>b[1]-a[1]),pl=all.findIndex(a=>a[1]===me)+1;wset('moontrap.csday',today());
+ if(pl===1){cashAdd(300);setText('ctCash','💰 '+cashGet());sfx('win');try{zaghrouta()}catch(e){}}else sfx('pop');ctPanel('<h3>🏆 النتيجة ديال التصويت</h3>'+all.map((a,i)=>'<div>'+['🥇','🥈','🥉','4️⃣'][i]+' '+a[0]+' — '+a[1]+'/10</div>').join('')+'<p>'+(pl===1?'🎉 ربحتي! +300 درهم':'💡 صبغها عند الميكانيكي، صلّحها، ولا جيب طوموبيل أغلى')+'</p><div id="csE"></div>');$('csE').appendChild(ctBtn('👍',()=>ctPanel(null)))}
+{const PR=ctPrompt;ctPrompt=function(){PR();const b=$('ctAct');if(!CT.veh||CT.veh.k!=='car'||CT.panel||!CT.cp)return;const[x,z]=CNSHW.pods[2];if(Math.hypot(CT.cp.x-x,CT.cp.z-z)<3.5){const t='🏆 شارك فالمسابقة';CT.near={x:CT.cp.x,z:CT.cp.z,t,f:()=>cnCsJudge()};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
+function cnCsStep(dt){const C2=CN.cs;if(!C2||!C2.fans)return;const p=CT.p;if(Math.abs(p.x-CNSHW.x)>80||Math.abs(p.z-CNSHW.z)>80)return;const t=performance.now()/1000;C2.fans.forEach((P,i)=>{P.g.position.y=Math.abs(Math.sin(t*3+i))*0.15;if(P.arms)P.arms.forEach((a,k)=>a.rotation.z=Math.PI*0.75+Math.sin(t*5+i+k)*0.4)})}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnCsStep(dt)}catch(e){console.error(e)}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{const[x,z]=CNSHW.pods[2];ctPoint(x,z-4,3,'🏆 مسابقة الطوموبيلات',()=>ctMsg('🚗 جيب طوموبيل ووقّفها فوق البلاصة الخاوية',2200))}catch(e){console.error(e)}}}
+CT.fn243={judge:cnCsJudge};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
