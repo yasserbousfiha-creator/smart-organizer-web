@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=240;
+const GAME_VERSION=241;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17488,6 +17488,23 @@ function cnDtDraw(dt){const D=CN.dt,c=$('dtC');if(!D||!c){if(D&&!c)CN.dt=null;re
  if(D.n>0){const[x,y]=cnDtPos(D.t);g.strokeStyle='#40e0ff';g.lineWidth=2;g.beginPath();g.arc(x,y,9,0,7);g.moveTo(x-14,y);g.lineTo(x+14,y);g.moveTo(x,y-14);g.lineTo(x,y+14);g.stroke()}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnDtDraw(dt)}catch(e){console.error(e)}}}
 CT.fn240={start:cnDtStart,throw:cnDtThrow,D:()=>CN.dt,score:cnDtScore};
+// ---- v241: the mural contest: paint the big wall by the skate park with your finger, the jury scores colour and coverage (7/10 or more pays 150 once a day) and your mural stays on the wall ----
+var CNMU={x:-262,z:-160,w:10,h:4.5};
+function cnMuBuild(S){const T=F3.T,{x,z,w,h}=CNMU;B(S,'#d8d0c0',w+0.6,h+0.4,0.6,x,0,z);ctCol(x,z,w/2+0.3,0.3);const cv=document.createElement('canvas');cv.width=320;cv.height=144;const g=cv.getContext('2d');g.fillStyle='#f4f0e8';g.fillRect(0,0,320,144);
+ const tex=new T.CanvasTexture(cv),m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));m.position.set(x,h/2+0.2,z-0.31);m.rotation.y=Math.PI;S.add(m);CN.mu={cv,tex};const sv=wget('moontrap.mural','');if(sv){const im=new Image();im.onload=()=>{g.drawImage(im,0,0,320,144);tex.needsUpdate=true};im.src=sv}
+ ctPoint(x,z-2.4,2.8,'🎨 مسابقة الرسم على الحيط',()=>cnMuPanel());CMAP.mural=[x,z-5];CPLACES.push(['mural','🎨 حيط الرسم'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnMuBuild(S)}catch(e){console.error(e)}}}
+function cnMuPanel(){ctPanel('<h3>🎨 رسم على الحيط</h3><canvas id="muC" width="320" height="144" style="display:block;margin:auto;width:min(84vw,46vh*2.2,420px);aspect-ratio:320/144;background:#f4f0e8;border-radius:6px;touch-action:none;position:static"></canvas><div id="muP" style="display:flex;gap:4px;justify-content:center;margin:6px 0;flex-wrap:wrap"></div><div id="muB" style="display:flex;gap:6px;justify-content:center"></div>');
+ const c=$('muC'),g=c.getContext('2d');g.drawImage(CN.mu.cv,0,0);let col='#e03a3a',sz=7,down=false,last=null;const cols=['#e03a3a','#f08a20','#f0c020','#3ac83a','#2a7ad0','#7a3ad0','#e070b0','#1a1a1a','#ffffff','#8a5a32'];
+ cols.forEach(k=>{const b=document.createElement('button');b.type='button';b.style.cssText='width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:'+k;b.onclick=()=>{col=k;[...$('muP').children].forEach(q=>q.style.outline='');b.style.outline='3px solid #f0c020'};$('muP').appendChild(b)});
+ $('muP').appendChild(ctBtn('🖌',()=>{sz=sz===7?16:sz===16?3:7},'sec'));const pos=e=>{const r=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return[(t.clientX-r.left)/r.width*320,(t.clientY-r.top)/r.height*144]};
+ const st=e=>{e.preventDefault();e.stopPropagation();down=true;last=pos(e)},mv=e=>{if(!down)return;e.preventDefault();e.stopPropagation();const p=pos(e);g.strokeStyle=col;g.lineWidth=sz;g.lineCap='round';g.beginPath();g.moveTo(last[0],last[1]);g.lineTo(p[0],p[1]);g.stroke();last=p},en=()=>{down=false};
+ c.addEventListener('pointerdown',st);c.addEventListener('pointermove',mv);addEventListener('pointerup',en);c.addEventListener('touchstart',st,{passive:false});c.addEventListener('touchmove',mv,{passive:false});c.addEventListener('touchend',en);
+ $('muB').append(ctBtn('🧽 مسح',()=>{g.fillStyle='#f4f0e8';g.fillRect(0,0,320,144)},'sec'),ctBtn('🏁 عطيه للجوري',()=>cnMuJudge(c)),ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnMuJudge(c){const g=c.getContext('2d'),d=g.getImageData(0,0,320,144).data;let painted=0,n=0;const hues=new Set();for(let i=0;i<d.length;i+=4*7){n++;const r=d[i],gg=d[i+1],b=d[i+2];if(Math.abs(r-244)+Math.abs(gg-240)+Math.abs(b-232)>40){painted++;hues.add((r>>6)+'-'+(gg>>6)+'-'+(b>>6))}}
+ const cov=painted/n,sc=Math.max(1,Math.min(10,Math.round(cov*9+Math.min(5,hues.size)*0.7+Math.random()*1.2)));const m=CN.mu;m.cv.getContext('2d').drawImage(c,0,0);m.tex.needsUpdate=true;try{wset('moontrap.mural',m.cv.toDataURL('image/jpeg',0.6))}catch(e){}
+ let pay=0;if(sc>=7&&wget('moontrap.muday','')!==today()){wset('moontrap.muday',today());pay=150;cashAdd(pay);setText('ctCash','💰 '+cashGet())}sfx(sc>=7?'win':'pop');ctPanel(null);ctMsg('🎨 الجوري عطاك '+sc+'/10'+(sc>=9?' — تحفة فنية! 🤩':sc>=7?' — زوين بزاف!':' — زيد شوية دالألوان')+(pay?' · +150':'')+' · الرسمة ديالك ولات فالحيط',3200)}
+CT.fn241={panel:cnMuPanel,judge:()=>cnMuJudge($('muC'))};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
