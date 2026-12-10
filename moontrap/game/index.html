@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=213;
+const GAME_VERSION=214;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17033,6 +17033,23 @@ function cnRtPanel(){const R=cnRtGet(),now=Date.now();if(R.until&&!R.paid){if(no
 function cnRtStep(dt){CN.rtc=(CN.rtc||0)-dt;if(CN.rtc>0)return;CN.rtc=2;const R=cnRtGet();if(R.until&&!R.paid&&Date.now()>=R.until&&!R.told){R.told=1;wset('moontrap.rent',JSON.stringify(R));ctMsg('🧳 السياح بغاو يمشيو! سير للكونطوار حدا الدار باش تقبض',2600)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnRtStep(dt)}catch(e){console.error(e)}}}
 CT.fn213={show:cnRtShow,panel:cnRtPanel,get:cnRtGet,P:()=>CN.rtP,R:()=>CNRT};
+// ---- v214: a fish pond behind the house: buy fry (20 dh), feed them once a day, after 3 fed days they are big and sell for 90 each ----
+var CNPD={x:68,z:-80,r:4.2};
+function cnPdGet(){try{return JSON.parse(wget('moontrap.pond','{"f":[]}'))}catch(e){return{f:[]}}}
+function cnPdSet(P){wset('moontrap.pond',JSON.stringify(P))}
+function cnPdBuild(S){const T=F3.T,{x,z,r}=CNPD,g=GR(S,x,0,z);const rim=new T.Mesh(new T.CylinderGeometry(r+0.6,r+0.7,0.5,24),new T.MeshLambertMaterial({color:'#9a948a'}));rim.position.y=0.25;g.add(rim);
+ const w=new T.Mesh(new T.CylinderGeometry(r,r,0.52,24),new T.MeshLambertMaterial({color:'#3a9ab8',transparent:true,opacity:0.5,depthWrite:false}));w.position.y=0.27;g.add(w);for(let i=0;i<5;i++){const a=i*1.3;const l=new T.Mesh(new T.CylinderGeometry(0.5,0.5,0.04,10),new T.MeshLambertMaterial({color:'#3a9a3a'}));l.position.set(Math.cos(a)*r*0.7,0.55,Math.sin(a)*r*0.7);g.add(l)}
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2;B(g,'#6a6a62',0.7,0.5,0.7,Math.cos(a)*(r+1.1),0,Math.sin(a)*(r+1.1))}ctCol(x,z,r,r);CN.pdG=g;CN.pdF=[];cnPdDraw();
+ ctPoint(x,z-r-1.6,2.6,'🐟 الحوض ديال الحوت',()=>cnPdPanel());CMAP.pond=[x,z-r-3];CPLACES.push(['pond','🐟 حوض الحوت'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnPdBuild(S)}catch(e){console.error(e)}}}
+function cnPdDraw(){const T=F3.T,P=cnPdGet();for(const f of CN.pdF)CN.pdG.remove(f.m);CN.pdF=P.f.map((q,i)=>{const s=1+Math.min(3,q.g)*0.4,m=new T.Group();const b=new T.Mesh(new T.SphereGeometry(0.25,8,6),new T.MeshLambertMaterial({color:['#f08a20','#e8e0d0','#d03a2a','#f0c020'][i%4]}));b.scale.set(1.6,0.7,0.8);m.add(b);const t=new T.Mesh(new T.ConeGeometry(0.18,0.3,4),b.material);t.rotation.z=Math.PI/2;t.position.x=-0.5;m.add(t);m.scale.setScalar(s);m.position.y=0.42;CN.pdG.add(m);return{m,a:i*0.8,r:1+(i%3)*0.9,s:0.5+Math.random()*0.5}})}
+function cnPdPanel(){const P=cnPdGet(),d=today(),fed=P.fd===d,big=P.f.filter(q=>q.g>=3).length;ctPanel('<h3>🐟 الحوض ديالي</h3><p>عندك <b>'+P.f.length+'</b>/8 حوتات · كبار: <b>'+big+'</b><br><small>وكّلهم مرة فالنهار. من بعد 3 أيام ديال الماكلة كيكبرو وكيتباعو بـ90.</small></p><div id="pdB" style="display:flex;flex-direction:column;gap:6px"></div>');
+ const L=$('pdB');if(P.f.length<8)L.appendChild(ctBtn('🐠 شري حوتة صغيرة (20)',()=>{if(cashGet()<20){ctMsg('💸 خاصك 20 درهم',1400);return}cashAdd(-20);setText('ctCash','💰 '+cashGet());P.f.push({g:0});cnPdSet(P);cnPdDraw();sfx('splash');cnPdPanel()},'sec'));
+ if(P.f.length)L.appendChild(fed?ctBtn('✅ كلاو اليوم — رجع غدّا',()=>{},'sec'):ctBtn('🍞 وكّل الحوت',()=>{P.fd=d;P.f.forEach(q=>q.g++);cnPdSet(P);cnPdDraw();sfx('splash');ctPanel(null);ctMsg('🐟 الحوت فرحان! كيكبر...',1800)}));
+ if(big)L.appendChild(ctBtn('💰 بيع الحوت الكبير ('+big+' × 90)',()=>{P.f=P.f.filter(q=>q.g<3);cnPdSet(P);cashAdd(big*90);setText('ctCash','💰 '+cashGet());sfx('win');cnPdDraw();ctPanel(null);ctMsg('💰 بعتي '+big+' حوتات +'+(big*90),2000)}));L.appendChild(ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnPdStep(dt){if(!CN.pdF||!CN.pdF.length)return;const p=CT.p;if(Math.abs(p.x-CNPD.x)>60||Math.abs(p.z-CNPD.z)>60)return;for(const f of CN.pdF){f.a+=dt*f.s;f.m.position.x=Math.cos(f.a)*f.r;f.m.position.z=Math.sin(f.a)*f.r;f.m.rotation.y=-f.a-Math.PI/2}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnPdStep(dt)}catch(e){console.error(e)}}}
+CT.fn214={draw:cnPdDraw,panel:cnPdPanel,get:cnPdGet};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
