@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=185;
+const GAME_VERSION=186;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16541,6 +16541,26 @@ function cnTugStep(dt){const G=CN.tug;if(!G||!G.on)return;if(!CT.panel){G.on=0;r
   G.tm.forEach((P,i)=>P.g.position.x=-5-i*2);G.us.forEach((P,i)=>P.g.position.x=7+i*2)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnTugStep(dt)}catch(e){console.error(e)}}}
 CT.fn185={start:cnTugStart,G:()=>CN.tug};
+// ---- v186: the boxing ring on the snow island: step in, hit with the fist button; every boxer you knock out brings a stronger one ----
+CNFREE.push([1320,760,16]);
+function cnBoxBuild(S){const T=F3.T,X=1320,Z=760,g=GR(S,X,0,Z);B(g,'#3a3a44',12,1,12,0,0,0);B(g,'#2b6dbc',11,0.1,11,0,1,0);for(const [a,b] of [[-5.5,-5.5],[5.5,-5.5],[-5.5,5.5],[5.5,5.5]])CY(g,['#c8282c','#2b6dbc','#f4f4f0','#f4f4f0'][(a>0?1:0)+(b>0?2:0)],0.15,2.6,a,1,b);
+ for(const h of [1.8,2.4,3])for(const [w,d,x,z] of [[11,0.06,0,-5.5],[11,0.06,0,5.5],[0.06,11,-5.5,0],[0.06,11,5.5,0]])B(g,'#f4f4f0',w,0.06,d,x,h,z);
+ ctSign(S,'🥊 حلبة الملاكمة','#c8282c',X,4.6,Z-6.3,5);ctPoint(X,Z-8,3,'🥊 دخل للحلبة',()=>cnBoxStart());CMAP.box=[X,Z-9];CPLACES.push(['box','🥊 حلبة الملاكمة'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnBoxBuild(S)}catch(e){console.error(e)}}}
+{const G0=ctGround;ctGround=function(x,z){if(Math.abs(x-1320)<6&&Math.abs(z-760)<6&&!CN.inRoom)return 1.1;return G0(x,z)}}
+var CNBXN=['حميد الصاروخ','بوشعيب الحديد','سعيد التيفور','الكوماندو','مول الضربة الوحدة','البطل العالمي'];
+function cnBoxStart(){if(CN.box)return;const lv=+wget('moontrap.boxlv','0'),T=F3.T;const P=f3Person(CT.S,{man:1,cl:'#c8282c',skin:CNS[lv%CNS.length]});P.g.scale.setScalar(1+lv*0.06);for(const a of P.arms){const gl=new T.Mesh(new T.SphereGeometry(0.22,8,6),new T.MeshLambertMaterial({color:'#c8282c'}));gl.position.y=-0.75;a.add(gl)}
+ CN.box={P,x:1322,z:760,hp:100,lv,cd:1.5,t:0,hit:0};CT.p.x=1318;CT.p.z=760;CT.p.y=1.2;CT.yaw=-Math.PI/2;sfx('tick');ctMsg('🥊 '+CNBXN[Math.min(lv,CNBXN.length-1)]+' (المستوى '+(lv+1)+') · ضرب بالبونية 👊',2400)}
+{const A0=cnAttack;cnAttack=function(){const X=CN.box;if(X&&!CT.panel){const p=CT.p,d=Math.hypot(p.x-X.x,p.z-X.z);CT.anim={k:'punch',t:0};if(d<2.4&&X.hit<=0){const dm=8+Math.random()*6;X.hp-=dm;X.hit=0.25;X.stag=0.4;sfx('bonk');ctMsg('👊 '+Math.max(0,Math.round(X.hp))+'%',500)}else sfx('jump');return}return A0()}}
+function cnBoxStep(dt){const X=CN.box;if(!X)return;const p=CT.p,P=X.P;X.t+=dt;X.cd-=dt;X.hit-=dt;X.stag=(X.stag||0)-dt;
+ p.x=Math.max(1315,Math.min(1325,p.x));p.z=Math.max(755,Math.min(765,p.z));
+ const dx=p.x-X.x,dz=p.z-X.z,d=Math.hypot(dx,dz);if(X.stag<=0&&d>1.6){const s=(2+X.lv*0.3)*dt;X.x+=dx/d*s;X.z+=dz/d*s}if(X.stag>0){X.x-=dx/d*dt*3;X.z-=dz/d*dt*3}X.x=Math.max(1315,Math.min(1325,X.x));X.z=Math.max(755,Math.min(765,X.z));
+ P.g.position.set(X.x,1.05+(X.stag>0?0:Math.abs(Math.sin(X.t*6))*0.12),X.z);P.g.rotation.y=Math.atan2(dx,dz);P.arms.forEach((a,j)=>a.rotation.x=X.cd<0.25&&j===(Math.floor(X.t)%2)?-1.6:-0.6);
+ if(X.cd<=0&&d<2.2&&X.stag<=0){X.cd=Math.max(0.55,1.3-X.lv*0.12);if(Math.random()<0.75){cnHurt(5+X.lv*1.5,'🥊 كليتي بونية!');CT.shk=0.25;sfx('crash')}}else if(X.cd<=0)X.cd=0.3;
+ if(X.hp<=0){CT.S.remove(P.g);CN.box=null;const pr=150+X.lv*100;wset('moontrap.boxlv',String(X.lv+1));cashAdd(pr);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('🥊 K.O.! طيّحتي '+CNBXN[Math.min(X.lv,CNBXN.length-1)]+' · +'+pr+' 🏆',3000);return}
+ if(CN.hp<=15){CT.S.remove(P.g);CN.box=null;CN.hp=40;CT.p.z=748;sfx('bonk');ctMsg('😵 طيّحك! سير ريّح وعاود',2400)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnBoxStep(dt)}catch(e){console.error(e)}}}
+CT.fn186={start:cnBoxStart,X:()=>CN.box};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
