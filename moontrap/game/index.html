@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=180;
+const GAME_VERSION=181;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16460,6 +16460,21 @@ function cnClimbStep(dt){const C=CN.climb;if(!C)return;C.t+=dt;C.s=(C.s||0)-dt;c
   ctMsg('🌋 وصلتي فـ '+t+' ثانية!'+(nb?' 🏆 رقم جديد!':' (أحسن: '+best+')')+' +'+pr,3200)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnClimbStep(dt)}catch(e){console.error(e)}}}
 CT.fn180={C:()=>CN.climb,start:()=>{CN.climb={t:0}}};
+// ---- v181: the treasure map: every day the treasure is buried somewhere new on the islands; the map shows the area and a clue, walk on the spot to dig it up ----
+function cnTMapSpot(){const r=CSEED('tmap:'+today());for(let t=0;t<400;t++){const k=r(),I=k<0.35?CNIS:k<0.6?CNI2:CNI3,a=r()*Math.PI*2,d=Math.sqrt(r())*0.85,x=I.x+Math.cos(a)*I.r*d,z=I.z+Math.sin(a)*I.rz*d;
+ if(cnIsland(x,z)&&!ctHit(x,z,2)&&cnVolH(x,z)==null&&cnMtH(x,z)==null)return[x,z]}return[1300,200]}
+function cnTMapPanel(){const [x,z]=cnTMapSpot(),done=wget('moontrap.tmap','')===today();let near=null,nd=1e9;for(const [k,t] of CPLACES){const c=CMAP[k];if(!c)continue;const d=Math.hypot(c[0]-x,c[1]-z);if(d<nd){nd=d;near=t}}
+ ctPanel('<h3>🗺 خريطة الكنز ديال اليوم</h3>'+(done?'<p>✅ لقيتي كنز اليوم! رجع غدا</p>':'<p>الكنز مدفون فالدائرة الحمرا. قريب من: <b>'+(near||'؟')+'</b></p>')+'<canvas id="tmC" width="230" height="200" style="background:#2b86c8;border-radius:10px;width:230px;height:200px;display:block;margin:0 auto;position:static"></canvas><div id="tmB"></div>');
+ const cv=$('tmC'),q=cv.getContext('2d'),s=8.6,ox=-300,oz=-420,mx=v=>(v-ox)/s,mz=v=>(v-oz)/s;q.fillStyle='#e8d8a8';q.fillRect(0,0,mx(124),200);for(const [I,c] of [[CNIS,'#7ab05a'],[CNI2,'#5a9a4a'],[CNI3,'#f4f8fc']]){q.fillStyle=c;q.beginPath();q.ellipse(mx(I.x),mz(I.z),I.r/s,I.rz/s,0,0,Math.PI*2);q.fill()}
+ if(!done){const r=CSEED('tmapo:'+today()),cx=x+(r()-0.5)*50,cz=z+(r()-0.5)*50;q.strokeStyle='#c8282c';q.lineWidth=3;q.beginPath();q.arc(mx(cx),mz(cz),45/s+4,0,Math.PI*2);q.stroke();q.font='bold 18px sans-serif';q.fillStyle='#c8282c';q.textAlign='center';q.fillText('✖',mx(cx),mz(cz)+6)}
+ const p=CT.vp();q.fillStyle='#ffd85a';q.beginPath();q.arc(mx(p.x),mz(p.z),4,0,Math.PI*2);q.fill();$('tmB').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'));CN.tmOn=!done}
+function cnTMapBuild(S){for(const [x,z] of [[1556,-30],[720,640],[300,60]]){const g=GR(S,x,0,z);CY(g,'#6a4a2a',0.1,2.2,0,0,0);B(g,'#e8d8a8',1.6,1.1,0.05,0,1.6,0);ctPoint(x,z,2.6,'🗺 خريطة الكنز',()=>cnTMapPanel())}CMAP.tmap=[1556,-30];CPLACES.push(['tmap','🗺 خريطة الكنز'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnTMapBuild(S)}catch(e){console.error(e)}}}
+function cnTMapStep(dt){CN.tmT=(CN.tmT||0)-dt;if(CN.tmT>0)return;CN.tmT=0.5;if(wget('moontrap.tmap','')===today()||CT.veh)return;const [x,z]=cnTMapSpot(),me=CT.p,d=Math.hypot(me.x-x,me.z-z);
+ if(d<4){wset('moontrap.tmap',today());const pr=600;cashAdd(pr);setText('ctCash','💰 '+cashGet());sfx('chest');ctMsg('⛏🏴‍☠️ حفرتي ولقيتي الكنز ديال اليوم! +'+pr+' درهم',3000);try{const T=F3.T,g=GR(CT.S,x,0,z);B(g,'#8a5a2a',1.4,0.9,0.9,0,0,0);B(g,'#f2c040',1.45,0.15,0.95,0,0.6,0)}catch(e){}}
+ else if(d<15&&CN.tmOn&&!CN.tmNear){CN.tmNear=1;ctMsg('🗺 الكنز قريب بزاف... قلّب هنا!',1800)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnTMapStep(dt)}catch(e){console.error(e)}}}
+CT.fn181={spot:cnTMapSpot,panel:cnTMapPanel};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
