@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=263;
+const GAME_VERSION=264;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -18080,6 +18080,30 @@ function cnAqStep(dt){const Q=CN.aqp;if(!Q)return;const p=CT.p,A=CNAQ,t=performa
  const C=R.k==='spiral'?Q.spc:Q.kc;R.u=Math.min(1,R.u+dt*(R.k==='spiral'?0.11:0.32)*(0.5+R.u));const q=C.getPointAt(R.u),q2=C.getPointAt(Math.min(1,R.u+0.01));p.x=q.x;p.z=q.z;p.y=q.y-0.5;CT.yaw=Math.atan2(-(q2.x-q.x),-(q2.z-q.z))+Math.PI;if(R.u>=1)cnAqEnd()}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnAqStep(dt)}catch(e){console.error(e);if(CN.aqp&&CN.aqp.ride){CN.aqp.ride=null;CT.hero.g.rotation.x=0}}}}
 CT.fn263={Q:()=>CN.aqp,ticket:cnAqTicket,ride:cnAqRide,step:cnAqStep};
+// ---- v264: the observatory (north of the kasbah, by the desert): a white tower with a turning dome and a big telescope; look through it at the Moon (any time) and, at night, Saturn, Jupiter, Mars and a galaxy; seeing all five = 150 once ----
+var CNOB={x:-645,z:-125,r:7,h:6};
+var CNOBT=[['moon','🌕 القمر','القمر بعيد علينا 384 ألف كيلومتر... والحفر اللي كتشوف جاو من النيازك.'],['saturn','🪐 زحل','زحل عندو حلقات ديال الثلج والحجر... ولو كان عندنا مسبح كبير بزاف، زحل كيعوم فيه!'],['jupiter','🟠 المشتري','المشتري أكبر كوكب... والبقعة الحمرا عاصفة أكبر من الأرض كاملة!'],['mars','🔴 المريخ','المريخ أحمر حيت ترابو فيه الصدأ... وفيه أعلى جبل فالمجموعة الشمسية.'],['galaxy','🌌 المجرّة','هادي مجرّة أندروميدا: فيها مليارات ديال النجوم، والضو ديالها خدا مليونين ونص عام باش يوصل لعندنا!']];
+function cnObBuild(S){const T=F3.T,{x,z,r,h}=CNOB;const tw=new T.Mesh(new T.CylinderGeometry(r,r,h,28,1,true,0.35,Math.PI*2-0.7),new T.MeshStandardMaterial({color:'#f4f4f4',side:T.DoubleSide}));tw.position.set(x,h/2,z);tw.rotation.y=Math.PI;S.add(tw);B(S,'#c8c8d0',2*r,0.15,2*r,x,0,z);
+ for(let k=0;k<14;k++){const a=k/14*Math.PI*2;if(Math.abs(Math.atan2(Math.sin(a),Math.cos(a)))<0.5)continue;ctCol(x+Math.sin(a)*r,z+Math.cos(a)*r,3.4,0.6,a,h)}
+ const dome=new T.Group();dome.position.set(x,h,z);S.add(dome);for(const s of[-1,1]){const d=new T.Mesh(new T.SphereGeometry(r+0.2,24,12,s<0?0.18:Math.PI+0.18,Math.PI-0.36,0,Math.PI/2),new T.MeshStandardMaterial({color:'#d8dce4',metalness:0.5,roughness:0.35,side:T.DoubleSide}));dome.add(d)}
+ const tp=GR(S,x,0,z);B(tp,'#5a5a62',1.2,2.2,1.2,0,0,0);const tube=new T.Mesh(new T.CylinderGeometry(0.55,0.75,6,16),new T.MeshStandardMaterial({color:'#2a3a6a',metalness:0.4}));tube.position.set(0,4.4,0);tube.rotation.x=0.7;tp.add(tube);const ey=new T.Mesh(new T.CylinderGeometry(0.15,0.15,0.6,8),new T.MeshStandardMaterial({color:'#111'}));ey.position.set(0,2.6,1.6);ey.rotation.x=0.7;tp.add(ey);ctCol(x,z,1.4,1.4,0,2.2);
+ const as=f3Person(S,{man:0,cl:'#f4f4f4',cl2:'#3a3a5a',skin:'#c89060'});as.g.position.set(x+3,0,z-2);as.g.rotation.y=-Math.PI/4;
+ for(let k=0;k<3;k++)B(S,'#7a5a3a',2.4,0.45,0.8,x-3.6+k*0.1,0,z+3.6-k*1.4);
+ const sg=GR(S,x,0,z+r+1.6);ctSign(sg,'🔭 المرصد','#1a2a5a',0,4.4,0,4);
+ CN.obs={dome,tube};ctPoint(x,z+2.2,2.4,'🔭 شوف فالتيليسكوپ',()=>cnObPanel(0));CMAP.observ=[x,z+r+4];CPLACES.push(['observ','🔭 المرصد'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnObBuild(S)}catch(e){console.error(e)}}}
+function cnObSeen(){try{return JSON.parse(wget('moontrap.obseen','[]'))}catch(e){return[]}}
+function cnObPanel(i){const night=!!CT.night,O=CNOBT[i],can=i===0||night;ctPanel('<h3>🔭 '+O[1]+'</h3><img id="obC" style="display:block;margin:0 auto;border-radius:50%;border:4px solid #3a3a4a;background:#03040c;width:min(150px,27vh);height:min(150px,27vh)"><p style="font-size:13px;margin:4px 0;text-align:center">'+(can?O[2]:'☀ السما ضاوية بزاف... رجع فالليل باش تشوف '+O[1])+'</p><div id="obB" style="display:flex;gap:6px;justify-content:center;direction:ltr"></div>');
+ $('obB').append(ctBtn('⬅',()=>cnObPanel((i+4)%5)),ctBtn('➡',()=>cnObPanel((i+1)%5)));cnObDraw(i,can);if(can){const s=cnObSeen();if(!s.includes(O[0])){s.push(O[0]);wset('moontrap.obseen',JSON.stringify(s));sfx('ding');if(s.length===5&&!wget('moontrap.obdone','')){wset('moontrap.obdone','1');cashAdd(150);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('🔭 شفتي كاع النجوم والكواكب! عالِم فلك صغير 🌟 +150',2600)}else ctMsg('📒 تسجّل فالألبوم: '+s.length+'/5',1400)}}}
+function cnObDraw(i,can){const im=$('obC');if(!im)return;const c=document.createElement('canvas');c.width=c.height=220;const g=c.getContext('2d'),W=220,R=CSEED('obs'+i);g.fillStyle='#03040c';g.fillRect(0,0,W,W);for(let k=0;k<160;k++){g.fillStyle='rgba(255,255,255,'+(0.3+R()*0.7)+')';g.fillRect(R()*W,R()*W,R()<0.1?2:1,R()<0.1?2:1)}if(!can){g.fillStyle='#7ab0e0';g.fillRect(0,0,W,W);im.src=c.toDataURL();return}const k=CNOBT[i][0],cx=110,cy=110;
+ if(k==='moon'){g.fillStyle='#d8d8d0';g.beginPath();g.arc(cx,cy,80,0,7);g.fill();for(let n=0;n<18;n++){const a=R()*7,d=R()*65,rr=4+R()*12;g.fillStyle='rgba(120,120,115,0.55)';g.beginPath();g.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d,rr,0,7);g.fill()}}
+ if(k==='saturn'){g.strokeStyle='#d8c89a';g.lineWidth=9;g.beginPath();g.ellipse(cx,cy,95,26,-0.3,0,7);g.stroke();g.fillStyle='#e0c890';g.beginPath();g.arc(cx,cy,44,0,7);g.fill();g.fillStyle='rgba(180,150,90,0.6)';g.fillRect(cx-44,cy-6,88,8);g.strokeStyle='#d8c89a';g.lineWidth=9;g.beginPath();g.ellipse(cx,cy,95,26,-0.3,Math.PI*1.05,Math.PI*1.95);g.stroke()}
+ if(k==='jupiter'){g.save();g.beginPath();g.arc(cx,cy,70,0,7);g.clip();for(let y=-70;y<70;y+=10){g.fillStyle=((y/10)|0)%2?'#d8b088':'#b88a60';g.fillRect(cx-70,cy+y,140,10)}g.fillStyle='#c0503a';g.beginPath();g.ellipse(cx+22,cy+24,16,9,0,0,7);g.fill();g.restore()}
+ if(k==='mars'){const gr=g.createRadialGradient(cx-20,cy-20,10,cx,cy,60);gr.addColorStop(0,'#f08a5a');gr.addColorStop(1,'#a03a1a');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,60,0,7);g.fill();g.fillStyle='#f4f4f4';g.beginPath();g.ellipse(cx,cy-55,18,6,0,0,7);g.fill()}
+ if(k==='galaxy'){for(let n=0;n<900;n++){const t=R()*Math.PI*4,arm=R()<0.5?0:Math.PI,rr=6+t*12+R()*10,a=t+arm;g.fillStyle='rgba('+(200+R()*55|0)+','+(180+R()*60|0)+',255,'+(0.4+R()*0.6)+')';g.fillRect(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*0.55,1.6,1.6)}const gr=g.createRadialGradient(cx,cy,0,cx,cy,26);gr.addColorStop(0,'rgba(255,240,200,1)');gr.addColorStop(1,'rgba(255,240,200,0)');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,26,0,7);g.fill()}im.src=c.toDataURL()}
+function cnObStep(dt){const O=CN.obs;if(!O)return;const p=CT.p;if(Math.abs(p.x-CNOB.x)>120||Math.abs(p.z-CNOB.z)>120)return;O.dome.rotation.y+=dt*0.05}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnObStep(dt)}catch(e){console.error(e)}}}
+CT.fn264={panel:cnObPanel,seen:cnObSeen};
 {const B1=cnBuild;cnBuild=function(S){B1(S);try{S.children.forEach(m=>{if(m.isMesh&&m.geometry&&m.geometry.type==='ConeGeometry'&&m.scale.x>=60&&m.material&&m.material.color&&['9a7a8a','8a6a7a'].includes(m.material.color.getHexString())&&m.position.x<-330&&Math.abs(m.position.z)<380)m.position.x-=330})}catch(e){console.error(e)}}}
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
