@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=267;
+const GAME_VERSION=268;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17845,12 +17845,12 @@ function cnDsrBuild(S){const T=F3.T,D=CNDSR,w=D.x0-D.x1,d=D.z0-D.z1,g=new T.Plan
  const cam=[];for(let i=0;i<4;i++){const A=f3Animal(S,'camel',i);A.g.position.set(D.ox+20,0,D.oz);cam.push({A,u:i*0.04})}const rid=f3Person(S,{man:1,cl:'#2a4a8a',cl2:'#2a4a8a',skin:'#c89060',cap:'#1a3a8a'});rid.g.visible=false;
  const fs=[];for(let i=0;i<3;i++){const s=new T.Mesh(new T.OctahedronGeometry(0.35),new T.MeshBasicMaterial({color:'#fff0a0'}));s.visible=false;S.add(s);fs.push(s)}
  const sg=GR(S,D.x0+4,0,D.z0-2);sg.rotation.y=Math.PI/2;ctSign(sg,'🐪 الصحرا','#c8782a',0,4.4,0,4);
- CN.dsr={cam,rid,fs,ride:0,fsp:[]};cnDsrFossils();ctPoint(D.tx,D.tz+3.4,3,'🫖 أتاي فالخيمة · 10',()=>cnDsrTea());ctPoint(D.ox+14,D.oz-6,3,'🐪 دورة بالجمل · 60',()=>cnDsrRide());CMAP.dunes=[D.x0+6,D.z0-6];CPLACES.push(['dunes','🐪 الصحرا'])}
+ CN.dsr={cam,rid,fs,ride:0,fsp:[]};cnDsrFossils();ctPoint(D.tx,D.tz+3.4,3,'☕ أتاي فالخيمة · 10',()=>cnDsrTea());ctPoint(D.ox+14,D.oz-6,3,'🐪 دورة بالجمل · 60',()=>cnDsrRide());CMAP.dunes=[D.x0+6,D.z0-6];CPLACES.push(['dunes','🐪 الصحرا'])}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnDsrBuild(S)}catch(e){console.error(e)}}}
 {const G0=ctGround;ctGround=function(x,z){const g=G0(x,z);const h=(x<CNDSR.x0&&x>CNDSR.x1&&z<CNDSR.z0&&z>CNDSR.z1)?cnDsrH(x,z):0;return h>g?h:g}}
 function cnDsrPath(u){const D=CNDSR,a=u*Math.PI*2;return[D.ox+Math.cos(a)*48+Math.sin(a*2)*8,D.oz+Math.sin(a)*58]}
 function cnDsrFossils(){const L=CN.dsr,D=CNDSR,got=(()=>{try{const o=JSON.parse(wget('moontrap.fossil','{}'));return o.d===today()?o.n:[]}catch(e){return[]}})(),R=CSEED('fos'+today());L.fsp=[];for(let i=0;i<3;i++){let x,z;do{x=D.x1+20+R()*(D.x0-D.x1-40);z=D.z1+20+R()*(D.z0-D.z1-40)}while(Math.hypot(x-D.ox,z-D.oz)<16);L.fsp.push([x,z,got.includes(i)])}}
-function cnDsrTea(){if(cashGet()<10){sfx('bonk');ctMsg('💸 خاصك 10 درهم',1200);return}cashAdd(-10);setText('ctCash','💰 '+cashGet());CN.hp=Math.min(100,CN.hp+35);sfx('gulp');ctMsg('🫖 «تفضّل أتاي بالنعناع!» ❤️ +35',1800)}
+function cnDsrTea(){if(cashGet()<10){sfx('bonk');ctMsg('💸 خاصك 10 درهم',1200);return}cashAdd(-10);setText('ctCash','💰 '+cashGet());CN.hp=Math.min(100,CN.hp+35);sfx('gulp');ctMsg('☕ «تفضّل أتاي بالنعناع!» ❤️ +35',1800)}
 function cnDsrRide(){const L=CN.dsr;if(L.ride||CT.veh)return;if(cashGet()<60){sfx('bonk');ctMsg('💸 خاصك 60 درهم',1300);return}cashAdd(-60);setText('ctCash','💰 '+cashGet());L.ride=1;L.ru=0;L.hs=CT.hero.g.scale.x||1;CT.hero.g.scale.setScalar(0.001);if(CT.pet)CT.pet.g.visible=false;L.rid.g.visible=true;sfx('grunt');ctMsg('🐪 يالله! دورة فالصحرا مع القافلة',2000)}
 function cnDsrStep(dt){const L=CN.dsr;if(!L)return;const p=CT.p,D=CNDSR,t=performance.now()/1000;if(!L.ride&&(p.x>D.x0+120||p.z>D.z0+120))return;const spd=L.ride?0.016:0.006;
  L.cam.forEach((c,i)=>{c.u=(c.u+dt*spd)%1;const[x,z]=cnDsrPath(c.u),[x2,z2]=cnDsrPath((c.u+0.002)%1);c.A.g.position.set(x,cnDsrH(x,z),z);c.A.g.rotation.y=Math.atan2(-(x2-x),-(z2-z));c.A.legs&&c.A.legs.forEach((l,k)=>l.rotation.x=Math.sin(t*(L.ride?7:4)+k*Math.PI/2)*0.4)});
@@ -17859,6 +17859,7 @@ function cnDsrStep(dt){const L=CN.dsr;if(!L)return;const p=CT.p,D=CNDSR,t=perfor
  L.fs.forEach((s,i)=>{const f=L.fsp[i];if(!f||f[2]){s.visible=false;return}s.visible=true;s.position.set(f[0],cnDsrH(f[0],f[1])+0.6+Math.sin(t*3+i)*0.15,f[1]);s.rotation.y+=dt*2;if(!L.ride&&Math.hypot(p.x-f[0],p.z-f[1])<1.8){f[2]=true;const got=L.fsp.map((q,k)=>q[2]?k:-1).filter(k=>k>=0);wset('moontrap.fossil',JSON.stringify({d:today(),n:got}));cashAdd(60);setText('ctCash','💰 '+cashGet());sfx('chest');ctMsg('🦴 حفرتي ولقيتي فوسيل ديال الديناصور! +60 ('+got.length+'/3)',2200)}})}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnDsrStep(dt)}catch(e){console.error(e);CN.dsr.ride=0}}}
 CT.fn256={L:()=>CN.dsr,ride:cnDsrRide,step:cnDsrStep,h:cnDsrH};
+{const B1=cnBuild;cnBuild=function(S){B1(S);try{S.children.forEach(m=>{if(m.isMesh&&m.geometry&&m.geometry.type==='ConeGeometry'&&m.scale.x>=60&&m.material&&m.material.color&&['9a7a8a','8a6a7a'].includes(m.material.color.getHexString())&&m.position.x<-330&&Math.abs(m.position.z)<380)m.position.x-=330})}catch(e){console.error(e)}}}
 // ---- v257: the old kasbah at the desert edge: thick mud walls you can walk on (a ramp leads up), four towers, rubble; each day 3 old keys hide in the courtyard or up on the walls, and the 3 keys open the treasure room (300 once a day) ----
 var CNKB={x:-572,z:-64,h:18,t:2.4,wh:6};
 var CNKBK=[[-16.8,-12,6],[-16.8,13,6],[16.8,0,6],[0,-16.8,6],[12,12,0],[-9,15,0],[13,-13,0],[16.8,14,6]];
@@ -18166,6 +18167,36 @@ function cnBtStep(dt){const B=CN.btr;if(!B)return;const p=CT.p;if(Math.abs(p.x-C
  if(CN.box){const X=CN.box;B.rf.g.position.set((p.x+X.x)/2+Math.sin(t)*0.5,1.05,(p.z+X.z)/2+3);B.rf.g.rotation.y=Math.PI}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnBtStep(dt)}catch(e){console.error(e)}}}
 CT.fn267={B:()=>CN.btr,panel:cnBtPanel,fight:cnBtFight};
+// ---- v268: Fatna opens her own sweets shop in the west district: help her with the rent (500) to open it; serve the queue (tap the sweet each customer wants before their patience runs out), upgrade the shop (4 levels) and collect its takings once a day ----
+var CNFS={x:-560,z:26,I:[['🥐','كرواسة'],['🍩','دونات'],['🧁','كاپكيك'],['🍪','كوكيز'],['☕','أتاي']],U:[['🔥 فران جديد',800],['🪴 ديكور زوين',1500],['💡 لافتة ضاوية',2500],['🪑 طوابل برا',4000]]};
+function cnFsGet(){try{return Object.assign({open:0,lv:0,day:'',best:0},JSON.parse(wget('moontrap.fshop','{}')))}catch(e){return{open:0,lv:0,day:'',best:0}}}
+function cnFsSet(o){wset('moontrap.fshop',JSON.stringify(o))}
+function cnFsBuild(S){const T=F3.T,{x,z}=CNFS,W=12,D=9,zf=z-D/2,wc='#f8d8e0';B(S,'#e8d0b8',W,0.12,D,x,0,z);B(S,wc,W,4.4,0.4,x,0,z+D/2);B(S,wc,0.4,4.4,D,x-W/2,0,z);B(S,wc,0.4,4.4,D,x+W/2,0,z);B(S,wc,3.5,4.4,0.4,x-4.25,0,zf);B(S,wc,3.5,4.4,0.4,x+4.25,0,zf);B(S,wc,5,1.4,0.4,x,3,zf);B(S,'#e86aa0',W+0.8,0.4,D+0.8,x,4.4,z);
+ ctCol(x,z+D/2,W,0.6,0,4.4);ctCol(x-W/2,z,0.6,D,0,4.4);ctCol(x+W/2,z,0.6,D,0,4.4);ctCol(x-4.25,zf,3.5,0.6,0,4.4);ctCol(x+4.25,zf,3.5,0.6,0,4.4);
+ const aw=GR(S,x,3.1,zf-0.9);for(let k=0;k<8;k++)B(aw,k%2?'#f4f4f4':'#e86aa0',1.5,0.12,2,-5.25+k*1.5,0,0).rotation;aw.rotation.x=-0.3;
+ B(S,'#c88a5a',7,1.1,1.2,x,0,z+1.4);ctCol(x,z+1.4,7,1.2,0,1.1);B(S,'#f4f4f4',6.8,0.06,1.1,x,1.1,z+1.4);const sw=[];CNFS.I.forEach(([e],i)=>{const m=new T.Mesh(i===4?new T.SphereGeometry(0.22,10,8):new T.CylinderGeometry(0.22,0.26,0.22,12),new T.MeshStandardMaterial({color:['#e0a050','#e86aa0','#f0c0d0','#a0703a','#c8c8d0'][i]}));m.position.set(x-2.6+i*1.3,1.3,z+1.4);S.add(m);sw.push(m)});
+ const ft=f3Person(S,{man:0,cl:'#e86aa0',cl2:'#7a3ac8',skin:'#e8b88a'});ft.g.position.set(x,0,z+2.7);ft.g.rotation.y=Math.PI;
+ const ups=[];const ov=GR(S,x+4.4,0,z+3.4);B(ov,'#6a6a72',2,2,1.4,0,0,0);B(ov,'#ff8a3a',1.2,0.6,0.1,0,1,-0.72);ups.push(ov);const pl=GR(S,x-4.8,0,z-2.6);B(pl,'#8a5a3a',0.8,0.8,0.8,0,0,0);const lf=new T.Mesh(new T.SphereGeometry(0.8,10,8),new T.MeshStandardMaterial({color:'#2e8a3a'}));lf.position.y=1.5;pl.add(lf);ups.push(pl);
+ const lt=GR(S,x,4.6,zf-0.3);const lb=new T.Mesh(new T.BoxGeometry(7,1.1,0.2),new T.MeshBasicMaterial({color:'#ff6ac0'}));lb.position.y=0.6;lt.add(lb);ups.push(lt);const tb=GR(S,x,0,zf-4.5);for(const s of[-1,1]){B(tb,'#f4f4f4',1.4,0.9,1.4,s*3.5,0,0);B(tb,'#e86aa0',0.15,2.4,0.15,s*3.5,0.9,0);const um=new T.Mesh(new T.ConeGeometry(1.4,0.7,8),new T.MeshStandardMaterial({color:'#e86aa0'}));um.position.set(s*3.5,3.2,0);tb.add(um)}ups.push(tb);
+ const closed=GR(S,x,0,zf-0.25);B(closed,'#8a6a4a',4.6,3,0.15,0,0,0);
+ const sg=GR(S,x-4,0,zf-1);sg.rotation.y=Math.PI;ctSign(sg,'🧁 حلويات فاطنة','#e86aa0',0,5.4,0,4.4);
+ const cus=[];for(let i=0;i<4;i++){const P=f3Person(S,{man:i%2,cl:['#3a6aa8','#e07a2a','#3a8a5a','#8a3a8a'][i],cl2:'#3a3a3a',skin:['#f0d0b0','#c89060','#8a5a3a','#d8a878'][i]});P.g.position.set(x+1.5,0,zf-1.5-i*1.6);P.g.visible=false;cus.push(P)}
+ CN.fsh={ups,closed,cus,sw,g:null};cnFsVis();ctPoint(x,zf-1.6,2.6,'🧁 حانوت فاطنة',()=>cnFsPanel());CMAP.fshop=[x,zf-6];CPLACES.push(['fshop','🧁 حلويات فاطنة'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnFsBuild(S)}catch(e){console.error(e)}}}
+function cnFsVis(){const H=CN.fsh,o=cnFsGet();H.closed.visible=!o.open;H.ups.forEach((u,i)=>u.visible=o.open&&o.lv>i)}
+function cnFsPanel(){const o=cnFsGet();if(!o.open){ctPanel('<h3>👩 فاطنة</h3><p>«حمّادي! بغيت نحل حانوت ديال الحلويات ديالي... ولكن خاصني 500 درهم للكرا. تعاوني؟ 🥺»</p><div class="row" id="fsB"></div>');$('fsB').append(ctBtn('💝 عطيها 500',()=>{if(cashGet()<500){sfx('bonk');ctMsg('💸 خاصك 500 درهم',1300);return}cashAdd(-500);setText('ctCash','💰 '+cashGet());const q=cnFsGet();q.open=1;cnFsSet(q);cnFsVis();sfx('win');try{zaghrouta()}catch(e){}ctPanel(null);ctMsg('🎉 فاطنة حلّات الحانوت ديالها! «شكرا حبيبي!» 💕',3000)}));return}
+ const inc=60+o.lv*60,can=o.day!==today();ctPanel('<h3>🧁 حلويات فاطنة · ⭐'+(o.lv+1)+'</h3><p>«مرحبا! نعاونوني ف السيرفيس؟» — 🏆 أحسن: '+o.best+'/8<br>💰 المدخول اليومي: '+inc+(can?' (واجد!)':' (خديتيه اليوم)')+'</p><div class="row" id="fsB"></div>');const add=(t,f)=>$('fsB').appendChild(ctBtn(t,f));
+ add('🛎 سيرفيس الكليان',()=>{ctPanel(null);cnFsGame()});if(can)add('💰 خود المدخول · '+inc,()=>{const q=cnFsGet();q.day=today();cnFsSet(q);cashAdd(inc);setText('ctCash','💰 '+cashGet());sfx('coin');cnFsPanel()});if(o.lv<4){const[n,p]=CNFS.U[o.lv];add(n+' · '+p,()=>{if(cashGet()<p){sfx('bonk');ctMsg('💸 خاصك '+p,1300);return}cashAdd(-p);const q=cnFsGet();q.lv++;cnFsSet(q);setText('ctCash','💰 '+cashGet());cnFsVis();sfx('chest');ctMsg('✨ '+n+'! الحانوت ولّى أزين',1800);cnFsPanel()})}}
+function cnFsGame(){const H=CN.fsh;H.g={n:0,ok:0,want:-1,pat:0,wait:0.8};const w=$('cityW'),box=document.createElement('div');box.id='fsBox';box.style.cssText='position:absolute;left:50%;transform:translateX(-50%);bottom:10px;display:flex;gap:8px;z-index:40;direction:ltr;align-items:flex-end';
+ const ord=document.createElement('div');ord.id='fsOrd';ord.style.cssText='position:absolute;left:50%;top:58px;transform:translateX(-50%);background:#fff;color:#222;border-radius:16px;padding:6px 14px;font:bold 20px sans-serif;z-index:40;box-shadow:0 2px 6px #0006';ord.textContent='...';w.appendChild(ord);
+ CNFS.I.forEach(([e],i)=>{const b=document.createElement('button');b.textContent=e;b.style.cssText='font-size:28px;width:62px;height:58px;border-radius:14px;border:2px solid #e86aa0;background:#3a1a3a;color:#fff';const go=x=>{x.stopPropagation();x.preventDefault();cnFsServe(i)};b.addEventListener('pointerdown',go);b.addEventListener('touchstart',go,{passive:false});box.appendChild(b)});w.appendChild(box);sfx('ding');ctMsg('🛎 جاو الكليان! عطي كل واحد داكشي اللي بغا',2000)}
+function cnFsServe(i){const G=CN.fsh.g;if(!G||G.want<0)return;if(i===G.want){G.ok++;sfx('coin');cashAdd(15);setText('ctCash','💰 '+cashGet());ctMsg('😋 «شكرا!» +15',700)}else{sfx('bonk');ctMsg('😠 «ماشي هادا اللي طلبت!»',900)}G.want=-1;G.wait=0.7;G.n++}
+function cnFsEnd(){const H=CN.fsh,G=H.g;H.g=null;$('fsBox')&&$('fsBox').remove();$('fsOrd')&&$('fsOrd').remove();H.cus.forEach(c=>c.g.visible=false);const o=cnFsGet();if(G.ok>o.best){o.best=G.ok;cnFsSet(o)}sfx(G.ok>=6?'win':'pop');ctMsg('🧁 سالا السيرفيس: '+G.ok+'/8 كليان فرحانين'+(G.ok===8?' 🌟 فاطنة فرحانة بزاف!':''),2600)}
+function cnFsStep(dt){const H=CN.fsh;if(!H)return;const G=H.g;if(!G)return;const p=CT.p;if(Math.abs(p.x-CNFS.x)>40||Math.abs(p.z-CNFS.z)>40){cnFsEnd();return}const t=performance.now()/1000;
+ H.cus.forEach((c,i)=>{const q=i-((G.n)%4);c.g.visible=G.n+i<8+((G.n)%4)&&i>=0;});
+ if(G.want<0){G.wait-=dt;if(G.wait<=0){if(G.n>=8){cnFsEnd();return}G.want=Math.floor(Math.random()*5);G.pat=Math.max(1.6,3.4-G.n*0.22);const o=$('fsOrd');if(o)o.textContent='🗨 بغيت '+CNFS.I[G.want][0]+' '+CNFS.I[G.want][1]}}else{G.pat-=dt;const o=$('fsOrd');if(o)o.style.background=G.pat<1?'#ffd0d0':'#fff';if(G.pat<=0){sfx('bonk');ctMsg('😤 الكليان مشى... تعطّلتي',900);G.want=-1;G.wait=0.7;G.n++}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnFsStep(dt)}catch(e){console.error(e)}}}
+CT.fn268={H:()=>CN.fsh,get:cnFsGet,set:cnFsSet,game:cnFsGame,serve:cnFsServe,step:cnFsStep,vis:cnFsVis,panel:cnFsPanel};
 {const B1=cnBuild;cnBuild=function(S){B1(S);try{S.children.forEach(m=>{if(m.isMesh&&m.geometry&&m.geometry.type==='ConeGeometry'&&m.scale.x>=60&&m.material&&m.material.color&&['9a7a8a','8a6a7a'].includes(m.material.color.getHexString())&&m.position.x<-330&&Math.abs(m.position.z)<380)m.position.x-=330})}catch(e){console.error(e)}}}
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
