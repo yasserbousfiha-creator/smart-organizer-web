@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=183;
+const GAME_VERSION=184;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16511,6 +16511,19 @@ function cnJetRaceGo(){if(CN.race)return;if(!(CT.veh&&CT.veh.k==='jet')){if(CT.v
 function cnJetRaceBuild(S){ctSign(S,'🛥 سباق الجيت سكي','#c8282c',1600,2.6,46,5);ctPoint(1606,40,3,'🛥 سباق الجيت سكي (فابور)',()=>cnJetRaceGo());CMAP.jetrace=[1600,52];CPLACES.push(['jetrace','🛥 سباق الجيت سكي'])}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{cnJetRaceBuild(S)}catch(e){console.error(e)}}}
 CT.fn183={go:cnJetRaceGo};
+// ---- v184: the high dive off the volcano bridge: climb the tower, jump, tap ⤴ in the air for each flip; land straight for the points, a belly flop scores nothing ----
+function cnDiveBuild(S){const g=GR(S,890,0,9);for(const s of [-1,1])CY(g,'#e8602a',0.2,15,s*1.2,-3,0);B(g,'#8a5a2a',2.8,0.3,4,0,12,1.2);B(g,'#f4f4f0',0.8,0.15,3,0,12.3,2.4);ctSign(S,'🤸 القفز للبحر','#2b6dbc',890,9,7.2,4);
+ ctPoint(890,6,2.6,'🤸 طلع وقفز للبحر',()=>cnDiveGo());CMAP.dive=[890,6];CPLACES.push(['dive','🤸 القفز من القنطرة'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnDiveBuild(S)}catch(e){console.error(e)}}}
+function cnDiveGo(){if(CN.dive||CT.veh)return;const p=CT.p;p.x=890;p.z=11.5;p.y=12.5;p.vy=0;CT.yaw=Math.PI;CN.dive={t:0,vy:7,fl:0,spin:0,want:0};sfx('jump');ctMsg('🤸 ضغط ⤴ فالسما باش دير الشقلبات!',2000)}
+{const J0=ctJump;ctJump=function(){if(CN.dive){if(CN.dive.t>0.15){CN.dive.want++;sfx('tick')}return}return J0()}}
+function cnDiveStep(dt){const D=CN.dive;if(!D)return;const p=CT.p,h=CT.hero&&CT.hero.g;D.t+=dt;D.vy-=16*dt;p.y+=D.vy*dt;p.z+=4.5*dt;p.vy=0;
+ if(D.want>D.fl&&D.spin<=0){D.spin=1}if(D.spin>0){D.spin-=dt*2.2;if(D.spin<=0){D.spin=0;D.fl++}}if(h)h.rotation.x=D.spin>0?(1-D.spin)*Math.PI*2:0;
+ if(p.y<=-0.3){const flop=D.spin>0;if(h)h.rotation.x=0;CN.dive=null;try{for(let i=0;i<6;i++)ctPuff({x:p.x+(Math.random()-0.5)*2,y:0.2,z:p.z+(Math.random()-0.5)*2,big:1})}catch(e){}
+  const sc=flop?0:D.fl*100+(D.fl?50:20),pr=Math.round(sc/2);if(pr){cashAdd(pr);setText('ctCash','💰 '+cashGet())}const best=+wget('moontrap.divebest','0');if(sc>best)wset('moontrap.divebest',String(sc));
+  sfx(flop?'bonk':D.fl>=3?'win':'coin');ctMsg(flop?'😂 بطنية! طحتي على كرشك · 0 نقطة':'🤸 '+D.fl+' شقلبات! '+sc+' نقطة'+(pr?' · +'+pr+' درهم':'')+(sc>best&&sc?' 🏆':''),2600)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnDiveStep(dt)}catch(e){console.error(e)}}}
+CT.fn184={go:cnDiveGo,D:()=>CN.dive};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
