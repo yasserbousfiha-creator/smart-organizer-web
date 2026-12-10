@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=214;
+const GAME_VERSION=215;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17050,6 +17050,17 @@ function cnPdPanel(){const P=cnPdGet(),d=today(),fed=P.fd===d,big=P.f.filter(q=>
 function cnPdStep(dt){if(!CN.pdF||!CN.pdF.length)return;const p=CT.p;if(Math.abs(p.x-CNPD.x)>60||Math.abs(p.z-CNPD.z)>60)return;for(const f of CN.pdF){f.a+=dt*f.s;f.m.position.x=Math.cos(f.a)*f.r;f.m.position.z=Math.sin(f.a)*f.r;f.m.rotation.y=-f.a-Math.PI/2}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnPdStep(dt)}catch(e){console.error(e)}}}
 CT.fn214={draw:cnPdDraw,panel:cnPdPanel,get:cnPdGet};
+// ---- v215: storms at sea: after a while out in the boat the sky can turn; in any storm the boat rocks, big waves come every few seconds and can flip it (slow down to survive) ----
+function cnSsStep(dt){const v=CT.veh,inB=v&&v.k==='boat'&&CT.boat;const S=CN.ss||(CN.ss={t:0,on:0,w:8,roll:0});
+ if(S.on){S.on-=dt;if(S.on<=0){S.on=0;if(S.mine&&CT.wxSt==='storm'){CT.wxSt=S.st0;CT.wxAdm=S.adm0;CT.skyT=0}S.mine=0;if(inB)ctMsg('🌤 العاصفة دازت. الحمد لله',2000)}}
+ else if(inB&&!CT.wxSt&&!CT.wxAdm&&!CR.on){S.t+=dt;if(S.t>45){S.t=0;if(Math.random()<0.3){S.on=70;S.mine=1;S.st0=CT.wxSt;S.adm0=CT.wxAdm;CT.wxSt='storm';CT.wxAdm='rain';CT.skyT=0;S.w=6;sfx('thunder');ctMsg('⛈ عاصفة جات من البحر! نقّص السرعة ملي تجي الموجة، ولا رجع للشط',3200)}}}
+ if(!inB){if(S.flip==null&&CT.boat&&S.roll){S.roll=0;CT.boat.rotation.z=0}return}
+ const st=CT.wxSt==='storm';if(S.flip!=null){S.flip+=dt;CT.boat.rotation.z=Math.min(Math.PI,S.flip*3);if(S.flip>1.1){S.flip=null;ctExitVeh();CT.boat.rotation.z=0;CT.bp.x=CT.boatHome.x;CT.bp.z=CT.boatHome.z;CT.bp.sp=0;CT.boat.position.x=CT.bp.x;CT.boat.position.z=CT.bp.z;try{ctPointMove('boat',CT.bp)}catch(e){}ctMsg('🌊 الفلوكة تقلبات! عوم للشط... الفلوكة رجعات للمرسى',3000)}return}
+ if(!st){if(S.roll){S.roll=0;CT.boat.rotation.z=0}return}const t=performance.now()/1000;S.roll=1;CT.boat.rotation.z=Math.sin(t*2.2)*0.18;
+ S.w-=dt;if(S.w<1.6&&!S.warn){S.warn=1;sfx('splash');ctMsg('🌊🌊 موجة كبيرة جاية! نقّص السرعة!',1500)}
+ if(S.w<=0){S.w=7+Math.random()*6;S.warn=0;CT.shk=0.5;sfx('splash');const sp=Math.abs(CT.bp.sp||0);if(sp>5||Math.random()<0.15){S.flip=0;sfx('thunder')}else{CT.bp.h+=(Math.random()-0.5)*0.8;ctMsg('😮‍💨 صبرتي للموجة!',1200)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSsStep(dt)}catch(e){console.error(e)}}}
+CT.fn215={enter:k=>ctEnterVeh(k),step:cnSsStep,S:()=>CN.ss};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
