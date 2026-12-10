@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=184;
+const GAME_VERSION=185;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16524,6 +16524,23 @@ function cnDiveStep(dt){const D=CN.dive;if(!D)return;const p=CT.p,h=CT.hero&&CT.
   sfx(flop?'bonk':D.fl>=3?'win':'coin');ctMsg(flop?'😂 بطنية! طحتي على كرشك · 0 نقطة':'🤸 '+D.fl+' شقلبات! '+sc+' نقطة'+(pr?' · +'+pr+' درهم':'')+(sc>best&&sc?' 🏆':''),2600)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnDiveStep(dt)}catch(e){console.error(e)}}}
 CT.fn184={go:cnDiveGo,D:()=>CN.dive};
+// ---- v185: tug of war on the snow island: tap «جبد» as fast as you can, the other team pulls harder each time you win ----
+CNFREE.push([830,620,22]);
+function cnTugBuild(S){const T=F3.T,g=GR(S,830,0,620);const rope=new T.Mesh(new T.CylinderGeometry(0.08,0.08,22,6),new T.MeshLambertMaterial({color:'#c8a050'}));rope.rotation.z=Math.PI/2;rope.position.y=1.1;g.add(rope);
+ const mk=new T.Mesh(new T.BoxGeometry(0.3,0.5,0.3),new T.MeshLambertMaterial({color:'#c8282c'}));mk.position.y=1.1;g.add(mk);const ln=new T.Mesh(new T.PlaneGeometry(0.3,6),new T.MeshBasicMaterial({color:'#c8282c'}));ln.rotation.x=-Math.PI/2;ln.position.y=0.13;g.add(ln);
+ const tm=[];for(let i=0;i<3;i++){const P=f3Person(g,{man:1,cl:'#c8282c',skin:CNS[i%CNS.length]});P.g.position.set(-5-i*2,0,0);P.g.rotation.y=Math.PI/2;P.arms.forEach(a=>a.rotation.z=1.3);tm.push(P)}
+ const us=[];for(let i=0;i<2;i++){const P=f3Person(g,{man:1,cl:'#2b6dbc',skin:CNS[(i+2)%CNS.length]});P.g.position.set(7+i*2,0,0);P.g.rotation.y=-Math.PI/2;P.arms.forEach(a=>a.rotation.z=1.3);us.push(P)}
+ CN.tug={g,rope,mk,tm,us,v:0};ctSign(S,'💪 جبيد الحبل','#c8282c',830,0.2,613,4);ctPoint(836,622,3,'💪 لعب جبيد الحبل',()=>cnTugStart());CMAP.tug=[830,612];CPLACES.push(['tug','💪 جبيد الحبل'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnTugBuild(S)}catch(e){console.error(e)}}}
+function cnTugStart(){const G=CN.tug;if(!G||G.on)return;G.on=1;G.v=0;G.lv=+wget('moontrap.tuglv','0');const p=CT.p;p.x=835;p.z=620;CT.yaw=-Math.PI/2;
+ ctPanel('<h3>💪 جبيد الحبل · المستوى '+(G.lv+1)+'</h3><div style="position:relative;height:22px;border-radius:11px;background:linear-gradient(90deg,#c8282c,#3a2a4a 50%,#2b6dbc)"><div id="tgM" style="position:absolute;top:-4px;left:50%;width:8px;height:30px;background:#ffd85a;border-radius:4px"></div></div><p>ضغط بالزربة! وصّل الحبل للزرق</p><div id="tgB"></div>');
+ const b=ctBtn('💪 جبد!',()=>{G.v+=0.045;sfx('tick')});b.style.fontSize='26px';b.style.padding='14px 34px';b.addEventListener('pointerdown',e=>{e.preventDefault();G.v+=0.045;sfx('tick')});b.addEventListener('click',e=>{e.stopImmediatePropagation()},true);$('tgB').appendChild(b);sfx('jump')}
+function cnTugStep(dt){const G=CN.tug;if(!G||!G.on)return;if(!CT.panel){G.on=0;return}G.v-=dt*(0.32+G.lv*0.06)*(0.8+0.4*Math.abs(Math.sin(CT.t*1.3)));const m=$('tgM');if(m)m.style.left=(50+G.v*48)+'%';
+ const off=G.v*4;G.rope.position.x=off;G.mk.position.x=off;G.tm.forEach((P,i)=>P.g.position.x=-5-i*2+off);G.us.forEach((P,i)=>P.g.position.x=7+i*2+off);CT.p.x=835+off;
+ if(G.v>=1||G.v<=-1){const win=G.v>=1;G.on=0;G.v=0;G.rope.position.x=0;G.mk.position.x=0;ctPanel(null);if(win){const pr=80+G.lv*40;wset('moontrap.tuglv',String(G.lv+1));cashAdd(pr);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('💪 ربحتي! +'+pr+' · الفرقة الأخرى غادي تجبد كثر المرة الجاية',2600)}else{sfx('bonk');ctMsg('😅 جبدوك! عاود',1800)}
+  G.tm.forEach((P,i)=>P.g.position.x=-5-i*2);G.us.forEach((P,i)=>P.g.position.x=7+i*2)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnTugStep(dt)}catch(e){console.error(e)}}}
+CT.fn185={start:cnTugStart,G:()=>CN.tug};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
