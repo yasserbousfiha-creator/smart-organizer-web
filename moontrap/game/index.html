@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=217;
+const GAME_VERSION=218;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17089,6 +17089,21 @@ function cnBdStep(dt){const D=CN.bd;if(!D)return;const me=CT.vp(),t=performance.
  for(const b of D.bf){if(!near(b.cx,b.cz,70))continue;b.a+=dt*0.6;b.b+=dt*1.3;const x=b.cx+Math.cos(b.a)*b.r+Math.sin(b.b)*0.8,z=b.cz+Math.sin(b.a*1.3)*b.r;b.g.position.set(x,ctGround(x,z)+1+Math.sin(b.b*1.7)*0.6,z);b.g.rotation.y=-b.a;const f=Math.sin(t*18+b.r)*1.1;b.w[0].rotation.x=f;b.w[1].rotation.x=-f}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnBdStep(dt)}catch(e){console.error(e)}}}
 CT.fn217={D:()=>CN.bd,step:cnBdStep};
+// ---- v218: dolphin pods leaping in the open sea; they race alongside your boat, and swimming with them pays 30 once a day ----
+function cnDfMake(S){const T=F3.T,g=new T.Group(),m=new T.MeshLambertMaterial({color:'#6a8aa8'}),w=new T.MeshLambertMaterial({color:'#dce4ea'});const b=new T.Mesh(new T.SphereGeometry(0.5,10,8),m);b.scale.set(2.4,0.75,0.8);g.add(b);const u=new T.Mesh(new T.SphereGeometry(0.42,8,6),w);u.scale.set(2,0.45,0.65);u.position.y=-0.16;g.add(u);
+ const sn=new T.Mesh(new T.ConeGeometry(0.16,0.6,6),m);sn.rotation.z=-Math.PI/2;sn.position.x=1.35;g.add(sn);const f=new T.Mesh(new T.ConeGeometry(0.22,0.55,4),m);f.position.set(-0.1,0.48,0);f.rotation.z=0.5;f.scale.z=0.3;g.add(f);
+ const t=new T.Mesh(new T.BoxGeometry(0.3,0.06,0.9),m);t.position.x=-1.3;g.add(t);S.add(g);return g}
+function cnDfBuild(S){CN.df=[];[[260,-120],[330,250],[880,-250],[1480,380],[1100,560],[700,-60]].forEach(([x,z],k)=>{if(cnLandB(x,z))return;const P={hx:x,hz:z,x,z,a:k,ds:[]};for(let i=0;i<4;i++)P.ds.push({g:cnDfMake(S),ph:i*1.3+k,ox:(i%2?1:-1)*(1.5+i),oz:-i*2.2});CN.df.push(P)})}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnDfBuild(S)}catch(e){console.error(e)}}}
+function cnDfStep(dt){if(!CN.df)return;const me=CT.vp(),boat=CT.veh&&CT.veh.k==='boat',t=performance.now()/1000;
+ for(const P of CN.df){const dme=Math.hypot(P.x-me.x,P.z-me.z);if(dme>260){continue}let tx,tz,sp=6;
+  if(boat&&dme<45&&Math.abs(CT.bp.sp||0)>2){const h=CT.bp.h;tx=me.x+Math.sin(h)*6+Math.cos(h)*5;tz=me.z+Math.cos(h)*6-Math.sin(h)*5;sp=Math.max(6,Math.abs(CT.bp.sp)+2);if(!P.told){P.told=1;sfx('splash');ctMsg('🐬 الدلافين كيتسابقو مع الفلوكة!',2200)}}
+  else{P.told=0;P.a+=dt*0.12;tx=P.hx+Math.cos(P.a)*30;tz=P.hz+Math.sin(P.a)*30}
+  const dx=tx-P.x,dz=tz-P.z,d=Math.hypot(dx,dz);if(d>0.3){const s=Math.min(d,sp*dt);const nx=P.x+dx/d*s,nz=P.z+dz/d*s;if(!cnLandB(nx,nz)){P.x=nx;P.z=nz}}const hd=Math.atan2(dz,dx);
+  for(const D of P.ds){D.ph+=dt*(1.6+sp*0.08);const s=Math.sin(D.ph),up=Math.max(0,s),c=Math.cos(hd),n=Math.sin(hd);const x=P.x+c*D.oz-n*D.ox,z=P.z+n*D.oz+c*D.ox;D.g.position.set(x,-0.9+up*2.4,z);D.g.rotation.set(0,-hd,s>0?Math.cos(D.ph)*0.9:0);
+   if(CN.swim&&!CT.veh&&Math.hypot(x-CT.p.x,z-CT.p.z)<6&&wget('moontrap.dfday','')!==today()){wset('moontrap.dfday',today());cashAdd(30);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('🐬 عمتي مع الدلافين! نهار ما تنساهش +30',2600)}}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnDfStep(dt)}catch(e){console.error(e)}}}
+CT.fn218={D:()=>CN.df,step:cnDfStep};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
