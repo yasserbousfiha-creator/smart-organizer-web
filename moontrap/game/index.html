@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=200;
+const GAME_VERSION=201;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16817,6 +16817,20 @@ function cnMineHit(o){if(o.back>0)return;o.hp--;CT.anim={k:'punch',t:0};sfx('cla
 function cnMineStep(dt){if(!CN.ores)return;for(const o of CN.ores)if(o.back>0){o.back-=dt;if(o.back<=0){o.back=0;o.hp=3;o.g.visible=true}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnMineStep(dt)}catch(e){console.error(e)}}}
 CT.fn200={ores:()=>CN.ores,hit:o=>cnMineHit(o)};
+// ---- v201: Fatna's errands: three a day; she sends you somewhere on the islands to fetch something, you bring it back to her at the house ----
+var CNFT=[['🍞','الخبز'],['💧','الما'],['🌹','الورد'],['🫖','أتاي'],['🧂','الملحة'],['🍊','الليمون'],['🧶','الصوف'],['🐟','الحوت'],['🧴','الصابون'],['📰','الجورنال']];
+function cnFtDay(){const d=today();let s=null;try{s=JSON.parse(wget('moontrap.fatna','null'))}catch(e){}if(!s||s.d!==d){const r=CSEED('fatna'+d),keys=CPLACES.map(c=>c[0]).filter(k=>CMAP[k]&&!['home','fatna'].includes(k));s={d,i:0,got:0,L:[0,1,2].map(j=>[keys[Math.floor(r()*keys.length)],Math.floor(r()*CNFT.length)])};wset('moontrap.fatna',JSON.stringify(s))}return s}
+function cnFtSave(s){wset('moontrap.fatna',JSON.stringify(s))}
+function cnFtBuild(S){const h=CMAP.home||[56,-52];const x=h[0]+4,z=h[1]+5;const P=f3Person(S,{man:0,cl:'#e86aa0',cl2:'#7a3ac8',skin:'#e8b88a'});P.g.position.set(x,0,z);CN.ftP={P,x,z};ctPoint(x,z+1,2.6,'👩 فاطنة',()=>cnFtTalk());CMAP.fatna=[x,z+3];CPLACES.push(['fatna','👩 فاطنة'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnFtBuild(S)}catch(e){console.error(e)}}}
+function cnFtTalk(){const s=cnFtDay();if(s.i>=3){ctPanel('<h3>👩 فاطنة</h3><p style="font-size:18px">«الله يرضي عليك! درتي كلشي اليوم 😘 رجع غدا»</p><div id="ftB"></div>');$('ftB').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'));return}
+ const [k,it]=s.L[s.i],pl=(CPLACES.find(c=>c[0]===k)||[0,k])[1],I=CNFT[it];
+ if(s.got){s.i++;s.got=0;cnFtSave(s);const pr=120+s.i*30;cashAdd(pr);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('👩 فاطنة: «شكرا آ حمّادي! '+I[0]+'» · +'+pr+' درهم ('+s.i+'/3)',2800);CN.ftOn=0;return}
+ ctPanel('<h3>👩 فاطنة · المهمة '+(s.i+1)+'/3</h3><p style="font-size:18px">«آ حمّادي، عافاك سير لـ<b>'+pl+'</b> وجيب ليا '+I[0]+' '+I[1]+'»</p><div id="ftB"></div>');$('ftB').append(ctBtn('👍 واخا',()=>{ctPanel(null);CN.ftOn=1;ctMsg('🧭 سير لـ'+pl+' (شوفها فالخريطة)',2200)}),ctBtn('🚕 خود طاكسي',()=>{ctPanel(null);CN.ftOn=1;try{ctTaxiTo(k)}catch(e){ctMsg('🧭 سير لـ'+pl,1800)}},'sec'))}
+function cnFtStep(dt){CN.ftT=(CN.ftT||0)-dt;if(CN.ftT>0)return;CN.ftT=0.5;if(CN.ftP){const P=CN.ftP.P,p=CT.p;P.g.rotation.y=Math.atan2(p.x-CN.ftP.x,p.z-CN.ftP.z)}if(!CN.ftOn)return;const s=cnFtDay();if(s.i>=3||s.got)return;const [k,it]=s.L[s.i],c=CMAP[k];if(!c)return;const me=CT.vp();
+ if(Math.hypot(me.x-c[0],me.z-c[1])<14){s.got=1;cnFtSave(s);sfx('coin');ctMsg('✅ خديتي '+CNFT[it][0]+' '+CNFT[it][1]+'! رجع لفاطنة 🏠',2400)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnFtStep(dt)}catch(e){console.error(e)}}}
+CT.fn201={day:cnFtDay,talk:cnFtTalk,map:k=>CMAP[k]};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
