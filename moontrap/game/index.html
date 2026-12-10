@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=188;
+const GAME_VERSION=189;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16582,6 +16582,33 @@ function cnUcStep(dt){const me=CT.vp();if(Math.hypot(me.x-1150,me.z-412)>160)ret
  if(CN.ucPearl)CN.ucPearl.visible=wget('moontrap.pearl','')!==today()}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnUcStep(dt)}catch(e){console.error(e)}}}
 CT.fn188={};
+// ---- v189: the abandoned island, east of the snow island: a ruined lighthouse, a shipwreck, an old chest, a message in a bottle, and at night a ghost ----
+var CNI4={x:1525,z:700,r:70,rz:60};
+{const I0=cnIsland;cnIsland=function(x,z){return I0(x,z)||((x-CNI4.x)/CNI4.r)**2+((z-CNI4.z)/CNI4.rz)**2<1}}
+CN.lands.push((x,z)=>((x-CNI4.x)/(CNI4.r+2))**2+((z-CNI4.z)/(CNI4.rz+2))**2<1);
+function cnAbBuild(S){const T=F3.T,{x:X,z:Z,r:R,rz:RZ}=CNI4,rr=CSEED('aband');const is=new T.Mesh(new T.CylinderGeometry(R,R+4,2,40),new T.MeshLambertMaterial({color:'#d8c898'}));is.scale.z=RZ/R;is.position.set(X,-0.95,Z);S.add(is);
+ const gr=new T.Mesh(new T.CylinderGeometry(R*0.6,R*0.6,0.1,32),new T.MeshLambertMaterial({color:'#7a7a4a'}));gr.scale.z=RZ/R;gr.position.set(X+6,0.06,Z);S.add(gr);
+ for(const o of [1.5,4]){const m=new T.Mesh(new T.RingGeometry(1,1+1.6/R,80),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.5,depthWrite:false}));m.rotation.x=-Math.PI/2;m.scale.set(R+o,RZ+o,1);m.position.set(X,-0.12,Z);m.userData={I:CNI4,o};S.add(m);(CN.foam=CN.foam||[]).push(m)}
+ // the ruined lighthouse
+ {const g=GR(S,X+20,0,Z-10);for(let i=0;i<4;i++)CY(g,i%2?'#8a8a8a':'#6a6a6e',3.2-i*0.25,3,0,i*3,0);const top=new T.Mesh(new T.CylinderGeometry(2.2,2.4,2,10,1,true,0,Math.PI*1.3),new T.MeshLambertMaterial({color:'#5a5a5e',side:T.DoubleSide}));top.position.y=13;g.add(top);
+  for(let i=0;i<6;i++){const m=new T.Mesh(new T.BoxGeometry(1.2,0.8,1),new T.MeshLambertMaterial({color:'#6a6a6e'}));m.position.set(4+rr()*4,0.4,(rr()-0.5)*6);m.rotation.y=rr()*3;g.add(m)}try{ctCol(X+20,Z-10,6,6,0,14)}catch(e){}}
+ // the shipwreck on the beach
+ {const g=GR(S,X-45,0,Z+18);g.rotation.set(0,0.6,0.35);B(g,'#5a3a1a',16,3,5,0,-0.5,0);B(g,'#4a2a10',14,0.3,4.6,0,2.4,0);CY(g,'#4a2a10',0.25,9,-2,2.5,0).rotation.z=0.5;const sl=new T.Mesh(new T.PlaneGeometry(4,5),new T.MeshLambertMaterial({color:'#c8b898',side:T.DoubleSide}));sl.position.set(-3,8,0.6);sl.rotation.z=0.4;g.add(sl);try{ctCol(X-45,Z+18,14,6,0.6,4)}catch(e){}}
+ for(let i=0;i<12;i++){const a=rr()*6.28,d=0.3+rr()*0.55,x=X+Math.cos(a)*R*d,z=Z+Math.sin(a)*RZ*d;if(Math.hypot(x-X-20,z-Z+10)<10||Math.hypot(x-X+45,z-Z-18)<12)continue;const g=GR(S,x,0,z);CY(g,'#6a5a4a',0.2,5+rr()*3,0,0,0).rotation.z=(rr()-0.5)*0.4}
+ // the old chest and the bottle
+ {const g=GR(S,X+8,0,Z+14);B(g,'#5a3a1a',1.5,1,1,0,0,0);B(g,'#8a7a5a',1.55,0.15,1.05,0,0.7,0);ctPoint(X+8,Z+14,2.4,'🏴‍☠️ الصندوق القديم',()=>{if(wget('moontrap.abch','')===today()){ctMsg('😅 خاوي... رجع غدا',1300);return}wset('moontrap.abch',today());cashAdd(450);setText('ctCash','💰 '+cashGet());sfx('chest');ctMsg('🏴‍☠️ صندوق ديال القراصنة القدام! +450 درهم',2600)})}
+ {const b=GR(S,X-20,0.1,Z-30);const m=new T.Mesh(new T.CylinderGeometry(0.15,0.2,0.7,8),new T.MeshStandardMaterial({color:'#5ac88a',transparent:true,opacity:0.7}));m.rotation.z=Math.PI/2;b.add(m);
+  ctPoint(X-20,Z-30,2.2,'🍾 قرعة فيها رسالة',()=>{const M=['«شكون لقى هاد البرية... راه الكنز تحت المنارة؟ لا، كنضحك عليك 😂»','«عافاك قول لمّي بلّي راني لاباس»','«حمّادي كان هنا · 1999»','«الماكلة ديال الجزيرة خايبة، جيبو معاكم الخبز»','«إلا قريتي هادي، راك محظوظ: +100 درهم»'],d=wget('moontrap.bottle','');const i=Math.floor(CSEED('btl'+today())()*M.length);ctPanel('<h3>🍾 رسالة فالقرعة</h3><p style="font-size:18px">'+M[i]+'</p><div id="btB"></div>');$('btB').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'));if(d!==today()){wset('moontrap.bottle',today());cashAdd(100);setText('ctCash','💰 '+cashGet());sfx('coin')}})}
+ // the ghost
+ {const g=GR(S,X+20,4,Z-10);const b=new T.Mesh(new T.SphereGeometry(1,14,10,0,Math.PI*2,0,Math.PI*0.65),new T.MeshBasicMaterial({color:'#e8f4ff',transparent:true,opacity:0.6}));b.scale.y=1.6;g.add(b);for(const s of [-1,1])SP(g,'#1d1d24',s*0.35,0.5,0.85,0.14);SP(g,'#1d1d24',0,0,0.9,0.18,0.25,0.1);g.visible=false;CN.ghost={g,a:0}}
+ ctSign(S,'☠ الجزيرة المهجورة','#3a3a40',X-60,2,Z-4,5).rotation.y=-Math.PI/2;CMAP.aband=[X-55,Z];CPLACES.push(['aband','☠ الجزيرة المهجورة'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnAbBuild(S)}catch(e){console.error(e)}}}
+function cnAbStep(dt){const G=CN.ghost;if(!G)return;const me=CT.vp();const near=Math.hypot(me.x-CNI4.x,me.z-CNI4.z)<220;G.g.visible=!!CT.night&&near;if(!G.g.visible)return;G.a+=dt*0.4;const p=CT.p;
+ const tx=CNI4.x+20+Math.cos(G.a)*14,tz=CNI4.z-10+Math.sin(G.a*1.3)*12;G.g.position.set(tx,3.2+Math.sin(CT.t*2)*0.6,tz);G.g.rotation.y=Math.atan2(p.x-tx,p.z-tz);
+ if(!CT.veh&&Math.hypot(p.x-tx,p.z-tz)<3&&!(CN.ghT>0)){CN.ghT=8;CT.shk=0.8;sfx('crash');ctMsg('👻 بوووو! الشبح خلعك 😱',2200)}CN.ghT=(CN.ghT||0)-dt}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnAbStep(dt)}catch(e){console.error(e)}}}
+{const M0=cnMapDraw;cnMapDraw=function(cv){M0(cv);const V=CN.mv,W=cv.width,H=cv.height,q=cv.getContext('2d'),mx=x=>(x-V.cx)/V.s+W/2,mz=z=>(z-V.cz)/V.s+H/2,k=1/V.s;q.fillStyle='#d8c898';q.beginPath();q.ellipse(mx(CNI4.x),mz(CNI4.z),CNI4.r*k,CNI4.rz*k,0,0,Math.PI*2);q.fill();q.font='14px sans-serif';q.textAlign='center';q.fillStyle='#000';q.fillText('☠',mx(CNI4.x),mz(CNI4.z))}}
+CT.fn189={};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
