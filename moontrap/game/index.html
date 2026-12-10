@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=203;
+const GAME_VERSION=204;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16865,6 +16865,20 @@ function cnThfStep(dt){const h=CMAP.home||[56,-52],me=CT.vp();if(!CN.thf){CN.thf
 {const T0=ctTags;ctTags=function(){T0();const S=CN.thf,box=$('ctTags');let el=CT.tagEl&&CT.tagEl.thf;if(!S){if(el)el.style.display='none';return}const q=new F3.T.Vector3(S.x,2.6,S.z).project(CT.cam);if(!el){el=document.createElement('div');el.className='emo';el.style.fontSize='26px';el.textContent='🦹';CT.tagEl.thf=el;box.appendChild(el)}if(q.z>1){el.style.display='none';return}const r=box.getBoundingClientRect();el.style.left=((q.x+1)/2*r.width)+'px';el.style.top=((1-q.y)/2*r.height)+'px';el.style.display=''}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnThfStep(dt)}catch(e){console.error(e)}}}
 CT.fn203={spawn:cnThfSpawn,S:()=>CN.thf};
+// ---- v204: Eid al-Adha: buy the Eid sheep at the Thursday market, walk it home; on the way it breaks free and runs, catch it and bring it to Fatna ----
+function cnEidBuy(){if(CN.eid){ctMsg('🐑 عندك حولي ديجا! وصّلو للدار',1500);return}const m=cashGet();if(m<700){sfx('bonk');ctMsg('خاصك 700 درهم',1400);return}wset('moontrap.cash',String(m-700));setText('ctCash','💰 '+cashGet());
+ const g=cnSoukSheep(CT.S,CT.p.x+2,CT.p.z);const T=F3.T;const hn=[];for(const s of [-1,1]){const h=new T.Mesh(new T.TorusGeometry(0.2,0.07,6,10,Math.PI*1.4),new T.MeshLambertMaterial({color:'#c8b898'}));h.position.set(0.7,0.95,s*0.18);h.rotation.y=Math.PI/2;g.add(h);hn.push(h)}
+ CN.eid={g,x:CT.p.x+2,z:CT.p.z,run:0,t:0,esc:25+Math.random()*30,caught:0};sfx('baa');ctMsg('🐑 حولي العيد! تبارك الله، وصّلو للدار عند فاطنة 🏠',2600)}
+function cnEidStep(dt){const E=CN.eid;if(!E)return;const p=CT.p,me=CT.vp(),d=Math.hypot(me.x-E.x,me.z-E.z);E.t+=dt;E.esc-=dt;
+ if(!E.run&&E.esc<=0&&!E.caught){E.run=1;E.h=Math.random()*6.28;E.turn=1;sfx('baa');ctMsg('😱 الحولي هرب!!! جري موراه 🏃',2200)}
+ if(E.run){E.turn-=dt;if(E.turn<=0){E.turn=0.8+Math.random();const away=Math.atan2(E.x-me.x,E.z-me.z);E.h=away+(Math.random()-0.5)*1.4}const sp=6.8,nx=E.x+Math.sin(E.h)*sp*dt,nz=E.z+Math.cos(E.h)*sp*dt;if(ctHit(nx,nz,0.6)||(typeof cnSea==='function'&&cnSea(nx,nz)))E.h+=2;else{E.x=nx;E.z=nz}
+  if(d<1.6){E.run=0;E.caught=1;sfx('baa');ctMsg('💪 شدّيتيه! دابا وصّلو للدار',2000)}if(d>150){CT.S.remove(E.g);CN.eid=null;ctMsg('😭 الحولي تلف... العيد بلا حولي!',2600);return}}
+ else if(d>2.5){const k=Math.min(1,dt*1.6);E.x+=(me.x-E.x)*k*0.6;E.z+=(me.z-E.z)*k*0.6}
+ E.g.position.set(E.x,E.run?Math.abs(Math.sin(E.t*12))*0.25:0,E.z);E.g.rotation.y=E.run?E.h-Math.PI/2:Math.atan2(me.x-E.x,me.z-E.z)-Math.PI/2;
+ const h=CMAP.home||[56,-52];if(!E.run&&Math.hypot(E.x-h[0],E.z-h[1])<12){CT.S.remove(E.g);CN.eid=null;cashAdd(400);setText('ctCash','💰 '+cashGet());CN.hp=100;try{zaghrouta()}catch(e){}sfx('win');ctMsg('🎉 عيد مبارك سعيد! فاطنة فرحات · الشوا والبولفاف 🍢 · +400',3200)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnEidStep(dt)}catch(e){console.error(e)}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{const X=515,Z=770;ctSign(S,'🐑 حولي العيد','#2a9a5a',X,2.4,Z+22,4);ctPoint(X,Z+20,3,'🐑 شري حولي العيد · 700',()=>cnEidBuy())}catch(e){console.error(e)}}}
+CT.fn204={buy:cnEidBuy,E:()=>CN.eid};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
