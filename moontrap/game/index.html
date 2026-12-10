@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=206;
+const GAME_VERSION=207;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16910,6 +16910,21 @@ function cnSdStep(dt){const D=CN.sd;if(!D){if(!CN.sdTry&&wget('moontrap.said',''
  if(D.say<=0&&!job&&!CT.panel){D.say=25+Math.random()*25;ctMsg('🧑 سعيد: «'+CNSD[Math.floor(Math.random()*CNSD.length)]+'»',2400)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSdStep(dt)}catch(e){console.error(e)}}}
 CT.fn206={call:cnSdCall,D:()=>CN.sd};
+// ---- v207: the old man of the volcano village tells his stories by the fire, word by word; every story heard for the first time pays 50 ----
+var CNSTO=[['🌋 حكاية البركان','زمان، قبل ما يكون البركان، كانت هنا غير جبل صغير... وواحد النهار، القمر طاح عليه بالغلط! ومن داك النهار والجبل سخون، وكيتفجّر ملي كيتفكّر القمر 🌙. داكشي علاش كتشوف اللافا ديما كتبرق فالليل.'],
+ ['🏴‍☠️ حكاية الكنز','القرصان بوشلاغم دفن الكنز ديالو فالجزر... كل نهار كيبدّل البلاصة ديالو بالسحر! غير اللي عندو الخريطة اللي فالمنارة يقدر يلقاه. وأنا؟ أنا عمرني لقيتو... ولكن نتا باين عليك محظوظ 😉'],
+ ['🐋 حكاية الحوت الكبير','تحت الما، بين جزيرة البركان وجزيرة التلج، كاين حوت كبير قد الدار. الصيادين كيخافو منو، ولكن هو ظريف، كيحرس جوهرة كبيرة فمغارة ديال البلّور... غطس ولا شوف بعينيك.'],
+ ['❄ حكاية التلج','كيقولو بلّي الجزيرة البيضا كانت سخونة بحال هادي، حتى جاو البطاريق من بلاد بعيدة وجابو معاهم البرد فالجيب ديالهم 🐧😂. ومن داك النهار كيطيح التلج ديما.'],
+ ['👻 حكاية الشبح','فالجزيرة المهجورة، كان واحد العسّاس ديال المنارة... كان كيشعل الضو كل ليلة. ملي مات، بقا الروح ديالو كيدور تما فالليل. إلا شفتيه، ما تهربش... غير قولو «تصبح على خير» 👻']];
+function cnStoBuild(S){const X=1112,Z=96;const P=f3Person(S,{man:1,cl:'#f4ecd8',cl2:'#8a6a3a',skin:'#a8754a'});P.g.position.set(X,0,Z);P.g.rotation.y=0.8;const T=F3.T;const st=new T.Mesh(new T.CylinderGeometry(0.04,0.04,1.8,5),new T.MeshLambertMaterial({color:'#6a4a2a'}));st.position.set(0.45,0.9,0.2);P.g.add(st);
+ SP(P.g,'#f4f4f0',0,1.42,0.22,0.22,0.2,0.12);ctPoint(X,Z+1.4,2.6,'👴 الشيخ كيعاود الحكايات',()=>cnStoPanel());CMAP.elder=[X,Z+3];CPLACES.push(['elder','👴 الشيخ ديال الحكايات'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnStoBuild(S)}catch(e){console.error(e)}}}
+function cnStoPanel(){let heard=[];try{heard=JSON.parse(wget('moontrap.stories','[]'))}catch(e){}ctPanel('<h3>👴 الشيخ: «جلس آ وليدي، شنو بغيتي نعاود ليك؟»</h3><div id="stL" style="display:flex;flex-direction:column;gap:6px"></div>');
+ CNSTO.forEach(([t],i)=>$('stL').appendChild(ctBtn((heard.includes(i)?'✅ ':'🆕 ')+t,()=>cnStoTell(i),heard.includes(i)?'sec':'')));$('stL').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnStoTell(i){const [t,s]=CNSTO[i];ctPanel('<h3>'+t+'</h3><p id="stT" style="font-size:18px;line-height:1.7;min-height:120px;text-align:right"></p><div id="stB"></div>');let k=0;clearInterval(CN.stoI);
+ CN.stoI=setInterval(()=>{const e=$('stT');if(!e||!CT.panel){clearInterval(CN.stoI);return}k+=2;e.textContent=s.slice(0,k);if(k%12===0)sfx('tick');if(k>=s.length){clearInterval(CN.stoI);let h=[];try{h=JSON.parse(wget('moontrap.stories','[]'))}catch(x){}if(!h.includes(i)){h.push(i);wset('moontrap.stories',JSON.stringify(h));cashAdd(50);setText('ctCash','💰 '+cashGet());sfx('coin');ctMsg('📖 حكاية جديدة! +50 ('+h.length+'/'+CNSTO.length+')',1800)}
+  const b=$('stB');if(b){b.append(ctBtn('📚 حكاية أخرى',()=>cnStoPanel()),ctBtn('✕',()=>ctPanel(null),'sec'))}}},45)}
+CT.fn207={panel:cnStoPanel,tell:cnStoTell};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
