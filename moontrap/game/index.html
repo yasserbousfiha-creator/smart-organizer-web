@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=246;
+const GAME_VERSION=247;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17591,6 +17591,23 @@ function cnRwStep(dt){const W=CN.rw;if(!W||!W.on){if(W&&!W.on&&!CN.race&&W.g)W.g
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnRwStep(dt)}catch(e){console.error(e)}}}
 {const E0=cnRaceEnd;cnRaceEnd=function(win,why){const R=CN.race,mine=R&&R.o===CNRW;E0.apply(this,arguments);if(mine&&CN.rw.on)cnRwOff()}}
 CT.fn246={on:cnRwOn,oar:cnRwOar,W:()=>CN.rw,go:()=>{cnRwOn();cnRaceStart(CNRW)}};
+// ---- v247: the lighthouse stairs: 120 steps in 25 seconds, tapping left and right foot in turn (same foot twice and you stumble); make it and you stand on the balcony at the top (150 once a day) ----
+var CNLH={x:1562,z:-14,y:18.3};
+function cnLhRing(x,z){const d=Math.hypot(x-CNLH.x,z-CNLH.z);return d>2.4&&d<4.3}
+{const G0=ctGround;ctGround=function(x,z){if(CN.lh&&CN.lh.top&&cnLhRing(x,z))return CNLH.y;return G0(x,z)}}
+function cnLhBuild(S){const T=F3.T,r=new T.Mesh(new T.RingGeometry(2.3,4.3,28),new T.MeshLambertMaterial({color:'#6a6a72',side:T.DoubleSide}));r.rotation.x=-Math.PI/2;r.position.set(CNLH.x,CNLH.y-0.02,CNLH.z);S.add(r);const rl=new T.Mesh(new T.TorusGeometry(4.25,0.06,6,36),new T.MeshLambertMaterial({color:'#2a2a30'}));rl.rotation.x=Math.PI/2;rl.position.set(CNLH.x,CNLH.y+1,CNLH.z);S.add(rl);
+ for(let i=0;i<12;i++){const a=i/12*Math.PI*2;B(S,'#2a2a30',0.06,1,0.06,CNLH.x+Math.cos(a)*4.25,CNLH.y,CNLH.z+Math.sin(a)*4.25)}CN.lh={top:0};ctPoint(CNLH.x-4,CNLH.z+3,2.4,'🗼 طلع الدروج ديال المنارة',()=>cnLhPanel())}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnLhBuild(S)}catch(e){console.error(e)}}}
+function cnLhPanel(){ctPanel('<h3>🗼 120 دروج!</h3><p>ضغط 🦶يسرى و يمنى🦶 بالتناوب. نفس الرجل جوج مرات = كتعثر. 25 ثانية. الفوق كاين منظر واعر (+150 مرة فالنهار)</p><div id="lhB" style="display:flex;gap:6px"></div>');$('lhB').append(ctBtn('🏃 يالله',()=>cnLhStart()),ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnLhStart(){CN.lh.g={n:0,t:25,last:-1,st:0};ctPanel('<h3 id="lhH">🗼 0/120 · 25s</h3><div style="height:16px;background:#2a2a3a;border-radius:8px;margin:6px 0"><div id="lhP" style="height:16px;width:0;background:#f0c020;border-radius:8px"></div></div><div id="lhM" style="text-align:center;min-height:20px"></div><div id="lhK" style="display:flex;gap:8px;direction:ltr"></div>');
+ ['🦶 يسرى','يمنى 🦶'].forEach((t,s)=>{const b=ctBtn(t,()=>cnLhStep2(s));b.style.cssText='flex:1;font-size:22px;padding:22px 0';for(const ev of['pointerdown','touchstart'])b.addEventListener(ev,e=>e.stopPropagation());$('lhK').appendChild(b)})}
+function cnLhStep2(s){const G=CN.lh.g;if(!G||G.t<=0||G.st>0)return;if(s===G.last){G.st=0.6;$('lhM').textContent='😵 تعثّرتي!';sfx('bonk');G.last=-1;return}G.last=s;G.n++;if(G.n%10===0)sfx('stairs');$('lhP').style.width=(G.n/120*100)+'%';if(G.n>=120)cnLhTop()}
+function cnLhTop(){const L=CN.lh;L.g=null;L.top=1;ctPanel(null);CT.p.x=CNLH.x+3.4;CT.p.z=CNLH.z;CT.p.y=CNLH.y;CT.p.vy=0;CT.yaw=Math.PI;CT.camD=null;let pay=0;if(wget('moontrap.lhday','')!==today()){wset('moontrap.lhday',today());pay=150;cashAdd(150);setText('ctCash','💰 '+cashGet())}sfx('win');ctMsg('🗼 وصلتي للفوق! شوف الجزر كاملين'+(pay?' · +150':''),3000);cnLhDown(true)}
+function cnLhDown(on){let b=$('lhDn');if(on&&!b){b=ctBtn('⬇ نزل من المنارة',()=>{CN.lh.top=0;cnLhDown(false);CT.p.x=CNLH.x-4;CT.p.z=CNLH.z+3;CT.p.y=ctGround(CT.p.x,CT.p.z)});b.id='lhDn';b.style.cssText='position:absolute;left:50%;transform:translateX(-50%);top:70px;z-index:30';for(const ev of['pointerdown','touchstart'])b.addEventListener(ev,e=>e.stopPropagation());$('cityW').appendChild(b)}if(!on&&b)b.remove()}
+function cnLhTick(dt){const L=CN.lh;if(!L)return;const G=L.g;if(G){if(!$('lhH')){L.g=null;return}G.t-=dt;G.st-=dt;if(G.st<=0&&$('lhM').textContent.startsWith('😵'))$('lhM').textContent='';$('lhH').textContent='🗼 '+G.n+'/120 · '+Math.max(0,Math.ceil(G.t))+'s';if(G.t<=0){L.g=null;sfx('bonk');$('lhM').textContent='😮‍💨 عييتي فالنص... عاود';const b=ctBtn('👍',()=>ctPanel(null));$('lhK').innerHTML='';$('lhK').appendChild(b)}}
+ if(L.top){const p=CT.p;if(!cnLhRing(p.x,p.z)&&p.y<CNLH.y-1){L.top=0;cnLhDown(false)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnLhTick(dt)}catch(e){console.error(e)}}}
+CT.fn247={start:cnLhStart,step:cnLhStep2,L:()=>CN.lh};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
