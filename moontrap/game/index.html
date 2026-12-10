@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=194;
+const GAME_VERSION=195;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -13604,7 +13604,7 @@ function ctEl(){let w=$('cityW');if(w)return w;w=document.createElement('div');w
  $('ctBack').addEventListener('click',()=>{if(CT.veh){ctExitVeh();return}cityClose();showMenu()});
  $('ctAct').addEventListener('click',()=>ctDo());$('ctJump').addEventListener('click',()=>ctJump());
  $('ctEmo').addEventListener('click',()=>ctEmoPanel());$('ctDance').addEventListener('click',()=>ctDancePanel());$('ctShot').addEventListener('click',()=>ctPhoto());
- $('ctSay').addEventListener('click',()=>ctSayPanel());$('ctCam').addEventListener('click',()=>{CT.far=!CT.far;sfx('jump')});$('ctMapB').addEventListener('click',()=>ctMapPanel());$('ctFr').addEventListener('click',()=>ctFriendsPanel());
+ $('ctSay').addEventListener('click',()=>ctSayPanel());$('ctCam').addEventListener('click',()=>{if(CT.fp){CT.fp=false;CT.far=false;ctMsg('🎥 الكاميرا العادية',1000)}else if(CT.far){CT.far=false;CT.fp=true;ctMsg('👁 منظور الشخص الأول',1200)}else{CT.far=true;ctMsg('🎥 الكاميرا البعيدة',1000)}sfx('jump')});$('ctMapB').addEventListener('click',()=>ctMapPanel());$('ctFr').addEventListener('click',()=>ctFriendsPanel());
  // the quick buttons answer the finger as it lands, not when it lifts: a thumb that slides a hair still jumps
  const FB='#ctJump,#ctAct,#ctCam,#ctDown,#ctTbrF,.ctfast';w.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest(FB);if(!b||b.hidden||b.disabled)return;e.preventDefault();e.stopPropagation();b.__ok=1;try{b.click()}finally{b.__ok=0}b.__t=performance.now()},true);
  w.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest(FB);if(b&&!b.__ok&&performance.now()-(b.__t||0)<900){e.stopImmediatePropagation();e.preventDefault()}},true);
@@ -13930,6 +13930,7 @@ function ctCamStep(dt){const v=CT.veh,p=CT.vp(),tg=new F3.T.Vector3(p.x,(p.y||0)
  const dist=(v?({car:11,bike:9,plane:20,boat:13,ride:9}[v.k]||9):7.5)*(CT.far?1.9:1)*(CT.zoom||1);
  CT.camHold=(CT.camHold||0)-dt;if(v&&Math.abs(p.sp||0)>2&&!(CT.camHold>0)){const want=Math.atan2(-Math.cos(p.h),Math.sin(p.h));let d=want-CT.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));CT.yaw+=d*Math.min(1,dt*2.2)}
  const pit0=v&&v.k==='plane'&&CT.pitch>0.25?0.25:CT.pitch,pit=Math.max(0.04,pit0);const dd=ctCamClear(tg,pit,dist,dt);let cx=tg.x+Math.sin(CT.yaw)*Math.cos(pit)*dd,cz=tg.z+Math.cos(CT.yaw)*Math.cos(pit)*dd,cy=tg.y+Math.sin(pit)*dd;cy=Math.max(cy,ctGround(cx,cz)+0.8);if(pit0<0.04)tg.y+=(0.04-pit0)*dist*1.7;
+ if(!v&&CT.hero&&CT.hero.g)CT.hero.g.visible=!CT.fp;if(CT.fp&&!v){const fx=-Math.sin(CT.yaw),fz=-Math.cos(CT.yaw),lp=Math.max(-1.2,Math.min(1.2,(CT.pitch-0.3)*1.5));cx=p.x+fx*0.25;cz=p.z+fz*0.25;cy=(p.y||0)+1.68;tg.set(cx+fx*Math.cos(lp),cy-Math.sin(lp),cz+fz*Math.cos(lp))}
  const sh=CT.shk>0?(CT.shk-=dt,0.25):0;CT.cam.position.set(cx+(Math.random()-0.5)*sh,cy+(Math.random()-0.5)*sh,cz);CT.cam.lookAt(tg);
  CT.sky.position.copy(CT.cam.position);CT.stars.position.copy(CT.cam.position);const sd=CT.sunDir||new F3.T.Vector3(0.3,0.8,-0.5);CT.sunD.position.copy(CT.cam.position).addScaledVector(sd,700);CT.moon.position.copy(CT.cam.position).addScaledVector(new F3.T.Vector3(-sd.x,Math.abs(sd.y)+0.3,-sd.z).normalize(),700);
  CT.sun.position.set(p.x+sd.x*80,sd.y*80,p.z+sd.z*80);CT.sun.target.position.set(p.x,0,p.z)}
