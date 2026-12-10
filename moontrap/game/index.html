@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=211;
+const GAME_VERSION=212;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17002,6 +17002,19 @@ function cnGrPanel(){const v=CT.veh;if(!v||v.k!=='car'){ctMsg('🔧 جيب ال�
  $('grC').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'))}
 {const PR=ctPrompt;ctPrompt=function(){PR();const b=$('ctAct');if(!CT.veh||CT.veh.k!=='car'||CT.panel||!CT.cp)return;if(Math.hypot(CT.cp.x-CNGR.x,CT.cp.z-CNGR.z)<8){const t='🔧 الميكانيكي';CT.near={x:CT.cp.x,z:CT.cp.z,t,f:()=>cnGrPanel()};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
 CT.fn211={drive:cnDrive,cars:()=>CN.cars,panel:cnGrPanel,step:cnGrStep};
+// ---- v212: new job - street sweeper for the municipality: 12 bits of litter dropped where people walk, 3 minutes, 10 dh each (+60 for a clean city) ----
+var CNSW={x:-52,z:58};
+function cnSwBuild(S){const{x,z}=CNSW,g=GR(S,x,0,z);B(g,'#2a8a4a',1.6,1.6,1.2,0,0,0);B(g,'#1a5a2a',1.7,0.15,1.3,0,1.6,0);const M=f3Person(S,{man:1,cl:'#f08a20',cl2:'#3a4a5a',skin:'#a87048',cap:'#f08a20'});M.g.position.set(x+2,0,z-1);M.g.rotation.y=Math.PI;
+ ctCol(x,z,0.8,0.6);ctPoint(x+2,z-2.4,2.4,'🧹 خدمة البلدية: نقّي الزنقة',()=>cnSwPanel());CMAP.sweep=[x,z-4];CPLACES.push(['sweep','🧹 خدمة البلدية'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnSwBuild(S)}catch(e){console.error(e)}}}
+function cnSwPanel(){if(CN.job){ctMsg('🧹 كمّل الخدمة اللي عندك عاد',1500);return}ctPanel('<h3>🧹 المعلم ديال البلدية</h3><p>«الناس كيلوحو الزبل فالزنقة! جمع 12 حاجة فـ3 دقايق. 10 درهم لكل وحدة، و60 زيادة إلا نقّيتي كلشي»</p><div id="swB" style="display:flex;gap:6px"></div>');
+ $('swB').append(ctBtn('🧹 يالله نخدم',()=>{ctPanel(null);cnSwStart()}),ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnSwStart(){const T=F3.T,L=[],col=['#e8e0d0','#3a8ad0','#c03a2a','#5a5a5a','#e0c040'];const P=CN.peds.filter(e=>!e.inCar&&Math.hypot(e.x-CNSW.x,e.z-CNSW.z)<220);for(let i=0;i<12;i++){const e=P[Math.floor(Math.random()*P.length)]||{x:CNSW.x+(Math.random()-0.5)*60,z:CNSW.z-20-Math.random()*40};const x=e.x+(Math.random()-0.5)*4,z=e.z+(Math.random()-0.5)*4;
+  const m=new T.Mesh(i%3?new T.BoxGeometry(0.35,0.25,0.3):new T.CylinderGeometry(0.1,0.1,0.35,6),new T.MeshLambertMaterial({color:col[i%5]}));m.position.set(x,ctGround(x,z)+0.14,z);m.rotation.set(i,i*2,0);CT.S.add(m);L.push({x,z,m})}
+ CN.job={k:'sweep',label:'',earn:0,step:cnSwStep,L,n:0,t:180,col:'#40d070',late:()=>cnJobEnd('⌛ سالا الوقت! جمعتي '+CN.job.n+'/12'),end:()=>{for(const o of CN.job.L)CT.S.remove(o.m)}};ctMsg('🧹 جمع الزبل! تبّع الضو الخضر',2200)}
+function cnSwStep(){const J=CN.job,me=CT.vp();let best=null,bd=1e9;for(const o of J.L){if(o.got)continue;const d=Math.hypot(o.x-me.x,o.z-me.z);if(d<1.8&&!CT.veh){o.got=1;CT.S.remove(o.m);J.n++;J.earn+=10;cashAdd(10);setText('ctCash','💰 '+cashGet());sfx('pop');continue}if(d<bd){bd=d;best=o}}
+ J.label='🧹 الزبل: '+J.n+'/12 · ⏱ '+Math.max(0,Math.ceil(J.t))+'s';if(best){J.tx=best.x;J.tz=best.z}else{cashAdd(60);setText('ctCash','💰 '+cashGet());J.earn+=60;sfx('win');J.end=null;cnJobEnd('✨ الزنقة نقية! +60 زيادة')}}
+CT.fn212={start:cnSwStart,J:()=>CN.job,step:cnJobStep};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
