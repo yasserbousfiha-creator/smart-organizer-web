@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=245;
+const GAME_VERSION=246;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17573,6 +17573,24 @@ function cnSnStep(dt){const N=CN.sn;if(!N)return;N.t+=dt;N.cd=(N.cd||0)-dt;const
  if(N.hp<=0){cnSnEnd(false);return}if(N.K.every(k=>k.hp<=0))cnSnEnd(true)}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSnStep(dt)}catch(e){console.error(e);cnSnEnd(false)}}}
 CT.fn245={start:cnSnStart,throw:cnSnThrow,N:()=>CN.sn,step:cnSnStep};
+// ---- v246: the rowing race off the city beach: tap the left and right oars in turn to go straight (one side turns you), round five buoys against three rowers (400 for the win) ----
+var CNRW={id:'rowrace',name:'سباق المجاديف',prize:400,laps:1,rr:4,ry:-1.2,tmax:300,pts:[[150,100],[170,160],[140,205],[132,130],[140,40],[138,12]],
+ npc:[{sp:5.6,c:'#e03a3a'},{sp:5.2,c:'#2a7ad0'},{sp:4.8,c:'#3ac83a'}],mk:(S,n)=>{const g=cnRwMake(S,n.c);g.userData.row=1;return g},need:()=>CN.rw&&CN.rw.on,needMsg:'خرجتي من الفلوكة',
+ step:(R)=>{const t=performance.now()/1000;for(const n of R.npc){n.g.position.y=-0.3;n.g.rotation.y-=Math.PI/2;const o=n.g.userData.oars;if(o)o.forEach((a,i)=>a.rotation.x=Math.sin(t*5+i*Math.PI)*0.6)}},end:()=>{}};
+function cnRwMake(S,col){const T=F3.T,g=new T.Group();B(g,col,2.6,0.5,1.1,0,0,0);B(g,'#8a5a32',2.2,0.08,0.9,0,0.42,0);const P=f3Person(g,{man:1,cl:'#f4f4f0',cl2:'#2a2a3a',skin:'#c89060'});P.g.position.set(0,0.3,0);P.g.rotation.y=-Math.PI/2;P.g.scale.setScalar(0.85);
+ const oars=[];for(const s of[-1,1]){const a=new T.Group();a.position.set(0,0.6,s*0.5);const m=new T.Mesh(new T.BoxGeometry(0.06,0.06,1.6),new T.MeshLambertMaterial({color:'#a07040'}));m.position.z=s*0.8;a.add(m);g.add(a);oars.push(a)}g.userData.oars=oars;S.add(g);return g}
+function cnRwBuild(S){const g=cnRwMake(S,'#f0c020');g.position.set(141,-0.3,24);CN.rw={g,on:0,x:141,z:24,h:-Math.PI/2,sp:0};ctPoint(124,24,3,'🚣 سباق المجاديف',()=>cnRwPanel());CMAP.rowing=[122,24];CPLACES.push(['rowing','🚣 سباق المجاديف'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnRwBuild(S)}catch(e){console.error(e)}}}
+function cnRwPanel(){if(CN.race||CT.veh)return;ctPanel('<h3>🚣 سباق المجاديف</h3><p>ضغط ⬅ و ➡ بالتناوب باش تمشي نيشان. مجداف واحد كيدوّرك. دوز من الخمسة دالبويات وارجع. الأول = 400</p><div id="rwB" style="display:flex;gap:6px"></div>');$('rwB').append(ctBtn('🚣 يالله',()=>{ctPanel(null);cnRwOn();cnRaceStart(CNRW)}),ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnRwOn(){const W=CN.rw;Object.assign(W,{on:1,x:141,z:24,h:-Math.PI/2,sp:0,last:null,hs:CT.hero.g.scale.x||1});if(CT.pet)CT.pet.g.visible=false;cnRwBtns(true)}
+function cnRwOff(){const W=CN.rw;W.on=0;cnRwBtns(false);CT.p.x=124;CT.p.z=24;CT.p.y=0;CT.hero.g.scale.setScalar(W.hs||1);if(CT.pet)CT.pet.g.visible=true;W.x=141;W.z=24;W.g.position.set(141,-0.3,24)}
+function cnRwBtns(on){let w=$('rwBt');if(on&&!w){w=document.createElement('div');w.id='rwBt';w.style.cssText='position:absolute;left:0;right:0;bottom:22px;z-index:30;display:flex;justify-content:space-between;padding:0 18px;direction:ltr;pointer-events:none';const L=ctBtn('⬅🚣',()=>cnRwOar(0)),R=ctBtn('🚣➡',()=>cnRwOar(1)),X=ctBtn('✕',()=>{if(CN.race)cnRaceEnd(false,'حبستي السباق');cnRwOff()},'sec');for(const b of[L,R,X]){b.style.pointerEvents='auto';b.style.fontSize='24px';b.style.padding='14px 22px';for(const ev of['pointerdown','touchstart'])b.addEventListener(ev,e=>e.stopPropagation())}X.style.fontSize='14px';w.append(L,X,R);$('cityW').appendChild(w)}if(!on&&w)w.remove()}
+function cnRwOar(s){const W=CN.rw;if(!W.on)return;const alt=W.last!==s;W.last=s;W.sp=Math.min(8,W.sp+(alt?1.5:0.8));W.h+=(s?-1:1)*(alt?0.06:0.16);W.pull=0.35;W.ps=s;sfx('splash')}
+function cnRwStep(dt){const W=CN.rw;if(!W||!W.on){if(W&&!W.on&&!CN.race&&W.g)W.g.position.y=-0.3+Math.sin(performance.now()/800)*0.05;return}W.sp*=Math.pow(0.55,dt);W.h-=ctIn().s*dt*0.8;const nx=W.x+Math.cos(W.h)*W.sp*dt,nz=W.z-Math.sin(W.h)*W.sp*dt;if(cnSea(nx,nz)&&!cnLandB(nx,nz)&&!(typeof cnOnShip==='function'&&cnOnShip(nx,nz))&&!cnYtDeck(nx,nz)){W.x=nx;W.z=nz}else W.sp*=-0.3;
+ W.g.position.set(W.x,-0.3+Math.sin(performance.now()/500)*0.05,W.z);W.g.rotation.y=W.h;W.pull=(W.pull||0)-dt;const o=W.g.userData.oars;o.forEach((a,i)=>a.rotation.x=W.pull>0&&(i===W.ps)?Math.sin((0.35-W.pull)*9)*0.8:0);CT.p.x=W.x;CT.p.z=W.z;CT.p.y=0;CT.p.vy=0;CT.hero.g.scale.setScalar(0.001);if(!CN.race&&W.done){}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnRwStep(dt)}catch(e){console.error(e)}}}
+{const E0=cnRaceEnd;cnRaceEnd=function(win,why){const R=CN.race,mine=R&&R.o===CNRW;E0.apply(this,arguments);if(mine&&CN.rw.on)cnRwOff()}}
+CT.fn246={on:cnRwOn,oar:cnRwOar,W:()=>CN.rw,go:()=>{cnRwOn();cnRaceStart(CNRW)}};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
