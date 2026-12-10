@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=210;
+const GAME_VERSION=211;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16979,6 +16979,29 @@ function cnLkStep(dt){const L=CN.lkd;if(!L)return;const p=CT.p,d=Math.hypot(p.x-
  const M=CN.lkM;if(Math.hypot(L.x-M.x,L.z-M.z)<4){CT.S.remove(g);CN.lkd=null;wset('moontrap.lkday',today());cashAdd(80);setText('ctCash','💰 '+cashGet());sfx('win');try{zaghrouta()}catch(e){}ctMsg('🤗 مّي عيشة: «ولدي! الله يرضي عليك» +80 درهم',3000)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnLkStep(dt)}catch(e){console.error(e);CN.lkd=null}}}
 CT.fn210={panel:cnLkPanel,start:cnLkStart,L:()=>CN.lkd,M:()=>CN.lkM};
+// ---- v211: cars get hurt when they crash (smoke, then limp at walking speed); the mechanic's workshop repairs them and paints them in 8 colours ----
+var CNGR={x:-66,z:62},CNGRC=[['#d02a2a','🔴 حمر'],['#2a5ad0','🔵 زرق'],['#1a1a1a','⚫ كحل'],['#f4f4f4','⚪ بيض'],['#f0c020','🟡 صفر'],['#2a9a4a','🟢 خضر'],['#e070b0','🌸 وردي'],['#c0c4cc','🩶 فضّي']];
+function cnGrBuild(S){const{x,z}=CNGR,g=GR(S,x,0,z);B(g,'#5a5a5e',12,0.1,10,0,0,0);B(g,'#d8d0c0',12,5,0.4,0,0,5);for(const s of[-1,1])B(g,'#d8d0c0',0.4,5,10,s*6,0,0);B(g,'#8a3a2a',12.6,0.3,10.6,0,5,0);
+ B(g,'#2a2a30',0.9,1.6,0.6,-4.5,0,4.3);B(g,'#c02a2a',1.4,1.1,0.5,4.4,0,4.4);B(g,'#3a3a3a',2.2,0.15,0.6,0,0.4,-2);ctSign(g,'🔧 الميكانيكي','#c02a2a',0,5.8,-5.4,6);
+ for(const s of[-1,1])ctCol(x+s*6,z,0.3,5);ctCol(x,z+5,6,0.3);const M=f3Person(S,{man:1,cl:'#2a4a7a',cl2:'#2a4a7a',skin:'#b07a50',cap:'#c02a2a'});M.g.position.set(x+3,0,z+1);M.g.rotation.y=Math.PI;
+ CMAP.mech=[x,z-8];CPLACES.push(['mech','🔧 الميكانيكي (صلاح وصباغة)'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnGrBuild(S)}catch(e){console.error(e)}}}
+function cnGrKey(c){return 'moontrap.paint.'+((c.def&&(c.def.id||c.def.n))||'car')}
+function cnGrBody(g){const n={};g.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){const k=o.material.color.getHexString();n[k]=(n[k]||0)+((o.geometry.boundingSphere||(o.geometry.computeBoundingSphere(),o.geometry.boundingSphere)).radius*o.scale.x*o.scale.y*o.scale.z)}});let b=null,v=0;for(const k in n)if(n[k]>v&&k!=='1a1a1a'&&k!=='222222'){v=n[k];b=k}return b}
+function cnGrPaint(c,col){const g=c.g;if(!g)return;const k=g.userData.bodyHex||(g.userData.bodyHex=cnGrBody(g));if(!k)return;g.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&(o.userData.body||o.material.color.getHexString()===k)){if(!o.userData.body){o.material=o.material.clone();o.userData.body=1}o.material.color.set(col)}})}
+{const D0=cnDrive;cnDrive=function(c){D0(c);try{if(c.hp===undefined)c.hp=100;const p=wget(cnGrKey(c),'');if(p&&!c.painted){cnGrPaint(c,p);c.painted=1}}catch(e){console.error(e)}}}
+function cnGrStep(dt){const v=CT.veh;if(!v||v.k!=='car'||!CT.cp){CN.grv=0;return}const c=v.cn,sp=Math.abs(CT.cp.sp||0),pv=CN.grv||0;CN.grv=sp;if(c.hp===undefined)c.hp=100;
+ if(pv>9&&sp<pv*0.35){const d=Math.round(pv*1.4);c.hp=Math.max(0,c.hp-d);sfx('clang');CT.shk=Math.min(0.5,pv/40);ctMsg(c.hp>0?'💥 الطوموبيل تضرّبات! الصحة: '+c.hp+'% — سير للميكانيكي 🔧':'🚬 الطوموبيل تخسرات! غير كتزحف... سير للميكانيكي',2200)}
+ if(c.hp<40){CN.grs=(CN.grs||0)-dt;if(CN.grs<=0){CN.grs=c.hp<=0?0.15:0.4;ctPuff({x:CT.cp.x,y:1.6,z:CT.cp.z,big:c.hp<=0})}}
+ if(c.hp<=0)CT.cp.sp=Math.max(-4,Math.min(5,CT.cp.sp))}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnGrStep(dt)}catch(e){console.error(e)}}}
+function cnGrPanel(){const v=CT.veh;if(!v||v.k!=='car'){ctMsg('🔧 جيب الطوموبيل لهنا',1500);return}const c=v.cn,hp=c.hp===undefined?100:c.hp,cost=(100-hp)*2;
+ ctPanel('<h3>🔧 المعلم صالح</h3><p>«الصحة ديال الطوموبيل: <b>'+hp+'%</b>»</p><div id="grR"></div><p style="margin:8px 0 4px">🎨 الصباغة (50 درهم):</p><div id="grC" style="display:flex;flex-wrap:wrap;gap:5px"></div>');
+ $('grR').appendChild(hp<100?ctBtn('🔧 صلّح ('+cost+' درهم)',()=>{if(cashGet()<cost){ctMsg('💸 ما عندكش '+cost+' درهم',1500);return}cashAdd(-cost);setText('ctCash','💰 '+cashGet());c.hp=100;sfx('clang');ctPanel(null);ctMsg('🔧 «ولات جديدة!» ✨',2000)}):ctBtn('✅ الطوموبيل لاباس عليها',()=>{},'sec'));
+ CNGRC.forEach(([col,t])=>{const b=ctBtn(t,()=>{if(cashGet()<50){ctMsg('💸 خاصك 50 درهم',1500);return}cashAdd(-50);setText('ctCash','💰 '+cashGet());cnGrPaint(c,col);c.painted=1;wset(cnGrKey(c),col);sfx('splash');ctPanel(null);ctMsg('🎨 صبغناها '+t+'!',1800)},'sec');b.style.borderBottom='4px solid '+col;$('grC').appendChild(b)});
+ $('grC').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'))}
+{const PR=ctPrompt;ctPrompt=function(){PR();const b=$('ctAct');if(!CT.veh||CT.veh.k!=='car'||CT.panel||!CT.cp)return;if(Math.hypot(CT.cp.x-CNGR.x,CT.cp.z-CNGR.z)<8){const t='🔧 الميكانيكي';CT.near={x:CT.cp.x,z:CT.cp.z,t,f:()=>cnGrPanel()};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
+CT.fn211={drive:cnDrive,cars:()=>CN.cars,panel:cnGrPanel,step:cnGrStep};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
