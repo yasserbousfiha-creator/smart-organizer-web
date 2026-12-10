@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=209;
+const GAME_VERSION=210;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16957,10 +16957,28 @@ function cnTrStep(dt){if(!CT.pet)return;if(!CN.tr&&CN.trq&&CN.trq.length)cnTrDo(
  else if(M.k==='spn'){g.rotation.y+=M.t*Math.PI*2*f;if(M.t>1)M.end=1}
  else if(M.k==='ded'){g.rotation.x=Math.min(M.t*4,1.57)*f;g.position.y=y0+0.05;if(M.t>2.2)M.end=1}
  else if(M.k==='fet'){const tx=M.ph?CT.p.x:M.bx,tz=M.ph?CT.p.z:M.bz,dx=tx-M.px,dz=tz-M.pz,d=Math.hypot(dx,dz);if(d>1.2){const s=Math.min(d,10*dt*(M.bad?0.4:1));M.px+=dx/d*s;M.pz+=dz/d*s}else if(!M.ph){M.ph=1}else M.end=1;CT.pet.x=M.px;CT.pet.z=M.pz;g.position.set(M.px,ctGround(M.px,M.pz),M.pz);g.rotation.y=Math.atan2(-dz,dx);if(M.ph)M.b.position.set(M.px+Math.cos(g.rotation.y)*0.4,g.position.y+0.35,M.pz-Math.sin(g.rotation.y)*0.4);if(M.t>12)M.end=1}
- if(M.end){g.rotation.x=0;g.rotation.z=0;if(M.b)CT.S.remove(M.b);if(M.bad)ctMsg('🐶 مازال ما حفظهاش مزيان...',1300);else if(M.k==='fet'&&M.ph){sfx('baa');ctMsg('🎾 جابها! برافو 🐶',1300)}CN.tr=null}}
+ if(M.end){g.rotation.x=0;g.rotation.z=0;if(M.b)CT.S.remove(M.b);if(M.bad)ctMsg('🐶 مازال ما حفظهاش مزيان...',1300);else if(M.k==='fet'&&M.ph){sfx('bark');ctMsg('🎾 جابها! برافو 🐶',1300)}CN.tr=null}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnTrStep(dt)}catch(e){console.error(e);CN.tr=null}}}
 {const PR=ctPrompt;ctPrompt=function(){PR();const b=$('ctAct');if(CT.veh||CT.panel||!CT.pet||!CT.pet.g.visible||CN.tr||!b.hidden)return;const p=CT.p;if(Math.hypot(CT.pet.x-p.x,CT.pet.z-p.z)<2.6){const t='🐶 درّب الحيوان';CT.near={x:p.x,z:p.z,t,f:()=>cnTrPanel()};if(b.textContent!==t)b.textContent=t;b.hidden=false}}}
 CT.fn209={panel:cnTrPanel,do:cnTrDo,M:()=>CN.tr,get:cnTrGet};
+// ---- v210: a crying mother at the souk lost her little boy; she gives a clue, you find him, he holds your hand back to her (+80, one case a day) ----
+var CNLK=[[78,-30,'قال ليا بغا يشوف الورد... يمكن فالجنان 🌷'],[96,-42,'كان كيشوف فالبرج العالي 🗼'],[120,-20,'كان باغي يلعب فالرملة حدا البحر 🏖'],[-56,-96,'كيبغي العود بزاف... يمكن مشى للإسطبل 🐴'],[-240,118,'شاف الألعاب ديال الفوار وتلف 🎡'],[84,118,'قال ليا بغا يشوف القصر ديال الملك 🏰'],[-166,34,'كيبغي الميترو... يمكن تما 🚇'],[-30,-10,'كان واقف حدا الخيّاط كيشوف الكسوة 🧵']];
+function cnLkBuild(S){const X=CNSK.x+6,Z=CNSK.z-18;const M=f3Person(S,{cl:'#7a3a6a',cl2:'#e8d0b0',skin:'#c89060'});M.g.position.set(X,ctGround(X,Z),Z);M.g.rotation.y=Math.PI;CN.lkM={x:X,z:Z,P:M};
+ ctPoint(X,Z+1.2,2.4,'😢 مّي عيشة: «ولدي تلف!»',()=>cnLkPanel());CMAP.lostk=[X,Z+3];CPLACES.push(['lostk','😢 الأم اللي تلف ليها ولدها'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnLkBuild(S)}catch(e){console.error(e)}}}
+function cnLkPanel(){const L=CN.lkd;if(L){ctMsg('😢 «'+CNLK[L.i][2]+'»',3200);return}
+ if(wget('moontrap.lkday','')===today()){ctPanel('<h3>😊 مّي عيشة</h3><p>«الله يجازيك بخير آ وليدي! ولدي حدايا اليوم. غدّا يمكن يتلف ليا مرة خرى 😅»</p><div id="lkB"></div>');$('lkB').appendChild(ctBtn('✕',()=>ctPanel(null),'sec'));return}
+ const i=Math.floor(Date.now()/864e5)%CNLK.length;ctPanel('<h3>😢 مّي عيشة كتبكي</h3><p>«ولدي يونس تلف ليا! صغير، لابس قميجة صفرا... '+CNLK[i][2]+'»</p><div id="lkB" style="display:flex;gap:6px"></div>');
+ $('lkB').append(ctBtn('🔍 نقلّب عليه',()=>{ctPanel(null);cnLkStart(i)}),ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnLkStart(i){const[x,z]=CNLK[i];const K=f3Person(CT.S,{man:1,cl:'#f0d020',cl2:'#3a5a9a',skin:'#c89060'});K.g.scale.setScalar(0.55);K.g.position.set(x,ctGround(x,z),z);CN.lkd={i,K,x,z,f:0,cry:0};CMAP.lostkid=[x,z];ctMsg('🔍 قلّب على يونس (قميجة صفرا)',2200)}
+function cnLkStep(dt){const L=CN.lkd;if(!L)return;const p=CT.p,d=Math.hypot(p.x-L.x,p.z-L.z),g=L.K.g;L.cry-=dt;
+ if(!L.f){if(L.cry<=0&&d<30){L.cry=4;ctMsg('😭 «ماماااا!»',1200)}if(d<2.2&&!CT.veh){L.f=1;sfx('pop');ctMsg('🧒 يونس: «عمّو! ديني عند ماما» — رجعو للسوق',2600);delete CMAP.lostkid}g.rotation.y+=dt*2;return}
+ if(CT.veh){if(!L.w){L.w=1;ctMsg('🧒 «ما نركبش! ماما قالت ليا ما نركبش مع الناس» — نزل وتمشّى',2400)}return}L.w=0;
+ if(d>1.6){const s=Math.min(d-1.6,(d>6?7:4)*dt);L.x+=(p.x-L.x)/d*s;L.z+=(p.z-L.z)/d*s}if(d>45){L.f=0;ctMsg('😭 خلّيتي يونس بوحدو! رجع ليه',2000)}
+ g.position.set(L.x,ctGround(L.x,L.z),L.z);g.rotation.y=Math.atan2(p.x-L.x,p.z-L.z);
+ const M=CN.lkM;if(Math.hypot(L.x-M.x,L.z-M.z)<4){CT.S.remove(g);CN.lkd=null;wset('moontrap.lkday',today());cashAdd(80);setText('ctCash','💰 '+cashGet());sfx('win');try{zaghrouta()}catch(e){}ctMsg('🤗 مّي عيشة: «ولدي! الله يرضي عليك» +80 درهم',3000)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnLkStep(dt)}catch(e){console.error(e);CN.lkd=null}}}
+CT.fn210={panel:cnLkPanel,start:cnLkStart,L:()=>CN.lkd,M:()=>CN.lkM};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
