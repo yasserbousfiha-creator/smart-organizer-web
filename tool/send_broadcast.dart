@@ -114,6 +114,7 @@ Future<void> main(List<String> args) async {
     jsonDecode(serviceAccountFile.readAsStringSync()) as Map<String, dynamic>,
   );
 
+  final iosAlert = _iosAlert(titleAr, bodyAr, time);
   final client = await auth.clientViaServiceAccount(credentials, _scopes);
   try {
     final data = <String, String>{
@@ -145,6 +146,10 @@ Future<void> main(List<String> args) async {
           'topic': _topic,
           'data': data,
           'android': {'priority': 'high'},
+          // iPhone: a data-only message is a silent push there: iOS delays or drops it and never shows it
+          // by itself, so iPhones got nothing. They get a normal alert (Arabic, {name} left out, since the
+          // server doesn't know names). Not for --time or {city}/{temp}, which only the app can fill in.
+          if (iosAlert != null) 'apns': iosAlert,
         },
       }),
     );
@@ -158,3 +163,26 @@ Future<void> main(List<String> args) async {
     client.close();
   }
 }
+
+/// The iPhone alert, or null when the text needs the app itself (a set local time, or {city}/{temp}).
+Map<String, dynamic>? _iosAlert(String title, String body, String? time) {
+  if (time != null) return null;
+  if (RegExp(r'\{(city|temp)\}').hasMatch(title + body)) return null;
+  return {
+    'headers': {'apns-priority': '10', 'apns-push-type': 'alert'},
+    'payload': {
+      'aps': {
+        'alert': {'title': _withoutName(title), 'body': _withoutName(body)},
+        'sound': 'default',
+      },
+    },
+  };
+}
+
+/// «مرحباً {name}، سعداء…» → «مرحباً، سعداء…».
+String _withoutName(String s) => s
+    .replaceAll('{name}', '')
+    .replaceAllMapped(RegExp(r'[ \t]+([،,!.؟?:])'), (m) => m[1]!)
+    .replaceAll(RegExp(r'[ \t]{2,}'), ' ')
+    .replaceAll(RegExp(r'^[\s،,]+'), '')
+    .trim();
