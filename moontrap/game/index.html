@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=227;
+const GAME_VERSION=228;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17237,6 +17237,28 @@ function cnBlStep(dt){const L=CN.bl;if(!L)return;const g=L.g,t=performance.now()
  g.position.set(x,L.y+Math.sin(t*0.9)*0.3,z);g.rotation.y+=dt*0.05;CT.p.x=x;CT.p.z=z;CT.p.y=Math.max(0,L.y-1);CT.p.vy=0;CT.hero.g.scale.setScalar(0.001)}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnBlStep(dt)}catch(e){console.error(e);CN.bl.on=0}}}
 CT.fn227={start:cnBlStart,L:()=>CN.bl};
+// ---- v228: the island express: an elevated railway loops over the sea round all the islands; wait at a station (city, volcano, snow), ride, and step off at the next stop ----
+var CNRL={H:16,sp:24,pts:[[130,-150],[300,-330],[720,-330],[1250,-280],[1560,-120],[1570,330],[1300,600],[1420,900],[1250,1330],[620,1330],[440,920],[400,480],[150,330],[130,60],[130,-150]],st:[[0,'🏙 محطة المدينة',[116,-150]],[3,'🌋 محطة البركان',null],[6,'❄ محطة التلج',null]]};
+function cnRlBuild(S){const T=F3.T,P=CNRL.pts,H=CNRL.H,segs=[];let L=0;for(let i=0;i<P.length-1;i++){const[a,b]=[P[i],P[i+1]],d=Math.hypot(b[0]-a[0],b[1]-a[1]);segs.push({a,b,d,s0:L});L+=d}CN.rl={segs,L,s:0,stop:0,wait:-1,ride:0,cars:[]};
+ const mt=new T.MeshLambertMaterial({color:'#8a8a92'}),mr=new T.MeshLambertMaterial({color:'#4a4a50'}),mp=new T.MeshLambertMaterial({color:'#b0aaa0'});
+ for(const g of segs){const m=new T.Mesh(new T.BoxGeometry(g.d+0.5,0.7,3.2),mt);m.position.set((g.a[0]+g.b[0])/2,H-0.35,(g.a[1]+g.b[1])/2);m.rotation.y=-Math.atan2(g.b[1]-g.a[1],g.b[0]-g.a[0]);S.add(m);for(const o of[-0.75,0.75]){const r=new T.Mesh(new T.BoxGeometry(g.d+0.5,0.18,0.14),mr);r.position.set(0,0.44,o);m.add(r)}
+  for(let k=0;k<g.d;k+=40){const x=g.a[0]+(g.b[0]-g.a[0])*k/g.d,z=g.a[1]+(g.b[1]-g.a[1])*k/g.d,gy=Math.max(-3,ctGround(x,z)),p=new T.Mesh(new T.CylinderGeometry(0.7,0.9,H-gy,8),mp);p.position.set(x,(H+gy)/2-0.4,z);S.add(p)}}
+ CNRL.st.forEach(st=>{const[i,nm]=st,[x,z]=P[i],g=GR(S,x,H,z);B(g,'#d8d0c0',8,0.3,14,4.5,-0.4,0);B(g,'#c03a2a',8,0.25,14,4.5,4,0);for(const[a,b]of[[1,-6],[8,-6],[1,6],[8,6]])B(g,'#8a8a92',0.25,4,0.25,a,0,b);ctSign(g,nm,'#2a4a7a',4.5,4.6,0,6);
+  const gx=st[2]?st[2][0]:x+5,gz=st[2]?st[2][1]:z;st.g=[gx,gz];B(S,'#7a6a5a',1.6,H,1.6,gx,0,gz+3);ctPoint(gx,gz,3,'🚆 '+nm,()=>cnRlWait(st));CMAP['rl'+i]=[gx,gz];CPLACES.push(['rl'+i,'🚆 '+nm])});
+ const cols=['#c02a2a','#f4f0e4','#f4f0e4'];for(let c=0;c<3;c++){const g=new T.Group();B(g,cols[c],8,2.6,2.8,0,0.2,0);B(g,'#2a2a30',8.1,0.8,2.9,0,1.5,0);B(g,'#7a7a80',7.6,0.25,2.6,0,2.8,0);if(!c)B(g,'#f0c020',0.3,0.8,1.6,4.1,0.8,0);S.add(g);CN.rl.cars.push(g)}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnRlBuild(S)}catch(e){console.error(e)}}}
+function cnRlAt(s){const R=CN.rl;s=((s%R.L)+R.L)%R.L;for(const g of R.segs)if(s<=g.s0+g.d){const u=(s-g.s0)/g.d;return[g.a[0]+(g.b[0]-g.a[0])*u,g.a[1]+(g.b[1]-g.a[1])*u,Math.atan2(g.b[1]-g.a[1],g.b[0]-g.a[0])]}return[CNRL.pts[0][0],CNRL.pts[0][1],0]}
+function cnRlStS(i){return CN.rl.segs[i]?CN.rl.segs[i].s0:0}
+function cnRlWait(st){const R=CN.rl;if(R.ride)return;R.wait=st[0];R.wst=st;const ds=((cnRlStS(st[0])-R.s)%R.L+R.L)%R.L;ctMsg('🚆 تسنى هنا، القطار جاي من بعد '+Math.ceil(ds/CNRL.sp+(R.stop>0?R.stop:0))+' ثانية تقريبا',2400)}
+function cnRlBtn(on){let b=$('rlOut');if(on&&!b){b=ctBtn('⬅ نزل فهاد المحطة',()=>{const R=CN.rl;if(R.stop>0&&R.at!=null)cnRlOff(R.at)});b.id='rlOut';b.style.cssText='position:absolute;left:50%;transform:translateX(-50%);top:70px;z-index:30';for(const ev of['pointerdown','touchstart'])b.addEventListener(ev,e=>e.stopPropagation());$('cityW').appendChild(b)}if(!on&&b)b.remove()}
+function cnRlOff(i){const R=CN.rl,st=CNRL.st.find(q=>q[0]===i);R.ride=0;cnRlBtn(false);const[gx,gz]=st.g;CT.p.x=gx+2;CT.p.z=gz;CT.p.y=0;CT.p.vy=0;CT.hero.g.scale.setScalar(R.hs||1);if(CT.pet){CT.pet.g.visible=true;CT.pet.x=CT.p.x-1;CT.pet.z=CT.p.z}sfx('jump');ctMsg('🚆 وصلتي ل'+st[1],1800)}
+function cnRlStep(dt){const R=CN.rl;if(!R)return;
+ if(R.stop>0){R.stop-=dt;if(R.stop<=0){R.at=null;if(R.ride)ctMsg('🚆 القطار خارج...',1000)}}else{const ns=R.s+CNRL.sp*dt;for(const st of CNRL.st){const s0=cnRlStS(st[0]);const a=((R.s-s0)%R.L+R.L)%R.L,b=((ns-s0)%R.L+R.L)%R.L;if(b<a){R.s=s0;R.stop=7;R.at=st[0];sfx('ding');
+   if(R.ride)ctMsg('🚆 '+st[1]+' — نزل دابا ولا كمّل',2200);if(R.wait===st[0]&&!R.ride&&Math.hypot(CT.p.x-st.g[0],CT.p.z-st.g[1])<12){R.ride=1;R.wait=-1;R.hs=CT.hero.g.scale.x||1;if(CT.pet)CT.pet.g.visible=false;cnRlBtn(true);sfx('pop');ctMsg('🚆 ركبتي! ⬅ نزل ملي توصل للمحطة اللي بغيتي',2600)}break}}if(!R.stop)R.s=ns}
+ R.cars.forEach((g,c)=>{const[x,z,a]=cnRlAt(R.s-c*8.6);g.position.set(x,CNRL.H+0.25,z);g.rotation.y=-a});
+ if(R.ride){const[x,z]=cnRlAt(R.s-8.6);CT.p.x=x;CT.p.z=z;CT.p.y=CNRL.H+1.6;CT.p.vy=0;CT.hero.g.scale.setScalar(0.001);const b=$('rlOut');if(b)b.style.opacity=R.stop>0?1:0.4}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnRlStep(dt)}catch(e){console.error(e)}}}
+CT.fn228={R:()=>CN.rl,wait:i=>cnRlWait(CNRL.st.find(q=>q[0]===i)),off:cnRlOff};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
