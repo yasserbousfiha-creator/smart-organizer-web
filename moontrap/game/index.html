@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=182;
+const GAME_VERSION=183;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16502,6 +16502,15 @@ function cnFbStep(dt){const M=CN.fb;if(!M)return;const F=CNFB,b=CN.fbBall.positi
  if(M.t<=0){const [a,c]=M.s,pr=a>c?300:a===c?100:20;cashAdd(pr);setText('ctCash','💰 '+cashGet());sfx(a>c?'win':'coin');ctMsg((a>c?'🏆 ربحتي الماتش ':a===c?'🤝 تعادل ':'😅 خسرتي ')+a+' - '+c+' · +'+pr,3000);for(const o of M.pl)CT.S.remove(o.P.g);CN.fb=null;b.set(cx,0.4,cz)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnFbStep(dt)}catch(e){console.error(e)}}}
 CT.fn182={start:cnFbStart,M:()=>CN.fb,ball:()=>CN.fbBall.position};
+// ---- v183: the jet ski race round the volcano island: start at the fishing pier, nine buoys, three riders against you ----
+var CNJR={id:'jetrace',name:'سباق الجيت سكي',prize:600,laps:1,rr:7,ry:-1,tmax:300,pts:[[1622,90],[1500,300],[1250,355],[1010,300],[890,150],[890,-150],[1050,-330],[1300,-362],[1560,-250],[1640,-40]],
+ npc:[{sp:21,c:'#c8282c'},{sp:20,c:'#2a9a5a'},{sp:19,c:'#7a3ac8'}],mk:(S,n)=>{const g=cnJetModel(n.c);cnRider(g,{man:1,cl:n.c,cl2:'#1a1a22'});g.position.y=-0.1;g.userData.jet=1;return g},
+ need:()=>CT.veh&&CT.veh.k==='jet',needMsg:'خرجتي من الجيت سكي',
+ step:(R)=>{for(const n of R.npc){n.g.position.y=-0.1;n.g.rotation.y-=Math.PI/2}}};
+function cnJetRaceGo(){if(CN.race)return;if(!(CT.veh&&CT.veh.k==='jet')){if(CT.veh)return;let j=CN.jets.find(q=>q.race);if(!j){j=cnJetMake(1612,40,'#f2c040',false);j.race=1;j.mine=1;j.rent=0}j.x=1612;j.z=40;j.h=0;j.st='free';j.g.position.set(1612,-0.1,40);cnJetEnter(j)}cnRaceStart(CNJR)}
+function cnJetRaceBuild(S){ctSign(S,'🛥 سباق الجيت سكي','#c8282c',1600,2.6,46,5);ctPoint(1606,40,3,'🛥 سباق الجيت سكي (فابور)',()=>cnJetRaceGo());CMAP.jetrace=[1600,52];CPLACES.push(['jetrace','🛥 سباق الجيت سكي'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnJetRaceBuild(S)}catch(e){console.error(e)}}}
+CT.fn183={go:cnJetRaceGo};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
