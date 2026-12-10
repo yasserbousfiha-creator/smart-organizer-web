@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=229;
+const GAME_VERSION=230;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17274,6 +17274,30 @@ function cnTfStep(dt){const F=CN.tf;if(!F||!F.ride)return;F.u+=F.dir*dt/30;const
  if(end){F.ride=0;const p=F.dir>0?CNTF.b:CNTF.a,gy=F.dir>0?CNTF.gb:CNTF.ga;CT.p.x=p[0]+(F.dir>0?5:-5);CT.p.z=p[1];CT.p.y=gy;CT.hero.g.scale.setScalar(F.hs||1);if(CT.pet){CT.pet.g.visible=true;CT.pet.x=CT.p.x-1;CT.pet.z=CT.p.z}sfx('ding');ctMsg(F.dir>0?'🌋 وصلتي لجزيرة البركان!':'🏝 رجعتي للجزيرة',1800)}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnTfStep(dt)}catch(e){console.error(e);CN.tf.ride=0}}}
 CT.fn229={go:cnTfGo,F:()=>CN.tf,at:cnTfAt};
+// ---- v230: the husky sled on the snow island: drive four dogs over the snow, or run the flag race (8 flags, beat 80 seconds for 150) ----
+var CNDS={x:640,z:760,fl:[[700,640],[880,560],[1120,620],[1290,800],[1300,1050],[1150,1250],[700,1250],[560,1000]]};
+function cnDsDog(g,x,z){const T=F3.T,m=new T.MeshLambertMaterial({color:'#d8d8dc'}),k=new T.MeshLambertMaterial({color:'#4a4a52'}),d=new T.Group();d.position.set(x,0,z);const b=new T.Mesh(new T.BoxGeometry(1,0.42,0.38),k);b.position.y=0.62;d.add(b);const bl=new T.Mesh(new T.BoxGeometry(0.9,0.2,0.36),m);bl.position.y=0.46;d.add(bl);
+ const h=new T.Mesh(new T.BoxGeometry(0.36,0.34,0.32),k);h.position.set(0.62,0.86,0);d.add(h);const sn=new T.Mesh(new T.BoxGeometry(0.2,0.14,0.2),m);sn.position.set(0.86,0.8,0);d.add(sn);for(const s of[-1,1]){const e=new T.Mesh(new T.ConeGeometry(0.07,0.18,4),k);e.position.set(0.58,1.08,s*0.1);d.add(e)}
+ const L=[];for(const[lx,lz]of[[0.36,0.14],[0.36,-0.14],[-0.36,0.14],[-0.36,-0.14]]){const l=new T.Mesh(new T.BoxGeometry(0.1,0.42,0.1),m);l.geometry.translate(0,-0.21,0);l.position.set(lx,0.46,lz);d.add(l);L.push(l)}const t=new T.Mesh(new T.BoxGeometry(0.35,0.1,0.1),k);t.position.set(-0.6,0.8,0);t.rotation.z=0.6;d.add(t);g.add(d);return L}
+function cnDsMake(S){const T=F3.T,g=new T.Group();B(g,'#8a5a32',2.2,0.18,1.1,0,0.35,0);B(g,'#a07040',0.12,0.9,1.1,-1.05,0.35,0);for(const s of[-1,1]){B(g,'#3a3a3a',2.8,0.08,0.08,0.1,0.05,s*0.5);B(g,'#3a3a3a',0.08,0.35,0.08,0.6,0.05,s*0.5);B(g,'#3a3a3a',0.08,0.35,0.08,-0.6,0.05,s*0.5)}
+ const legs=[];[[2.6,0.45],[2.6,-0.45],[4,0.45],[4,-0.45]].forEach(([x,z])=>legs.push(...cnDsDog(g,x,z)));B(g,'#2a2a2a',3.6,0.04,0.04,2.6,0.6,0);const P=f3Person(g,{man:1,cl:'#c03a2a',cl2:'#2a3a6a',skin:'#d8a070',cap:'#f4f4f0'});P.g.position.set(-0.6,0.44,0);P.g.rotation.y=-Math.PI/2;P.g.visible=false;S.add(g);return{g,legs,P}}
+function cnDsBuild(S){const M=cnDsMake(S),{x,z}=CNDS;M.g.position.set(x,ctGround(x,z),z);CN.ds={M,on:0,x,z,h:0,sp:0,race:null};B(S,'#8a6a4a',3,2,2.4,x-5,ctGround(x-5,z+5),z+5);ctSign(GR(S,x-5,ctGround(x-5,z+5),z+5),'🐕 الزلاجة','#2a5a8a',0,2.8,1.3,3);
+ ctPoint(x-2,z-2,3,'🐕 ركب الزلاجة ديال الكلاب',()=>cnDsPanel());CMAP.sled=[x-2,z-4];CPLACES.push(['sled','🐕 زلاجة الكلاب (التلج)'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnDsBuild(S)}catch(e){console.error(e)}}}
+function cnDsPanel(){const best=+wget('moontrap.sledbest','0');ctPanel('<h3>🐕 زلاجة الكلاب</h3><p>أربعة ديال الهاسكي كيجرّو بيك فوق التلج!'+(best?'<br>🏆 أحسن وقت: '+best.toFixed(1)+'s':'')+'</p><div id="dsB" style="display:flex;flex-direction:column;gap:6px"></div>');
+ $('dsB').append(ctBtn('🛷 دورة حرة',()=>{ctPanel(null);cnDsOn(false)}),ctBtn('🏁 سباق الرايات (8 رايات، تحت 80 ثانية = 150)',()=>{ctPanel(null);cnDsOn(true)}),ctBtn('✕',()=>ctPanel(null),'sec'))}
+function cnDsOn(race){const D=CN.ds;if(CT.veh||D.on)return;D.on=1;D.sp=0;D.hs=CT.hero.g.scale.x||1;D.M.P.g.visible=true;if(CT.pet)CT.pet.g.visible=false;cnDsBtn(true);sfx('bark');
+ if(race){const T=F3.T,fl=CNDS.fl.map(([x,z],i)=>{const g=GR(CT.S,x,ctGround(x,z),z);B(g,'#6a4a2a',0.15,4,0.15,0,0,0);B(g,i===CNDS.fl.length-1?'#f0c020':'#e03a3a',1.4,0.9,0.05,0.7,3,0);return g});D.race={fl,i:0,t:0};ctMsg('🏁 سير للراية الحمرا! 1/'+fl.length,2000)}else ctMsg('🛷 يالله! الجويستيك باش تسوق',1800)}
+function cnDsBtn(on){let b=$('dsOut');if(on&&!b){b=ctBtn('⬅ نزل',()=>cnDsOff());b.id='dsOut';b.style.cssText='position:absolute;right:14px;top:120px;z-index:30';for(const ev of['pointerdown','touchstart'])b.addEventListener(ev,e=>e.stopPropagation());$('cityW').appendChild(b)}if(!on&&b)b.remove()}
+function cnDsOff(msg){const D=CN.ds;D.on=0;cnDsBtn(false);D.M.P.g.visible=false;if(D.race){D.race.fl.forEach(g=>CT.S.remove(g));D.race=null;try{setText('ctClock','')}catch(e){}}CT.p.x=D.x-Math.cos(D.h)*2.5;CT.p.z=D.z+Math.sin(D.h)*2.5+1.5;CT.p.y=ctGround(CT.p.x,CT.p.z);CT.p.vy=0;CT.hero.g.scale.setScalar(D.hs||1);if(CT.pet){CT.pet.g.visible=true;CT.pet.x=CT.p.x-1;CT.pet.z=CT.p.z}if(msg)ctMsg(msg,2600)}
+function cnDsStep(dt){const D=CN.ds;if(!D||!D.on)return;const I=ctIn(),t=performance.now()/1000;if(I.f>0)D.sp=Math.min(15,D.sp+7*dt);else if(I.f<0)D.sp=Math.max(0,D.sp-12*dt);else D.sp*=Math.pow(0.7,dt);D.h-=I.s*dt*1.5*Math.min(1,D.sp/4);
+ const nx=D.x+Math.cos(D.h)*D.sp*dt,nz=D.z-Math.sin(D.h)*D.sp*dt,inI=((nx-CNI3.x)/CNI3.r)**2+((nz-CNI3.z)/CNI3.rz)**2<0.93,offM=Math.hypot(nx-CNSM.x,nz-CNSM.z)>CNSM.R*0.55;if(inI&&offM){D.x=nx;D.z=nz}else{if(D.sp>5){sfx('thud');CT.shk=0.2}D.sp*=0.2}
+ const gy=ctGround(D.x,D.z),g=D.M.g;g.position.set(D.x,gy,D.z);g.rotation.y=D.h;g.rotation.x=I.s*Math.min(1,D.sp/10)*0.12;D.M.legs.forEach((l,i)=>l.rotation.z=D.sp>0.5?Math.sin(t*16+i*1.7)*0.7:0);
+ CT.p.x=D.x;CT.p.z=D.z;CT.p.y=gy+0.8;CT.p.vy=0;CT.p.h=D.h;CT.hero.g.scale.setScalar(0.001);
+ const R=D.race;if(R){R.t+=dt;R.u=(R.u||0)-dt;if(R.u<=0){R.u=0.25;try{setText('ctClock','🏁 '+R.t.toFixed(1)+'s · '+(R.i+1)+'/'+R.fl.length)}catch(e){}}const[fx,fz]=CNDS.fl[R.i];if(Math.hypot(D.x-fx,D.z-fz)<7){R.fl[R.i].visible=false;R.i++;sfx('ding');
+  if(R.i>=R.fl.length){const tm=R.t,best=+wget('moontrap.sledbest','0');if(!best||tm<best)wset('moontrap.sledbest',String(tm));const win=tm<80;if(win){cashAdd(150);setText('ctCash','💰 '+cashGet());sfx('win')}cnDsOff((win?'🏆 سالينا فـ'+tm.toFixed(1)+'s! +150':'🏁 سالينا فـ'+tm.toFixed(1)+'s — خاصك تحت 80')+(!best||tm<best?' · رقم جديد!':''))}else ctMsg('🚩 '+(R.i+1)+'/'+R.fl.length,900)}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnDsStep(dt)}catch(e){console.error(e)}}}
+CT.fn230={on:cnDsOn,off:cnDsOff,D:()=>CN.ds};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
