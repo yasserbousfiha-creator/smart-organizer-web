@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=223;
+const GAME_VERSION=224;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17170,6 +17170,18 @@ function cnRfStep(dt){if(CN.rf&&CT.fishing&&CT.fz){const z=CT.fz;z.x+=z.d*dt*0.8
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnRfStep(dt)}catch(e){console.error(e)}}}
 {const B0=cnBuild;cnBuild=function(S){B0(S);try{if(CMAP.pier)ctPoint(CMAP.pier[0]+4,CMAP.pier[1]+4,2.2,'🏆 الحوتات النادرة',()=>cnRfWall())}catch(e){console.error(e)}}}
 CT.fn223={tap:()=>ctFishTap(),get:cnRfGet,set:v=>{CN.rf=v}};
+// ---- v224: the wind: every city palm sways (a breeze normally, hard in wind and storms) and laundry lines by the houses flap their clothes ----
+{const R0=raceObj;raceObj=function(par,s){const g=R0.apply(this,arguments);try{if(s&&s.t==='palm'&&g&&CT.S&&(par===CT.S||par&&par.parent===CT.S))(CN.wPalm||(CN.wPalm=[])).push({g,ph:Math.random()*6,rx:g.rotation.x,rz:g.rotation.z})}catch(e){}return g}}
+function cnWdBuild(S){const T=F3.T;CN.wCl=[];const cols=['#e04a4a','#f4f4f0','#3a7ad0','#f0c020','#6ac06a','#e070b0','#f08a20'];
+ [[44,-78,0.3],[30,-62,1.2],[64,-100,0.1],[-62,48,0],[CNSK.x-14,CNSK.z+20,1.57]].forEach(([x,z,ry],k)=>{const g=GR(S,x,0,z);g.rotation.y=ry;for(const s of[-1,1])B(g,'#7a5a3a',0.12,2.4,0.12,s*3.2,0,0);const L=new T.Mesh(new T.CylinderGeometry(0.015,0.015,6.4,4),new T.MeshBasicMaterial({color:'#e8e8e8'}));L.rotation.z=Math.PI/2;L.position.y=2.3;g.add(L);
+  for(let i=0;i<5;i++){const p=new T.Group();p.position.set(-2.4+i*1.2,2.3,0);const w=0.7+((i+k)%3)*0.15,h=0.8+((i*7+k)%3)*0.25,c=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({color:cols[(i+k*2)%cols.length],side:T.DoubleSide}));c.position.y=-h/2;p.add(c);g.add(p);CN.wCl.push({p,ph:i*0.7+k,x,z})}})}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnWdBuild(S)}catch(e){console.error(e)}}}
+function cnWdStep(dt){const t=performance.now()/1000,s=CT.wxSt,amp=s==='storm'?0.16:s==='wind'?0.11:0.035,sp=s?2.2:1.1,me=CT.vp();
+ if(s!==CN.wLast){CN.wLast=s;if(s==='wind')ctMsg('💨 الريح قوية اليوم! النخل كيتمايل',2000)}
+ if(CN.wPalm)for(const P of CN.wPalm){const g=P.g;if(Math.abs(g.position.x-me.x)>140||Math.abs(g.position.z-me.z)>140)continue;const w=Math.sin(t*sp+P.ph)*amp+Math.sin(t*sp*2.3+P.ph*2)*amp*0.3;g.rotation.x=P.rx+w;g.rotation.z=P.rz+w*0.6}
+ if(CN.wCl)for(const c of CN.wCl){if(Math.abs(c.x-me.x)>100||Math.abs(c.z-me.z)>100)continue;c.p.rotation.x=0.15+amp*5*(0.6+0.4*Math.sin(t*sp*3+c.ph))+Math.sin(t*sp*5+c.ph)*amp*1.5}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnWdStep(dt)}catch(e){console.error(e)}}}
+CT.fn224={n:()=>[(CN.wPalm||[]).length,(CN.wCl||[]).length]};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
