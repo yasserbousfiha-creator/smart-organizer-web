@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=205;
+const GAME_VERSION=206;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16893,6 +16893,23 @@ function cnRmStep(dt){const hr=cnRmHour(),M=CN.msh;if(CN.rmL&&CT.night!=null){fo
  const me=CT.vp();if(Math.hypot(me.x-x,me.z-z)<40){M.b-=dt;if(M.b<=0){M.b=0.45;try{cnMwDrum()}catch(e){}}if(!CN.mshSaid){CN.mshSaid=1;ctMsg('🥁 «نوضو تسحرو آ عباد الله!» 🌙',2600)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnRmStep(dt)}catch(e){console.error(e)}}}
 CT.fn205={};
+// ---- v206: your friend Said: call him at the house and he walks with you everywhere, talks, chases burglars and runaway sheep for you, scares the polar bears off and cheers you in the ring ----
+var CNSD=['يلاه آ صاحبي! 💪','واش كاين شي مغامرة اليوم؟','هاد الجزيرة زوينة بزاف 😍','عطيني شي درهم نشري ليك أتاي 😂','ردّ البال! كاين البوليس 👮','أنا معاك ديما آ خويا 🤝'];
+function cnSdBuild(S){const h=CMAP.home||[56,-52];ctPoint(h[0]-6,h[1]+6,2.6,'🧑 عيّط على سعيد صاحبك',()=>{if(CN.sd){CT.S.remove(CN.sd.P.g);CN.sd=null;ctMsg('🧑 سعيد: «بسلامة! عيّط عليّا ملي تحتاجني»',2000);return}cnSdCall()})}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnSdBuild(S)}catch(e){console.error(e)}}}
+function cnSdCall(){const P=f3Person(CT.S,{man:1,cl:'#2a9a5a',cl2:'#2a3a5a',skin:'#c8915e'});const p=CT.p;CN.sd={P,x:p.x+2,z:p.z+2,t:0,say:8,h:0};wset('moontrap.said','1');sfx('jump');ctMsg('🧑 سعيد: «أنا جيت! يلاه نمشيو»',2000)}
+function cnSdStep(dt){const D=CN.sd;if(!D){if(!CN.sdTry&&wget('moontrap.said','')==='1'&&CT.p){CN.sdTry=1;try{cnSdCall()}catch(e){}}return}const me=CT.vp(),P=D.P;D.t+=dt;D.say-=dt;
+ let tx=me.x-Math.sin(CT.yaw)*-2+1.5,tz=me.z-Math.cos(CT.yaw)*-2,sp=CT.veh?30:7.5,job='';
+ if(CN.thf){tx=CN.thf.x;tz=CN.thf.z;sp=8.2;job='thf'}else if(CN.eid&&CN.eid.run){tx=CN.eid.x;tz=CN.eid.z;sp=7.6;job='eid'}else if(CN.bears){for(const b of CN.bears)if(Math.hypot(b.x-me.x,b.z-me.z)<14){tx=b.x;tz=b.z;sp=8;job='bear';D.bear=b;break}}
+ const dx=tx-D.x,dz=tz-D.z,d=Math.hypot(dx,dz);if(d>120){D.x=me.x+2;D.z=me.z+2}else if(d>(job?1:2.2)){const s=Math.min(d,sp*dt);D.x+=dx/d*s;D.z+=dz/d*s;D.h=Math.atan2(dx,dz)}
+ if(CN.inRoom||CN.hh||CN.onFerry||CN.zip||CN.pride){P.g.visible=false}else P.g.visible=true;const moving=d>2.3;P.g.position.set(D.x,ctGround(D.x,D.z)>0.3?ctGround(D.x,D.z):0,D.z);P.g.rotation.y=D.h;P.legs.forEach((l,j)=>l.rotation.z=moving?Math.sin(D.t*12+(j?Math.PI:0))*0.6:0);
+ if(job==='thf'&&d<1.6){const S=CN.thf;CT.S.remove(S.P.g);CN.thf=null;cashAdd(200);setText('ctCash','💰 '+cashGet());sfx('win');ctMsg('🧑 سعيد شدّ الشفّار! 💪 +200',2600)}
+ if(job==='eid'&&d<1.6){CN.eid.run=0;CN.eid.caught=1;sfx('baa');ctMsg('🧑 سعيد شدّ الحولي! «هاك آ صاحبي» 🐑',2400)}
+ if(job==='bear'&&d<3&&D.bear){const b=D.bear;b.h=Math.atan2(b.x-me.x,b.z-me.z);b.x+=Math.sin(b.h)*6;b.z+=Math.cos(b.h)*6;b.t=6;sfx('roar');ctMsg('🧑 سعيد: «سير بحالك آ الدب!» 🐻‍❄️💨',2000);D.bear=null}
+ if(CN.box&&D.say<=0){D.say=4;ctMsg('🧑 سعيد: «ضربو! ضربو! 🥊»',1200);P.arms.forEach(a=>a.rotation.z=2.6)}
+ if(D.say<=0&&!job&&!CT.panel){D.say=25+Math.random()*25;ctMsg('🧑 سعيد: «'+CNSD[Math.floor(Math.random()*CNSD.length)]+'»',2400)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnSdStep(dt)}catch(e){console.error(e)}}}
+CT.fn206={call:cnSdCall,D:()=>CN.sd};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
