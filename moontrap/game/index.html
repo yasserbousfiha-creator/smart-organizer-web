@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=199;
+const GAME_VERSION=200;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16802,6 +16802,21 @@ function cnCineDraw(dt){const C=CN.cine;C.t+=dt;const t=C.t%50,sc=Math.min(4,Mat
 function cnCineStep(dt){const C=CN.cine;if(!C)return;const me=CT.vp();if(Math.hypot(me.x-1000,me.z-575)>110)return;C.f+=dt;if(C.f<0.08)return;cnCineDraw(C.f);C.f=0}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnCineStep(dt)}catch(e){console.error(e)}}}
 CT.fn199={};
+// ---- v200: the gold mine at the foot of the snow mountain: a quarry with a tunnel, rails and a cart; hit the shining rocks with the pickaxe (3 hits), they give gold, and grow back ----
+CNFREE.push([1150,1180,40]);
+function cnMineBuild(S){const T=F3.T,X=1150,Z=1180,rr=CSEED('mine');const pit=new T.Mesh(new T.CylinderGeometry(34,34,0.1,40),new T.MeshLambertMaterial({color:'#8a7a6a'}));pit.position.set(X,0.08,Z);S.add(pit);
+ const tn=GR(S,X,0,Z+30);const rk=new T.Mesh(new T.DodecahedronGeometry(12,0),new T.MeshLambertMaterial({color:'#6a6a70'}));rk.scale.set(1.6,1,0.8);rk.position.y=4;tn.add(rk);B(tn,'#0a0808',5,5,0.5,0,0,-9.4);for(const s of [-1,1])B(tn,'#6a4a2a',0.5,5.5,0.5,s*2.8,0,-9.6);B(tn,'#6a4a2a',6.2,0.5,0.5,0,5.3,-9.6);try{ctCol(X,Z+33,30,14,0,12)}catch(e){}
+ for(let i=0;i<12;i++){const z=Z+20-i*2;for(const s of [-1,1])B(S,'#5a5a60',0.15,0.12,2,X+s*0.7,0.12,z);B(S,'#6a4a2a',1.8,0.1,0.3,X,0.1,z)}const cart=GR(S,X,0,Z+2);B(cart,'#5a5a60',1.8,1,2.4,0,0.4,0);for(let i=0;i<5;i++)SP(cart,'#f2c040',(i%3-1)*0.5,1.45,(i>2?0.5:-0.4),0.3);
+ CN.ores=[];for(let i=0;i<14;i++){const a=i/14*Math.PI*2+rr()*0.3,r=12+rr()*16,x=X+Math.cos(a)*r,z=Z+Math.sin(a)*r*0.8;if(Math.abs(x-X)<3&&z>Z-2)continue;const g=GR(S,x,0,z);const m=new T.Mesh(new T.DodecahedronGeometry(1.1,0),new T.MeshLambertMaterial({color:'#5a5458'}));m.position.y=0.8;g.add(m);
+  for(let k=0;k<5;k++){const s=new T.Mesh(new T.OctahedronGeometry(0.18,0),new T.MeshStandardMaterial({color:'#ffd040',emissive:'#c89010',emissiveIntensity:0.8,metalness:0.6}));s.position.set(Math.cos(k*1.3)*0.95,0.6+Math.sin(k*2.1)*0.5,Math.sin(k*1.3)*0.95);g.add(s)}CN.ores.push({g,x,z,hp:3,back:0})}
+ const of=ctBld(S,X-32,Z-20,8,7,3.6,'#8a6a4a',{band:'#f2c040',dw:2});ctSign(of,'⛏ منجم الذهب','#8a6a2a',0,4.4,3.7,5);CMAP.mine=[X-32,Z-14];CPLACES.push(['mine','⛏ منجم الذهب'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnMineBuild(S)}catch(e){console.error(e)}}}
+{const PR=ctPrompt;ctPrompt=function(){PR();if(CT.veh||CT.panel||!CN.ores)return;const p=CT.p;for(const o of CN.ores){if(o.back>0)continue;if(Math.hypot(o.x-p.x,o.z-p.z)<2.4){const b=$('ctAct'),t='⛏ ضرب بالفاس ('+o.hp+')';CT.near={x:p.x,z:p.z,t,f:()=>cnMineHit(o)};if(b.textContent!==t)b.textContent=t;b.hidden=false;return}}}}
+function cnMineHit(o){if(o.back>0)return;o.hp--;CT.anim={k:'punch',t:0};sfx('clang');CT.shk=0.15;try{ctPuff({x:o.x,y:1,z:o.z})}catch(e){}if(o.hp>0)return;o.back=120;o.g.visible=false;const n=Math.random()<0.15?250:60+Math.floor(Math.random()*5)*20;cashAdd(n);setText('ctCash','💰 '+cashGet());sfx(n>200?'chest':'coin');
+ const tot=+wget('moontrap.gold','0')+1;wset('moontrap.gold',String(tot));ctMsg((n>200?'💎 قطعة كبيرة ديال الذهب! ':'🪙 لقيتي الذهب! ')+'+'+n+' درهم · ('+tot+' حجرة)',2000)}
+function cnMineStep(dt){if(!CN.ores)return;for(const o of CN.ores)if(o.back>0){o.back-=dt;if(o.back<=0){o.back=0;o.hp=3;o.g.visible=true}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnMineStep(dt)}catch(e){console.error(e)}}}
+CT.fn200={ores:()=>CN.ores,hit:o=>cnMineHit(o)};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
