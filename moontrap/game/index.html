@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=222;
+const GAME_VERSION=223;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -17156,6 +17156,20 @@ function cnEqStep(dt){if(CN.eruptT==null)return;const V=CNVO,me=CT.vp(),far=Math
  for(let i=Q.cr.length-1;i>=0;i--){const c=Q.cr[i];c.t-=dt;if(c.t<=0){CT.S.remove(c.m);Q.cr.splice(i,1)}}}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnEqStep(dt)}catch(e){console.error(e)}}}
 CT.fn222={Q:()=>CN.eq,step:cnEqStep,go:()=>{CN.eruptT=0.01}};
+// ---- v223: the rare fish of the month: each month has one legendary fish; a good catch can turn into a fight with it (faster, narrower bar) worth 500 and a place in your trophy wall ----
+var CNRF=['❄ حوت التلج الأزرق','💘 حوت القلب الوردي','🌸 حوت الربيع','🌧 حوت الشتا الفضي','🌼 حوت الورد الأصفر','☀ حوت الشمس','🔥 حوت النار','🌊 حوت الموج الكبير','🍂 حوت الخريف','🌙 حوت القمر','🍁 حوت الغابة','🐉 حوت التنين الذهبي'];
+function cnRfGet(){try{return JSON.parse(wget('moontrap.rarefish','{}'))}catch(e){return{}}}
+function cnRfKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)}
+{const T0=ctFishTap;ctFishTap=function(){if(!CT.fishing||!CT.fz)return T0();const z=CT.fz,hit=z.x>=z.a&&z.x<=z.a+z.w;
+ if(CN.rf){CN.rf=0;const nm=CNRF[new Date().getMonth()];if(hit){const R=cnRfGet();R[cnRfKey()]=nm;wset('moontrap.rarefish',JSON.stringify(R));cashAdd(500);setText('ctCash','💰 '+cashGet());sfx('win');try{zaghrouta()}catch(e){}ctFish(false);cnRfWall('🏆 صيدتي '+nm+'! +500 درهم')}else{sfx('bonk');ctFish(false);ctMsg('💨 '+nm+' هربات! كانت كبيرة بزاف... عاود',2400)}return}
+ const R=cnRfGet(),ch=(CT.night?0.09:0.05)+(CT.wxSt==='storm'?0.06:0);if(hit&&!R[cnRfKey()]&&Math.random()<ch){CN.rf=1;sfx('splash');CT.shk=0.4;ctFish(false);ctFish(true);const f=CT.fz;f.w=0.07;f.a=0.15+Math.random()*0.7;ctMsg('🎣‼ شي حاجة كبيرة شدّات! '+CNRF[new Date().getMonth()]+'... ضرب فالوقت!',2600);return}
+ return T0()}}
+function cnRfWall(title){const R=cnRfGet();ctPanel('<h3>'+(title||'🏆 الحوتات النادرة')+'</h3><p style="font-size:13px">كل شهر كاينة حوتة نادرة وحدة. صيدها بالفلوكة (فالليل ولا العاصفة الشانس كبر).</p><div id="rfL" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:13px"></div><div id="rfB"></div>');
+ const got=Object.values(R);CNRF.forEach((n,i)=>{const d=document.createElement('div');d.textContent=(got.includes(n)?'✅ ':'❔ ')+(got.includes(n)||i===new Date().getMonth()?n:'؟؟؟')+(i===new Date().getMonth()?' ⬅':'');d.style.opacity=got.includes(n)?1:0.6;$('rfL').appendChild(d)});$('rfB').appendChild(ctBtn('👍',()=>ctPanel(null)))}
+function cnRfStep(dt){if(CN.rf&&CT.fishing&&CT.fz){const z=CT.fz;z.x+=z.d*dt*0.8;if(z.x>1){z.x=1;z.d=-1}if(z.x<0){z.x=0;z.d=1}}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnRfStep(dt)}catch(e){console.error(e)}}}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{if(CMAP.pier)ctPoint(CMAP.pier[0]+4,CMAP.pier[1]+4,2.2,'🏆 الحوتات النادرة',()=>cnRfWall())}catch(e){console.error(e)}}}
+CT.fn223={tap:()=>ctFishTap(),get:cnRfGet,set:v=>{CN.rf=v}};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
