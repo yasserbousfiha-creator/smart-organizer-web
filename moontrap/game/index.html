@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=179;
+const GAME_VERSION=180;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -16450,6 +16450,16 @@ function cnHideStep(dt){const H=CN.hide;if(!H)return;H.t-=dt;H.h-=dt;const me=CT
 function cnHideEnd(){const H=CN.hide;CN.hide=null;if(H)setTimeout(()=>{for(const k of H.kids)CT.S.remove(k.P.g)},4000)}
 {const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnHideStep(dt)}catch(e){console.error(e)}}}
 CT.fn179={start:cnHideStart,H:()=>CN.hide};
+// ---- v180: the volcano climb challenge: start at the foot, the clock runs until you stand at the top; your best time is kept, faster pays more ----
+function cnClimbBuild(S){const V=CNVO,x=V.x-V.R-10,z=V.z+10;const g=GR(S,x,0,z);CY(g,'#2a2a30',0.1,3,0,0,0);B(g,'#e8602a',2.6,1.2,0.1,0,2.4,0);ctSign(S,'⏱ تحدّي البركان','#e8602a',x,3.4,z+0.2,4).rotation.y=-Math.PI/2;
+ ctPoint(x,z,3,'⏱ بدا تحدّي الطلوع للبركان',()=>{CN.climb={t:0};sfx('tick');ctMsg('⏱ يلاه! طلع للفوق ديال البركان بالزربة',2000)});CMAP.climb=[x,z];CPLACES.push(['climb','⏱ تحدّي البركان'])}
+{const B0=cnBuild;cnBuild=function(S){B0(S);try{cnClimbBuild(S)}catch(e){console.error(e)}}}
+function cnClimbStep(dt){const C=CN.climb;if(!C)return;C.t+=dt;C.s=(C.s||0)-dt;const V=CNVO,p=CT.p,r=Math.hypot(p.x-V.x,p.z-V.z);if(CT.veh||C.t>300){CN.climb=null;ctMsg('⏱ التحدّي تحبس',1500);return}
+ if(C.s<=0){C.s=1;setText('ctClock','⏱ '+C.t.toFixed(0)+'s')}
+ if(r<V.rt+7&&p.y>V.H-10){CN.climb=null;const t=+C.t.toFixed(1),best=+wget('moontrap.climbbest','0');const nb=!best||t<best;if(nb)wset('moontrap.climbbest',String(t));const pr=t<45?300:t<70?150:t<110?80:30;cashAdd(pr);setText('ctCash','💰 '+cashGet());sfx('win');
+  ctMsg('🌋 وصلتي فـ '+t+' ثانية!'+(nb?' 🏆 رقم جديد!':' (أحسن: '+best+')')+' +'+pr,3200)}}
+{const S0=cnStep;cnStep=function(dt){S0(dt);if(!CT.on||!(dt>0))return;try{cnClimbStep(dt)}catch(e){console.error(e)}}}
+CT.fn180={C:()=>CN.climb,start:()=>{CN.climb={t:0}}};
 // ---- v170: a prettier sea: real moving waves, turquoise water near the beaches and deep blue far out, white foam around the islands and the coast ----
 function cnSeaPretty(S){const T=F3.T,sea=CT.sea;if(!sea)return;const WB=window.CNWB||{x1:1420,zN:-400,zS:400},W=WB.x1+40-124,D=WB.zS-WB.zN+80,SX=124+W/2,SZ=(WB.zN+WB.zS)/2,NX=Math.round(W/15),NZ=Math.round(D/15),g=new T.PlaneGeometry(W,D,NX,NZ);sea.geometry.dispose();sea.geometry=g;sea.scale.set(1,1,1);sea.position.x=SX;sea.position.z=SZ;
  const land=(x,z)=>x<124.5||cnIsland(x,z),pos=g.attributes.position,n=pos.count,col=new Float32Array(n*3),amp=new Float32Array(n),deep=new T.Color('#1a5aa8'),mid=new T.Color('#2b86c8'),shal=new T.Color('#46d0d8'),c=new T.Color();
