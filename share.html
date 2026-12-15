@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>شاركك صديقك · منظمك الذكي</title>
+<meta name="description" content="شاركك صديقك من تطبيق منظمك الذكي.">
+<meta property="og:title" content="شاركك صديقك من منظمك الذكي">
+<meta property="og:description" content="افتح الرابط لترى ما شاركك به، واحفظه في التطبيق.">
+<meta property="og:image" content="https://smartorganizer.shop/icons/Icon-512.png">
+<link rel="icon" href="favicon.png">
+<!--
+  Shared from the Smart Organizer app (journal days, appointments, shopping lists). What was shared is inside the link,
+  after the «#»: the browser never sends that part to the server, so nothing is stored or seen here. Read only by this
+  page's script. «z.» marks a gzip-compressed payload (journal days); the rest is plain base64url JSON.
+-->
+<style>
+  @font-face { font-family: Tajawal; src: url(assets/assets/fonts/Tajawal-Bold.ttf); font-weight: 700; }
+  @font-face { font-family: Tajawal; src: url(assets/assets/fonts/Tajawal-Medium.ttf); font-weight: 500; }
+  @font-face { font-family: Amiri; src: url(fonts/Amiri-Regular.ttf); font-weight: 400; }
+  @font-face { font-family: Amiri; src: url(fonts/Amiri-Bold.ttf); font-weight: 700; }
+  :root { --ink: #3F3220; --soft: #9A8463; --paper: #FFFDF6; --line: #E6D6AE; --gold: #C9962B; --goldDeep: #9A6B12; --brand: #0AB8D6; --brandDeep: #0891B2; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: Tajawal, system-ui, -apple-system, "Segoe UI", sans-serif;
+    min-height: 100vh; color: var(--ink);
+    background: radial-gradient(circle at 80% 0%, #F7EDD3 0, transparent 55%), linear-gradient(160deg, #F3E6C4, #E9D6A6);
+    display: flex; justify-content: center; padding: 22px 14px 40px;
+  }
+  main { width: 100%; max-width: 460px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; color: var(--goldDeep); font-weight: 700; }
+  .brand img { width: 34px; height: 34px; border-radius: 9px; }
+  .from { font-size: 14px; font-weight: 700; color: var(--goldDeep); margin: 0 4px 8px; }
+  .card { background: var(--paper); border-radius: 22px; padding: 20px 20px 16px; box-shadow: 0 10px 30px rgba(120, 90, 30, .18); }
+  .head { display: flex; align-items: flex-start; gap: 10px; }
+  .head .when { flex: 1; }
+  .date { font-family: Amiri, serif; font-weight: 700; font-size: 24px; line-height: 1.3; }
+  .hijri { font-size: 13px; color: var(--soft); }
+  .mood { font-size: 34px; line-height: 1; }
+  .rule { height: 1.5px; background: var(--line); margin: 12px 0; border: 0; }
+  .text { font-family: Amiri, serif; font-size: 19px; line-height: 1.9; white-space: pre-wrap; word-wrap: break-word; }
+  .thanks { margin-top: 14px; background: rgba(201, 150, 43, .10); border: 1px solid rgba(201, 150, 43, .35); border-radius: 16px; padding: 12px 14px; }
+  .thanks h3 { margin: 0 0 4px; font-size: 14px; color: var(--goldDeep); }
+  .thanks ol { margin: 0; padding-inline-start: 22px; font-family: Amiri, serif; font-size: 18px; line-height: 1.8; }
+  .item { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid #F0E6CC; font-size: 17px; }
+  .item:last-child { border-bottom: 0; }
+  .item .q { color: var(--soft); font-size: 14px; }
+  .event-title { font-size: 21px; font-weight: 700; margin: 4px 0 8px; }
+  .event-when { font-size: 16px; color: var(--goldDeep); font-weight: 700; }
+  .actions { margin-top: 18px; display: grid; gap: 10px; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; font-weight: 700; font-size: 17px; border-radius: 16px; padding: 15px; border: 0; cursor: pointer; font-family: inherit; }
+  .btn.primary { color: #fff; background: linear-gradient(135deg, var(--brand), var(--brandDeep)); box-shadow: 0 8px 20px rgba(8, 145, 178, .3); }
+  .btn.ghost { color: var(--goldDeep); background: rgba(255, 253, 246, .7); border: 1.5px solid rgba(201, 150, 43, .6); }
+  .note { text-align: center; font-size: 12.5px; color: var(--soft); margin-top: 14px; line-height: 1.7; }
+  .error { text-align: center; padding: 30px 10px; font-size: 17px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><img src="icons/Icon-192.png" alt=""><span>منظمك الذكي</span></div>
+  <div id="content"></div>
+  <div class="actions" id="actions" hidden>
+    <a class="btn primary" id="open">📲 افتحه في التطبيق</a>
+    <a class="btn ghost" href="get/">ليس عندك التطبيق؟ حمّله مجاناً</a>
+  </div>
+  <p class="note" id="note" hidden>ما شاركك به صديقك موجود داخل الرابط نفسه، ولا يُحفظ على أي خادم.</p>
+</main>
+<script>
+(function () {
+  var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  var content = document.getElementById('content');
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text; // text only: what a friend wrote is never read as HTML
+    return e;
+  }
+
+  function b64urlBytes(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function decode(d) {
+    var zipped = d.indexOf('z.') === 0;
+    var bytes = b64urlBytes(zipped ? d.slice(2) : d);
+    if (zipped) {
+      var stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function dateLabel(ymd) {
+    var p = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || '');
+    if (!p) return '';
+    var d = new Date(+p[1], +p[2] - 1, +p[3]);
+    return DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  }
+
+  function hijriLabel(ymd) {
+    var p = /^(\d{4})-(\d{2})-(\d{2})/.exec(ymd || '');
+    if (!p) return '';
+    try {
+      return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' })
+        .format(new Date(+p[1], +p[2] - 1, +p[3], 12)).replace(/\s*هـ$/, '');
+    } catch (e) { return ''; }
+  }
+
+  function journal(p) {
+    var name = (p.n || '').trim();
+    document.title = (name ? 'يوميات ' + name : 'يوميات من صديق') + ' · منظمك الذكي';
+    content.appendChild(el('div', 'from', name ? '📬 يوميات ' + name : '📬 يوميات من صديق'));
+    var card = el('div', 'card');
+    var head = el('div', 'head');
+    var when = el('div', 'when');
+    when.appendChild(el('div', 'date', dateLabel(p.d)));
+    var h = hijriLabel(p.d);
+    if (h) when.appendChild(el('div', 'hijri', h));
+    head.appendChild(when);
+    if (p.m) head.appendChild(el('div', 'mood', p.m));
+    card.appendChild(head);
+    card.appendChild(el('hr', 'rule'));
+    if (p.t) card.appendChild(el('div', 'text', p.t));
+    var g = (p.g || []).filter(function (x) { return x && String(x).trim(); });
+    if (g.length) {
+      var box = el('div', 'thanks');
+      box.appendChild(el('h3', null, '🤲 ثلاث نعم اليوم'));
+      var ol = el('ol');
+      g.slice(0, 3).forEach(function (x) { ol.appendChild(el('li', null, String(x))); });
+      box.appendChild(ol);
+      card.appendChild(box);
+    }
+    content.appendChild(card);
+  }
+
+  function event(p) {
+    document.title = 'موعد · منظمك الذكي';
+    content.appendChild(el('div', 'from', '📅 شاركك صديق موعداً'));
+    var card = el('div', 'card');
+    card.appendChild(el('div', 'event-title', p.t || ''));
+    var d = new Date(p.d);
+    if (!isNaN(d)) {
+      var hh = String(p.h == null ? 9 : p.h).padStart(2, '0'), mm = String(p.m == null ? 0 : p.m).padStart(2, '0');
+      card.appendChild(el('div', 'event-when', DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' · ' + hh + ':' + mm));
+    }
+    content.appendChild(card);
+  }
+
+  function grocery(p) {
+    document.title = 'قائمة المقاضي · منظمك الذكي';
+    content.appendChild(el('div', 'from', '🛒 شاركك صديق قائمة المقاضي'));
+    var card = el('div', 'card');
+    (p.items || []).forEach(function (i) {
+      var row = el('div', 'item');
+      row.appendChild(el('span', null, '• ' + (i.n || '')));
+      if (i.q) row.appendChild(el('span', 'q', i.q));
+      card.appendChild(row);
+    });
+    content.appendChild(card);
+  }
+
+  function fail() {
+    content.appendChild(el('div', 'card error', 'هذا الرابط غير مكتمل. اطلب من صديقك أن يرسله مرة أخرى.'));
+    document.getElementById('actions').hidden = false;
+    document.getElementById('open').hidden = true;
+  }
+
+  var m = /[#&]d=([^&]+)/.exec(location.hash);
+  if (!m) return fail();
+  var d = m[1];
+  decode(d).then(function (p) {
+    if (p.k === 'journal') journal(p);
+    else if (p.k === 'event') event(p);
+    else if (p.k === 'grocery') grocery(p);
+    else return fail();
+    document.getElementById('open').href = 'smartorganizer://share?d=' + encodeURIComponent(d);
+    document.getElementById('actions').hidden = false;
+    document.getElementById('note').hidden = false;
+  }).catch(fail);
+})();
+</script>
+</body>
+</html>
