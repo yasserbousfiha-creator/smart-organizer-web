@@ -1,0 +1,17 @@
+{
+  "name": "اركض مع EDODO",
+  "short_name": "EDODO Run",
+  "id": "/edodo-run/",
+  "start_url": "/edodo-run/",
+  "scope": "/edodo-run/",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#1b0a30",
+  "theme_color": "#3a0a5a",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
