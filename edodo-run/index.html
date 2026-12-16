@@ -115,6 +115,7 @@ canvas{display:block;position:fixed;inset:0;width:100%!important;height:100%!imp
 <div id="menu" class="panel hide">
   <div class="title">اركض مع <b>EDODO</b></div>
   <div class="stats"><span>🏆 أفضل نتيجة: <b id="best">0</b></span><span>🛹 <b id="mboards">0</b></span></div>
+  <div class="stats" style="margin-top:6px;font-size:14px"><span>🟢 يلعبون الآن: <b id="sonl">—</b></span><span>📲 حمّلوها: <b id="sdl">—</b></span></div>
   <button class="btn" id="play">▶ العب</button>
   <div class="grid2">
     <button class="btn alt" id="shopb">🛒 المتجر</button>
@@ -835,8 +836,8 @@ function netConnect(){if(NET.sb)return Promise.resolve(NET.sb);if(NET.cn)return 
   NET.cn=import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm').then(m=>{
     NET.sb=m.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     NET.lob=NET.sb.channel('er-online',{config:{presence:{key:S.pid}}});
-    NET.lob.on('presence',{event:'sync'},()=>{NET.onl=NET.lob.presenceState();learn();netUI()});
-    NET.lob.subscribe(s=>{NET.on=s==='SUBSCRIBED';if(NET.on){NET.meta=JSON.stringify(meta());NET.lob.track(meta())}netUI()});
+    NET.lob.on('presence',{event:'sync'},()=>{NET.onl=NET.lob.presenceState();learn();netUI();statsUI()});
+    NET.lob.subscribe(s=>{NET.on=s==='SUBSCRIBED';if(NET.on){NET.meta=JSON.stringify(meta());NET.lob.track(meta())}netUI();statsUI()});
     NET.me=NET.sb.channel('er-u-'+S.pid);
     NET.me.on('broadcast',{event:'friend'},p=>friendReq(p.payload)).on('broadcast',{event:'inv'},p=>invited(p.payload)).subscribe();
     return NET.sb}).catch(e=>{NET.cn=null;netUI();throw e});
@@ -1048,7 +1049,14 @@ $("inst")&&($("inst").onclick=async()=>{if(DP){DP.prompt();await DP.userChoice;D
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 $('load').remove();
 toMenu();loop();
-if(S.friends.length||localStorage.getItem('edodo-run-net'))netConnect().catch(()=>{});
+netConnect().catch(()=>{});
+/* العدّادات: من يلعب الآن (الاتصال الأونلاين) ومن حمّلها (كل جهاز يُحسب مرة واحدة) */
+const CNT='https://abacus.jasoncameron.dev',CNS='smartorganizer-edodo-run';let dlN=null;
+async function counters(){try{let first=false;try{first=!localStorage.getItem('edodo-run-counted')}catch(e){}
+  const j=await (await fetch(CNT+'/'+(first?'hit':'get')+'/'+CNS+'/devices')).json();
+  if(typeof j.value==='number'){dlN=j.value;if(first)try{localStorage.setItem('edodo-run-counted','1')}catch(e){}}}catch(e){}statsUI()}
+function statsUI(){const on=Object.keys(NET.onl||{}).length;$('sonl').textContent=NET.on?fmt(Math.max(1,on)):'—';$('sdl').textContent=dlN==null?'—':fmt(dlN)}
+counters();setInterval(counters,60000);
 try{localStorage.setItem('edodo-run-net','1')}catch(e){}
 if(Q.has('shop')){state='shop';shopI=Math.max(0,CH.findIndex(c=>c.id===Q.get('shop')));show('shop');drawShop()}
 
