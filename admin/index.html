@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#061A22">
-  <title>لوحة التحكم - إشعارات منظمك الذكي</title>
+  <title>لوحة التحكم - منظمك الذكي</title>
   <link rel="icon" type="image/png" href="../favicon.png"/>
   <!--
     إرسال إشعار جماعي لمستخدمي «منظمك الذكي» بلا فتح GitHub Actions.
@@ -14,6 +14,11 @@
     FIREBASE_SERVICE_ACCOUNT ويشغّل tool/send_broadcast.dart). هذه الصفحة
     تشغّله عبر GitHub API بمفتاح GitHub شخصي (fine-grained، صلاحية Actions
     على هذا المستودع فقط).
+
+    الإعلانات داخل التطبيق (2026-12-17): تُحفظ في app_announcements.json على
+    الموقع (ونسخة نصية لإصدارات أندرويد القديمة في app_message.json)، والصور في
+    announcements/. الحفظ = commit عبر GitHub Contents API بنفس المفتاح
+    (صلاحية Contents: Read and write)، ويصل للتطبيق بعد نشر Pages (دقيقة تقريباً).
 
     الدخول باسم مستخدم وكلمة مرور: لا كلمة المرور ولا المفتاح مكتوبان في
     الموقع. المفتاح محفوظ مشفّراً في admin/vault.json (AES-GCM، والمفتاح
@@ -81,6 +86,32 @@
     ol { padding-inline-start: 20px; margin: 6px 0; font-size: 13px; }
     a { color: var(--accent); }
     [hidden] { display: none !important; }
+    .maintabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .maintabs button { flex: 1; background: var(--card); color: var(--muted); padding: 12px; font-size: 15px; font-weight: 700; }
+    .maintabs button.active { color: var(--accent); border-color: var(--accent); background: var(--card2); }
+    .ann { display: flex; gap: 12px; align-items: center; background: var(--card2); border: 1px solid var(--border); border-radius: 14px; padding: 10px; margin-bottom: 8px; }
+    .ann .th { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: #0a2029; flex: none; display: grid; place-items: center; font-size: 26px; }
+    .ann .info { flex: 1; min-width: 0; }
+    .ann .info .t { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ann .info .m { font-size: 12px; color: var(--muted); }
+    .ann .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 220px; }
+    .ann .acts button { background: transparent; color: var(--muted); padding: 5px 9px; font-size: 12px; }
+    .ann .acts button:hover { color: var(--ink); border-color: var(--accent); }
+    .pill.off { background: rgba(255,255,255,.08); color: var(--muted); }
+    .pill.soon { background: rgba(6,182,212,.15); color: var(--accent); }
+    select, input[type=date], input[type=url] { width: 100%; background: var(--card2); border: 1px solid var(--border); color: var(--ink); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; }
+    .checks { display: flex; gap: 16px; margin-top: 6px; }
+    .checks label { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--ink); font-size: 14px; }
+    .imgbox { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .imgbox img { width: 120px; height: 68px; object-fit: cover; border-radius: 10px; }
+    .phone { width: 280px; margin: 6px auto 0; background: linear-gradient(#0b2a36,#071c24); border-radius: 34px; padding: 70px 18px 90px; border: 6px solid #1d3946; }
+    .popup { background: #fff; color: #10232b; border-radius: 22px; overflow: hidden; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+    .popup img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
+    .popup .pb { padding: 14px 16px 16px; text-align: center; }
+    .popup .pt { font-weight: 800; font-size: 16px; }
+    .popup .pbody { font-size: 13px; color: #3c4f57; white-space: pre-wrap; margin-top: 6px; }
+    .popup .pbtn { margin-top: 12px; background: var(--accent); color: #fff; border-radius: 12px; padding: 9px; font-weight: 700; font-size: 13.5px; }
+    .popup .pclose { margin-top: 8px; color: #7a8b92; font-size: 12.5px; }
     dialog { background: var(--card); color: var(--ink); border: 1px solid var(--border); border-radius: 16px; padding: 20px; max-width: 420px; }
     dialog::backdrop { background: rgba(0,0,0,.6); }
     dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
@@ -91,8 +122,8 @@
   <header>
     <img src="../icons/Icon-192.png" alt="">
     <div>
-      <h1>إرسال إشعار للمستخدمين</h1>
-      <div class="sub">منظمك الذكي · يصل لكل الأجهزة المشتركة (نسخة الموقع ونسخة Play)</div>
+      <h1>لوحة منظمك الذكي</h1>
+      <div class="sub">إشعارات فورية وإعلانات داخل التطبيق</div>
     </div>
     <div class="spacer"></div>
     <button class="ghost" id="logoutBtn" hidden>تسجيل الخروج</button>
@@ -119,22 +150,27 @@
       <li>افتح <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">إنشاء مفتاح جديد (Fine-grained token)</a>.</li>
       <li>Token name: <b class="ltr">smart-organizer-notify</b> · Expiration: سنة واحدة.</li>
       <li>Repository access: <b>Only select repositories</b> ← <b class="ltr">smart-organizer-web</b>.</li>
-      <li>Permissions ← Repository permissions ← <b>Actions: Read and write</b> (ولا شيء غيرها).</li>
+      <li>Permissions ← Repository permissions ← <b>Actions: Read and write</b> و <b>Contents: Read and write</b> (ولا شيء غيرهما).</li>
       <li>Generate token، ثم انسخه والصقه هنا.</li>
     </ol>
     <label for="tokenInput">المفتاح</label>
     <input type="password" id="tokenInput" class="ltr" placeholder="github_pat_..." autocomplete="off">
-    <p class="hint">سيُشفَّر باسم المستخدم وكلمة المرور اللذين أدخلتهما في شاشة الدخول، ولا يُرسَل إلا إلى GitHub.</p>
+    <p class="hint">سيُشفَّر باسم المستخدم وكلمة المرور اللذين أدخلتهما في شاشة الدخول ويُحفَظ مشفّراً في الموقع، فتدخل بعدها من أي جهاز بالاسم وكلمة المرور فقط. لا يُرسَل المفتاح إلا إلى GitHub.</p>
     <div style="margin-top:12px"><button class="btn" id="saveTokenBtn">حفظ والتحقق</button></div>
     <div class="status" id="setupStatus"></div>
     <div id="vaultOut" hidden>
-      <label for="vaultText">المفتاح المشفّر - أرسل هذا النص كاملاً ليُوضَع في الموقع (admin/vault.json)، وبعدها تدخل من أي جهاز باسم المستخدم وكلمة المرور فقط:</label>
+      <label for="vaultText">تعذّر حفظ المفتاح المشفّر في الموقع تلقائياً. أرسل هذا النص كاملاً ليُوضَع في admin/vault.json، وبعدها تدخل من أي جهاز باسم المستخدم وكلمة المرور فقط:</label>
       <textarea id="vaultText" class="ltr" readonly style="min-height:110px;font-size:12px"></textarea>
       <div style="margin-top:8px"><button class="ghost" id="copyVault" type="button">نسخ</button></div>
     </div>
   </section>
 
   <div id="main" hidden>
+    <div class="maintabs" id="mainTabs">
+      <button data-tab="push" class="active">🔔 الإشعارات</button>
+      <button data-tab="ann">📣 الإعلانات داخل التطبيق</button>
+    </div>
+    <div id="tabPush">
     <section>
       <h2>✍️ نص الإشعار</h2>
       <div class="tabs" id="langTabs">
@@ -206,6 +242,100 @@
         <tbody id="history"><tr><td colspan="3" class="hint">…</td></tr></tbody>
       </table>
     </section>
+    </div>
+    <div id="tabAnn" hidden>
+      <section id="annListSec">
+        <div class="row" style="align-items:center">
+          <h2 style="margin:0">📣 الإعلانات</h2>
+          <div style="flex:0"><button class="btn" id="annNew" type="button" style="white-space:nowrap">+ إعلان جديد</button></div>
+        </div>
+        <p class="hint">نافذة تظهر عند فتح التطبيق. إن كان أكثر من إعلان فعّالاً تظهر بالترتيب: التالي بعد إغلاق السابق.</p>
+        <div id="annList" style="margin-top:12px"><div class="hint">…</div></div>
+        <div class="status" id="annStatus"></div>
+      </section>
+      <section id="annEdit" hidden>
+        <h2 id="annEditTitle">إعلان جديد</h2>
+        <label>الصورة (اختيارية، الأفضل عرضية 16:9)</label>
+        <div class="imgbox">
+          <img id="aImgPv" alt="" hidden>
+          <input type="file" id="aImg" accept="image/*" style="flex:1">
+          <button class="ghost" id="aImgDel" type="button" hidden>حذف الصورة</button>
+        </div>
+        <div class="tabs" id="aLangTabs" style="margin-top:14px">
+          <button data-alang="ar" class="active">العربية</button>
+          <button data-alang="fr">Français</button>
+          <button data-alang="en">English</button>
+        </div>
+        <div data-apane="ar">
+          <label for="a_title_ar">العنوان (مطلوب)</label><input type="text" id="a_title_ar" maxlength="80">
+          <label for="a_body_ar">النص</label><textarea id="a_body_ar" maxlength="600"></textarea>
+          <label for="a_btn_ar">نص الزر (اختياري)</label><input type="text" id="a_btn_ar" maxlength="30" placeholder="مثال: اكتشف الآن">
+        </div>
+        <div data-apane="fr" hidden>
+          <label for="a_title_fr">Titre</label><input type="text" id="a_title_fr" class="ltr" maxlength="80">
+          <label for="a_body_fr">Texte</label><textarea id="a_body_fr" class="ltr" maxlength="600"></textarea>
+          <label for="a_btn_fr">Texte du bouton</label><input type="text" id="a_btn_fr" class="ltr" maxlength="30">
+        </div>
+        <div data-apane="en" hidden>
+          <label for="a_title_en">Title</label><input type="text" id="a_title_en" class="ltr" maxlength="80">
+          <label for="a_body_en">Text</label><textarea id="a_body_en" class="ltr" maxlength="600"></textarea>
+          <label for="a_btn_en">Button text</label><input type="text" id="a_btn_en" class="ltr" maxlength="30">
+        </div>
+        <p class="hint">الفرنسية والإنجليزية اختياريتان: إن تُركتا فارغتين يظهر النص العربي.</p>
+        <div class="row">
+          <div>
+            <label for="aButton">الزر</label>
+            <select id="aButton">
+              <option value="none">بدون زر (إغلاق فقط)</option>
+              <option value="link">يفتح رابطاً</option>
+              <option value="update">تحديث التطبيق (صفحة المتجر)</option>
+              <option value="share">مشاركة التطبيق مع الأصدقاء</option>
+            </select>
+          </div>
+          <div id="aLinkBox" hidden>
+            <label for="aLink">الرابط</label><input type="url" id="aLink" class="ltr" placeholder="https://">
+          </div>
+        </div>
+        <div class="row">
+          <div><label for="aFrom">من تاريخ (اختياري)</label><input type="date" id="aFrom" class="ltr"></div>
+          <div><label for="aTo">إلى تاريخ (اختياري)</label><input type="date" id="aTo" class="ltr"></div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="aRepeat">يظهر</label>
+            <select id="aRepeat">
+              <option value="once">مرة واحدة لكل مستخدم</option>
+              <option value="daily">مرة في اليوم</option>
+              <option value="always">في كل فتح للتطبيق</option>
+            </select>
+          </div>
+          <div>
+            <label>الأجهزة</label>
+            <div class="checks">
+              <label><input type="checkbox" id="aAndroid" checked> أندرويد</label>
+              <label><input type="checkbox" id="aIos" checked> آيفون</label>
+            </div>
+          </div>
+        </div>
+        <label style="margin-top:16px">معاينة</label>
+        <div class="phone">
+          <div class="popup">
+            <img id="pvAImg" alt="" hidden>
+            <div class="pb">
+              <div class="pt" id="pvATitle">العنوان</div>
+              <div class="pbody" id="pvABody"></div>
+              <div class="pbtn" id="pvABtn" hidden></div>
+              <div class="pclose">إغلاق</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:8px;align-items:center">
+          <div><button class="btn" id="aSave" type="button" style="white-space:nowrap">حفظ ونشر</button></div>
+          <div><button class="ghost" id="aCancel" type="button">إلغاء</button></div>
+        </div>
+        <div class="status" id="aStatus"></div>
+      </section>
+    </div>
   </div>
 </div>
 
@@ -332,9 +462,16 @@
       return seal(pendingCreds.user, pendingCreds.pass, t).then(function (blob) {
         pendingCreds = null;
         $('tokenInput').value = '';
-        $('vaultText').value = blob;
-        $('vaultOut').hidden = false;
-        setStatus($('setupStatus'), 'ok', '✅ المفتاح صحيح. يمكنك الإرسال الآن من هذا التبويب. لتدخل من أي جهاز، أرسل النص المشفّر أدناه ليُضاف إلى الموقع.');
+        return putFile('admin/vault.json', utf8b64(blob + '\n'), null, 'Admin: encrypted panel key').then(function () {
+          vault = JSON.parse(blob);
+          setStatus($('setupStatus'), 'ok', '✅ تم الربط. من الآن تدخل من أي جهاز باسم المستخدم وكلمة المرور فقط (بعد دقيقة من نشر الموقع).');
+        }, function (e) {
+          $('vaultText').value = blob;
+          $('vaultOut').hidden = false;
+          setStatus($('setupStatus'), 'bad', 'المفتاح يعمل للإشعارات، لكنه لا يملك صلاحية <b>Contents: Read and write</b> (' + esc(e.message) + '). الإعلانات تحتاجها: أنشئ مفتاحاً بالصلاحيتين.');
+        });
+      }).then(function () {
+        $('setup').hidden = !!vault;
         $('main').hidden = false;
         $('logoutBtn').hidden = false;
         loadHistory();
@@ -497,6 +634,264 @@
       $('history').innerHTML = '<tr><td colspan="3" class="hint">تعذّر التحميل.</td></tr>';
     });
   }
+
+  // ---------- التبويبات ----------
+  document.querySelectorAll('#mainTabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var tab = b.getAttribute('data-tab');
+      document.querySelectorAll('#mainTabs button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      $('tabPush').hidden = tab !== 'push';
+      $('tabAnn').hidden = tab !== 'ann';
+      if (tab === 'ann' && !annLoaded) loadAnn();
+    });
+  });
+
+  // ---------- الإعلانات داخل التطبيق ----------
+  // app_announcements.json: { updated, items: [ {id, enabled, version, image, title{ar,fr,en}, body{..}, buttonText{..},
+  // button: none|link|update|share, link, from, to (YYYY-MM-DD), repeat: once|daily|always, android, ios} ] }.
+  // version changes on every edit, so an announcement shown "once" shows again after it is edited.
+  var CONTENTS = 'https://api.github.com/repos/' + REPO + '/contents/';
+  var ANN_FILE = 'app_announcements.json', LEGACY_FILE = 'app_message.json';
+  var ALANGS = ['ar', 'fr', 'en'];
+  var BTN_DEFAULT = {
+    link: { ar: 'افتح', fr: 'Ouvrir', en: 'Open' },
+    update: { ar: 'حدّث الآن', fr: 'Mettre à jour', en: 'Update now' },
+    share: { ar: 'شارك التطبيق', fr: 'Partager l\'application', en: 'Share the app' }
+  };
+  var ann = { items: [] }, annSha = null, annLoaded = false, editing = null, newImage = null;
+  function utf8b64(s) { return b64(new TextEncoder().encode(s)); }
+  function b64utf8(s) { return new TextDecoder().decode(unb64(s.replace(/\n/g, ''))); }
+  function getFile(path) {
+    return gh(CONTENTS + path + '?ref=main&t=' + Date.now()).then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+  function putFile(path, contentB64, sha, msg) {
+    var body = { message: msg, content: contentB64, branch: 'main' };
+    if (sha) body.sha = sha;
+    return gh(CONTENTS + path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) { var e = new Error(j.message || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+          return j;
+        });
+      });
+  }
+  function today() {
+    var d = new Date(), two = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
+  }
+  function annState(a) {
+    if (!a.enabled) return ['off', 'موقوف'];
+    var t = today();
+    if (a.from && a.from > t) return ['soon', 'يبدأ ' + a.from];
+    if (a.to && a.to < t) return ['bad', 'انتهى'];
+    return ['ok', 'يظهر الآن'];
+  }
+  function loadAnn() {
+    $('annList').innerHTML = '<div class="hint">⏳ جارٍ التحميل…</div>';
+    return getFile(ANN_FILE).then(function (f) {
+      annSha = f ? f.sha : null;
+      ann = f ? JSON.parse(b64utf8(f.content)) : { items: [] };
+      if (!Array.isArray(ann.items)) ann.items = [];
+      annLoaded = true;
+      renderAnn();
+    }).catch(function (e) {
+      $('annList').innerHTML = '<div class="hint">تعذّر التحميل (' + esc(e.message) + ').</div>';
+    });
+  }
+  function renderAnn() {
+    if (!ann.items.length) { $('annList').innerHTML = '<div class="hint">لا توجد إعلانات بعد.</div>'; return; }
+    var REP = { once: 'مرة واحدة', daily: 'مرة يومياً', always: 'كل فتح' };
+    $('annList').innerHTML = ann.items.map(function (a, i) {
+      var st = annState(a);
+      var plat = [a.android ? 'أندرويد' : '', a.ios ? 'آيفون' : ''].filter(Boolean).join(' و');
+      var th = a.image ? '<img class="th" src="../' + esc(a.image) + '" alt="">' : '<div class="th">📣</div>';
+      return '<div class="ann">' + th +
+        '<div class="info"><div class="t">' + esc(a.title.ar || '') + '</div>' +
+        '<div class="m"><span class="pill ' + st[0] + '">' + esc(st[1]) + '</span> ' + esc(REP[a.repeat] || '') + ' · ' + esc(plat) +
+        (a.to ? ' · حتى ' + esc(a.to) : '') + '</div></div>' +
+        '<div class="acts"><button data-act="edit" data-i="' + i + '">تعديل</button>' +
+        '<button data-act="toggle" data-i="' + i + '">' + (a.enabled ? 'إيقاف' : 'تشغيل') + '</button>' +
+        (i > 0 ? '<button data-act="up" data-i="' + i + '" title="قبل السابق">↑</button>' : '') +
+        '<button data-act="del" data-i="' + i + '">حذف</button></div></div>';
+    }).join('');
+  }
+  $('annList').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-act]');
+    if (!b) return;
+    var i = +b.getAttribute('data-i'), act = b.getAttribute('data-act'), a = ann.items[i];
+    if (act === 'edit') { openEditor(a); return; }
+    if (act === 'del' && !confirm('حذف الإعلان «' + (a.title.ar || '') + '»؟')) return;
+    var next = ann.items.slice();
+    if (act === 'toggle') next[i] = Object.assign({}, a, { enabled: !a.enabled });
+    if (act === 'up') { next[i] = next[i - 1]; next[i - 1] = a; }
+    if (act === 'del') next.splice(i, 1);
+    $('annList').querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+    saveAll(next, act, $('annStatus')).then(renderAnn);
+  });
+  // Android versions before the new window read app_message.json (title + text, once per id): it follows the first
+  // announcement that is on for Android today.
+  function legacyFrom(items, prev) {
+    var t = today(), prevId = (prev && +prev.id) || 0;
+    var a = items.filter(function (x) { return x.enabled && x.android && (!x.from || x.from <= t) && (!x.to || x.to >= t); })[0];
+    if (!a) return { id: prevId, active: false, title: { ar: '', fr: '', en: '' }, body: { ar: '', fr: '', en: '' } };
+    var pick = function (o) { return { ar: o.ar || '', fr: o.fr || o.ar || '', en: o.en || o.ar || '' }; };
+    var title = pick(a.title), body = pick(a.body);
+    var same = prev && prev.active && JSON.stringify(prev.title) === JSON.stringify(title) && JSON.stringify(prev.body) === JSON.stringify(body);
+    return { id: same ? prevId : prevId + 1, active: true, title: title, body: body };
+  }
+  function saveAll(items, what, statusEl) {
+    setStatus(statusEl, 'info', '⏳ جارٍ الحفظ والنشر…');
+    var data = { updated: new Date().toISOString(), items: items };
+    return putFile(ANN_FILE, utf8b64(JSON.stringify(data, null, 2) + '\n'), annSha, 'In-app announcements: ' + what)
+      .then(function (r) {
+        annSha = r.content.sha;
+        ann = data;
+        return getFile(LEGACY_FILE);
+      })
+      .then(function (f) {
+        var prev = f ? JSON.parse(b64utf8(f.content)) : null;
+        var leg = legacyFrom(items, prev);
+        if (prev && JSON.stringify(prev) === JSON.stringify(leg)) return;
+        return putFile(LEGACY_FILE, utf8b64(JSON.stringify(leg, null, 2) + '\n'), f && f.sha, 'In-app announcements: app_message.json for older Android versions');
+      })
+      .then(function () {
+        setStatus(statusEl, 'ok', '✅ تم الحفظ. يصل للتطبيق خلال دقيقة تقريباً (بعد نشر الموقع).');
+        return true;
+      })
+      .catch(function (e) {
+        setStatus(statusEl, 'bad', e.status === 409
+          ? '❌ تغيّر الملف من مكان آخر. حدّث الصفحة وحاول مجدداً.'
+          : '❌ لم يُحفظ: ' + esc(e.message) + (e.status === 403 || e.status === 404 ? ' (المفتاح يحتاج صلاحية Contents: Read and write)' : ''));
+        return false;
+      });
+  }
+  function aLang() { var a = document.querySelector('#aLangTabs button.active'); return a ? a.getAttribute('data-alang') : 'ar'; }
+  document.querySelectorAll('#aLangTabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var l = b.getAttribute('data-alang');
+      document.querySelectorAll('#aLangTabs button').forEach(function (x) { x.classList.toggle('active', x === b); });
+      document.querySelectorAll('[data-apane]').forEach(function (p) { p.hidden = p.getAttribute('data-apane') !== l; });
+      updateAPreview();
+    });
+  });
+  ALANGS.forEach(function (l) {
+    ['title', 'body', 'btn'].forEach(function (k) { $('a_' + k + '_' + l).addEventListener('input', updateAPreview); });
+  });
+  $('aButton').addEventListener('change', updateAPreview);
+  function curImgSrc() {
+    if (newImage === 'remove') return null;
+    if (newImage) return newImage.url;
+    return editing && editing.image ? '../' + editing.image : null;
+  }
+  function updateAPreview() {
+    var l = aLang();
+    var v = function (k) { return $('a_' + k + '_' + l).value.trim() || $('a_' + k + '_ar').value.trim(); };
+    $('pvATitle').textContent = v('title') || 'العنوان';
+    $('pvABody').textContent = v('body');
+    var bt = $('aButton').value;
+    $('aLinkBox').hidden = bt !== 'link';
+    $('pvABtn').hidden = bt === 'none';
+    $('pvABtn').textContent = v('btn') || (BTN_DEFAULT[bt] ? BTN_DEFAULT[bt][l] : '');
+    var src = curImgSrc();
+    $('pvAImg').hidden = !src; if (src) $('pvAImg').src = src;
+    $('aImgPv').hidden = !src; if (src) $('aImgPv').src = src;
+    $('aImgDel').hidden = !src;
+    ['fr', 'en'].forEach(function (x) {
+      var b = document.querySelector('#aLangTabs button[data-alang="' + x + '"]');
+      var filled = $('a_title_' + x).value.trim() || $('a_body_' + x).value.trim();
+      b.innerHTML = (x === 'fr' ? 'Français' : 'English') + (filled ? '<span class="dot"></span>' : '');
+    });
+  }
+  function openEditor(a) {
+    editing = a || null;
+    newImage = null;
+    $('annEditTitle').textContent = a ? 'تعديل الإعلان' : 'إعلان جديد';
+    ALANGS.forEach(function (l) {
+      $('a_title_' + l).value = a ? (a.title[l] || '') : '';
+      $('a_body_' + l).value = a ? (a.body[l] || '') : '';
+      $('a_btn_' + l).value = a && a.buttonText ? (a.buttonText[l] || '') : '';
+    });
+    $('aButton').value = a ? a.button : 'none';
+    $('aLink').value = a ? (a.link || '') : '';
+    $('aFrom').value = a ? (a.from || '') : '';
+    $('aTo').value = a ? (a.to || '') : '';
+    $('aRepeat').value = a ? a.repeat : 'once';
+    $('aAndroid').checked = a ? !!a.android : true;
+    $('aIos').checked = a ? !!a.ios : true;
+    $('aImg').value = '';
+    $('aStatus').className = 'status';
+    $('annStatus').className = 'status';
+    document.querySelector('#aLangTabs button[data-alang="ar"]').click();
+    $('annListSec').hidden = true;
+    $('annEdit').hidden = false;
+    window.scrollTo(0, 0);
+  }
+  function closeEditor() { $('annEdit').hidden = true; $('annListSec').hidden = false; }
+  $('annNew').addEventListener('click', function () { openEditor(null); });
+  $('aCancel').addEventListener('click', closeEditor);
+  $('aImg').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    if (!file) return;
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      // Smaller file for the phones: at most 1200 px wide, JPEG.
+      var w = Math.min(1200, img.width), hh = Math.round(img.height * w / img.width);
+      var c = document.createElement('canvas');
+      c.width = w; c.height = hh;
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, hh);
+      ctx.drawImage(img, 0, 0, w, hh);
+      var data = c.toDataURL('image/jpeg', 0.85);
+      newImage = { url: data, b64: data.split(',')[1] };
+      URL.revokeObjectURL(url);
+      updateAPreview();
+    };
+    img.onerror = function () { setStatus($('aStatus'), 'bad', 'تعذّر قراءة الصورة.'); };
+    img.src = url;
+  });
+  $('aImgDel').addEventListener('click', function () { newImage = 'remove'; $('aImg').value = ''; updateAPreview(); });
+  $('aSave').addEventListener('click', function () {
+    var g = function (id) { return $(id).value.trim(); };
+    var bt = $('aButton').value;
+    if (!g('a_title_ar')) { setStatus($('aStatus'), 'bad', 'العنوان بالعربية مطلوب.'); return; }
+    if (bt === 'link' && !/^https?:\/\/\S+$/.test(g('aLink'))) { setStatus($('aStatus'), 'bad', 'اكتب رابطاً كاملاً يبدأ بـ https://'); return; }
+    if (!$('aAndroid').checked && !$('aIos').checked) { setStatus($('aStatus'), 'bad', 'اختر جهازاً واحداً على الأقل.'); return; }
+    if (g('aFrom') && g('aTo') && g('aTo') < g('aFrom')) { setStatus($('aStatus'), 'bad', 'تاريخ النهاية قبل تاريخ البداية.'); return; }
+    var id = editing ? editing.id : 'a' + Date.now().toString(36);
+    var obj = {
+      id: id, enabled: editing ? editing.enabled : true, version: Date.now().toString(36),
+      image: editing ? editing.image : null,
+      title: {}, body: {}, buttonText: {},
+      button: bt, link: bt === 'link' ? g('aLink') : '',
+      from: g('aFrom'), to: g('aTo'), repeat: $('aRepeat').value,
+      android: $('aAndroid').checked, ios: $('aIos').checked
+    };
+    ALANGS.forEach(function (l) { obj.title[l] = g('a_title_' + l); obj.body[l] = g('a_body_' + l); obj.buttonText[l] = g('a_btn_' + l); });
+    $('aSave').disabled = true;
+    var step = Promise.resolve();
+    if (newImage === 'remove') obj.image = null;
+    else if (newImage) {
+      var path = 'announcements/' + id + '-' + obj.version + '.jpg';
+      setStatus($('aStatus'), 'info', '⏳ جارٍ رفع الصورة…');
+      step = putFile(path, newImage.b64, null, 'In-app announcements: image').then(function () { obj.image = path; });
+    }
+    step.then(function () {
+      var items = ann.items.slice(), i = -1;
+      items.forEach(function (x, k) { if (x.id === id) i = k; });
+      if (i >= 0) items[i] = obj; else items.unshift(obj);
+      return saveAll(items, (editing ? 'edit' : 'add'), $('aStatus'));
+    }).then(function (ok) {
+      $('aSave').disabled = false;
+      if (ok) { closeEditor(); renderAnn(); setStatus($('annStatus'), 'ok', '✅ تم الحفظ. يصل للتطبيق خلال دقيقة تقريباً (بعد نشر الموقع).'); }
+    }).catch(function (e) {
+      $('aSave').disabled = false;
+      setStatus($('aStatus'), 'bad', '❌ تعذّر رفع الصورة: ' + esc(e.message));
+    });
+  });
 
   updatePreview();
   fetch('vault.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
