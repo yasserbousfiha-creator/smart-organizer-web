@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#061A22">
+  <meta name="theme-color" content="#F5FBFD">
   <title>لوحة التحكم - منظمك الذكي</title>
   <link rel="icon" type="image/png" href="../favicon.png"/>
   <!--
@@ -27,22 +27,35 @@
     يبقى في sessionStorage (يُمحى عند إغلاق التبويب)، أو في localStorage مع «تذكّرني».
   -->
   <style>
+    /* Same identity as the site (source branch lib/theme/site_colors.dart, 2026-12-17): light, navy ink, teal. */
+    @font-face { font-family: 'Tajawal'; src: url(../assets/assets/fonts/Tajawal-Medium.ttf); font-weight: 400 600; }
+    @font-face { font-family: 'Tajawal'; src: url(../assets/assets/fonts/Tajawal-Bold.ttf); font-weight: 700 900; }
     :root {
-      --bg: #061A22; --card: #0C2733; --card2: #0F3140; --ink: #E8F4F8;
-      --muted: rgba(232,244,248,0.65); --accent: #06B6D4; --border: rgba(255,255,255,0.08);
-      --ok: #34D399; --bad: #F87171; --warn: #FBBF24;
+      --bg: #F5FBFD; --card: #FFFFFF; --card2: #EEF8FB; --ink: #0F3A4D;
+      --muted: #4B6B78; --accent: #0B9EC4; --accent-deep: #0A6F93; --border: #DCEFF5;
+      --ok: #0E8A5F; --bad: #D2452B; --warn: #B07A1E;
+      --shadow: 0 14px 34px rgba(11,110,140,.08);
+      color-scheme: light;
     }
     * { box-sizing: border-box; }
-    body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Tajawal', 'Segoe UI', sans-serif;
-      line-height: 1.7; padding: 24px 16px 60px; }
+    body { margin: 0; color: var(--ink); font-family: 'Tajawal', 'Segoe UI', sans-serif; line-height: 1.7; padding: 24px 16px 60px;
+      min-height: 100vh; box-sizing: border-box;
+      background:
+        radial-gradient(520px 380px at 92% -4%, rgba(125,216,238,.45), transparent 70%),
+        radial-gradient(460px 360px at -6% 18%, rgba(185,176,255,.32), transparent 70%),
+        radial-gradient(520px 420px at 80% 105%, rgba(255,194,174,.30), transparent 70%),
+        var(--bg);
+      background-attachment: fixed; }
     .wrap { max-width: 760px; margin: 0 auto; }
     header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
     header img { width: 44px; height: 44px; border-radius: 12px; }
     h1 { font-size: 19px; margin: 0; }
     header .sub { font-size: 12.5px; color: var(--muted); }
     header .spacer { flex: 1; }
-    section { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
-    h2 { font-size: 14.5px; color: var(--accent); margin: 0 0 12px; }
+    section { background: var(--card); border: 1px solid rgba(15,58,77,.08); border-radius: 20px; padding: 20px; margin-bottom: 14px; box-shadow: var(--shadow); }
+    header { background: rgba(255,255,255,.82); border: 1px solid rgba(15,58,77,.08); border-radius: 20px; padding: 10px 14px; box-shadow: var(--shadow); backdrop-filter: blur(10px); }
+    h1 { font-weight: 900; }
+    h2 { font-size: 15.5px; font-weight: 900; color: var(--ink); margin: 0 0 12px; }
     label { display: block; font-size: 12.5px; color: var(--muted); margin: 10px 0 4px; }
     input[type=text], input[type=password], input[type=time], textarea {
       width: 100%; background: var(--card2); border: 1px solid var(--border); color: var(--ink);
@@ -51,13 +64,14 @@
     input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
     .ltr { direction: ltr; text-align: left; }
     button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--border); }
-    .btn { background: var(--accent); color: #032530; font-weight: 700; padding: 11px 18px; border: 0; font-size: 14.5px; }
+    .btn { background: var(--ink); color: #fff; font-weight: 800; padding: 12px 20px; border: 0; border-radius: 14px; font-size: 14.5px; }
+    .btn:hover { background: #134a62; }
     .btn:disabled { opacity: .5; cursor: not-allowed; }
     .ghost { background: transparent; color: var(--muted); padding: 7px 12px; font-size: 12.5px; }
     .ghost:hover { color: var(--ink); }
     .tabs { display: flex; gap: 6px; margin-bottom: 4px; }
     .tabs button { background: var(--card2); color: var(--muted); padding: 6px 14px; font-size: 13px; font-weight: 700; }
-    .tabs button.active { color: var(--accent); border-color: var(--accent); }
+    .tabs button.active { color: var(--accent-deep); border-color: var(--accent); background: #fff; }
     .tabs .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-inline-start: 6px; vertical-align: middle; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .chips button { background: var(--card2); color: var(--ink); padding: 4px 10px; font-size: 12px; }
@@ -65,7 +79,7 @@
     .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
     .row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
     .row > * { flex: 1; min-width: 180px; }
-    .preview { background: #f2f4f5; color: #1b1b1b; border-radius: 14px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; }
+    .preview { background: #EEF3F5; color: #1b1b1b; border-radius: 14px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start; }
     .preview img { width: 26px; height: 26px; border-radius: 7px; }
     .preview .app { font-size: 11.5px; color: #5f6368; }
     .preview .t { font-weight: 700; font-size: 14px; margin-top: 2px; }
@@ -87,25 +101,25 @@
     a { color: var(--accent); }
     [hidden] { display: none !important; }
     .maintabs { display: flex; gap: 8px; margin-bottom: 14px; }
-    .maintabs button { flex: 1; background: var(--card); color: var(--muted); padding: 12px; font-size: 15px; font-weight: 700; }
-    .maintabs button.active { color: var(--accent); border-color: var(--accent); background: var(--card2); }
+    .maintabs button { flex: 1; background: rgba(255,255,255,.7); color: var(--muted); padding: 12px; font-size: 15px; font-weight: 800; border-radius: 16px; border: 1px solid rgba(15,58,77,.08); }
+    .maintabs button.active { color: #fff; background: var(--ink); border-color: var(--ink); box-shadow: var(--shadow); }
     .ann { display: flex; gap: 12px; align-items: center; background: var(--card2); border: 1px solid var(--border); border-radius: 14px; padding: 10px; margin-bottom: 8px; }
-    .ann .th { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; background: #0a2029; flex: none; display: grid; place-items: center; font-size: 26px; }
+    .ann .th { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; background: #DDF2F8; flex: none; display: grid; place-items: center; font-size: 26px; }
     .ann .info { flex: 1; min-width: 0; }
     .ann .info .t { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ann .info .m { font-size: 12px; color: var(--muted); }
     .ann .acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 220px; }
     .ann .acts button { background: transparent; color: var(--muted); padding: 5px 9px; font-size: 12px; }
     .ann .acts button:hover { color: var(--ink); border-color: var(--accent); }
-    .pill.off { background: rgba(255,255,255,.08); color: var(--muted); }
+    .pill.off { background: rgba(15,58,77,.07); color: var(--muted); }
     .pill.soon { background: rgba(6,182,212,.15); color: var(--accent); }
     select, input[type=date], input[type=url] { width: 100%; background: var(--card2); border: 1px solid var(--border); color: var(--ink); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 14px; }
     .checks { display: flex; gap: 16px; margin-top: 6px; }
     .checks label { display: flex; gap: 6px; align-items: center; margin: 0; color: var(--ink); font-size: 14px; }
     .imgbox { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
     .imgbox img { width: 120px; height: 68px; object-fit: cover; border-radius: 10px; }
-    .phone { width: 280px; margin: 6px auto 0; background: linear-gradient(#0b2a36,#071c24); border-radius: 34px; padding: 70px 18px 90px; border: 6px solid #1d3946; }
-    .popup { background: #fff; color: #10232b; border-radius: 22px; overflow: hidden; box-shadow: 0 16px 40px rgba(0,0,0,.45); }
+    .phone { width: 280px; margin: 6px auto 0; background: linear-gradient(160deg,#DDF2F8,#EAE7FF); border-radius: 34px; padding: 70px 18px 90px; border: 6px solid #0F3A4D; }
+    .popup { background: #fff; color: #10232b; border-radius: 22px; overflow: hidden; box-shadow: 0 16px 40px rgba(15,58,77,.25); }
     .popup img { width: 100%; display: block; aspect-ratio: 16/9; object-fit: cover; }
     .popup .pb { padding: 14px 16px 16px; text-align: center; }
     .popup .pt { font-weight: 800; font-size: 16px; }
@@ -113,7 +127,7 @@
     .popup .pbtn { margin-top: 12px; background: var(--accent); color: #fff; border-radius: 12px; padding: 9px; font-weight: 700; font-size: 13.5px; }
     .popup .pclose { margin-top: 8px; color: #7a8b92; font-size: 12.5px; }
     dialog { background: var(--card); color: var(--ink); border: 1px solid var(--border); border-radius: 16px; padding: 20px; max-width: 420px; }
-    dialog::backdrop { background: rgba(0,0,0,.6); }
+    dialog::backdrop { background: rgba(15,58,77,.45); }
     dialog .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
   </style>
 </head>
@@ -328,7 +342,7 @@
               <div class="pt" id="pvATitle">العنوان</div>
               <div class="pbody" id="pvABody"></div>
               <div class="pbtn" id="pvABtn" hidden></div>
-              <div class="pclose">إغلاق</div>
+              <div class="pclose" id="pvAClose">حسناً</div>
             </div>
           </div>
         </div>
@@ -809,6 +823,7 @@
     var bt = $('aButton').value;
     $('aLinkBox').hidden = bt !== 'link';
     $('pvABtn').hidden = bt === 'none';
+    $('pvAClose').textContent = bt === 'none' ? { ar: 'حسناً', fr: 'OK', en: 'OK' }[l] : { ar: 'لاحقاً', fr: 'Plus tard', en: 'Later' }[l];
     $('pvABtn').textContent = v('btn') || (BTN_DEFAULT[bt] ? BTN_DEFAULT[bt][l] : '');
     var src = curImgSrc();
     $('pvAImg').hidden = !src; if (src) $('pvAImg').src = src;
