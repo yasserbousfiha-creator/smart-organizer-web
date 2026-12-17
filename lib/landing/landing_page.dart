@@ -233,7 +233,9 @@ class _LandingPageState extends State<LandingPage> {
                       width: isMobile ? 34 : 40, height: isMobile ? 34 : 40, fit: BoxFit.cover),
                 ),
                 const SizedBox(width: 10),
+                // flex 6 against the Spacer's 1: the name takes the room it needs (it was cut to half on phones).
                 Flexible(
+                  flex: 6,
                   child: Text(
                     t('منظمك الذكي', 'Smart Organizer'),
                     overflow: TextOverflow.ellipsis,
