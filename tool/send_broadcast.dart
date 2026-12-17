@@ -126,9 +126,13 @@ Future<void> main(List<String> args) async {
       if (bodyEn != null) 'body_en': bodyEn,
       if (time != null) 'time': time,
     };
-    final response = await client.post(
-      Uri.parse('https://fcm.googleapis.com/v1/projects/$_projectId/messages:send'),
-      headers: {'Content-Type': 'application/json'},
+    final url = Uri.parse('https://fcm.googleapis.com/v1/projects/$_projectId/messages:send');
+    Future<(int, String)> send(Map<String, dynamic> message) async {
+      final r = await client.post(url,
+          headers: {'Content-Type': 'application/json'}, body: jsonEncode({'message': message}));
+      return (r.statusCode, r.body);
+    }
+
       // data-only عمداً (بلا حقل "notification") حتى يصل دائماً لكود
       // التطبيق نفسه في كل الحالات (مقدّمة/خلفية/مغلق تماماً)، هو من يبني
       // الإشعار محلياً ويختار لغة المستخدم ويستبدل {name} - انظر main.dart،
@@ -141,23 +145,37 @@ Future<void> main(List<String> args) async {
       // "high" صريحة تجبر التسليم الفوري (توقظ الجهاز فعلياً) بغضّ النظر عن
       // كونها بيانات فقط - أنسب هنا: عرض إشعارات (رياض الصالحين، تذكيرات)
       // ليست حرجة التوقيت لكن "فورية" منطقياً حين يُرسلها المستخدم يدوياً.
-      body: jsonEncode({
-        'message': {
-          'topic': _topic,
-          'data': data,
-          'android': {'priority': 'high'},
-          // iPhone: a data-only message is a silent push there: iOS delays or drops it and never shows it
-          // by itself, so iPhones got nothing. They get a normal alert (Arabic, {name} left out, since the
-          // server doesn't know names). Not for --time or {city}/{temp}, which only the app can fill in.
-          if (iosAlert != null) 'apns': iosAlert,
-        },
-      }),
-    );
-    if (response.statusCode == 200) {
-      stdout.writeln('✅ تم الإرسال بنجاح لكل المستخدمين المشتركين.');
-    } else {
-      stderr.writeln('❌ فشل الإرسال (${response.statusCode}): ${response.body}');
+    // iPhone languages (2026-12-17): the iPhone alert is written by the server, so it was always Arabic. The app
+    // (from 2.77.5) also joins ios_lang_fr / ios_lang_en on an iPhone set to French or English: those get their
+    // own alert, and the main message skips them. iPhones on older versions are in neither, so they keep the
+    // Arabic alert as before.
+    final msg = <String, dynamic>{
+      'data': data,
+      'android': {'priority': 'high'},
+      if (iosAlert != null) 'apns': iosAlert,
+    };
+    var split = iosAlert != null;
+    var (code, body) = split
+        ? await send({...msg, 'condition': "'$_topic' in topics && !('ios_lang_fr' in topics) && !('ios_lang_en' in topics)"})
+        : await send({...msg, 'topic': _topic});
+    if (split && code == 400) {
+      // The condition was refused: back to one message for everyone (Arabic on iPhone), as before.
+      stderr.writeln('ℹ️ condition refused ($body), sending to everyone with the Arabic iPhone text');
+      split = false;
+      (code, body) = await send({...msg, 'topic': _topic});
+    }
+    if (code != 200) {
+      stderr.writeln('❌ فشل الإرسال ($code): $body');
       exit(1);
+    }
+    stdout.writeln('✅ تم الإرسال بنجاح لكل المستخدمين المشتركين.');
+    if (split) {
+      for (final (lang, t, b) in [('fr', titleFr, bodyFr), ('en', titleEn, bodyEn)]) {
+        // A language left empty in the panel: those iPhones get the Arabic text, as Android does.
+        final alert = _iosAlert(t ?? titleAr, b ?? bodyAr, time)!;
+        final (c, rb) = await send({'topic': 'ios_lang_$lang', 'apns': alert});
+        stdout.writeln(c == 200 ? '✅ iPhone ($lang)' : '⚠️ iPhone ($lang) $c: $rb');
+      }
     }
   } finally {
     client.close();
