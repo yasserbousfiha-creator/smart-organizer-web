@@ -284,7 +284,7 @@
           <label for="a_body_en">Text</label><textarea id="a_body_en" class="ltr" maxlength="600"></textarea>
           <label for="a_btn_en">Button text</label><input type="text" id="a_btn_en" class="ltr" maxlength="30">
         </div>
-        <p class="hint">الفرنسية والإنجليزية اختياريتان: إن تُركتا فارغتين يظهر النص العربي.</p>
+        <p class="hint">الفرنسية والإنجليزية اختياريتان: إن تُركتا فارغتين يظهر النص العربي. اكتب <b>{name}</b> ليظهر اسم المستخدم (مثال: «رمضان كريم يا {name}»).</p>
         <div class="row">
           <div>
             <label for="aButton">الزر</label>
@@ -803,7 +803,7 @@
   }
   function updateAPreview() {
     var l = aLang();
-    var v = function (k) { return $('a_' + k + '_' + l).value.trim() || $('a_' + k + '_ar').value.trim(); };
+    var v = function (k) { return sample($('a_' + k + '_' + l).value.trim() || $('a_' + k + '_ar').value.trim()); };
     $('pvATitle').textContent = v('title') || 'العنوان';
     $('pvABody').textContent = v('body');
     var bt = $('aButton').value;
