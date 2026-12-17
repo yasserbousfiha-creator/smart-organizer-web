@@ -4,7 +4,8 @@ import '../theme/app_colors.dart';
 
 class VisitorCounterBadge extends StatefulWidget {
   final bool isEnglish;
-  const VisitorCounterBadge({super.key, this.isEnglish = false});
+  final bool onLight;
+  const VisitorCounterBadge({super.key, this.isEnglish = false, this.onLight = false});
 
   @override
   State<VisitorCounterBadge> createState() => _VisitorCounterBadgeState();
@@ -40,6 +41,8 @@ class _VisitorCounterBadgeState extends State<VisitorCounterBadge> {
 
   @override
   Widget build(BuildContext context) {
+    final base = widget.onLight ? const Color(0xFF0F3A4D) : Colors.white;
+    final iconColor = widget.onLight ? AppColors.primaryDeep : AppColors.primaryLight;
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 500),
       opacity: _count != null ? 1 : 0,
@@ -48,21 +51,21 @@ class _VisitorCounterBadgeState extends State<VisitorCounterBadge> {
           : Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.05),
+                color: widget.onLight ? Colors.white : Colors.white.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                border: Border.all(color: base.withValues(alpha: 0.12)),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.groups_rounded, size: 14, color: AppColors.primaryLight),
+                  Icon(Icons.groups_rounded, size: 14, color: iconColor),
                   const SizedBox(width: 7),
                   Text(
                     _label(_count!),
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.7),
+                      color: base.withValues(alpha: widget.onLight ? 0.8 : 0.7),
                     ),
                   ),
                 ],

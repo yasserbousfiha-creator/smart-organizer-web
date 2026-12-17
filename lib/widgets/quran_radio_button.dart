@@ -8,7 +8,14 @@ const String kQuranRadioStreamUrl =
 class QuranRadioButton extends StatefulWidget {
   final bool compact;
   final bool isEnglish;
-  const QuranRadioButton({super.key, this.compact = false, this.isEnglish = false});
+  /// Draw for a light background (dark text and borders).
+  final bool onLight;
+  const QuranRadioButton({
+    super.key,
+    this.compact = false,
+    this.isEnglish = false,
+    this.onLight = false,
+  });
 
   @override
   State<QuranRadioButton> createState() => _QuranRadioButtonState();
@@ -61,6 +68,9 @@ class _QuranRadioButtonState extends State<QuranRadioButton> {
 
   @override
   Widget build(BuildContext context) {
+    // Base colour for idle text/icon/borders: white on dark, ink on light.
+    final base = widget.onLight ? const Color(0xFF0F3A4D) : Colors.white;
+    final active = widget.onLight ? AppColors.primaryDeep : AppColors.primaryLight;
     final icon = _loading
         ? SizedBox(
             width: 16,
@@ -68,14 +78,14 @@ class _QuranRadioButtonState extends State<QuranRadioButton> {
             child: CircularProgressIndicator(
               strokeWidth: 2,
               valueColor: AlwaysStoppedAnimation(
-                widget.compact ? Colors.white : AppColors.primaryLight,
+                widget.compact ? base : active,
               ),
             ),
           )
         : Icon(
             _playing ? Icons.stop_rounded : Icons.radio_rounded,
             size: widget.compact ? 19 : 18,
-            color: _playing ? AppColors.primaryLight : Colors.white.withValues(alpha: 0.85),
+            color: _playing ? active : base.withValues(alpha: 0.85),
           );
 
     if (widget.compact) {
@@ -92,11 +102,11 @@ class _QuranRadioButtonState extends State<QuranRadioButton> {
                 shape: BoxShape.circle,
                 color: _playing
                     ? AppColors.primary.withValues(alpha: 0.22)
-                    : Colors.white.withValues(alpha: 0.06),
+                    : base.withValues(alpha: 0.06),
                 border: Border.all(
                   color: _playing
-                      ? AppColors.primaryLight.withValues(alpha: 0.6)
-                      : Colors.white.withValues(alpha: 0.16),
+                      ? active.withValues(alpha: 0.6)
+                      : base.withValues(alpha: 0.16),
                 ),
               ),
               alignment: Alignment.center,
@@ -117,11 +127,11 @@ class _QuranRadioButtonState extends State<QuranRadioButton> {
             borderRadius: BorderRadius.circular(12),
             color: _playing
                 ? AppColors.primary.withValues(alpha: 0.16)
-                : Colors.white.withValues(alpha: 0.05),
+                : base.withValues(alpha: 0.05),
             border: Border.all(
               color: _playing
-                  ? AppColors.primaryLight.withValues(alpha: 0.55)
-                  : Colors.white.withValues(alpha: 0.18),
+                  ? active.withValues(alpha: 0.55)
+                  : base.withValues(alpha: 0.18),
             ),
           ),
           child: Row(
@@ -134,7 +144,7 @@ class _QuranRadioButtonState extends State<QuranRadioButton> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: _playing ? AppColors.primaryLight : Colors.white.withValues(alpha: 0.8),
+                  color: _playing ? active : base.withValues(alpha: 0.8),
                 ),
               ),
               if (_playing) ...[

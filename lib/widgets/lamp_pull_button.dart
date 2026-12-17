@@ -7,6 +7,7 @@ class LampPullButton extends StatefulWidget {
   final Color shadeTop;
   final Color shadeBottom;
   final Color accentColor;
+  final Color cordColor;
   const LampPullButton({
     super.key,
     required this.onPulled,
@@ -15,6 +16,7 @@ class LampPullButton extends StatefulWidget {
     this.shadeTop = const Color(0xFFFFFDF5),
     this.shadeBottom = const Color(0xFFFDE9C8),
     this.accentColor = const Color(0xFFF59E0B),
+    this.cordColor = const Color(0x66FFFFFF),
   });
 
   @override
@@ -108,7 +110,7 @@ class _LampPullButtonState extends State<LampPullButton> with SingleTickerProvid
                 Container(
                   width: 1.4,
                   height: cordLength,
-                  color: Colors.white.withValues(alpha: 0.4),
+                  color: widget.cordColor,
                 ),
                 Container(
                   width: 9,

@@ -22,6 +22,7 @@ dependencies:
   http: ^1.2.2
   url_strategy: ^0.3.0
   timezone: ^0.11.1
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:
@@ -37,7 +38,7 @@ flutter:
     - assets/logo.jpg
     - assets/moon_abaya_logo.png
     - assets/moon_abaya_bg.jpg
-    - assets/screenshots/
+    - assets/store/
     - assets/prayers/
     - assets/system/
     - assets/fonts/
