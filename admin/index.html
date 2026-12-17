@@ -24,7 +24,7 @@
     الموقع. المفتاح محفوظ مشفّراً في admin/vault.json (AES-GCM، والمفتاح
     مشتق من الاسم+كلمة المرور بـ PBKDF2-SHA256، 600 ألف دورة). الدخول = فك
     التشفير في المتصفح؛ اسم أو كلمة مرور خاطئة = فشل الفك. المفتاح المفكوك
-    يبقى في sessionStorage فقط (يُمحى عند إغلاق التبويب).
+    يبقى في sessionStorage (يُمحى عند إغلاق التبويب)، أو في localStorage مع «تذكّرني».
   -->
   <style>
     :root {
@@ -137,6 +137,9 @@
       <input type="text" id="userInput" class="ltr" autocomplete="username" autocapitalize="off" spellcheck="false">
       <label for="passInput">كلمة المرور</label>
       <input type="password" id="passInput" class="ltr" autocomplete="current-password">
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;color:var(--ink);font-size:13.5px">
+        <input type="checkbox" id="rememberMe" checked> تذكّرني على هذا الجهاز (بلا تسجيل دخول كل مرة)
+      </label>
       <div style="margin-top:14px"><button class="btn" id="loginBtn" type="submit">دخول</button></div>
     </form>
     <div class="status" id="loginStatus"></div>
@@ -357,10 +360,21 @@
   var ITER = 600000;
   var $ = function (id) { return document.getElementById(id); };
 
-  // المفتاح المفكوك يعيش في هذا التبويب فقط.
-  function token() { try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } }
-  function setToken(t) { try { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY); } catch (e) {} }
-  // مفتاح النسخة القديمة من اللوحة كان في localStorage: لا نُبقيه.
+  // المفتاح المفكوك يعيش في هذا التبويب فقط، إلا مع «تذكّرني على هذا الجهاز» (2026-12-17، طلب المالك):
+  // يُحفَظ في هذا المتصفح حتى «تسجيل الخروج». لا تُفعِّله على جهاز مشترك.
+  var REMEMBER_KEY = 'so_admin_remember_v1';
+  function token() {
+    try { return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(REMEMBER_KEY) || ''; } catch (e) { return ''; }
+  }
+  function setToken(t) {
+    try {
+      if (t) {
+        sessionStorage.setItem(TOKEN_KEY, t);
+        if ($('rememberMe').checked) localStorage.setItem(REMEMBER_KEY, t); else localStorage.removeItem(REMEMBER_KEY);
+      } else { sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(REMEMBER_KEY); }
+    } catch (e) {}
+  }
+  // مفتاح النسخة الأولى من اللوحة كان في localStorage بهذا الاسم: لا نُبقيه.
   try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
 
   // ---------- التشفير ----------
