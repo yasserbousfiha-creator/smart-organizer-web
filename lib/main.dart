@@ -5,7 +5,6 @@ import 'portal/supabase_config.dart';
 import 'portal/portal_client.dart';
 import 'theme/app_colors.dart';
 import 'landing/landing_page.dart';
-import 'prayers/prayer_gate_screen.dart';
 
 void main() async {
   setPathUrlStrategy();
@@ -54,9 +53,6 @@ class SmartOrganizerApp extends StatelessWidget {
       builder: (context, child) =>
           Directionality(textDirection: TextDirection.rtl, child: child!),
       home: const LandingPage(),
-      routes: {
-        '/abdulrahman': (context) => const PrayerGateScreen(),
-      },
       onUnknownRoute: (settings) =>
           MaterialPageRoute(builder: (_) => const LandingPage()),
     );

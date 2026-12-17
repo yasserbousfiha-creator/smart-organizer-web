@@ -14,42 +14,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Employee portal now lives in its own repo (yasserbousfiha-creator/
-      # hr-portal) but still deploys under this same domain, at /portal/ —
-      # checked out alongside the main site and merged into its build output
-      # below, so the two codebases stay independent while the deployed
-      # site stays combined.
-      # 2026-12-17: the default GITHUB_TOKEN can no longer read hr-portal, so this step failed and nothing
-      # deployed. Now: an HR_PORTAL_TOKEN secret if set, and if the portal can't be fetched the site still
-      # deploys; /portal/ stays as last deployed on main (keep_files below).
-      - uses: actions/checkout@v4
-        id: portal
-        continue-on-error: true
-        with:
-          repository: yasserbousfiha-creator/hr-portal
-          ref: source
-          path: hr-portal
-          token: ${{ secrets.HR_PORTAL_TOKEN || github.token }}
-
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
 
       - run: flutter pub get
       - run: flutter build web --release --base-href /
-
-      - name: Build employee portal
-        if: steps.portal.outcome == 'success'
-        working-directory: hr-portal
-        run: |
-          flutter pub get
-          flutter build web --release --base-href /portal/
-
-      - name: Merge portal build into site output
-        if: steps.portal.outcome == 'success'
-        run: |
-          mkdir -p build/web/portal
-          cp -r hr-portal/build/web/. build/web/portal/
 
       - name: Add SPA fallback for direct-URL routes
         run: cp build/web/index.html build/web/404.html

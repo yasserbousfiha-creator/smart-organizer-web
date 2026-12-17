@@ -6,12 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:url_launcher/url_launcher.dart';
 import '../portal/supabase_config.dart';
-import '../prayers/hidden_moon_icon.dart';
 import '../theme/app_colors.dart';
 import '../theme/site_colors.dart';
 import '../widgets/app_download_section.dart';
 import '../widgets/demo_task_section.dart';
-import '../widgets/lamp_pull_button.dart';
 import '../widgets/quran_radio_button.dart';
 import '../widgets/visitor_counter_badge.dart';
 import '../widgets/waitlist_section.dart';
@@ -138,11 +136,6 @@ class _LandingPageState extends State<LandingPage> {
     }
   }
 
-  void _openPortal() {
-    // The employee portal is a separate build served under /portal/.
-    html.window.location.assign('/portal/');
-  }
-
   Future<void> _launch(String url) async {
     await launchUrl(Uri.parse(url));
   }
@@ -253,11 +246,6 @@ class _LandingPageState extends State<LandingPage> {
                 const Spacer(),
                 if (isTablet) ...[
                   QuranRadioButton(compact: true, isEnglish: _isEnglish, onLight: true),
-                  LampPullButton(
-                    onPulled: _openPortal,
-                    isEnglish: _isEnglish,
-                    cordColor: SiteColors.ink.withValues(alpha: 0.35),
-                  ),
                   IconButton(
                     tooltip: t('القائمة', 'Menu'),
                     onPressed: () => _showMobileMenu(context),
@@ -272,11 +260,6 @@ class _LandingPageState extends State<LandingPage> {
                   _langButton(),
                   const SizedBox(width: 8),
                   QuranRadioButton(compact: true, isEnglish: _isEnglish, onLight: true),
-                  LampPullButton(
-                    onPulled: _openPortal,
-                    isEnglish: _isEnglish,
-                    cordColor: SiteColors.ink.withValues(alpha: 0.35),
-                  ),
                   const SizedBox(width: 6),
                   FilledButton(
                     onPressed: () => _scrollTo(_downloadKey),
@@ -837,8 +820,6 @@ class _LandingPageState extends State<LandingPage> {
                   ],
                 );
               }),
-              const SizedBox(height: 40),
-              const Center(child: HiddenMoonIcon()),
             ],
           ),
         ),
