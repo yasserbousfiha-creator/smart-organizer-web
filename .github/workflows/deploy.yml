@@ -65,3 +65,7 @@ jobs:
           # المشروع (git rm) فلم تعد جزءاً من ناتج البناء إطلاقاً - هذا وحده
           # كان يكفي مع keep_files العامل فعلياً (بلا force_orphan) أعلاه.
           keep_files: true
+          # 2026-12-17: the action still deleted .github/ on main (its default exclude_assets is '.github'), so
+          # send-broadcast.yml vanished and the admin «إرسال» answered 422. Exclude nothing: build/web has no .github,
+          # so main's own .github/ is kept untouched.
+          exclude_assets: ''
