@@ -575,7 +575,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
 <script>
 (()=>{
 'use strict';
-const GAME_VERSION=292;
+const GAME_VERSION=293;
 const T=32, COLS=30, ROWS=17, W=960, H=544;
 const G=2000, JUMP=720, SPEED=230, MAXFALL=950;
 const GROUND=14*T;
@@ -18732,6 +18732,15 @@ function splash(){
  if(/still/.test(location.search))s.classList.add('still');
  if(!/hold/.test(location.search))setTimeout(out,3800);
 }
+// v293: only the traps stay. Every other part of the game is gone from the screens
+{const KEEP=['city','tetouan','chaouen','hoceima','marrakech','casa','desert','snow','forest','quake','flip','carpet','hammam','moon'];
+ const BAN=['homeScr','garScr','shopScr','farmScr','mapScr','lbScr','weekScr','dailyScr','netScr'];
+ const st=document.createElement('style');st.textContent='#topShop,#topCash,#topMap,#topHome,#topFarm,#topLb,#topWeek,#topDaily,#netBtn,#garBtn,#pGar,#lvGar,#cityBtn,#ctInvB,#accBanner,.g-war,.g-car,.g-sport,.wgrp[data-group=war],.wgrp[data-group=car],.wgrp[data-group=sport]{display:none!important}';document.head.appendChild(st);
+ const SMT=setMode;setMode=function(m){return SMT(KEEP.includes(m)?m:'city')};
+ const PMT=pickMode;pickMode=function(m){return PMT(KEEP.includes(m)?m:'city')};
+ if(location.hash==='#city')history.replaceState(null,'',location.pathname+location.search);
+ const SHT=show;show=function(id){if(BAN.includes(id)){SHT('menuScr');showMenu();return}SHT(id)};
+ if(!KEEP.includes(mode))setMode('city');}
 if(window.__MT_TEST)return;
 try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>({lv,a:attempts[lv],playing:state==='play'||state==='dead'}))}catch(e){}
 const hot=window.claude&&window.claude.hot;
