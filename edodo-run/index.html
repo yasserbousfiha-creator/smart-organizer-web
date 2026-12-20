@@ -1046,6 +1046,14 @@ if(standalone)$("inst").remove();
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();DP=e});
 addEventListener("appinstalled",()=>{toast("تم تثبيت التطبيق!");$("inst")&&$("inst").remove()});
 $("inst")&&($("inst").onclick=async()=>{if(DP){DP.prompt();await DP.userChoice;DP=null}else toast(/iPhone|iPad/.test(navigator.userAgent)?"اضغط مشاركة ثم: إضافة إلى الشاشة الرئيسية":"من قائمة ⋮ اختر: تثبيت التطبيق")});
+/* ---------- تطبيق أندرويد (APK) ---------- */
+{const APK="/edodo-run-apk/edodo-run.apk",AND=/Android/i.test(navigator.userAgent);
+if(Q.has('app')){$("inst")&&$("inst").remove()}
+else if(AND){const b=$("inst");if(b){b.textContent="📲 حمّل تطبيق أندرويد";b.onclick=()=>{location.href=APK}}
+ if(!sessionStorage.getItem('apkAsk')){sessionStorage.setItem('apkAsk','1');const d=document.createElement('div');d.id='apkp';
+  d.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(10,0,25,.78);display:flex;align-items:center;justify-content:center;font-family:inherit';
+  d.innerHTML='<div style="background:linear-gradient(#5a1fa0,#2a0846);border:3px solid #ffd21f;border-radius:22px;padding:16px 20px;text-align:center;color:#fff;max-width:340px;width:86%"><img src="icon-192.png" style="width:64px;height:64px;border-radius:14px"><div style="font-size:22px;font-weight:900;margin:6px 0">اركض مع <b style="color:#ffd21f">EDODO</b></div><div style="font-size:15px;margin-bottom:6px">حمّل التطبيق والعب بملء الشاشة!</div><a class="btn" href="'+APK+'" download style="display:block;text-decoration:none;background:#2fd36a;box-shadow:0 6px 0 #1a8a42;color:#06301a">📲 حمّل التطبيق</a><button class="btn ghost" id="apkno" style="font-size:16px">العب من المتصفح</button></div>';
+  document.body.appendChild(d);d.querySelector('a').onclick=()=>setTimeout(()=>d.remove(),400);$("apkno").onclick=()=>d.remove()}}}
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 $('load').remove();
 toMenu();loop();
