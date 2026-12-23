@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>عالم EDODO</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1b0a30">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Tajawal:wght@400;700&display=swap">
 <style>
@@ -365,7 +368,7 @@ canvas{position:absolute;inset:0;display:block;width:100%;height:100%;background
     </div>
 
     <div class="screen" id="menuScr">
-      <h1>حمّادي وفاطنة</h1>
+      <h1>عالم EDODO</h1>
       <p id="menuDesc">حمّادي فالمدينة القديمة. الطريق للباب باين ساهل، ولكن كل خطوة فيها فخ، وكل ما متي المرحلة كتبدّل.</p>
       <div class="modes" id="worldsTop">
         <button class="mode grp g-ma" type="button" data-group="ma"><b>المغرب</b><small></small><i hidden>جديد</i></button>
@@ -18721,7 +18724,7 @@ function start(data){
 }
 function splash(){
  const s=$('splash');if(!s)return;
- setText('splashVer','الإصدار '+GAME_VERSION);setText('splashName',curHero().name);
+ setText('splashVer','الإصدار '+GAME_VERSION);setText('splashName','عالم EDODO');
  // a deep link (#lvN) or a hot reload goes straight to the game
  if(/^#(lv|f|d|s|t|c|h|g|m|z|b|q|e|w|k)\d+(~.*)?$/.test(location.hash||'')||(window.claude&&window.claude.hot&&window.claude.hot.data&&window.claude.hot.data.playing)){s.remove();return}
  let gone=false;const out=()=>{if(gone)return;gone=true;s.classList.add('out');setTimeout(()=>s.remove(),700)};
@@ -18732,6 +18735,32 @@ function splash(){
  if(/still/.test(location.search))s.classList.add('still');
  if(!/hold/.test(location.search))setTimeout(out,3800);
 }
+// عالم EDODO: no traps. Only what Moon Trap v293 removed stays: war, racing, football, the 3D city, house, farm, map, shop, gifts, online...
+{const TRAPS=['city','tetouan','chaouen','hoceima','marrakech','casa','desert','snow','forest','quake','flip','carpet','hammam','moon'];
+ const HOME='war',ok=m=>!TRAPS.includes(m);
+ const st=document.createElement('style');st.textContent='.g-ma,.g-tab,.g-aja,.wgrp[data-group=ma],.wgrp[data-group=tab],.wgrp[data-group=aja]{display:none!important}';document.head.appendChild(st);
+ const SMW=setMode;setMode=function(m){return SMW(ok(m)?m:HOME)};
+ const PMW=pickMode;pickMode=function(m){return PMW(ok(m)?m:HOME)};
+ const SHW=showMenu;showMenu=function(){SHW();const h=document.querySelector('#menuScr h1');if(h)h.textContent='عالم EDODO';
+  if(!menuGroup)setText('menuDesc','اختار: الحرب، السباق ولا الكورة. وفيها المدينة، الدار، الفيرمة والسوق.')};
+ if(!ok(mode))setMode(HOME);
+ // keep the saves: ask the browser not to clear them, and write them again when the app goes to the background
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){try{save()}catch(e){}}});addEventListener('pagehide',()=>{try{save()}catch(e){}});
+ // landscape: lock it on the first touch (installed app / fullscreen), and ask to turn the phone while it stands up
+ const rot=document.createElement('div');rot.id='rotHint';rot.innerHTML='<div><span>📱</span><b>دوّر التيليفون</b><small>اللعبة كتلعب بالعرض</small></div>';document.body.appendChild(rot);
+ const rs=document.createElement('style');rs.textContent='#rotHint{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;background:#1b0a30;color:#fff;text-align:center;font-family:Tajawal,Tahoma,sans-serif}#rotHint b{display:block;font-size:30px;margin-top:10px;color:#ffd21f}#rotHint small{font-size:17px;opacity:.85}#rotHint span{display:inline-block;font-size:90px;animation:rotP 1.6s ease-in-out infinite}@keyframes rotP{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}@media (orientation:portrait) and (pointer:coarse){#rotHint{display:flex}}';document.head.appendChild(rs);
+ const lockL=()=>{try{const d=document.documentElement;const go=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}};
+  if(!document.fullscreenElement&&d.requestFullscreen&&matchMedia('(pointer:coarse)').matches)d.requestFullscreen({navigationUI:'hide'}).then(go).catch(go);else go()}catch(e){}};
+ addEventListener('pointerdown',lockL,{once:true});rot.addEventListener('click',lockL);
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+ // install as an app (no APK needed): a button when the browser offers it, else how to do it by hand
+ const ib=document.createElement('button');ib.type='button';ib.id='ewInst';ib.textContent='⬇️ ثبّت اللعبة';ib.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9999;padding:10px 16px;border:0;border-radius:14px;background:#ffd21f;color:#3a2200;font:900 16px Tajawal,Tahoma,sans-serif;box-shadow:0 4px 0 #b08a00;display:none';document.body.appendChild(ib);
+ let DPW=null;const inApp=matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches||/[?&]app=1/.test(location.search);
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();DPW=e;if(!inApp)ib.style.display='block'});
+ ib.addEventListener('click',async()=>{if(DPW){DPW.prompt();await DPW.userChoice;DPW=null;ib.style.display='none'}});
+ addEventListener('appinstalled',()=>{ib.style.display='none'});
+ if(location.hash==='#install'&&!inApp)setTimeout(()=>{if(DPW)ib.click();else toast('من القائمة ⋮ ديال المتصفح ختار «إضافة إلى الشاشة الرئيسية» 📲',6000)},1500);}
 if(window.__MT_TEST)return;
 try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>({lv,a:attempts[lv],playing:state==='play'||state==='dead'}))}catch(e){}
 const hot=window.claude&&window.claude.hot;
