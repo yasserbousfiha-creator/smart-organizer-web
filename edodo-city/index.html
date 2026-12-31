@@ -4156,12 +4156,14 @@ function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('l
  <button class="lb" data-p="chars"><i>🧍</i><span>${L('chars')}</span><em>${cname(curChar())}</em></button>
  <button class="lb" data-p="weap"><i>🔫</i><span>${L('weapons')}</span><em>${WEAP.length}</em></button>
  <button class="lb" data-p="shop" style="border-color:#5df08a"><i>🛒</i><span>${L('shop')}</span>${isVIP()?'<em>👑 VIP</em>':''}</button>
+ <button class="lb" data-p="ach"><i>🏆</i><span>${L('ach')}</span><em>${window.ACH_COUNT?window.ACH_COUNT():''}</em></button>
  <button class="lb" data-p="set"><i>⚙️</i><span>${L('settings')}</span></button>
  <button class="lb" id="lMap"><i>🗺️</i><span>${L('map')}</span></button>
  <button class="lb" id="lInst" style="display:${window.__DPW&&!window.__inApp?'flex':'none'}"><i>📲</i><span>${L('install')}</span></button></div>`}
  else if(LOBBY_PANE==='world'){h+=`<div class="pane"><h2>🌍 ${L('world')}</h2><div class="wcards">${[1,2].map(w=>`<button class="wc ${WORLD===w?'sel':''}" data-w="${w}"><img src="ui/w${w}.jpg" alt=""><div><b>${L('w'+w)}</b><small>${L('w'+w+'d')}</small></div></button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE==='chars'){h+=`<div class="pane"><h2>🧍 ${L('chars')}</h2><div class="chars">${charKeys.map(k=>`<button data-c="${k}" class="${curChar()===k?'sel':''}"><b>${owns(k)?CHARS[k].e:'🔒'}</b>${cname(k)}</button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE==='shop'){h+=SHOP_PANE()}
+ else if(LOBBY_PANE==='ach'){h+=ACH_PANE()}
  else if(LOBBY_PANE==='weap'){h+=`<div class="pane"><h2>🔫 ${L('weapons')}</h2><div class="chars">${WEAP.map((w,i)=>`<button class="${PL.w===i?'sel':''}" data-wp="${i}"><b>${w.e}</b>${wname(i)}</button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE.startsWith('set')){const tab=LOBBY_PANE.split(':')[1]||'ctl';const B=(attr,val,cur,txt)=>`<button data-${attr}="${val}" class="${cur?'sel':''}">${txt}</button>`;
   h+=`<div class="pane"><h2>⚙️ ${L('settings')}</h2><div class="tabs">${[['ctl','🎮 '+L('tabCtl')],['cam','🎥 '+L('tabCam')],['gfx','🎨 '+L('tabGfx')],['lang','🌐 '+L('tabLang')],['adm','🔑 '+L('admin')]].map(([k,t])=>`<button data-tab="${k}" class="${tab===k?'sel':''}">${t}</button>`).join('')}</div>`;
@@ -4467,6 +4469,53 @@ function WX_TICK(t,dt){if(WORLD!==1){WX.k=0;rainL.visible=dustP.visible=false;if
 {const ck=document.getElementById('clock');if(ck){const s=document.createElement('span');s.id='wxe';s.style.cssText='margin-inline-start:6px';ck.parentNode.insertBefore(s,ck.nextSibling)}}
 {const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);WX_TICK(NOW,dt)}}
 window.__EC.wx=st=>{wxSet(st);WX.k=WX.tgt;return WX.st};
+
+
+// ===== ach.js =====
+// ===== achievements + daily reward =====
+const ACH=JSON.parse(localStorage.getItem('ecr_ach')||'{}');ACH.c=ACH.c||{};ACH.done=ACH.done||{};ACH.vis=ACH.vis||{};
+const achSave=()=>localStorage.setItem('ecr_ach',JSON.stringify(ACH));
+const ACHL=[
+ ['job1','💼',['أول وظيفة','أول خدمة','First job'],()=>ACH.c.jobs>=1,200],
+ ['job10','🧰',['10 وظائف','10 خدمات','10 jobs'],()=>ACH.c.jobs>=10,1000,()=>(ACH.c.jobs||0)+'/10'],
+ ['job50','🏅',['50 وظيفة','50 خدمة','50 jobs'],()=>ACH.c.jobs>=50,5000,()=>(ACH.c.jobs||0)+'/50'],
+ ['drive','🚗',['اركب سيارة','ركب طوموبيل','Drive a car'],()=>ACH.c.drive>=1,100],
+ ['thief','🚓',['امسك لصًا','شد شفار','Catch a thief'],()=>ACH.c.thief>=1,300],
+ ['explore','🗺️',['ادخل 5 مبانٍ مختلفة','دخل 5 بنيات','Enter 5 different buildings'],()=>Object.keys(ACH.vis).length>=5,500,()=>Object.keys(ACH.vis).length+'/5'],
+ ['escape','💨',['اهرب من الشرطة','هرب من البوليس','Escape the police'],()=>ACH.c.escape>=1,300],
+ ['rich','💰',['اجمع $10,000','جمع $10,000','Have $10,000'],()=>SAVE.money>=10000,500],
+ ['shop','🛒',['اشترِ من المتجر','شري من الحانوت','Buy from the shop'],()=>ACH.c.shop>=1,500],
+ ['snow','❄️',['العب في EDODO الثلجية','لعب فEDODO ديال الثلج','Play in Snowy EDODO'],()=>ACH.c.snow>=1,200],
+ ['storm','⛈️',['عِش عاصفة رعدية','عيش عاصفة','Live through a storm'],()=>ACH.c.storm>=1,200],
+ ['daily7','📅',['ادخل 7 أيام متتالية','دخل 7 أيام','Play 7 days in a row'],()=>(ACH.streak||0)>=7,2000,()=>(ACH.streak||0)+'/7']];
+const achName=a=>{const i=LANG==='ar'?0:LANG==='ma'?1:2;return a[2][i]};
+function achInc(k,n){ACH.c[k]=(ACH.c[k]||0)+(n||1);achSave();achCheck()}
+function achCheck(){for(const a of ACHL){if(ACH.done[a[0]])continue;if(a[3]()){ACH.done[a[0]]=1;achSave();SAVE.money+=a[4];saveNow();try{sfx('coin')}catch(e){}toast('🏆 '+L('achNew')+': '+a[1]+' '+achName(a)+'  +$'+a[4],3.5)}}}
+Object.assign(TR,{ach:['الإنجازات','الإنجازات','Achievements','Conquistas','成就'],achNew:['إنجاز جديد','إنجاز جديد','New achievement','Nova conquista','新成就'],
+ daily:['🎁 جائزة اليوم','🎁 كادو اليوم','🎁 Daily reward','🎁 Prémio diário','🎁 每日奖励'],dayN:['اليوم','النهار','Day','Dia','第'],claim:['خذ الجائزة','خود الكادو','Claim','Receber','领取'],
+ dailyTip:['ارجع كل يوم وتكبر الجائزة!','رجع كل نهار والكادو كيكبر!','Come back every day for a bigger reward!','Volta todos os dias para um prémio maior!','每天回来奖励更多！']});
+// hooks
+{const p=pay;pay=function(n,why){p(n,why);achInc('jobs');if(why&&why.includes('🚓'))achInc('thief')}}
+{const g=getIn;getIn=function(...a){const r=g.apply(this,a);if(PL.veh)achInc('drive');return r}}
+{const e=enter;enter=function(d,...a){if(d&&d.type){ACH.vis[d.type]=1;achSave();achCheck()}return e.call(this,d,...a)}}
+{const t=toast;toast=function(m,...a){if(m===L('escaped'))achInc('escape');if(m&&m.startsWith&&m.startsWith('⛈️'))achInc('storm');if(m&&m.startsWith&&m.startsWith(L('bought')))achInc('shop');return t.call(this,m,...a)}}
+setInterval(()=>{if(started&&WORLD===2&&!ACH.c.snow)achInc('snow');if(started)achCheck()},5000);
+// daily reward
+function today(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function dailyCheck(){const t=today();if(ACH.last===t)return;const y=new Date(Date.now()-864e5);const yk=y.getFullYear()+'-'+(y.getMonth()+1)+'-'+y.getDate();
+ const streak=ACH.last===yk?(ACH.streak||0)+1:1;const amt=100*Math.min(streak,7)+(streak>=7?500:0);
+ const box=document.createElement('div');box.id='daily';box.innerHTML=`<div class="dbx"><div class="dt">${L('daily')}</div><div class="dd">${L('dayN')} ${streak}</div><div class="dg">🎁</div><div class="da">+$${amt.toLocaleString('en')}</div><div class="days">${[1,2,3,4,5,6,7].map(i=>`<i class="${i<=Math.min(streak,7)?'on':''}">${i}</i>`).join('')}</div><button>${L('claim')}</button><small>${L('dailyTip')}</small></div>`;
+ document.body.appendChild(box);box.querySelector('button').onclick=()=>{ACH.last=t;ACH.streak=streak;achSave();SAVE.money+=amt;saveNow();try{hud()}catch(e){}try{sfx('coin')}catch(e){}box.remove();if(typeof renderLobby==='function'&&!started)renderLobby();achCheck()}}
+{const st=document.createElement('style');st.textContent=`#daily{position:fixed;inset:0;z-index:70;background:rgba(10,0,20,.6);display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#fff}
+#daily .dbx{background:linear-gradient(#4a1170,#1c0430);border:3px solid #ffd21f;border-radius:22px;padding:16px 22px;text-align:center;min-width:260px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#daily .dt{font-size:22px;font-weight:900;color:#ffd21f}#daily .dd{font-weight:800;opacity:.85}#daily .dg{font-size:60px;animation:dgb .8s ease-in-out infinite alternate}@keyframes dgb{to{transform:scale(1.12) rotate(6deg)}}
+#daily .da{font-size:28px;font-weight:900;color:#5df08a}#daily .days{display:flex;gap:5px;justify-content:center;margin:8px 0}#daily .days i{font-style:normal;width:26px;height:26px;border-radius:8px;background:#2a0846;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}#daily .days i.on{background:#ffd21f;color:#2a0846}
+#daily button{border:0;border-radius:14px;padding:10px 26px;font:inherit;font-size:18px;font-weight:900;background:linear-gradient(#ffe066,#ffc20e);color:#2a0846;cursor:pointer;box-shadow:0 5px 0 #b08a00}#daily small{display:block;margin-top:8px;opacity:.8;font-weight:700}
+#lobby .achl{display:flex;flex-direction:column;gap:6px}#lobby .achl div{display:flex;align-items:center;gap:8px;background:#2a0846;border-radius:12px;padding:7px 10px;font-weight:800}#lobby .achl div.ok{background:#1d5a33}#lobby .achl b{font-size:22px}#lobby .achl span{flex:1}#lobby .achl em{font-style:normal;color:#ffd21f;font-size:13px}`;document.head.appendChild(st)}
+function ACH_PANE(){return `<div class="pane"><h2>🏆 ${L('ach')} (${Object.keys(ACH.done).length}/${ACHL.length})</h2><div class="achl">${ACHL.map(a=>{const ok=ACH.done[a[0]];return `<div class="${ok?'ok':''}"><b>${ok?a[1]:'🔒'}</b><span>${achName(a)}</span><em>${ok?'✔':(a[5]?a[5]()+' • ':'')+'$'+a[4].toLocaleString('en')}</em></div>`}).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
+{const gi=GAME_INIT;GAME_INIT=async function(){const r=await gi();setTimeout(dailyCheck,900);return r}}
+window.__EC.ach=ACH;
+window.ACH_COUNT=()=>Object.keys(ACH.done).length+'/'+ACHL.length;
 
 
 
