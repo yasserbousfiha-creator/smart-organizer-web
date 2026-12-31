@@ -4964,6 +4964,37 @@ window.__EC.gang=()=>({GST,GM:GM&&{i:GM.i,ok:GM.ok,hits:GM.hits,seen:GM.seen}});
 {const ss=storyStart;storyStart=function(){if(GM){toast('🚨 أكمل مهمة الشرطة أولاً',3);return}return ss()}}
 
 
+// ===== doctor.js =====
+// ===== doctor job (talk to the doctor in the hospital): diagnose patients and pick the right treatment before time runs out =====
+Object.assign(TR,{docBtn:['🩺 اشتغل دكتورًا (عالج المرضى)','🩺 خدم طبيب','🩺 Work as a doctor','🩺 Trabalhar como médico','🩺 当医生'],docAch:['عالج 10 مرضى','عالج 10 د المرضى','Treat 10 patients']});
+const SICK=[{e:'🤒',s:'حرارة عالية',ok:'💊 خافض حرارة'},{e:'🤕',s:'جرح في الرأس',ok:'🩹 تنظيف وضمادة'},{e:'🤧',s:'زكام وعطاس',ok:'🍯 شراب ودفء'},{e:'🦴',s:'كسر في اليد',ok:'🦴 جبيرة'},
+ {e:'🦷',s:'ألم في الأسنان',ok:'🦷 تحويل لطبيب الأسنان'},{e:'😵',s:'دوخة من الشمس',ok:'💧 ماء وظل'},{e:'🐝',s:'لسعة نحلة',ok:'🧊 ثلج وكريم'},{e:'👁️',s:'شيء في العين',ok:'💦 غسل العين'},{e:'🤢',s:'ألم في البطن',ok:'🍵 أعشاب وراحة'},{e:'😮‍💨',s:'ضيق في التنفس',ok:'💨 بخاخ الربو'}];
+let DOC=null;
+function docStart(){if(DOC)return;if(JOB)quitJob(true);DOC={n:0,ok:0,max:6};paused=true;let el=document.getElementById('doc');if(!el){el=document.createElement('div');el.id='doc';
+ el.style.cssText='position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(10,20,40,.72);font-family:Tahoma,Arial;color:#fff;direction:rtl';document.body.appendChild(el)}
+ el.style.display='flex';docNext()}
+function docNext(){const el=document.getElementById('doc');if(DOC.n>=DOC.max){docEnd();return}const p=SICK[Math.floor(Math.random()*SICK.length)];DOC.p=p;DOC.n++;DOC.t=9;
+ const wrong=SICK.filter(x=>x!==p).sort(()=>Math.random()-0.5).slice(0,3).map(x=>x.ok);const opts=[p.ok,...wrong].sort(()=>Math.random()-0.5);
+ el.innerHTML=`<div style="background:linear-gradient(#ffffff,#e6f2ff);color:#123;border:4px solid #2fa0ff;border-radius:22px;padding:16px 18px;width:min(460px,92vw);text-align:center;box-shadow:0 8px 0 rgba(0,0,0,.3)">
+ <div style="font-weight:900;font-size:15px;color:#2f7ad8">🏥 مستشفى EDODO • مريض ${DOC.n}/${DOC.max} • ✅ ${DOC.ok}</div>
+ <div style="font-size:72px;line-height:1.1;margin:6px 0">${p.e}</div><div style="font-weight:900;font-size:20px">"عندي ${p.s}"</div>
+ <div id="docbar" style="height:8px;background:#cfe0f0;border-radius:6px;margin:10px 0;overflow:hidden"><i style="display:block;height:100%;width:100%;background:#2fae5a;transition:width .2s linear"></i></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${opts.map(o=>`<button data-o="${o}" style="font:inherit;font-weight:800;font-size:15px;padding:11px 6px;border-radius:14px;border:3px solid #2fa0ff;background:#fff;color:#123;cursor:pointer">${o}</button>`).join('')}</div></div>`;
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>docPick(b.dataset.o,b))}
+function docPick(o,b){if(!DOC||DOC.lock)return;DOC.lock=true;const good=o===DOC.p.ok;if(good){DOC.ok++;sfx('coin');achInc('doc')}else sfx('beep');
+ const el=document.getElementById('doc');el.querySelectorAll('button').forEach(x=>{if(x.dataset.o===DOC.p.ok){x.style.background='#2fae5a';x.style.color='#fff'}else if(x===b){x.style.background='#e8302a';x.style.color='#fff'}});
+ setTimeout(()=>{if(!DOC)return;DOC.lock=false;docNext()},900)}
+function docEnd(){const el=document.getElementById('doc');const m=DOC.ok*90+(DOC.ok===DOC.max?300:0);el.style.display='none';paused=false;const ok=DOC.ok,mx=DOC.max;DOC=null;
+ if(m>0)pay(m,'🩺 '+ok+'/'+mx+(ok===mx?' ⭐':''));else toast('🩺 حاول مرة ثانية!',3)}
+let docLast=0;function DOC_TICK(){if(!DOC||DOC.lock||!DOC.p)return;const now=performance.now()/1000;const dt=docLast?Math.min(1,now-docLast):0;docLast=now;DOC.t-=dt;const bar=document.querySelector('#docbar i');if(bar){bar.style.width=Math.max(0,DOC.t/9*100)+'%';bar.style.background=DOC.t<3?'#e8302a':'#2fae5a'}
+ if(DOC.t<=0){docPick('__late',null);toast('⏰ تأخرت!',1.2)}}
+setInterval(DOC_TICK,100);
+{const tk=talkTo;talkTo=function(n){const r=tk(n);if(n&&n.role==='doctor'){const box=$('talk');const b=document.createElement('button');b.className='btn';b.textContent=L('docBtn');box.insertBefore(b,box.children[1]||null);
+  b.onclick=()=>{box.classList.add('hide');paused=false;docStart()}}return r}}
+ACHL.splice(ACHL.length-1,0,['doc','🩺',[TR.docAch[0],TR.docAch[1],TR.docAch[2]],()=>(ACH.c.doc||0)>=10,1500]);
+window.__EC.docStart=docStart;window.__EC.doc=()=>DOC&&{n:DOC.n,ok:DOC.ok,p:DOC.p&&DOC.p.ok};
+
+
 // ===== online.js =====
 // ===== online: every player has an ID; one button joins strangers automatically (max 15 per room) =====
 const SB_URL_='https://zzbjjbottjcpqbzydnyx.supabase.co',SB_KEY_='sb_publishable_fRHwD8Y7sLTzNRShc7Uj1Q_-tN2EJYm';
