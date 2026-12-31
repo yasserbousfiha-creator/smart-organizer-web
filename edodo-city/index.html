@@ -5151,6 +5151,41 @@ ACHL.splice(ACHL.length-1,0,['gfish','✨',[TR.fishAch[0],TR.fishAch[1],TR.fishA
 window.__EC.fish=()=>({FI:FI&&FI.st,FBAG,end:[PIER_END.x,PIER_END.z]});window.__EC.tryF=()=>tryF();
 
 
+// ===== build.js =====
+// ===== builder job: carry bricks from the pile to the house (F), 36 bricks = a finished house that stays in "EDODO new district" (up to 6) =====
+Object.assign(TR,{bTake:['🧱 خذ طوبة','🧱 شد ياجورة','🧱 Take a brick','🧱 Pegar tijolo','🧱 拿砖'],bPut:['🏗️ ضع الطوبة','🏗️ حط الياجورة','🏗️ Place the brick','🏗️ Colocar','🏗️ 砌砖'],
+ bDone:['🏠 بنيت بيتًا كاملًا!','🏠 بنيتي دار!','🏠 You built a house!','🏠 Construíste uma casa!','🏠 你建好了一座房子！'],bAch:['ابنِ بيتًا','بني دار','Build a house'],bHint:['🧱 خذ طوبة من الكومة وضعها في البيت','🧱 شد ياجورة','🧱 Carry bricks from the pile to the house','🧱 Leva tijolos','🧱 把砖搬到房子']});
+const SITE=V(90,0,64),PILE=V(SITE.x-7,0,SITE.z-4),HW=6,HD=5,ROWS=6,BRICKS=36;
+const BST=JSON.parse(localStorage.getItem('ecr_build')||'{"n":0,"done":0}');const bSave=()=>localStorage.setItem('ecr_build',JSON.stringify(BST));
+const brickM=M('#b8552e',{roughness:0.85}),roofM=M('#7a2a1e',{roughness:0.6}),wallFin=M('#efe3cf',{roughness:0.85});
+const brickPos=[];for(let r=0;r<ROWS;r++){const y=0.25+r*0.5;brickPos.push([-HW/4,y,-HD/2,0,HW/2],[HW/4,y,-HD/2,0,HW/2],[HW/2,y,0,PI_/2,HD],[HW/4,y,HD/2,0,HW/2],[-HW/4,y,HD/2,0,HW/2],[-HW/2,y,0,PI_/2,HD])}
+const siteG=new T.Group();siteG.position.set(SITE.x,gy(SITE.x,SITE.z),SITE.z);S.add(siteG);
+{const f=new T.Mesh(new T.BoxGeometry(HW+0.8,0.15,HD+0.8),M('#9a9a9a',{roughness:0.9}));f.position.y=0.07;f.receiveShadow=true;siteG.add(f);
+ const pile=new T.Group();for(let i=0;i<14;i++){const b=new T.Mesh(new T.BoxGeometry(0.5,0.22,0.25),brickM);b.position.set((i%4)*0.52-0.78,0.11+Math.floor(i/4)*0.23,((i>>1)%2)*0.27);b.castShadow=true;pile.add(b)}pile.position.set(PILE.x,gy(PILE.x,PILE.z),PILE.z);S.add(pile);
+ const tx=canvasTex(512,160,c=>{c.fillStyle='#ffc20e';c.fillRect(0,0,512,160);c.fillStyle='#111';for(let i=0;i<10;i++)c.fillRect(i*56-20,0,24,18),c.fillRect(i*56-20,142,24,18);c.font='900 54px Tahoma';c.textAlign='center';c.textBaseline='middle';c.fillText('🏗️ موقع بناء EDODO',256,82)});
+ const sg=new T.Mesh(new T.PlaneGeometry(4.4,1.4),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}));sg.position.set(SITE.x+7,2.2,SITE.z-1);sg.rotation.y=Math.PI;S.add(sg);for(const dx of [-2,2]){const p=new T.Mesh(new T.CylinderGeometry(0.07,0.07,2.2,6),M('#555',{metalness:0.6}));p.position.set(SITE.x+7+dx,1.1,SITE.z-1);S.add(p)}}
+const bInst=new T.InstancedMesh(new T.BoxGeometry(1,0.48,0.3),brickM,BRICKS);bInst.castShadow=true;bInst.count=0;siteG.add(bInst);
+function bRender(){const m=new T.Matrix4(),q=new T.Quaternion();for(let i=0;i<BST.n;i++){const [x,y,z,ry,len]=brickPos[i];q.setFromAxisAngle(V(0,1,0),ry);m.compose(V(x,y+0.15,z),q,V(len-0.02,1,1));bInst.setMatrixAt(i,m)}bInst.count=BST.n;bInst.instanceMatrix.needsUpdate=true}
+const SLOTS=[[70,84],[78,84],[86,84],[94,84],[102,84],[110,84]];const HCOL=['#efe3cf','#d8ecf4','#f4dcd0','#e0f0d8','#f4ecc8','#e8dcf4'];
+function finishedHouse(i){const [x,z]=SLOTS[i];const g=new T.Group();const w=new T.Mesh(new T.BoxGeometry(HW,3,HD),M(HCOL[i],{roughness:0.85}));w.position.y=1.5;w.castShadow=w.receiveShadow=true;g.add(w);
+ const roof=new T.Mesh(new T.ConeGeometry(4.6,1.8,4),roofM);roof.position.y=3.9;roof.rotation.y=PI_/4;roof.scale.set(1,1,0.85);roof.castShadow=true;g.add(roof);
+ const door=new T.Mesh(new T.PlaneGeometry(1,2),M('#6a3a1e'));door.position.set(0,1,-HD/2-0.01);door.rotation.y=Math.PI;g.add(door);for(const dx of [-1.8,1.8]){const wi=new T.Mesh(new T.PlaneGeometry(0.9,0.8),new T.MeshStandardMaterial({color:'#9fc6e0',roughness:0.1,metalness:0.3}));wi.position.set(dx,1.7,-HD/2-0.01);wi.rotation.y=Math.PI;g.add(wi)}
+ const tx=canvasTex(256,64,c=>{c.fillStyle='#2a0846';c.fillRect(0,0,256,64);c.fillStyle='#ffd21f';c.font='900 30px Tahoma';c.textAlign='center';c.fillText('🏠 بناء: أنت',128,44)});const s=new T.Mesh(new T.PlaneGeometry(1.6,0.4),new T.MeshBasicMaterial({map:tx}));s.position.set(0,2.6,-HD/2-0.02);s.rotation.y=Math.PI;g.add(s);
+ g.position.set(x,gy(x,z),z);S.add(g);addCol(x-HW/2,x+HW/2,z-HD/2,z+HD/2,3)}
+for(let i=0;i<Math.min(BST.done,SLOTS.length);i++)finishedHouse(i);bRender();
+let CARRY=null;
+const atPile=()=>!PL.veh&&!PL.inside&&dist2(PL.pos,PILE)<2.4;const atSite=()=>!PL.veh&&!PL.inside&&dist2(PL.pos,SITE)<5.2;
+function bTake(){if(CARRY)return;CARRY=new T.Mesh(new T.BoxGeometry(0.5,0.22,0.25),brickM);PL.P.g.add(CARRY);CARRY.position.set(0,1.05,0.38);sfx('screw',0.4);if(!BST.n&&!BST.done)toast(L('bHint'),3)}
+function bPut(){if(!CARRY)return;PL.P.g.remove(CARRY);CARRY=null;BST.n++;bRender();pay(40,'🧱 '+BST.n+'/'+BRICKS);
+ if(BST.n>=BRICKS){const i=BST.done;BST.done++;BST.n=0;bSave();bRender();if(i<SLOTS.length)finishedHouse(i);pay(500,L('bDone'));bigMsg(L('bDone'),'حي EDODO الجديد: '+Math.min(BST.done,SLOTS.length)+'/'+SLOTS.length,'#ffd21f');achInc('build')}else bSave()}
+{const tf=tryF;tryF=function(){if(atPile()&&!CARRY){bTake();return}if(atSite()&&CARRY){bPut();return}return tf()}}
+{const ct=ctxTick;ctxTick=function(...a){const r=ct.apply(this,a);const b=$('bF');if(!b)return r;const t=paused?null:(atPile()&&!CARRY)?L('bTake'):(atSite()&&CARRY)?L('bPut')+' ('+(BST.n+1)+'/'+BRICKS+')':null;
+ if(t){if(b.textContent!==t){b.textContent=t;b._t=null}b.classList.remove('hide');b._bd=1}else if(b._bd){b._bd=0;b._t=null;b.classList.add('hide')}return r}}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);if(CARRY&&(PL.veh||PL.inside||PL.dead)){CARRY.removeFromParent();CARRY=null}if(CARRY&&CARRY.parent!==PL.P.g){PL.P.g.add(CARRY)}}}
+ACHL.splice(ACHL.length-1,0,['build','🏠',[TR.bAch[0],TR.bAch[1],TR.bAch[2]],()=>(ACH.c.build||0)>=1,1000]);
+window.__EC.build=()=>({BST,carry:!!CARRY,pile:[PILE.x,PILE.z],site:[SITE.x,SITE.z]});
+
+
 // ===== online.js =====
 // ===== online: every player has an ID; one button joins strangers automatically (max 15 per room) =====
 const SB_URL_='https://zzbjjbottjcpqbzydnyx.supabase.co',SB_KEY_='sb_publishable_fRHwD8Y7sLTzNRShc7Uj1Q_-tN2EJYm';
