@@ -4011,7 +4011,7 @@ function ctxTick(){if(PL.dead||paused)return;let f='',show2=false;
  else if(PL.veh)f='🚶 '+L('getOut');
  else if(!PL.busy){const v=nearVeh(),dr=nearDoor();if(v&&(!dr||dist2(v.g.position,PL.pos)<dist2(V(dr.x,0,dr.z),PL.pos)+1)){if(v.driver&&!v.police)f=PL.gunOut?'🔫 '+L('threaten'):'✊ '+L('pull');else if(v.locked){f=v.kind==='moto'?'🔧 '+L('openMoto'):'🔨 '+L('breakGlass');show2=v.kind!=='moto'}else if(!v.driver)f='🚗 '+L('ride')}else if(dr)f='🚪 '+L('enter')+': '+dname(dr)}
  const b=$('bF');if(b._t!==f){b._t=f;b.textContent=f;b.classList.toggle('hide',!f)}$('bScrew').classList.toggle('hide',!show2);
- {const e=WEAP[PL.w].e;if($('bAtk')._t!==e){$('bAtk')._t=e;$('bAtk').textContent=e}}if(!$('bWpn')._t){$('bWpn')._t=1;$('bWpn').textContent='🔄'}$('bAtk').classList.toggle('hide',!!PL.veh);$('bWpn').classList.toggle('hide',!!PL.veh||!!PL.inside);$('bJump').textContent=PL.veh?'🛑':'⤴'}
+ {const e=WEAP[PL.w].e;if($('bAtk')._t!==e){$('bAtk')._t=e;$('bAtk').textContent=e}}if(!$('bWpn')._t){$('bWpn')._t=1;$('bWpn').textContent='🔄'}$('bAtk').classList.toggle('hide',!!PL.veh);$('bWpn').classList.toggle('hide',!!PL.veh||!!PL.inside);$('bJump').textContent=PL.veh?(PL.veh.kind==='heli'?'⬆️':'🛑'):'⤴'}
 // ================= MAIN =================
 let mmT=0,menuT=0;
 function GAME(t,dt){NOW=t;
@@ -4598,9 +4598,9 @@ function DEALER_WIRE(){LB.querySelectorAll('[data-buycar]').forEach(b=>b.onclick
   localStorage.setItem('ecr_cars',carsOwned().concat(c.k).join(','));localStorage.setItem('ecr_mycar',c.k);sfx('coin');toast(L('bought')+' '+c.e+' '+carName(c));renderLobby()});
  LB.querySelectorAll('[data-usecar]').forEach(b=>b.onclick=()=>{localStorage.setItem('ecr_mycar',b.dataset.usecar);renderLobby()})}
 // 🔑 button on the HUD
-{const b=document.createElement('button');b.id='bCar';b.textContent='🔑';b.style.cssText='position:fixed;top:calc(212px + env(safe-area-inset-top));right:calc(62px + env(safe-area-inset-right));pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid #ffd21f;background:rgba(20,8,40,.7);color:#fff;font-size:20px;z-index:6';
+{const b=document.createElement('button');b.id='bCar';b.textContent='🔑';b.style.cssText='position:fixed;top:calc(162px + env(safe-area-inset-top));right:calc(114px + env(safe-area-inset-right));pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid #ffd21f;background:rgba(20,8,40,.7);color:#fff;font-size:20px;z-index:6';
  b.onclick=e=>{e.stopPropagation();callMyCar()};b.onpointerdown=e=>e.stopPropagation();const h=document.getElementById('hud');(h||document.body).appendChild(b);
- const st=document.createElement('style');st.textContent='@media (max-height:420px){#bCar{top:calc(178px + env(safe-area-inset-top))!important;right:calc(48px + env(safe-area-inset-right))!important}}';document.head.appendChild(st)}
+ const st=document.createElement('style');st.textContent='@media (max-height:420px){#bCar{top:calc(62px + env(safe-area-inset-top))!important;right:calc(136px + env(safe-area-inset-right))!important}#bPause{top:calc(10px + env(safe-area-inset-top))!important;right:calc(136px + env(safe-area-inset-right))!important}}';document.head.appendChild(st)}
 addEventListener('keydown',e=>{if(e.code==='KeyK'&&started&&!e.repeat)callMyCar()});
 window.__EC.callCar=callMyCar;
 {const st=document.createElement('style');st.textContent='@media (max-height:620px){#lobby .col{display:grid!important;grid-template-columns:1fr 1fr;width:min(440px,54vw)!important;gap:6px!important;transform:translateY(-50%)!important}#lobby .col .big{grid-column:1/-1}#lobby .col .lb:not(.big){padding:7px 9px;font-size:clamp(12px,1.9vw,16px)}#lobby .col .lb em{display:none}}';document.head.appendChild(st)}
@@ -4669,7 +4669,7 @@ window.__EC.race=()=>RACE;window.__EC.raceStart=raceStart;
 
 // ===== heli.js =====
 // ===== helicopter: parked in the park; joystick/WASD fly, ⬆ jump = up, run/Shift = down =====
-Object.assign(TR,{heliHint:['🚁 زر القفز = اصعد، زر الجري = انزل','🚁 النقزة = طلع، الجري = هبط','🚁 Jump = up, Run = down','🚁 Saltar = subir, Correr = descer','🚁 跳=上升，跑=下降'],landFirst:['انزل للأرض أولاً','هبط للأرض الأول','Land first','Aterra primeiro','先降落']});
+Object.assign(TR,{heliHint:['🚁 زر القفز = اصعد، زر الجري = انزل','🚁 النقزة = طلع، الجري = هبط','🚁 Jump = up, Run = down','🚁 Saltar = subir, Correr = descer','🚁 跳=上升，跑=下降'],landFirst:['🚁 الطيارة تهبط… انتظر','🚁 الطيارة عم تهبط… استنى','🚁 Landing…','🚁 A aterrar…','🚁 正在降落…'],heliAir:['الطيارة في السماء، لا تقدر تركبها','الطيارة بالسما','The helicopter is in the air','O helicóptero está no ar','直升机在空中']});
 const HELIPAD=V(14,0,27);
 function mkHeli(){const g=new T.Group();const red=M('#c8141e',{roughness:0.35,metalness:0.3}),wht=M('#f2f2f2',{roughness:0.4}),blk=M('#18181c',{roughness:0.5,metalness:0.4}),gls=new T.MeshStandardMaterial({color:'#223344',roughness:0.05,metalness:0.6,transparent:true,opacity:0.65});
  const body=new T.Mesh(new T.SphereGeometry(1,20,14),red);body.scale.set(2.1,1.15,1.15);body.position.y=1.5;body.castShadow=true;g.add(body);
@@ -4691,21 +4691,23 @@ let HELI=null;
 function spawnHeli(){const g=mkHeli();g.position.set(HELIPAD.x,gy(HELIPAD.x,HELIPAD.z),HELIPAD.z);S.add(g);HELI=addVeh(g,'heli',{owner:'adam',name:'🚁',alt:0,vy:0,rs:0});HELI.y0=g.position.y;HELI.lane=null}
 spawnHeli();
 {const d=drive;drive=function(v,thr,steer,hand,dt){if(v.kind!=='heli')return d(v,thr,steer,hand,dt);
- const up=(hand?1:0)-((KEYS.ShiftLeft||KEYS.ShiftRight||HOLD.run)?1:0);v.rs=Math.min(1,v.rs+dt*0.6);
+ let up=(hand?1:0)-((KEYS.ShiftLeft||KEYS.ShiftRight||HOLD.run)?1:0);if(v.autoLand){up=-1.6;thr=0;steer=0}v.rs=Math.min(1,v.rs+dt*0.6);
  if(v.rs>0.7)v.vy+=(up*7-v.vy)*Math.min(1,dt*2.5);else v.vy=0;v.alt=clamp(v.alt+v.vy*dt,0,90);
  const fly=v.alt>0.4;v.v+=((fly?thr*30:0)-v.v)*Math.min(1,dt*(fly?1.2:4));v.steer=lerp(v.steer,steer,clamp(dt*5,0,1));if(fly)v.a+=v.steer*1.4*dt;
  const f=fwdOf(v.a),p=v.g.position;p.x+=f.x*v.v*dt;p.z+=f.z*v.v*dt;bound(p);
  if(v.alt<6){for(const [o,r] of VCOL(v)){const c=V(p.x+f.x*o,0,p.z+f.z*o);const b=c.clone();if(collide(c,r)){p.x+=c.x-b.x;p.z+=c.z-b.z;v.v*=0.5}}}
- p.y=gy(p.x,p.z)+v.alt;v.g.rotation.order='YXZ';v.g.rotation.y=v.a;v.g.rotation.z=-v.v/30*0.22;v.g.rotation.x=v.steer*0.15*(fly?1:0)}}
+ p.y=gy(p.x,p.z)+v.alt;if(v.autoLand&&v.alt<=0.02){v.autoLand=false;v.v=0;if(PL.veh===v)HELI_EXIT()}v.g.rotation.order='YXZ';v.g.rotation.y=v.a;v.g.rotation.z=-v.v/30*0.22;v.g.rotation.x=v.steer*0.15*(fly?1:0)}}
 {const vp=vehVsPeds;vehVsPeds=function(v){if(v.kind==='heli')return;return vp(v)}}
-{const tf=tryF;tryF=function(){if(PL.veh&&PL.veh.kind==='heli'&&PL.veh.alt>1.2){toast(L('landFirst'));return}return tf()}}
+let HELI_EXIT=null;{const tf=tryF;HELI_EXIT=()=>tf();tryF=function(){if(PL.veh&&PL.veh.kind==='heli'&&PL.veh.alt>0.3){PL.veh.autoLand=true;toast(L('landFirst'),2.5);return}return tf()}}
+{const nv=nearVeh;nearVeh=function(r){const v=nv(r);if(v&&v.kind==='heli'&&v.alt>1.2){if(!nearVeh._t||NOW-nearVeh._t>3){nearVeh._t=NOW}return null}return v}}
 {const gi=getIn;getIn=function(v,...a){const r=gi.call(this,v,...a);if(v&&v.kind==='heli'&&PL.veh===v)toast(L('heliHint'),3.5);return r}}
-function HELI_TICK(t,dt){if(!HELI)return;const v=HELI,g=v.g;const on=PL.veh===v;if(!on){v.rs=Math.max(0,v.rs-dt*0.25);if(v.alt>0){v.alt=Math.max(0,v.alt-dt*4);g.position.y=gy(g.position.x,g.position.z)+v.alt}}
+function HELI_TICK(t,dt){if(!HELI)return;const v=HELI,g=v.g;const on=PL.veh===v;if(!on){v.rs=Math.max(0,v.rs-dt*0.25);v.autoLand=false;if(v.alt>0){v.alt=Math.max(0,v.alt-dt*9);g.position.y=gy(g.position.x,g.position.z)+v.alt}}
  g.userData.rotor.rotation.y+=dt*v.rs*28;g.userData.tr.rotation.z+=dt*v.rs*40;
  if(on&&typeof eng!=='undefined'&&eng){eng.g.gain.value=0.04+v.rs*0.06;eng.o.frequency.value=28+v.rs*14+Math.abs(v.vy)*2}
- if(on){PL.pos.copy(g.position)}}
+ if(on){PL.pos.copy(g.position)}{const b=$('bRun'),e=on?'⬇️':'🏃';if(b&&b._h!==e){b._h=e;b.textContent=e}}}
 {const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);HELI_TICK(NOW,dt)}}
 window.__EC.heli=()=>HELI;
+window.__EC.tryF=()=>tryF();window.__EC.nearVeh=r=>nearVeh(r);
 
 
 // ===== house.js =====
