@@ -3738,7 +3738,7 @@ function randWalk(minD){for(let k=0;k<50;k++){const w=pick(WALKS);const p=lerp(w
 function setTarget(q,label){JOB.target=q;JOB.label=label;beam.visible=true;beam.position.set(q.x,30,q.z)}
 function killP(P){if(!P)return;P.gun&&P.gun!==PL.P.gun&&P.gun.removeFromParent();P.phone&&P.phone.removeFromParent();P.g.removeFromParent();try{P.dispose&&P.dispose()}catch(e){}if(typeof ALL!=='undefined'){const i=ALL.indexOf(P);if(i>=0)ALL.splice(i,1)}}
 function rmPed(N){const i=PEDS.indexOf(N);if(i>=0)PEDS.splice(i,1);killP(N.P)}
-function startJob(type){if(JOB)quitJob(true);JOB={type,n:0,stage:0,timer:0};toast(L('jobStart')+L({delivery:'jDel',taxi:'jTaxi',medic:'jMed',cop:'jCop',cafe:'jCafe'}[type]));nextJobStep()}
+function startJob(type){if(JOB)quitJob(true);JOB={type,n:0,stage:0,timer:0};toast(L('jobStart')+L({delivery:'jDel',taxi:'jTaxi',medic:'jMed',cop:'jCop',cafe:'jCafe',fire:'jFire'}[type]));nextJobStep()}
 function nextJobStep(){const j=JOB;
  if(j.pax){rmPed(j.pax);j.pax=null}
  if(j.type==='delivery'){const d=randDoor(40);setTarget(d.q,'📦 وصّل الطلب إلى '+d.name);j.timer=60+dist2(d.q,PL.pos)*0.9;j.pay=40+Math.round(dist2(d.q,PL.pos)*0.4)}
@@ -3790,7 +3790,7 @@ function talkTo(n){const o=[];const add=(t,fn)=>o.push({t,fn});
  if(n.role==='cashier')add('🚕 ابدأ وظيفة التاكسي',()=>startJob('taxi'));
  if(n.role==='doctor'){add('🚑 اشتغل مسعفًا',()=>startJob('medic'));add('💊 علاج كامل ($40)',()=>{if(SAVE.money<40)return toast('ما عندك فلوس كافية');SAVE.money-=40;PL.hp=100;saveNow();toast('❤️ صحتك كاملة')})}
  if(n.role==='baker'){add('☕ اشتغل في المقهى (توصيل القهوة والخبز)',()=>startJob('cafe'));add('☕ قهوة ($5) +25 صحة',()=>{if(SAVE.money<5)return toast('ما عندك فلوس');SAVE.money-=5;PL.hp=Math.min(100,PL.hp+25);saveNow();toast('☕ لذيذ!')});add('🥐 كعك ($3) +12 صحة',()=>{if(SAVE.money<3)return toast('ما عندك فلوس');SAVE.money-=3;PL.hp=Math.min(100,PL.hp+12);saveNow();toast('😋')})}
- if(n.role==='officer'&&STARS===0)add('🚓 اشتغل شرطيًا (امسك اللصوص)',()=>startJob('cop'));if(n.role==='officer'&&STARS>0)add('💸 ادفع الغرامة ($'+STARS*60+') وامسح النجوم',()=>{const c=STARS*60;if(SAVE.money<c)return toast('ما عندك فلوس كافية');SAVE.money-=c;STARS=0;saveNow();toast('✅ لم تعد مطلوبًا')});
+ if(n.role==='officer'&&STARS===0){add('🚓 اشتغل شرطيًا (امسك اللصوص)',()=>startJob('cop'));add('🚒 اشتغل إطفائيًا (أطفئ الحرائق)',()=>startJob('fire'))}if(n.role==='officer'&&STARS>0)add('💸 ادفع الغرامة ($'+STARS*60+') وامسح النجوم',()=>{const c=STARS*60;if(SAVE.money<c)return toast('ما عندك فلوس كافية');SAVE.money-=c;STARS=0;saveNow();toast('✅ لم تعد مطلوبًا')});
  if(JOB)add('🛑 اترك الوظيفة الحالية',()=>quitJob());
  add('👋 مع السلامة',()=>{});
  const box=$('talk');box.innerHTML=`<div class="who">${n.name}</div><div class="say">${said}</div>`+o.map((x,i)=>`<button class="btn ${i===o.length-1?'alt':''}" data-i="${i}">${x.t}</button>`).join('');box.classList.remove('hide');paused=true;
@@ -4603,6 +4603,67 @@ function DEALER_WIRE(){LB.querySelectorAll('[data-buycar]').forEach(b=>b.onclick
 addEventListener('keydown',e=>{if(e.code==='KeyK'&&started&&!e.repeat)callMyCar()});
 window.__EC.callCar=callMyCar;
 {const st=document.createElement('style');st.textContent='@media (max-height:620px){#lobby .col{display:grid!important;grid-template-columns:1fr 1fr;width:min(440px,54vw)!important;gap:6px!important;transform:translateY(-50%)!important}#lobby .col .big{grid-column:1/-1}#lobby .col .lb:not(.big){padding:7px 9px;font-size:clamp(12px,1.9vw,16px)}#lobby .col .lb em{display:none}}';document.head.appendChild(st)}
+
+
+// ===== fire.js =====
+// ===== firefighter job: a building catches fire, go there and spray water (attack button) until it is out =====
+Object.assign(TR,{jFire:['🚒 إطفائي','🚒 بومبيي','🚒 Firefighter','🚒 Bombeiro','🚒 消防员']});
+const flameM=new T.MeshBasicMaterial({color:'#ff8a1e',transparent:true,opacity:0.85,depthWrite:false,blending:T.AdditiveBlending,fog:false});
+const waterM=new T.MeshBasicMaterial({color:'#9fd4ff',transparent:true,opacity:0.7,depthWrite:false});
+let FIRE=null;const DROPS=[];
+function mkFire(q){const g=new T.Group();g.position.copy(q);g.position.y=gy(q.x,q.z);const fl=[];
+ for(let i=0;i<9;i++){const m=new T.Mesh(new T.ConeGeometry(0.35+Math.random()*0.3,1.2+Math.random()*1.3,7),flameM);m.position.set((Math.random()-0.5)*2.4,0.6,(Math.random()-0.5)*2.4);m.userData.s=0.6+Math.random()*0.8;g.add(m);fl.push(m)}
+ const lt=new T.PointLight('#ff7a1a',8,14,2);lt.position.y=1.5;g.add(lt);S.add(g);return {g,fl,lt,hp:100,smk:0}}
+function rmFire(){if(!FIRE)return;FIRE.g.removeFromParent();FIRE=null}
+
+{const nj=nextJobStep;nextJobStep=function(){if(JOB&&JOB.type==='fire'){rmFire();const d=randDoor(35);FIRE=mkFire(d.q);setTarget(d.q,'🚒 أطفئ الحريق في '+d.name);JOB.timer=75+dist2(d.q,PL.pos)*0.7;return}return nj()}}
+{const qj=quitJob;quitJob=function(s){if(JOB&&JOB.type==='fire')rmFire();return qj(s)}}
+{const pa=playerAttack;playerAttack=function(){if(FIRE&&JOB&&JOB.type==='fire'&&!PL.veh&&dist2(FIRE.g.position,PL.pos)<8){spray();return}return pa()}}
+function spray(){const f=V(Math.sin(PL.rot),0,Math.cos(PL.rot));const o=PL.pos.clone().add(V(0,1.2+(PL.y||0),0)).addScaledVector(f,0.4);
+ const to=FIRE.g.position.clone().add(V(0,0.8,0)).sub(o).normalize();
+ for(let i=0;i<10;i++){const m=new T.Mesh(new T.SphereGeometry(0.06,5,4),waterM);m.position.copy(o);S.add(m);DROPS.push({m,v:to.clone().multiplyScalar(9+Math.random()*3).add(V((Math.random()-0.5)*1.2,1.5+Math.random(),(Math.random()-0.5)*1.2)),t:0.9})}
+ FIRE.hp-=9;try{sfx('glass',0.15)}catch(e){}if(FIRE.hp<=0){puffAt(FIRE.g.position.clone().add(V(0,1,0)),2);pay(150+Math.round(JOB.timer),'أطفأت الحريق 🚒');nextJobStep()}}
+function FIRE_TICK(t,dt){for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i];d.t-=dt;d.v.y-=12*dt;d.m.position.addScaledVector(d.v,dt);if(d.t<=0||d.m.position.y<0){d.m.removeFromParent();d.m.geometry.dispose();DROPS.splice(i,1)}}
+ if(!FIRE)return;if(!JOB||JOB.type!=='fire'){rmFire();return}const k=Math.max(0.15,FIRE.hp/100);
+ FIRE.fl.forEach((m,i)=>{const s=m.userData.s*k*(0.85+Math.sin(t*9+i*1.7)*0.15);m.scale.set(s,s*(1+Math.sin(t*13+i)*0.12),s)});FIRE.lt.intensity=(6+Math.sin(t*20)*2)*k;
+ FIRE.smk-=dt;if(FIRE.smk<=0){FIRE.smk=0.35;puffAt(FIRE.g.position.clone().add(V((Math.random()-0.5)*2,2.2,(Math.random()-0.5)*2)),0.9*k+0.3)}
+ if(!PL.veh&&dist2(FIRE.g.position,PL.pos)<8&&$('jobt'))$('jobt').textContent='🚒 اضغط زر الضرب لرش الماء  •  🔥 '+Math.ceil(FIRE.hp)+'%'
+ if(dist2(FIRE.g.position,PL.pos)<1.6&&!PL.veh&&Math.random()<dt*2)hurtPlayer(4)}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);FIRE_TICK(NOW,dt)}}
+window.__EC.playerAttack=()=>playerAttack();window.__EC.startJob=t=>startJob(t);
+
+
+// ===== race.js =====
+// ===== street race: drive into the 🏁 ring in a car, beat 2 rivals through the checkpoints =====
+Object.assign(TR,{raceGo:['🏁 انطلق!','🏁 زيد!','🏁 GO!','🏁 Partida!','🏁 出发！'],raceHere:['🏁 قف هنا بسيارة لتبدأ السباق','🏁 وقف هنا بطوموبيل باش تبدا السباق','🏁 Stop here in a car to start the race','🏁 Para aqui de carro para correr','🏁 开车停在这里开始比赛'],
+ race1:['🥇 فزت بالسباق!','🥇 ربحتي السباق!','🥇 You won the race!','🥇 Ganhaste a corrida!','🥇 你赢了！'],race2:['🥈 المركز الثاني','🥈 التاني','🥈 2nd place','🥈 2.º lugar','🥈 第二名'],race3:['🥉 المركز الثالث','🥉 التالت','🥉 3rd place','🥉 3.º lugar','🥉 第三名']});
+const RPATH=[V(-112,0,3.5),V(-70,0,3.5),V(-25,0,3.5),V(20,0,3.5),V(44,0,4),V(44,0,30),V(44,0,58),V(44,0,86)];
+const ringM=new T.MeshBasicMaterial({color:'#ffd21f',transparent:true,opacity:0.75,side:T.DoubleSide,depthWrite:false,fog:false});
+const startM=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:0.8,side:T.DoubleSide,depthWrite:false,fog:false});
+const startRing=new T.Mesh(new T.TorusGeometry(3.2,0.18,8,40),startM);startRing.rotation.y=Math.PI/2;startRing.position.set(RPATH[0].x,2.6,RPATH[0].z);startRing.userData.noSnow=1;S.add(startRing);
+const cpRing=new T.Mesh(new T.TorusGeometry(3.6,0.25,8,40),ringM);cpRing.visible=false;cpRing.userData.noSnow=1;S.add(cpRing);
+let RACE=null,raceCd=0;
+function raceStart(){const rv=[];['#1f8a3a','#2a4ad8'].forEach((c,i)=>{const g=RC.mkCar(c,{type:'sedan'});g.position.copy(RPATH[0]).add(V(-6-i*6,0,i?-2:2));g.position.y=gy(g.position.x,g.position.z);g.rotation.y=0;if(typeof carSides==='function')carSides(g);rv.push({g,i:1,sp:22.5+i*1.6+Math.random()*1.5,done:0})});
+ RACE={st:'count',t:3.2,cp:1,rv,place:1,t0:0};startRing.visible=false;cpRing.visible=true;placeCp()}
+function placeCp(){const p=RPATH[RACE.cp],q=RPATH[RACE.cp-1];cpRing.position.set(p.x,2.8,p.z);cpRing.rotation.y=Math.atan2(p.x-q.x,p.z-q.z);if(JOB)quitJob(true)}
+function raceEnd(){if(!RACE)return;RACE.rv.forEach(r=>r.g.removeFromParent());RACE=null;cpRing.visible=false;startRing.visible=true;raceCd=4;const e=$('jobt');if(e&&!JOB)$('job').classList.add('hide')}
+function RACE_TICK(t,dt){startRing.rotation.z+=dt;startRing.visible=!RACE&&WORLD!==0&&!PL.inside;
+ if(!RACE){raceCd-=dt;if(raceCd<=0&&PL.veh&&PL.veh.kind==='car'&&dist2(PL.veh.g.position,RPATH[0])<5&&Math.abs(PL.veh.v)<2)raceStart();
+  else if(!PL.veh&&dist2(PL.pos,RPATH[0])<5&&Math.random()<dt*0.5)toast(L('raceHere'));return}
+ const R_=RACE;$('job').classList.remove('hide');cpRing.material.opacity=0.55+Math.sin(t*6)*0.2;
+ if(R_.st==='count'){R_.t-=dt;if(PL.veh){PL.veh.v=0}$('jobt').textContent='🏁 '+Math.max(1,Math.ceil(R_.t));if(R_.t<=0){R_.st='go';R_.t0=t;toast(L('raceGo'),1.2);sfx('coin')}return}
+ // rivals follow the path
+ for(const r of R_.rv){if(r.done)continue;const tg=RPATH[r.i];const p=r.g.position;const d=V(tg.x-p.x,0,tg.z-p.z);const L_=d.length();if(L_<2){r.i++;if(r.i>=RPATH.length){r.done=t;R_.place++;continue}}
+  d.normalize();p.addScaledVector(d,r.sp*dt);p.y=gy(p.x,p.z);const a=Math.atan2(d.x,d.z)-Math.PI/2;r.g.rotation.y+=((a-r.g.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*5)}
+ const me=PL.veh?PL.veh.g.position:PL.pos;const tm=(t-R_.t0).toFixed(1);
+ $('jobt').textContent='🏁 '+R_.cp+'/'+(RPATH.length-1)+'  •  ⏱ '+tm+'  •  '+Math.round(dist2(me,RPATH[R_.cp]))+'م';
+ if(!PL.veh||PL.inside){toast('❌');raceEnd();return}
+ if(dist2(me,RPATH[R_.cp])<5){R_.cp++;sfx('coin');if(R_.cp>=RPATH.length){const pl=R_.place;const prize=[0,1000,400,150][pl];toast(L('race'+pl)+'  +$'+prize,3);if(pl===1)achInc('race');SAVE.money+=prize;saveNow();try{hud()}catch(e){}raceEnd();return}placeCp()}
+ if(t-R_.t0>120)raceEnd()}
+ACHL.splice(ACHL.length-1,0,['race','🏁',['اربح سباقًا','ربح سباق','Win a race'],()=>ACH.c.race>=1,800]);
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);RACE_TICK(NOW,dt)}}
+// race flag on the minimap legend + big map: add a 🏁 marker if the map has a markers list
+window.__EC.race=()=>RACE;window.__EC.raceStart=raceStart;
 
 
 
