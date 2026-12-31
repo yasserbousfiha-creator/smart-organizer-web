@@ -3830,8 +3830,8 @@ function npcShoot(N,acc){const me=PL.veh?PL.veh.g.position:PL.pos;const o=N.P.gu
 // ================= VEHICLE PHYSICS =================
 const VCOL=v=>v.kind==='moto'?[[0,0.55]]:[[1.0,1.15],[-1.5,1.15]];// car centre is near the rear axle → offsets measured from g
 const CARC=-2.2+2.2;// (RC cars: forward +x, origin ≈ middle)
-function drive(v,thr,steer,hand,dt){const maxV=v.kind==='moto'?22:v.police?27:25;if(v.broken)thr=0;
- if(thr>0)v.v+=(v.v<0?20:10.5)*thr*dt;else if(thr<0)v.v+=(v.v>0?-22:-8)*(-thr)*dt;else v.v-=Math.sign(v.v)*Math.min(Math.abs(v.v),3.2*dt);
+function drive(v,thr,steer,hand,dt){const maxV=v.top||(v.kind==='moto'?22:v.police?27:25);if(v.broken)thr=0;
+ if(thr>0)v.v+=(v.v<0?20:(v.top>30?15:10.5))*thr*dt;else if(thr<0)v.v+=(v.v>0?-22:-8)*(-thr)*dt;else v.v-=Math.sign(v.v)*Math.min(Math.abs(v.v),3.2*dt);
  if(hand)v.v-=Math.sign(v.v)*Math.min(Math.abs(v.v),16*dt);v.v=clamp(v.v,-7,maxV);v.v-=v.v*0.1*dt;
  v.steer=lerp(v.steer,steer,clamp(dt*7,0,1));v.a+=v.steer*1.7*(v.v/(Math.abs(v.v)+5))*dt*(hand?1.5:1);
  const f=fwdOf(v.a),p=v.g.position;p.x+=f.x*v.v*dt;p.z+=f.z*v.v*dt;
@@ -4156,6 +4156,7 @@ function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('l
  <button class="lb" data-p="chars"><i>🧍</i><span>${L('chars')}</span><em>${cname(curChar())}</em></button>
  <button class="lb" data-p="weap"><i>🔫</i><span>${L('weapons')}</span><em>${WEAP.length}</em></button>
  <button class="lb" data-p="shop" style="border-color:#5df08a"><i>🛒</i><span>${L('shop')}</span>${isVIP()?'<em>👑 VIP</em>':''}</button>
+ <button class="lb" data-p="dealer"><i>🚗</i><span>${L('dealer')}</span></button>
  <button class="lb" data-p="ach"><i>🏆</i><span>${L('ach')}</span><em>${window.ACH_COUNT?window.ACH_COUNT():''}</em></button>
  <button class="lb" data-p="set"><i>⚙️</i><span>${L('settings')}</span></button>
  <button class="lb" id="lMap"><i>🗺️</i><span>${L('map')}</span></button>
@@ -4164,6 +4165,7 @@ function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('l
  else if(LOBBY_PANE==='chars'){h+=`<div class="pane"><h2>🧍 ${L('chars')}</h2><div class="chars">${charKeys.map(k=>`<button data-c="${k}" class="${curChar()===k?'sel':''}"><b>${owns(k)?CHARS[k].e:'🔒'}</b>${cname(k)}</button>`).join('')}</div>${CLOTHES_HTML()}<button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE==='shop'){h+=SHOP_PANE()}
  else if(LOBBY_PANE==='ach'){h+=ACH_PANE()}
+ else if(LOBBY_PANE==='dealer'){h+=DEALER_PANE()}
  else if(LOBBY_PANE==='weap'){h+=`<div class="pane"><h2>🔫 ${L('weapons')}</h2><div class="chars">${WEAP.map((w,i)=>`<button class="${PL.w===i?'sel':''}" data-wp="${i}"><b>${w.e}</b>${wname(i)}</button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE.startsWith('set')){const tab=LOBBY_PANE.split(':')[1]||'ctl';const B=(attr,val,cur,txt)=>`<button data-${attr}="${val}" class="${cur?'sel':''}">${txt}</button>`;
   h+=`<div class="pane"><h2>⚙️ ${L('settings')}</h2><div class="tabs">${[['ctl','🎮 '+L('tabCtl')],['cam','🎥 '+L('tabCam')],['gfx','🎨 '+L('tabGfx')],['lang','🌐 '+L('tabLang')],['adm','🔑 '+L('admin')]].map(([k,t])=>`<button data-tab="${k}" class="${tab===k?'sel':''}">${t}</button>`).join('')}</div>`;
@@ -4201,7 +4203,7 @@ function wireLobby(){const q=s=>LB.querySelector(s),qa=s=>LB.querySelectorAll(s)
  const r=q('#sReset');if(r)r.onclick=()=>{SAVE.money=150;saveNow();hud();renderLobby()};
  const nx=d=>{let i=charKeys.indexOf(curChar());for(let k=0;k<charKeys.length;k++){i=(i+d+charKeys.length)%charKeys.length;if(owns(charKeys[i]))break}setChar(charKeys[i]);emote0=NOW;emoteClip='wave';renderLobby()};
  const a=q('#cPrev'),b2=q('#cNext');if(a)a.onclick=()=>nx(-1);if(b2)b2.onclick=()=>nx(1);
- ADMIN_WIRE(q);SHOP_WIRE(q);CLOTHES_WIRE();const e=q('#lEmo');if(e)e.onclick=()=>{emoteClip=EMOTES[Math.floor(Math.random()*EMOTES.length)];emote0=NOW}}
+ ADMIN_WIRE(q);SHOP_WIRE(q);CLOTHES_WIRE();DEALER_WIRE();const e=q('#lEmo');if(e)e.onclick=()=>{emoteClip=EMOTES[Math.floor(Math.random()*EMOTES.length)];emote0=NOW}}
 // drag on the free area of the lobby turns the character
 addEventListener('pointerdown',e=>{if(started||e.target.closest('button,.pane,#bigmap'))return;lobbyDrag={x:e.clientX,id:e.pointerId}});
 addEventListener('pointermove',e=>{if(lobbyDrag&&e.pointerId===lobbyDrag.id){lobbyYaw+=(e.clientX-lobbyDrag.x)*0.012;lobbyDrag.x=e.clientX}});
@@ -4568,6 +4570,39 @@ function CLOTHES_WIRE(){LB.querySelectorAll('[data-shirt]').forEach(b=>b.onclick
  localStorage.setItem('ecr_shirt_'+k,c);if(c==='orig')setChar(k);else dress(k);setTimeout(renderLobby,50)})}
 {const st=document.createElement('style');st.textContent=`#lobby .clo{margin-top:10px;font-weight:800;font-size:14px}#lobby .sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#lobby .sw button{width:36px;height:36px;border-radius:50%;border:3px solid rgba(255,255,255,.35);cursor:pointer;font-size:14px}#lobby .sw button.sel{border-color:#ffd21f;box-shadow:0 0 0 2px #ffd21f}`;document.head.appendChild(st)}
 {const gi=GAME_INIT;GAME_INIT=async function(){const r=await gi();dress(curChar());return r}}
+
+
+// ===== dealer.js =====
+// ===== car dealership: buy cars with game money, call your car with the 🔑 button =====
+const CARS=[
+ {k:'sed',e:'🚗',n:['سيارة عائلية','طوموبيل عائلية','Family car'],type:'sedan',col:'#2a5ab8',top:25,price:8000},
+ {k:'suv',e:'🚙',n:['سيارة دفع رباعي','4x4','SUV'],type:'suv',col:'#f4f4f4',top:24,price:15000},
+ {k:'spt',e:'🏎️',n:['سيارة رياضية','طوموبيل سبور','Sports car'],type:'sedan',col:'#d01218',top:36,price:40000},
+ {k:'gold',e:'✨',n:['السيارة الذهبية','الطوموبيل الذهبية','Golden car'],type:'sedan',col:'#ffc43a',top:40,price:100000,metal:true}];
+Object.assign(TR,{dealer:['معرض السيارات','معرض الطوموبيلات','Car dealer','Stand de carros','汽车经销商'],useCar:['استخدم','ستعمل','Use','Usar','使用'],inUse:['✔ سيارتك','✔ ديالك','✔ Your car','✔ O teu carro','✔ 你的车'],
+ callCar:['🔑 سيارتك وصلت!','🔑 الطوموبيل ديالك جات!','🔑 Your car is here!','🔑 O teu carro chegou!','🔑 你的车到了！'],noCar:['اشترِ سيارة من المعرض أولاً','شري طوموبيل من المعرض','Buy a car at the dealer first','Compra um carro primeiro','先去经销商买车'],speed:['السرعة','السرعة','Speed','Velocidade','速度']});
+const carName=c=>c.n[LANG==='ar'?0:LANG==='ma'?1:2];
+const carsOwned=()=>{const s=(localStorage.getItem('ecr_cars')||'').split(',').filter(Boolean);if(isAdmin())return CARS.map(c=>c.k);return s};
+const myCarK=()=>localStorage.getItem('ecr_mycar')||'';
+let MYCAR=null;
+function callMyCar(){const c=CARS.find(x=>x.k===myCarK());if(!c||!carsOwned().includes(c.k))return toast(L('noCar'));if(PL.inside)return;
+ if(MYCAR&&MYCAR.g.parent){if(PL.veh===MYCAR)return;const i=VEH.indexOf(MYCAR);if(i>=0)VEH.splice(i,1);MYCAR.g.removeFromParent();MYCAR=null}
+ const s=roadSpot(5,22)||{q:PL.pos.clone().add(V(3,0,3)),l:LANES[0]};const g=RC.mkCar(c.col,{type:c.type});g.position.copy(s.q);g.position.y=gy(s.q.x,s.q.z);g.rotation.y=laneA(s.l);
+ if(c.metal)g.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&!o.material.transparent){const m=o.material.clone();if(m.color.getHex()===new T.Color(c.col).getHex()){m.metalness=1;m.roughness=0.22;o.material=m}}});
+ if(typeof carSides==='function')carSides(g);
+ MYCAR=addVeh(g,'car',{owner:'adam',name:carName(c),top:c.top});MYCAR.lane=null;toast(L('callCar')+' '+c.e)}
+function DEALER_PANE(){const own=carsOwned(),cur=myCarK();return `<div class="pane"><h2>🚗 ${L('dealer')}</h2><div class="shop">${CARS.map(c=>{const has=own.includes(c.k);
+ return `<div class="si ${c.k==='gold'?'hot':''}"><b class="se">${c.e}</b><div class="st"><b>${carName(c)}</b><small>${L('speed')}: ${'▮'.repeat(Math.round((c.top-20)/4))}</small></div><div class="sb">${has?(cur===c.k?`<span class="own">${L('inUse')}</span>`:`<button data-usecar="${c.k}">${L('useCar')}</button>`):`<button data-buycar="${c.k}" style="background:linear-gradient(#ffe066,#ffc20e);color:#2a0846">$${c.price.toLocaleString('en')}</button>`}</div></div>`}).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
+function DEALER_WIRE(){LB.querySelectorAll('[data-buycar]').forEach(b=>b.onclick=()=>{const c=CARS.find(x=>x.k===b.dataset.buycar);if(SAVE.money<c.price)return toast(L('notEnough'));SAVE.money-=c.price;saveNow();hud();
+  localStorage.setItem('ecr_cars',carsOwned().concat(c.k).join(','));localStorage.setItem('ecr_mycar',c.k);sfx('coin');toast(L('bought')+' '+c.e+' '+carName(c));renderLobby()});
+ LB.querySelectorAll('[data-usecar]').forEach(b=>b.onclick=()=>{localStorage.setItem('ecr_mycar',b.dataset.usecar);renderLobby()})}
+// 🔑 button on the HUD
+{const b=document.createElement('button');b.id='bCar';b.textContent='🔑';b.style.cssText='position:fixed;top:calc(212px + env(safe-area-inset-top));right:calc(62px + env(safe-area-inset-right));pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid #ffd21f;background:rgba(20,8,40,.7);color:#fff;font-size:20px;z-index:6';
+ b.onclick=e=>{e.stopPropagation();callMyCar()};b.onpointerdown=e=>e.stopPropagation();const h=document.getElementById('hud');(h||document.body).appendChild(b);
+ const st=document.createElement('style');st.textContent='@media (max-height:420px){#bCar{top:calc(178px + env(safe-area-inset-top))!important;right:calc(48px + env(safe-area-inset-right))!important}}';document.head.appendChild(st)}
+addEventListener('keydown',e=>{if(e.code==='KeyK'&&started&&!e.repeat)callMyCar()});
+window.__EC.callCar=callMyCar;
+{const st=document.createElement('style');st.textContent='@media (max-height:620px){#lobby .col{display:grid!important;grid-template-columns:1fr 1fr;width:min(440px,54vw)!important;gap:6px!important;transform:translateY(-50%)!important}#lobby .col .big{grid-column:1/-1}#lobby .col .lb:not(.big){padding:7px 9px;font-size:clamp(12px,1.9vw,16px)}#lobby .col .lb em{display:none}}';document.head.appendChild(st)}
 
 
 
