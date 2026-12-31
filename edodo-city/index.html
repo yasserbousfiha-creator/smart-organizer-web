@@ -4807,6 +4807,64 @@ ACHL.splice(ACHL.length-1,0,['story','🎯',['أكمل قصة العمدة','ك�
 window.__EC.story=()=>({STO,SM});window.__EC.storyStart=storyStart;
 
 
+// ===== online.js =====
+// ===== online: every player has an ID; one button joins strangers automatically (max 15 per room) =====
+const SB_URL_='https://zzbjjbottjcpqbzydnyx.supabase.co',SB_KEY_='sb_publishable_fRHwD8Y7sLTzNRShc7Uj1Q_-tN2EJYm';
+const MYID=localStorage.getItem('ecr_pid')||(()=>{const v=String(100000+Math.floor(Math.random()*900000));localStorage.setItem('ecr_pid',v);return v})();
+Object.assign(TR,{online:['أونلاين','أونلاين','Online','Online','在线'],onJoin:['🌐 دخلت مع لاعبين حقيقيين!','🌐 دخلتي مع لاعبين!','🌐 You joined real players!','🌐 Entraste com jogadores reais!','🌐 你加入了真实玩家！'],
+ onConn:['⏳ جاري الاتصال…','⏳ كنتاصل…','⏳ Connecting…','⏳ A ligar…','⏳ 连接中…'],onFail:['❌ تعذّر الاتصال بالإنترنت','❌ ما قدرش يتاصل','❌ Could not connect','❌ Falha na ligação','❌ 无法连接'],onOff:['خروج من الأونلاين','خرج من الأونلاين','Leave online','Sair do online','退出在线'],
+ onPl:['لاعب','لاعب','players','jogadores','玩家'],myId:['رقمك ID','الرقم ديالك ID','Your ID','O teu ID','你的ID']});
+const NET={sb:null,ch:null,on:false,room:0,peers:new Map(),sendT:0};
+async function netJoin(){if(NET.on||NET.busy)return;NET.busy=true;toast(L('onConn'));
+ try{if(!NET.sb){const m=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');NET.sb=m.createClient(SB_URL_,SB_KEY_,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})}
+  for(let r=1;r<=40;r++){const ok=await tryRoom(r);if(ok){NET.on=true;NET.room=r;toast(L('onJoin')+'  #'+r,3);break}}}catch(e){console.warn('net',e);toast(L('onFail'))}
+ NET.busy=false;if(typeof renderLobby==='function'&&!started)renderLobby()}
+function tryRoom(r){return new Promise(res=>{const ch=NET.sb.channel('ec-w'+WORLD+'-r'+r,{config:{broadcast:{self:false},presence:{key:MYID}}});let done=false;
+ ch.on('broadcast',{event:'s'},p=>netRecv(p.payload)).on('presence',{event:'sync'},()=>{const n=Object.keys(ch.presenceState()).length;NET.count=n;
+   if(!done){done=true;if(n>15){NET.sb.removeChannel(ch);res(false)}else{NET.ch=ch;res(true)}}
+   for(const id of [...NET.peers.keys()])if(!ch.presenceState()[id])netDrop(id)})
+  .subscribe(async (st,err)=>{if(st==='SUBSCRIBED'){await ch.track({id:MYID,t:Date.now()});setTimeout(()=>{if(!done){done=true;NET.ch=ch;res(true)}},2500)}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){if(!done){done=true;res(false)}}})})}
+function netLeave(){if(NET.ch)NET.sb.removeChannel(NET.ch);NET.ch=null;NET.on=false;for(const id of [...NET.peers.keys()])netDrop(id);if(typeof renderLobby==='function'&&!started)renderLobby()}
+function netDrop(id){const p=NET.peers.get(id);if(!p)return;killP(p.P);if(p.car)p.car.removeFromParent();NET.peers.delete(id)}
+function tagSprite(txt){const tx=canvasTex(256,64,c=>{c.fillStyle='rgba(20,8,40,.8)';c.fillRect(0,0,256,64);c.fillStyle='#5df08a';c.font='900 30px Tahoma';c.textAlign='center';c.fillText(txt,128,44)});const s=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true}));s.scale.set(1.4,0.35,1);s.position.y=2.1;return s}
+function netRecv(m){if(!m||m.id===MYID)return;let p=NET.peers.get(m.id);
+ if(!p||p.c!==m.c){if(p)netDrop(m.id);const ch=CHARS[m.c]||CHARS.boy;let P;try{P=person(ch.id,ch.o)}catch(e){P=person('extra',EXTRAS[4])}if(ch.gold&&typeof goldenify==='function')goldenify(P);
+  P.g.add(tagSprite('🌐 '+m.id));p={P,c:m.c,N:{P,anim:{}},pos:V(m.x,m.y,m.z),tgt:V(m.x,m.y,m.z),rot:m.r,car:null,spd:0};NET.peers.set(m.id,p);P.g.position.copy(p.pos)}
+ p.tgt.set(m.x,m.y,m.z);p.trot=m.r;p.veh=m.v;p.last=performance.now();p.inside=m.i;
+ if(m.v&&!p.car){p.car=m.v==='heli'?mkHeli():RC.mkCar(m.vc||'#888',{type:m.v==='suv'?'suv':'sedan'});S.add(p.car)}else if(!m.v&&p.car){p.car.removeFromParent();p.car=null}}
+function NET_TICK(t,dt){if(!NET.on||!NET.ch)return;NET.sendT-=dt;
+ if(NET.sendT<=0){NET.sendT=0.12;const v=PL.veh;const pos=v?v.g.position:PL.pos;
+  NET.ch.send({type:'broadcast',event:'s',payload:{id:MYID,c:curChar(),x:+pos.x.toFixed(2),y:+(v?pos.y:(PL.y||0)).toFixed(2),z:+pos.z.toFixed(2),r:+(v?v.a:PL.rot).toFixed(2),v:v?(v.kind==='heli'?'heli':v.kind==='moto'?'moto':'car'):0,vc:v&&v.col||0,i:PL.inside?1:0}})}
+ for(const [id,p] of NET.peers){if(performance.now()-p.last>8000){netDrop(id);continue}
+  const before=p.pos.clone();p.pos.lerp(p.tgt,Math.min(1,dt*8));const sp=before.distanceTo(p.pos)/Math.max(dt,0.001);p.spd+=(sp-p.spd)*Math.min(1,dt*6);
+  const hide=PL.inside||p.inside;p.P.g.visible=!hide&&!p.veh;if(p.car){p.car.visible=!hide;p.car.position.copy(p.pos);p.car.rotation.y=p.trot||0;if(p.car.userData.rotor)p.car.userData.rotor.rotation.y+=dt*25}
+  if(!p.veh){p.P.g.position.set(p.pos.x,gy(p.pos.x,p.pos.z)+p.pos.y,p.pos.z);p.P.g.rotation.y+=(((p.trot||0)-p.P.g.rotation.y+Math.PI*3)%(Math.PI*2)-Math.PI)*Math.min(1,dt*8);
+   p.N.anim={idle:p.spd>4?'run':p.spd>0.6?'walk':'idle'};if(!hide&&dist2(p.pos,PL.pos)<80)animP(p.N,t,dt)}}
+ const el=document.getElementById('netc');if(el){const s='🌐 '+(NET.peers.size+1)+'/15';if(el.textContent!==s)el.textContent=s}}
+{const e=document.createElement('div');e.id='netc';e.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;background:rgba(20,8,40,.75);color:#5df08a;font:900 13px Tahoma,Arial;padding:3px 10px;border-radius:10px;border:2px solid #5df08a;display:none;pointer-events:none';document.body.appendChild(e);
+ setInterval(()=>{e.style.display=NET.on&&started?'block':'none'},500)}
+addEventListener('beforeunload',()=>{try{netLeave()}catch(e){}});
+function ONLINE_BTN(){return `<button class="lb" id="lNet" style="border-color:#5df08a"><i>🌐</i><span>${NET.on?L('onOff'):L('online')}</span><em>${NET.on?(NET.peers.size+1)+'/15':'ID '+MYID}</em></button>`}
+function ONLINE_WIRE(q){const b=q('#lNet');if(b)b.onclick=()=>{NET.on?netLeave():netJoin()}}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);NET_TICK(NOW,dt)}}
+window.__EC.net=NET;
+window.ONLINE_BTN=ONLINE_BTN;window.ONLINE_WIRE=ONLINE_WIRE;
+// ---- fallback transport: public MQTT broker (used when Supabase is unavailable). Only positions + random IDs are sent. ----
+const MQ={c:null,topic:''};
+async function mqJoin(){const mod=await import('https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.esm.js');const mqtt=mod.default||mod;
+ const c=mqtt.connect('wss://broker.hivemq.com:8884/mqtt',{clientId:'ec_'+MYID+'_'+Math.random().toString(36).slice(2,6),clean:true,connectTimeout:8000,reconnectPeriod:3000});
+ await new Promise((res,rej)=>{c.once('connect',res);c.once('error',rej);setTimeout(()=>rej(new Error('timeout')),9000)});MQ.c=c;
+ const seen=new Map();let cur='';c.on('message',(tp,buf)=>{if(tp!==cur)return;try{const m=JSON.parse(buf.toString());seen.set(m.id,Date.now());netRecv(m)}catch(e){}});
+ for(let r=1;r<=40;r++){cur='edodo-city/v1/w'+WORLD+'/r'+r;seen.clear();await new Promise(res=>c.subscribe(cur,{qos:0},res));await new Promise(res=>setTimeout(res,1800));
+  const n=[...seen.keys()].filter(id=>id!==MYID).length;if(n<15){MQ.topic=cur;NET.room=r;return true}c.unsubscribe(cur);for(const id of [...NET.peers.keys()])netDrop(id)}
+ return false}
+{const nj=netJoin;netJoin=async function(){if(NET.on||NET.busy)return;NET.busy=true;toast(L('onConn'));let ok=false;
+ try{ok=await mqJoin()}catch(e){console.warn('mq',e)}
+ if(ok){NET.on=true;NET.mq=true;NET.ch={send:({payload})=>{if(MQ.c&&MQ.c.connected)MQ.c.publish(MQ.topic,JSON.stringify(payload),{qos:0})}};toast(L('onJoin')+'  #'+NET.room,3);NET.busy=false;if(!started)renderLobby();return}
+ NET.busy=false;if(NET.sb===null){try{return await nj()}catch(e){}}toast(L('onFail'))}}
+{const nl=netLeave;netLeave=function(){if(NET.mq){try{MQ.c&&MQ.c.end(true)}catch(e){}MQ.c=null;NET.mq=false;NET.ch=null;NET.on=false;for(const id of [...NET.peers.keys()])netDrop(id);if(!started)renderLobby();return}return nl()}}
+
+
 
 // ================= game frame loop (tailG.js) =================
 function FRAME(t,dt){
