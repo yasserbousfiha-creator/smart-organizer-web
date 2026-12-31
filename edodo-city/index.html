@@ -4888,4 +4888,4 @@ try{R.compile(S,cam);FRAME(0,0.016)}catch(e){console.error('warmup '+e.message+'
 if(ASSET_FAIL.length)console.error('ASSETS FAILED: '+ASSET_FAIL.join(', '));
 window.READY=true;
 {let last=performance.now(),t=0;const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(0.05,(now-last)/1000);last=now;t+=dt;try{FRAME(t,dt)}catch(e){if(!window.__ferr){window.__ferr=1;console.error('FRAME '+e.message+' '+e.stack)}}};requestAnimationFrame(loop)}
-</script><script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script></body></html>
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>
