@@ -3612,7 +3612,16 @@ function hud(){$('money').textContent='$'+Math.floor(SAVE.money);$('hpb').style.
 lp(0,35);
 // ================= PEOPLE (RH + RA) =================
 const EXTRAS=[{sex:'m',age:'adult',seed:1},{sex:'f',age:'adult',seed:2},{sex:'m',age:'adult',seed:3},{sex:'f',age:'adult',seed:4},{sex:'m',age:'child',seed:5},{sex:'f',age:'adult',seed:6},{sex:'m',age:'adult',seed:7},{sex:'f',age:'child',seed:8}];
-await RH.load('adam','police','grocer','baker',...EXTRAS);lp(0,70);
+const LDK=new Set();const ldKey=(id,o)=>(id==='extra'||typeof id==='object')?'x'+((typeof id==='object'?id:o)||{}).seed:id;
+const isLd=(id,o)=>LDK.has(ldKey(id,o));
+async function ldP(...xs){await RH.load(...xs);xs.forEach(x=>LDK.add(ldKey(x)))}
+const CH_X={man:2,man2:6,woman:1,woman2:5,boy:4,girl:7};const ch0=localStorage.getItem('ecr_char')||'boy';
+const EXR=[EXTRAS[1],EXTRAS[2],EXTRAS[4]];if(CH_X[ch0]!=null&&!EXR.includes(EXTRAS[CH_X[ch0]]))EXR.push(EXTRAS[CH_X[ch0]]);
+await ldP('adam','police',...(ch0==='grocer'||ch0==='baker'?[ch0]:[]),...EXR);lp(0,70);
+// the rest of the people load in the background after the game is shown (faster start)
+async function LAZY_PEOPLE(){for(const x of ['grocer','baker',...EXTRAS]){if(isLd(x))continue;try{await ldP(x)}catch(e){continue}if(typeof x==='object'){EXR.push(x);LAZY_SWAP(x)}await new Promise(r=>setTimeout(r,150))}}
+function LAZY_SWAP(o){let n=0;for(const N of PEDS){if(n>=2)break;if(N.st!=='walk'||N.cop||N.job||N.P.g.visible===false)continue;const p=N.P.g.position;if(p.distanceTo(PL.pos)<30)continue;
+ const nP=person('extra',o);nP.g.position.copy(p);nP.g.rotation.y=N.P.g.rotation.y;killP(N.P);N.P=nP;n++}}
 RA.def('pIdle',{take:'u1:Pistol_Idle_Loop',loop:true});RA.def('pAim',{take:'u1:Pistol_Aim_Neutral',loop:true});RA.def('pShoot',{take:'u1:Pistol_Shoot'});
 RA.def('jab',{take:'u1:Punch_Jab'});RA.def('cross',{take:'u1:Punch_Cross'});RA.def('hook',{take:'u2:Melee_Hook'});RA.def('hitC',{take:'u1:Hit_Chest'});RA.def('hitH',{take:'u1:Hit_Head'});
 const HIPK=0.53;
@@ -3684,7 +3693,7 @@ const CARCOL=['#b8141e','#1d3f7a','#f2f2f2','#202024','#c9a227','#2a6a44','#6a6e
 for(let i=0;i<9;i++){const l=LANES[i%LANES.length];const g=RC.mkCar(CARCOL[i%CARCOL.length],{type:i%3===1?'suv':'sedan',taxi:i%5===2});const p=lerp(l.min,l.max,((i*37)%100)/100);if(l.ax==='x')g.position.set(p,0,l.c);else g.position.set(l.c,0,p);g.rotation.y=laneA(l);addVeh(g,'car',{lane:l,hasDriver:true})}
 VEH.forEach(v=>carSides(v.g));
 // driver pool: real people only in the traffic cars near you
-const DPOOL=[];for(let i=0;i<(QL===0?5:7);i++){const P=person('extra',EXTRAS[(i*3+1)%EXTRAS.length]);P.g.visible=false;DPOOL.push({P,v:null})}
+const DPOOL=[];for(let i=0;i<(QL===0?5:7);i++){const P=person('extra',EXR[i%EXR.length]);P.g.visible=false;DPOOL.push({P,v:null})}
 let dpT=0;function driverPool(dt){dpT-=dt;if(dpT>0)return;dpT=0.4;const me=PL.veh?PL.veh.g.position:PL.pos;
  const want=VEH.filter(v=>v.lane&&v.hasDriver&&!v.gone).map(v=>({v,d:dist2(v.g.position,me)})).filter(x=>x.d<40).sort((a,b)=>a.d-b.d).slice(0,DPOOL.length).map(x=>x.v);
  DPOOL.forEach(s=>{if(s.v&&!want.includes(s.v)){s.P.g.visible=false;S.add(s.P.g);s.P.inVeh=null;s.v.driver=null;s.v=null}});
@@ -3693,9 +3702,9 @@ let dpT=0;function driverPool(dt){dpT-=dt;if(dpT>0)return;dpT=0.4;const me=PL.ve
 const PEDS=[];
 const WALKS=[{ax:'x',c:-9.2,min:-145,max:145},{ax:'x',c:9.2,min:-145,max:145},{ax:'z',c:-56,min:-90,max:-10},{ax:'z',c:-40,min:-90,max:-10},{ax:'z',c:36,min:-90,max:-10},{ax:'z',c:52,min:-90,max:-10},{ax:'z',c:-56,min:10,max:90},{ax:'z',c:52,min:10,max:90},{ax:'z',c:36,min:10,max:90}];
 function placeOnWalk(N,near,a0,b0){a0=a0==null?30:a0;b0=b0==null?60:b0;for(let k=0;k<20;k++){const w=pick(WALKS);const p=lerp(w.min,w.max,rnd01());const q=w.ax==='x'?V(p,0,w.c):V(w.c,0,p);if(near){const d=dist2(q,near);if(d<a0||d>b0)continue}N.walk=w;N.dir=rnd01()<0.5?1:-1;N.P.g.position.copy(q);N.P.g.position.y=gy(q.x,q.z);return true}return false}
-function mkPed(id,opts){const P=person(id||'extra',opts||pick(EXTRAS));const N={P,st:'walk',t:0,hp:3,dir:1,walk:null,spd:1.2+rnd01()*0.3,seen:0,cd:0,fleeFrom:V(),fleeOnGun:true,back:false,cop:false,idle:0,anim:{}};PEDS.push(N);return N}
+function mkPed(id,opts){const P=person(id||'extra',opts||pick(EXR));const N={P,st:'walk',t:0,hp:3,dir:1,walk:null,spd:1.2+rnd01()*0.3,seen:0,cd:0,fleeFrom:V(),fleeOnGun:true,back:false,cop:false,idle:0,anim:{}};PEDS.push(N);return N}
 const NPEDS=QL===0?7:QL===1?10:16;
-for(let i=0;i<NPEDS;i++){const N=mkPed('extra',EXTRAS[i%EXTRAS.length]);if(!placeOnWalk(N,V(2,0,-7.4),5,i<NPEDS*0.7?40:70))placeOnWalk(N)}
+for(let i=0;i<NPEDS;i++){const N=mkPed('extra',EXR[i%EXR.length]);if(!placeOnWalk(N,V(2,0,-7.4),5,i<NPEDS*0.7?40:70))placeOnWalk(N)}
 lp(0,85);
 // ================= WANTED / POLICE =================
 function addWanted(n,cap){const c=cap||5;if(STARS>=c&&n>0)return;const old=STARS;STARS=clamp(STARS+n,0,Math.max(c,STARS));if(STARS>old)toast(STARS===1?L('copsLook'):L('wantedLv')+'★'.repeat(STARS));evadeT=0}
@@ -3742,10 +3751,10 @@ function startJob(type){if(JOB)quitJob(true);JOB={type,n:0,stage:0,timer:0};toas
 function nextJobStep(){const j=JOB;
  if(j.pax){rmPed(j.pax);j.pax=null}
  if(j.type==='delivery'){const d=randDoor(40);setTarget(d.q,'📦 وصّل الطلب إلى '+d.name);j.timer=60+dist2(d.q,PL.pos)*0.9;j.pay=40+Math.round(dist2(d.q,PL.pos)*0.4)}
- if(j.type==='taxi'){j.stage=0;const q=randWalk(30);setTarget(q,'🚕 اذهب إلى الراكب');j.timer=90;const N=mkPed('extra',pick(EXTRAS));N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='wait';j.pax=N}
+ if(j.type==='taxi'){j.stage=0;const q=randWalk(30);setTarget(q,'🚕 اذهب إلى الراكب');j.timer=90;const N=mkPed('extra',pick(EXR));N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='wait';j.pax=N}
  if(j.type==='cafe'){const d=randDoor(25);setTarget(d.q,'☕ وصّل القهوة والخبز إلى '+d.name);j.timer=45+dist2(d.q,PL.pos)*0.8;j.pay=35+Math.round(dist2(d.q,PL.pos)*0.45)}
- if(j.type==='cop'){j.stage=0;const q=randWalk(25);j.timer=90;const N=mkPed('extra',pick(EXTRAS));N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='calm';N.thief=true;j.pax=N;setTarget(q,'🚓 امسك اللص')}
- if(j.type==='medic'){j.stage=0;const q=randWalk(30);setTarget(q,'🚑 أسعف المريض');j.timer=100;const N=mkPed('extra',pick(EXTRAS));N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='patient';N.t=10;j.pax=N}}
+ if(j.type==='cop'){j.stage=0;const q=randWalk(25);j.timer=90;const N=mkPed('extra',pick(EXR));N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='calm';N.thief=true;j.pax=N;setTarget(q,'🚓 امسك اللص')}
+ if(j.type==='medic'){j.stage=0;const q=randWalk(30);setTarget(q,'🚑 أسعف المريض');j.timer=100;const N=mkPed('extra',pick(EXR));N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='patient';N.t=10;j.pax=N}}
 function quitJob(silent){if(!JOB)return;if(JOB.pax)rmPed(JOB.pax);JOB=null;beam.visible=false;if(!silent)toast(L('quitJob'))}
 function pay(n,why){if(WORLD===2)n*=2;SAVE.money+=n;saveNow();sfx('coin');toast('💰 +$'+n+'  '+(why||''))}
 function jobTick(dt){if(!JOB){$('job').classList.add('hide');return}const j=JOB;$('job').classList.remove('hide');j.timer-=dt;
@@ -3775,7 +3784,7 @@ function roleSpots(type,dr,rc){const P=rc.room.P;const S0=[];
  return S0}
 let ENTERING=false;async function enter(dr){if(PL.busy||ENTERING||PL.inside)return;ENTERING=true;$('fade').classList.add('on');$('fade').innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffd21f;font-weight:900;font-size:30px">⏳ '+dname(dr)+'…</div>';let rc;try{rc=await getRoom(dr.type)}catch(e){console.log('room',e);ENTERING=false;$('fade').classList.remove('on');toast('تعذر فتح المبنى');return}ENTERING=false;if(PL.veh||PL.dead||PL.busy){$('fade').classList.remove('on');return}
  fade(()=>{INNPC.forEach(n=>killP(n.P));INNPC.length=0;
-  roleSpots(dr.type,dr,rc).forEach(s=>{if(!s.p)return;const ro=ROLE[s.role];const P=person(ro.id,ro.o);P.g.position.copy(s.p);if(s.face)P.g.rotation.y=Math.atan2(s.face.x-s.p.x,s.face.z-s.p.z);else P.g.rotation.y=Math.atan2(rc.exit.x-s.p.x,rc.exit.z-s.p.z);if(s.sit){P.g.position.y=0;P.g.position.z+=0.32;P.g.rotation.y=0}INNPC.push({P,role:s.role,name:ro.name,sit:s.sit,anim:{}})});
+  roleSpots(dr.type,dr,rc).forEach(s=>{if(!s.p)return;let ro=ROLE[s.role];if(!isLd(ro.id,ro.o))ro={id:'extra',o:EXR[0]};const P=person(ro.id,ro.o);P.g.position.copy(s.p);if(s.face)P.g.rotation.y=Math.atan2(s.face.x-s.p.x,s.face.z-s.p.z);else P.g.rotation.y=Math.atan2(rc.exit.x-s.p.x,rc.exit.z-s.p.z);if(s.sit){P.g.position.y=0;P.g.position.z+=0.32;P.g.rotation.y=0}INNPC.push({P,role:s.role,name:ro.name,sit:s.sit,anim:{}})});
   outDoor=dr;PL.inside=rc;rc.room.setVisible(true);RC.root.visible=false;VEH.forEach(v=>v.g.visible=false);PEDS.forEach(N=>N.P.g.visible=false);COPS.forEach(c=>c.P.g.visible=false);DPOOL.forEach(s=>s.P.g.visible=false);
   PL.pos.copy(rc.spawn);PL.pos.y=0;PL.rot=Math.atan2(rc.O.x-rc.spawn.x,rc.O.z-rc.spawn.z);camYaw=PL.rot+PI_;camPitch=0.25;$('where').textContent='📍 '+dname(dr);$('where').classList.remove('hide')})}
 function leave(){if(!PL.inside)return;const dr=outDoor;fade(()=>{const rc=PL.inside;rc.room.setVisible(false);PL.inside=null;RC.root.visible=true;VEH.forEach(v=>{if(!v.gone)v.g.visible=true});PEDS.forEach(N=>N.P.g.visible=N.st!=='rider');COPS.forEach(c=>c.P.g.visible=true);DPOOL.forEach(s=>s.P.g.visible=!!s.v);
@@ -3853,7 +3862,7 @@ function getIn(v){if(v.police){v.police=false;const i=PCARS.indexOf(v);if(i>=0)P
 function getOut(){const v=PL.veh;if(Math.abs(v.v)>4){toast(L('slowDown'));return}const f=fwdOf(v.a);const side=V(f.z,0,-f.x).multiplyScalar(-1);
  const p=v.g.position.clone().addScaledVector(side,v.kind==='moto'?0.9:1.7);collide(p,0.4);p.y=gy(p.x,p.z);PL.pos.copy(p);unseat(PL.P,PL.pos,PL.rot);PL.P.g.traverse(o=>{if(o.isMesh)o.castShadow=true});PL.veh=null;v.v=0}
 function ejectDriver(v,kind){const P=v.driver;if(!P)return;v.driver=null;v.lane=null;v.hasDriver=false;v.v=0;const f=fwdOf(v.a);const side=V(f.z,0,-f.x).multiplyScalar(-1);const p=v.g.position.clone().addScaledVector(side,1.7);p.y=gy(p.x,p.z);
- const slot=DPOOL.find(s=>s.P===P);if(slot){slot.v=null;DPOOL.splice(DPOOL.indexOf(slot),1);const nP=person('extra',pick(EXTRAS));nP.g.visible=false;DPOOL.push({P:nP,v:null})}
+ const slot=DPOOL.find(s=>s.P===P);if(slot){slot.v=null;DPOOL.splice(DPOOL.indexOf(slot),1);const nP=person('extra',pick(EXR));nP.g.visible=false;DPOOL.push({P:nP,v:null})}
  unseat(P,p,0);P.g.traverse(o=>{if(o.isMesh)o.castShadow=true});
  if(v.police){const c=v.cops[0];c.st='chase';COPS.push(c);return}
  if(PEDS.length>NPEDS+6){const old=PEDS.find(n=>CALM.has(n.st)&&!n.P.inVeh&&n!==(JOB&&JOB.pax)&&dist2(n.P.g.position,PL.pos)>40);if(old)rmPed(old)}
@@ -4079,7 +4088,7 @@ $('sReset').onclick=()=>{SAVE.money=150;saveNow();hud();toast('💰 رجعت ا�
 {const pz=$('pause');const row=document.createElement('div');row.className='mrow';row.innerHTML='<button class="btn alt" id="pChar">🧍 الشخصية</button><button class="btn alt" id="pSet">⚙️ الإعدادات</button><button class="btn alt" id="pMap">🗺️ الخريطة</button>';pz.appendChild(row);
  const pm=document.createElement('button');pm.className='btn alt';pm.textContent='🏠 القائمة الرئيسية';pm.onclick=()=>location.reload();pz.appendChild(pm);
  $('pChar').onclick=()=>showP(CP);$('pSet').onclick=()=>showP(SP);$('pMap').onclick=()=>{pz.classList.add('hide');drawBig();BM.classList.remove('hide');mapWasPaused=true}}
-function setChar(k){const c=CHARS[k];if(!c)return;localStorage.setItem('ecr_char',k);const old=PL.P;const P=RH.make(c.id,c.o);S.add(P.g);P.phone=old.phone;P._sh=true;
+function setChar(k){const c=CHARS[k];if(!c)return;if(!isLd(c.id,c.o)){toast('⏳');ldP(c.o||c.id).then(()=>setChar(k)).catch(()=>{});return}localStorage.setItem('ecr_char',k);const old=PL.P;const P=RH.make(c.id,c.o);S.add(P.g);P.phone=old.phone;P._sh=true;
  P.g.position.copy(old.g.position);P.g.rotation.copy(old.g.rotation);if(old.g.parent&&old.g.parent!==S){old.g.parent.add(P.g)}old.g.removeFromParent();if(typeof ALL!=='undefined'){const i=ALL.indexOf(old);if(i>=0)ALL.splice(i,1)}PL.P=P;PL.N.P=P;PL.N.lph=0;P.gun=PL.models[PL.w||1];toast(c.e+' '+c.name)}
 addEventListener('keydown',e=>{if(e.code==='KeyM'&&started){BM.classList.contains('hide')?openMap():closeMap()}});
 function togglePause(){if(!started)return;if(!$('talk').classList.contains('hide'))return;if(!BM.classList.contains('hide')){closeMap();return}paused=!paused;$('pause').classList.toggle('hide',!paused);if(!paused){CP.classList.add('hide');SP.classList.add('hide')}}
@@ -4222,7 +4231,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__DPW=e;if(
 renderLobby();
 // start: hide the lobby
 {const sg=startGame;startGame=function(){LB.classList.add('hide');LOBBY_PANE=null;sg();setWorld(WORLD);if(WORLD===2)toast('❄️ '+L('w2'),3)}}
-{const gi=GAME_INIT;GAME_INIT=async function(){await gi();window.__ready=true;renderLobby();const bt=document.getElementById('boot');if(bt){const e=document.getElementById('bpct'),b=document.getElementById('bbar');if(e)e.textContent=100;if(b)b.style.width='100%';setTimeout(()=>{bt.classList.add('gone');setTimeout(()=>bt.remove(),600)},350)}}}
+{const gi=GAME_INIT;GAME_INIT=async function(){await gi();window.__ready=true;renderLobby();setTimeout(()=>LAZY_PEOPLE().catch(e=>console.warn('lazy',e)),1200);const bt=document.getElementById('boot');if(bt){const e=document.getElementById('bpct'),b=document.getElementById('bbar');if(e)e.textContent=100;if(b)b.style.width='100%';setTimeout(()=>{bt.classList.add('gone');setTimeout(()=>bt.remove(),600)},350)}}}
 // ---------- lobby frame (called from GAME while not started) ----------
 const LSPOT=V(2,0,-7.4);
 function LOBBY_TICK(t,dt){menuT+=dt;const P=PL.P;if(!lobbyDrag)lobbyYaw+=dt*0.35;
@@ -4779,13 +4788,13 @@ const STORY=[
  {t:'🎁 هدية العمدة',say:'خذ هذه الهدية إلى العم حسّان في المقهى بسرعة قبل ما يسكّر ☕',pay:800},
  {t:'🏆 بطل المدينة',say:'أنت بطل مدينة EDODO! شكرًا لك 🌟 خذ هذه الجائزة الكبيرة',pay:3000}];
 let STO=+(localStorage.getItem('ecr_story')||0),SM=null,MAYOR=null;
-async function storyInit(){try{await RH.load('mayor','fahd','shaheen')}catch(e){console.warn('story looks',e)}
- const id=RH.LOOKS.mayor?'mayor':'extra';MAYOR={P:person(id,id==='extra'?EXTRAS[6]:undefined),anim:{idle:'idle'}};MAYOR.P.g.position.set(MAYOR_POS.x,gy(MAYOR_POS.x,MAYOR_POS.z),MAYOR_POS.z);MAYOR.P.g.rotation.y=0;
+async function storyInit(){try{await ldP('mayor','fahd','shaheen')}catch(e){console.warn('story looks',e)}
+ const id=isLd('mayor')?'mayor':'extra';MAYOR={P:person(id,id==='extra'?EXTRAS[6]:undefined),anim:{idle:'idle'}};MAYOR.P.g.position.set(MAYOR_POS.x,gy(MAYOR_POS.x,MAYOR_POS.z),MAYOR_POS.z);MAYOR.P.g.rotation.y=0;
  const tx=canvasTex(256,64,c=>{c.fillStyle='rgba(42,8,70,.85)';c.fillRect(0,0,256,64);c.fillStyle='#ffd21f';c.font='900 34px Tahoma';c.textAlign='center';c.fillText('🎯 العمدة منصور',128,44)});
  const tag=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true}));tag.scale.set(1.6,0.4,1);tag.position.y=2.25;MAYOR.P.g.add(tag);MAYOR.tag=tag}
 function storyStart(){const m=STORY[STO];if(!m)return;if(JOB)quitJob(true);SM={i:STO,stage:0,t:0};$('job').classList.remove('hide');
- if(STO===0){const q=randWalk(60);const N=mkPed(RH.LOOKS.fahd?'fahd':'extra',RH.LOOKS.fahd?undefined:EXTRAS[4]);N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='calm';N.story=true;SM.npc=N;SM.tgt=q}
- if(STO===1){const q=randWalk(35);const N=mkPed(RH.LOOKS.shaheen?'shaheen':'extra',RH.LOOKS.shaheen?undefined:EXTRAS[2]);N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='calm';N.thief=true;N.story=true;SM.npc=N}
+ if(STO===0){const q=randWalk(60);const N=mkPed(isLd('fahd')?'fahd':'extra',isLd('fahd')?undefined:EXTRAS[4]);N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='calm';N.story=true;SM.npc=N;SM.tgt=q}
+ if(STO===1){const q=randWalk(35);const N=mkPed(isLd('shaheen')?'shaheen':'extra',isLd('shaheen')?undefined:EXTRAS[2]);N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='calm';N.thief=true;N.story=true;SM.npc=N}
  if(STO===2){SM.tgt=V(26,0,10);SM.t=70}
  if(STO===3){storyDone();return}
  beam.visible=true;toast('🎯 '+m.t,3)}
@@ -4804,7 +4813,7 @@ ACHL.splice(ACHL.length-1,0,['story','🎯',['أكمل قصة العمدة','ك�
   if(!m){toast('👨‍💼 منصور: أهلًا يا بطل المدينة! 🌟');return}if(SM){toast('🎯 '+STORY[SM.i].t);return}
   openPanel('👨‍💼 العمدة منصور',[{t:'🎯 '+m.t+'  (+$'+m.pay+')',fn:storyStart},{t:'👋 لاحقًا',fn:()=>{}}]);const b=$('talk');const s=document.createElement('div');s.className='say';s.textContent=m.say;b.insertBefore(s,b.children[1]);return}return tf()}}
 {const ct=ctxTick;ctxTick=function(...a){const r=ct.apply(this,a);const b=$('bF');if(b&&MAYOR&&!PL.inside&&!PL.veh&&dist2(MAYOR.P.g.position,PL.pos)<2.4){b.textContent=L('talkMayor');b.classList.remove('hide')}else if(b&&b.textContent===L('talkMayor'))b.classList.add('hide');return r}}
-{const gi=GAME_INIT;GAME_INIT=async function(){try{await storyInit()}catch(e){console.warn('story',e)}return gi()}}
+{const gi=GAME_INIT;GAME_INIT=async function(){const r=await gi();setTimeout(()=>storyInit().catch(e=>console.warn('story',e)),800);return r}}
 {const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);STORY_TICK(NOW,dt)}}
 window.__EC.story=()=>({STO,SM});window.__EC.storyStart=storyStart;
 
