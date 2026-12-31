@@ -4283,7 +4283,7 @@ async function animalsInit(){
  const mk=(gl,scale,kind,sh)=>{const g=prep(SKU.clone(gl.scene),sh);const w=new T.Group();w.add(g);g.scale.setScalar(scale);S.add(w);const mx=new T.AnimationMixer(g);return {g:w,mx,clips:gl.animations,kind,act:null,ph:Math.random()*10}};
  const play=(a,name,ts)=>{const c=a.clips.find(c=>c.name===name)||a.clips[0];if(!c)return;const ac=a.mx.clipAction(c);if(a.act!==ac){if(a.act)a.act.fadeOut(0.25);ac.reset().fadeIn(0.25).play();a.act=ac}ac.timeScale=ts==null?1:ts};
  // horses: walk slowly around the park, gallop away when scared
- if(horse)for(let i=0;i<2;i++){const a=mk(horse,0.007,'horse',true);a.c=i?V(12,0,16.5):V(-4,0,25.5);a.r=3;a.ang=Math.random()*6.28;a.sp=0.35;a.play=play;ANIM.push(a)}
+ if(horse)for(let i=0;i<2;i++){const a=mk(horse,0.0092,'horse',true);a.c=i?V(12,0,16.5):V(-4,0,25.5);a.r=3;a.ang=Math.random()*6.28;a.sp=0.35;a.play=play;ANIM.push(a)}
  // foxes: roam sidewalks near the player
  if(fox)for(let i=0;i<3;i++){const a=mk(fox,0.0082,'fox',true);a.play=play;a.g.visible=false;ANIM.push(a)}
  // birds: flocks circling above the player
@@ -4302,9 +4302,9 @@ function ANIMALS_TICK(t,dt){if(!ANIM.length||!PL)return;
    const nx=a.fc.x+Math.cos(a.ang+0.05*Math.sign(s))*a.r+a.off.x,nz=a.fc.z+Math.sin(a.ang+0.05*Math.sign(s))*a.r+a.off.z;
    g.position.set(x,y,z);g.rotation.y=Math.atan2(nx-x,nz-z);a.mx.update(dt);continue}
   const d=dist2(g.position,pp);
-  if(a.kind==='horse'){const scared=(d<4.5&&!PL.veh)||(SCARE&&d<30);const sp=scared?2.2:0.35;a.ang+=sp/a.r*dt;
+  if(a.kind==='horse'){const scared=!!(SCARE&&d<30);const calm=!scared&&d<5&&!PL.veh;const sp=scared?2.2:calm?0:0.35;a.ang+=sp/a.r*dt;
    const x=a.c.x+Math.cos(a.ang)*a.r,z=a.c.z+Math.sin(a.ang)*a.r;g.position.set(x,gy(x,z),z);g.rotation.y=-a.ang;
-   a.play(a,null,scared?1.1:0.45);if(d<60)a.mx.update(dt);continue}
+   a.play(a,null,scared?1.1:calm?0.0001:0.45);if(d<60)a.mx.update(dt);continue}
   if(a.kind==='fox'){if(!g.visible||d>70){foxSpot(a);continue}
    const threat=(d<5&&!PL.veh)||(SCARE&&d<35)||(PL.veh&&d<7);if(threat)a.flee=3;a.flee=Math.max(0,a.flee-dt);
    const w=a.walk;let sp=1.0;if(a.flee>0){sp=5.5;const along=w.ax==='x'?(g.position.x-pp.x):(g.position.z-pp.z);a.dir=along>=0?1:-1}
@@ -5091,6 +5091,28 @@ function tunePanel(){const k=myCarK(),t=tOf(k);const o=[];
 {const d=drive;drive=function(v,thr,steer,hand,dt){if(v===PL.veh&&v.nitro&&(HOLD.run||KEYS.ShiftLeft)&&thr>0){v._nit=(v._nit||0)+dt;const top=(v.top||25)+12;if(v.v<top)v.v+=14*dt;if(!v._nt||NOW-v._nt>8){v._nt=NOW;toast(L('nitro'),1.2)}}return d(v,thr,steer,hand,dt)}}
 ACHL.splice(ACHL.length-1,0,['tune','🔧',['عدّل سيارتك','عدل الطوموبيل','Tune your car'],()=>(ACH.c.tune||0)>=1,500]);
 window.__EC.tunePanel=tunePanel;window.__EC.tune=()=>TS;window.__EC.tuneNear=tuneNear;window.__EC.mycar=()=>MYCAR;
+
+
+// ===== horse.js =====
+// ===== horse riding: the park horses can be ridden (F near a horse). Joystick = walk, Run = gallop, F = get off =====
+Object.assign(TR,{rideH:['🐴 اركب الحصان','🐴 ركب العود','🐴 Ride the horse','🐴 Montar o cavalo','🐴 骑马'],horseTip:['🐴 زر الجري = ركض سريع','🐴 الجري = الگالوپ','🐴 Run = gallop','🐴 Correr = galope','🐴 跑=飞奔'],horseAch:['اركب حصانًا','ركب العود','Ride a horse']});
+const HV=[];
+function nearHorse(){if(PL.veh||PL.inside||PL.dead)return null;let best=null,bd=2.8;for(const a of ANIM){if(a.kind!=='horse'||!a.g.visible)continue;const d=dist2(a.g.position,PL.pos);if(d<bd){bd=d;best=a}}return best}
+function mountHorse(a){const i=ANIM.indexOf(a);if(i>=0)ANIM.splice(i,1);const g=a.g;const inner=g.children[0];inner.rotation.y=PI_/2;const ang=g.rotation.y+PI_/2;g.rotation.set(0,ang,0);
+ const before=new Set(g.children);const v=addVeh(g,'horse',{owner:'adam',name:'🐴',top:10});v.lane=null;v.a=ang;v.ha=a;g.children.forEach(c=>{if(!before.has(c))c.visible=false});HV.push(v);getIn(v);toast(L('horseTip'),3);achInc('horse')}
+{const tf=tryF;tryF=function(){const a=nearHorse();if(a){mountHorse(a);return}if(!PL.veh&&!PL.inside){let hv=null;for(const v of HV)if(!v.gone&&dist2(v.g.position,PL.pos)<2.8)hv=v;if(hv){getIn(hv);return}}return tf()}}
+{const ct=ctxTick;ctxTick=function(...a){const r=ct.apply(this,a);const b=$('bF');if(!b)return r;const near=!paused&&(nearHorse()||(!PL.veh&&!PL.inside&&HV.some(v=>dist2(v.g.position,PL.pos)<2.8)));
+ if(near){const t=L('rideH');if(b.textContent!==t){b.textContent=t;b._t=null}b.classList.remove('hide');b._hr=1}else if(b._hr){b._hr=0;b._t=null;b.classList.add('hide')}return r}}
+{const si=seatIn;seatIn=function(P,v){si(P,v);if(v.kind==='horse'){P.g.position.set(-0.05,1.22,0)}}}
+{const d=drive;drive=function(v,thr,steer,hand,dt){if(v.kind!=='horse')return d(v,thr,steer,hand,dt);
+ const run=v===PL.veh&&(HOLD.run||KEYS.ShiftLeft||KEYS.ShiftRight);const max=run?10:4;const want=thr>0?thr*max:thr<0?-1.2:0;v.v+=(want-v.v)*Math.min(1,dt*(thr?1.6:3));if(hand&&v!==PL.veh)v.v*=Math.max(0,1-dt*4);
+ v.steer=lerp(v.steer,steer,clamp(dt*6,0,1));v.a+=v.steer*(1.9-Math.min(0.9,Math.abs(v.v)*0.07))*dt*(Math.abs(v.v)>0.1||thr?1:0.6);
+ const f=fwdOf(v.a),p=v.g.position;p.x+=f.x*v.v*dt;p.z+=f.z*v.v*dt;bound(p);for(const [o,r] of [[0.8,0.6],[-0.8,0.6]]){const c=V(p.x+f.x*o,0,p.z+f.z*o);const b=c.clone();if(collide(c,r)){p.x+=c.x-b.x;p.z+=c.z-b.z;v.v*=0.6}}
+ p.y=gy(p.x,p.z);v.g.rotation.y=v.a;const a=v.ha;if(a){a.play(a,null,Math.abs(v.v)<0.25?0.0001:clamp(Math.abs(v.v)/5,0.35,1.6))}}}
+{const vp=vehVsPeds;vehVsPeds=function(v){if(v.kind==='horse')return;return vp(v)}}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);for(const v of HV){if(v.gone||PL.inside)continue;if(dist2(v.g.position,PL.pos)<60)v.ha.mx.update(dt)}}}
+ACHL.splice(ACHL.length-1,0,['horse','🐴',[TR.horseAch[0],TR.horseAch[1],TR.horseAch[2]],()=>(ACH.c.horse||0)>=1,300]);
+window.__EC.nearHorse=()=>!!nearHorse();window.__EC.mount=()=>{const a=ANIM.find(x=>x.kind==='horse');if(a)mountHorse(a);return !!a};
 
 
 // ===== online.js =====
