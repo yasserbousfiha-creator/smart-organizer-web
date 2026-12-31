@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحميل مدينة EDODO</title><link rel="icon" href="icon-192.png">
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#5a1a8a,#1b0a30 70%);font-family:Tahoma,Arial,sans-serif;color:#fff;text-align:center}
+.c{padding:24px;max-width:440px}img{width:140px;border-radius:30px;box-shadow:0 10px 30px rgba(0,0,0,.5)}h1{font-size:34px;margin:16px 0 4px}h1 b{color:#ffd21f}
+a.b,button.b{display:block;width:100%;box-sizing:border-box;margin:18px 0 8px;padding:18px;border:0;border-radius:18px;background:#2fd36a;color:#06301a;font-size:22px;font-weight:900;text-decoration:none;box-shadow:0 6px 0 #1a8a42;font-family:inherit;cursor:pointer}
+button.b{background:#ffd21f;color:#3a2200;box-shadow:0 6px 0 #b08a00}
+a.w{color:#ffd21f;font-weight:900}.s{opacity:.85;font-size:14px;line-height:1.8}hr{border:0;border-top:1px solid rgba(255,255,255,.2);margin:20px 0}</style></head>
+<body><div class="c"><img src="icon-192.png" alt=""><h1>مدينة <b>EDODO</b></h1><div class="s">مدينة واقعية كاملة: سيارات، شرطة، مستشفى، وظائف ومباني كتدخل ليها · بالعرض · مجانية</div>
+<button class="b" id="inst" type="button">⬇️ ثبّت اللعبة على الهاتف (بلا APK)</button>
+<div class="s" id="instMsg">كتولّي أيقونة فالشاشة وكتحل بالعرض. خدامة حتى مع Family Link.</div>
+<hr>
+<a class="b" href="edodo-city.apk?v=1" download="edodo-city.apk">📲 تحميل التطبيق (APK)</a>
+<div class="s">بعد التحميل افتح الملف واضغط «تثبيت».<br>إذا الهاتف ما خلاكش (Family Link كيمنع APK): استعمل الزر الأصفر اللي الفوق.<br>الحجم صغير، واللعبة كتحمّل 100 ميغا تقريباً أول مرة تقريباً · تحتاج إنترنت أثناء اللعب.</div>
+<p><a class="w" href="/edodo-city/">🎮 أو العب مباشرة من المتصفح</a></p></div>
+<script>
+let DP=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();DP=e});
+document.getElementById('inst').addEventListener('click',async()=>{if(DP){DP.prompt();await DP.userChoice;DP=null;return}
+ location.href='/edodo-city/#install'});
+</script></body></html>
