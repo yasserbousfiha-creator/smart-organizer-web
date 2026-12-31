@@ -1,5 +1,5 @@
 // مدينة EDODO — page network-first; heavy assets kept in a separate cache that survives game updates
-const C='edodo-city-v30';
+const C='edodo-city-v31';
 const A='edodo-city-assets-1';
 const FILES=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
