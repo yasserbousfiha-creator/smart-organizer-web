@@ -4143,7 +4143,7 @@ const charKeys=Object.keys(CHARS);const curChar=()=>localStorage.getItem('ecr_ch
 const cname=k=>(CN[k]||[CHARS[k].name])[LI()]||CHARS[k].name;
 const wname=i=>(WN[i]||[WEAP[i].n])[LI()];
 function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('loading');
- let h=`<div class="shade"></div><div class="logo">${LANG==='ar'||LANG==='ma'?'مدينة <b>EDODO</b>':LANG==='zh'?'<b>EDODO</b>城':L('w1').replace('EDODO','<b>EDODO</b>')}<small>${L('sub')}</small></div><div class="cash">$${Math.floor(SAVE.money)}</div>`;
+ let h=`<div class="shade"></div><div class="logo">${LANG==='ar'||LANG==='ma'?'مدينة <b>EDODO</b>':LANG==='zh'?'<b>EDODO</b>城':L('w1').replace('EDODO','<b>EDODO</b>')}<small>${L('sub')}</small></div><div class="cash">${isVIP()?'👑 VIP • ':''}$${Math.floor(SAVE.money).toLocaleString('en')}</div>`;
  if(!LOBBY_PANE){h+=`<div class="col"><button class="lb big" id="play" ${window.__ready?'':'disabled'}><i>▶</i><span>${playTxt.replace('▶ ','')}</span></button>
  <button class="lb" data-p="world"><i>🌍</i><span>${L('world')}</span><em>${WORLD===2?L('w2'):L('w1')}</em></button>
  <button class="lb" data-p="chars"><i>🧍</i><span>${L('chars')}</span><em>${cname(curChar())}</em></button>
@@ -4152,10 +4152,10 @@ function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('l
  <button class="lb" id="lMap"><i>🗺️</i><span>${L('map')}</span></button>
  <button class="lb" id="lInst" style="display:${window.__DPW&&!window.__inApp?'flex':'none'}"><i>📲</i><span>${L('install')}</span></button></div>`}
  else if(LOBBY_PANE==='world'){h+=`<div class="pane"><h2>🌍 ${L('world')}</h2><div class="wcards">${[1,2].map(w=>`<button class="wc ${WORLD===w?'sel':''}" data-w="${w}"><img src="ui/w${w}.jpg" alt=""><div><b>${L('w'+w)}</b><small>${L('w'+w+'d')}</small></div></button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
- else if(LOBBY_PANE==='chars'){h+=`<div class="pane"><h2>🧍 ${L('chars')}</h2><div class="chars">${charKeys.map(k=>`<button data-c="${k}" class="${curChar()===k?'sel':''}"><b>${CHARS[k].e}</b>${cname(k)}</button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
+ else if(LOBBY_PANE==='chars'){h+=`<div class="pane"><h2>🧍 ${L('chars')}</h2><div class="chars">${charKeys.map(k=>`<button data-c="${k}" class="${curChar()===k?'sel':''}"><b>${owns(k)?CHARS[k].e:'🔒'}</b>${cname(k)}</button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE==='weap'){h+=`<div class="pane"><h2>🔫 ${L('weapons')}</h2><div class="chars">${WEAP.map((w,i)=>`<button class="${PL.w===i?'sel':''}" data-wp="${i}"><b>${w.e}</b>${wname(i)}</button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE.startsWith('set')){const tab=LOBBY_PANE.split(':')[1]||'ctl';const B=(attr,val,cur,txt)=>`<button data-${attr}="${val}" class="${cur?'sel':''}">${txt}</button>`;
-  h+=`<div class="pane"><h2>⚙️ ${L('settings')}</h2><div class="tabs">${[['ctl','🎮 '+L('tabCtl')],['cam','🎥 '+L('tabCam')],['gfx','🎨 '+L('tabGfx')],['lang','🌐 '+L('tabLang')]].map(([k,t])=>`<button data-tab="${k}" class="${tab===k?'sel':''}">${t}</button>`).join('')}</div>`;
+  h+=`<div class="pane"><h2>⚙️ ${L('settings')}</h2><div class="tabs">${[['ctl','🎮 '+L('tabCtl')],['cam','🎥 '+L('tabCam')],['gfx','🎨 '+L('tabGfx')],['lang','🌐 '+L('tabLang')],['adm','🔑 '+L('admin')]].map(([k,t])=>`<button data-tab="${k}" class="${tab===k?'sel':''}">${t}</button>`).join('')}</div>`;
   if(tab==='ctl')h+=`<div class="srow">🔘 ${L('btnSize')}<span>${B('bs',0.85,ST.btn===0.85,L('small'))}${B('bs',1,ST.btn===1,L('normal'))}${B('bs',1.2,ST.btn===1.2,L('big'))}</span></div>
    <div class="srow">💰 ${L('money')}<span><button id="sReset">${L('reset')}</button></span></div><div class="srow" style="font-size:12px;opacity:.85;font-weight:700">${L('keys')}</div>`;
   if(tab==='cam')h+=`<div class="srow">🎥 ${L('camSpeed')}<span>${B('cs',0.6,CS()===0.6,L('slow'))}${B('cs',1,CS()===1,L('normal'))}${B('cs',1.7,CS()===1.7,L('fast'))}</span></div>
@@ -4165,6 +4165,7 @@ function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('l
   if(tab==='gfx')h+=`<div class="srow">🎨 ${L('quality')}<span>${B('q',0,QL===0,L('low'))}${B('q',1,QL===1,L('med'))}${B('q',2,QL===2,L('high'))}</span></div>
    <div class="srow">🔊 ${L('sound')}<span>${B('s',1,!SOUND_OFF,L('on'))}${B('s',0,SOUND_OFF,L('off'))}</span></div><div class="srow" style="font-size:13px;opacity:.85">💡 ${L('slowTip')}</div>`;
   if(tab==='lang')h+=`<div class="langs">${LANGS.map(([k,n,f])=>`<button data-lang="${k}" class="${LANG===k?'sel':''}"><small class="ln">${langLocal(k)}</small><span class="fl">${f}</span><span class="nn">${n}</span></button>`).join('')}</div>`;
+  if(tab==='adm')h+=ADMIN_PANE();
   h+=`<button class="okb" data-back>✔ ${L('back')}</button></div>`}
  if(!LOBBY_PANE||LOBBY_PANE==='chars')h+=`<div class="who"><button class="arr" id="cPrev">${isRTL()?'▶':'◀'}</button><div class="nm">${CHARS[curChar()].e} ${cname(curChar())}</div><button class="arr" id="cNext">${isRTL()?'◀':'▶'}</button></div><button class="emo" id="lEmo">👋 ${L('emote')}</button>`;
  LB.innerHTML=h;wireLobby()}
@@ -4187,9 +4188,9 @@ function wireLobby(){const q=s=>LB.querySelector(s),qa=s=>LB.querySelectorAll(s)
  qa('[data-s]').forEach(b=>b.onclick=()=>{SOUND_OFF=b.dataset.s==='0';localStorage.setItem('ecr_snd',SOUND_OFF?'0':'1');if(master)master.gain.value=SOUND_OFF?0:0.6;renderLobby()});
  qa('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;localStorage.setItem('ecr_lang',LANG);applyDir();applyHudLang();renderLobby()});
  const r=q('#sReset');if(r)r.onclick=()=>{SAVE.money=150;saveNow();hud();renderLobby()};
- const nx=d=>{const i=charKeys.indexOf(curChar());setChar(charKeys[(i+d+charKeys.length)%charKeys.length]);emote0=NOW;emoteClip='wave';renderLobby()};
+ const nx=d=>{let i=charKeys.indexOf(curChar());for(let k=0;k<charKeys.length;k++){i=(i+d+charKeys.length)%charKeys.length;if(owns(charKeys[i]))break}setChar(charKeys[i]);emote0=NOW;emoteClip='wave';renderLobby()};
  const a=q('#cPrev'),b2=q('#cNext');if(a)a.onclick=()=>nx(-1);if(b2)b2.onclick=()=>nx(1);
- const e=q('#lEmo');if(e)e.onclick=()=>{emoteClip=EMOTES[Math.floor(Math.random()*EMOTES.length)];emote0=NOW}}
+ ADMIN_WIRE(q);const e=q('#lEmo');if(e)e.onclick=()=>{emoteClip=EMOTES[Math.floor(Math.random()*EMOTES.length)];emote0=NOW}}
 // drag on the free area of the lobby turns the character
 addEventListener('pointerdown',e=>{if(started||e.target.closest('button,.pane,#bigmap'))return;lobbyDrag={x:e.clientX,id:e.pointerId}});
 addEventListener('pointermove',e=>{if(lobbyDrag&&e.pointerId===lobbyDrag.id){lobbyYaw+=(e.clientX-lobbyDrag.x)*0.012;lobbyDrag.x=e.clientX}});
@@ -4310,6 +4311,49 @@ window.__EC.ANIM=ANIM;
     if(step===2||step===4||step===5){const k=0.82;RSCALE*=k;localStorage.setItem('ecr_rs',((+(localStorage.getItem('ecr_rs'))||1)*k).toFixed(3));RESIZE()}
     apply();localStorage.setItem('ecr_ps',step);console.log('auto quality step',step,'fps',fps.toFixed(1))}}})}
 window.__EC.perf=()=>({rs:RSCALE,ps:localStorage.getItem('ecr_ps'),W,H});
+
+
+// ===== admin.js =====
+// ===== admin (same password as Moon Trap; never written in the code — checked by decrypting Moon Trap's admin key) + golden character + VIP =====
+const ADM={"salt":"OjnJpcHCh8bKY56jvauLEg==","iv":"sM6Gy7fLMQWfj06f","ct":"ZZI1A1fHoD5WunSmbkRaz6srYPxDKkEmeFPRaOKxj5W9r9J5cOv9MGiuBPRVjV1NyVcYQ5/nX2tXb3AgKOTOLHJpvtVFvglsTol6xd1NaixV/a1aq0MYvydxL9L3FYfmg3fPQ/hTjZGxxUs+m2OaLu0DR/Ba1s9xON8ShQYGc9Mtuw9R8nwBN3idGg8qf9SpBnlWcP2NrCqdbg==","it":600000};
+const b64_=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function admCheck(p){const X=crypto.subtle;const base=await X.importKey('raw',new TextEncoder().encode(p.trim().toUpperCase()),'PBKDF2',false,['deriveKey']);
+ const aes=await X.deriveKey({name:'PBKDF2',salt:b64_(ADM.salt),iterations:ADM.it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+ await X.decrypt({name:'AES-GCM',iv:b64_(ADM.iv)},aes,b64_(ADM.ct));return true}
+Object.assign(TR,{
+ admin:['الأدمن','الأدمن','Admin','Admin','管理员'],admPass:['كلمة السر','كلمة السر','Password','Palavra-passe','密码'],admEnter:['دخول','دخول','Enter','Entrar','进入'],
+ admBad:['❌ كلمة السر خطأ','❌ كلمة السر غالطة','❌ Wrong password','❌ Palavra-passe errada','❌ 密码错误'],admOn:['🔑 أنت الأدمن الآن — يبقى حتى لو أغلقت اللعبة','🔑 نتا الأدمن دابا','🔑 You are the admin now','🔑 Agora és o admin','🔑 你现在是管理员'],
+ addMoney:['+1,000,000 فلوس','+1,000,000 فلوس','+1,000,000 money','+1.000.000 dinheiro','+1,000,000 金钱'],god:['لا يموت','ما كيموتش','Can\'t die','Imortal','无敌'],noCop:['بدون شرطة','بلا بوليس','No police','Sem polícia','没有警察'],
+ vip:['VIP','VIP','VIP','VIP','VIP'],logout:['خروج من الأدمن','خرج من الأدمن','Leave admin','Sair do admin','退出管理员'],
+ locked:['🔒 هذه الشخصية مقفلة — قريبًا في المتجر','🔒 هاد الشخصية مسدودة — قريبا فالمتجر','🔒 Locked — coming soon to the shop','🔒 Bloqueado — em breve na loja','🔒 已锁定 — 即将在商店推出'],
+ checking:['⏳ جاري التحقق…','⏳ كنتأكد…','⏳ Checking…','⏳ A verificar…','⏳ 正在验证…']});
+CN.gold=['آدم الذهبي','آدم الذهبي','Golden Adam','Adam Dourado','黄金亚当'];
+CHARS.gold={id:'adam',gold:true,name:'آدم الذهبي',e:'🌟'};
+charKeys.splice(1,0,'gold');
+function isAdmin(){return localStorage.getItem('ecr_admin')==='1'}
+function isVIP(){return isAdmin()||localStorage.getItem('ecr_vip')==='1'}
+function owns(k){return k!=='gold'||isAdmin()||isVIP()||localStorage.getItem('ecr_gold')==='1'}
+const AF={god:localStorage.getItem('ecr_god')==='1',nocop:localStorage.getItem('ecr_nocop')==='1'};
+const goldM=new T.MeshStandardMaterial({color:'#ffc43a',metalness:1,roughness:0.26,envMapIntensity:1.4});
+function goldenify(P){P.g.traverse(o=>{if(o.isMesh&&o.material){const one=m=>{const g=goldM.clone();if(m.normalMap)g.normalMap=m.normalMap;return g};o.material=Array.isArray(o.material)?o.material.map(one):one(o.material)}})}
+{const sc=setChar;setChar=function(k){if(!owns(k)){toast(L('locked'));return}sc(k);if(CHARS[k]&&CHARS[k].gold)goldenify(PL.P)}}
+if(localStorage.getItem('ecr_char')==='gold'){if(owns('gold'))goldenify(PL.P);else localStorage.setItem('ecr_char','adam')}
+{const hp=hurtPlayer;hurtPlayer=function(n){if(isAdmin()&&AF.god)return;return hp(n)}}
+HOOKS.final.push(()=>{if(isAdmin()&&AF.nocop&&STARS>0)STARS=0});
+function ADMIN_PANE(){if(!isAdmin())return `<div class="srow" style="flex-wrap:wrap;gap:8px">🔑 ${L('admPass')}<span><input id="admPass" type="password" autocomplete="off" style="font:inherit;font-weight:800;padding:8px 10px;border-radius:10px;border:2px solid #ffd21f;background:#14021f;color:#fff;width:150px"><button id="admGo">${L('admEnter')}</button></span></div><div id="admErr" class="srow" style="min-height:22px;font-size:14px"></div>`;
+ const B=(id,on,txt)=>`<button id="${id}" class="${on?'sel':''}">${txt}</button>`;
+ return `<div class="srow">👑 ${L('admin')} • VIP<span>${B('admMoney',0,'💰 '+L('addMoney'))}</span></div>
+ <div class="srow">🛡️ ${L('god')}<span>${B('admGod',AF.god,L(AF.god?'on':'off'))}</span></div>
+ <div class="srow">🚓 ${L('noCop')}<span>${B('admCop',AF.nocop,L(AF.nocop?'on':'off'))}</span></div>
+ <div class="srow">🌟 ${cname('gold')}<span>${B('admGold',curChar()==='gold','🌟')}</span></div>
+ <div class="srow"><span>${B('admOut',0,'🚪 '+L('logout'))}</span></div>`}
+function ADMIN_WIRE(q){const go=q('#admGo');if(go){const inp=q('#admPass');const run=async()=>{const e=q('#admErr');e.textContent=L('checking');try{await admCheck(inp.value);localStorage.setItem('ecr_admin','1');toast(L('admOn'));renderLobby()}catch(_){e.textContent=L('admBad');inp.value=''}};go.onclick=run;inp.onkeydown=ev=>{ev.stopPropagation();if(ev.key==='Enter')run()};inp.onkeyup=ev=>ev.stopPropagation()}
+ const m=q('#admMoney');if(m)m.onclick=()=>{SAVE.money+=1e6;saveNow();hud();renderLobby()};
+ const g=q('#admGod');if(g)g.onclick=()=>{AF.god=!AF.god;localStorage.setItem('ecr_god',AF.god?'1':'0');renderLobby()};
+ const c=q('#admCop');if(c)c.onclick=()=>{AF.nocop=!AF.nocop;localStorage.setItem('ecr_nocop',AF.nocop?'1':'0');renderLobby()};
+ const gd=q('#admGold');if(gd)gd.onclick=()=>{setChar('gold');renderLobby()};
+ const o=q('#admOut');if(o)o.onclick=()=>{localStorage.removeItem('ecr_admin');if(curChar()==='gold'&&!owns('gold'))setChar('adam');renderLobby()}}
+window.__EC.admin={isAdmin,owns,check:admCheck};
 
 
 
