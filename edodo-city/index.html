@@ -3756,7 +3756,7 @@ function nextJobStep(){const j=JOB;
  if(j.type==='cop'){j.stage=0;const q=randWalk(25);j.timer=90;const N=mkPed('extra',pick(EXR));N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='calm';N.thief=true;j.pax=N;setTarget(q,'🚓 امسك اللص')}
  if(j.type==='medic'){j.stage=0;const q=randWalk(30);setTarget(q,'🚑 أسعف المريض');j.timer=100;const N=mkPed('extra',pick(EXR));N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='patient';N.t=10;j.pax=N}}
 function quitJob(silent){if(!JOB)return;if(JOB.pax)rmPed(JOB.pax);JOB=null;beam.visible=false;if(!silent)toast(L('quitJob'))}
-function pay(n,why){if(WORLD===2)n*=2;SAVE.money+=n;saveNow();sfx('coin');toast('💰 +$'+n+'  '+(why||''))}
+function pay(n,why){if(WORLD>=2)n*=2;SAVE.money+=n;saveNow();sfx('coin');toast('💰 +$'+n+'  '+(why||''))}
 function jobTick(dt){if(!JOB){$('job').classList.add('hide');return}const j=JOB;$('job').classList.remove('hide');j.timer-=dt;
  const me=PL.veh?PL.veh.g.position:PL.pos;const d=j.target?dist2(j.target,me):0;$('jobt').textContent=j.label+'  •  '+Math.round(d)+'م  •  ⏱ '+Math.max(0,Math.ceil(j.timer));
  if(j.timer<=0){toast(L('timeUp'));nextJobStep();return}
@@ -4162,7 +4162,7 @@ function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('l
  let h=`<div class="shade"></div><div class="logo">${LANG==='ar'||LANG==='ma'?'مدينة <b>EDODO</b>':LANG==='zh'?'<b>EDODO</b>城':L('w1').replace('EDODO','<b>EDODO</b>')}<small>${L('sub')}</small></div><div class="cash">${isVIP()?'👑 VIP • ':''}$${Math.floor(SAVE.money).toLocaleString('en')}</div>`;
  if(!LOBBY_PANE){h+=`<div class="col"><button class="lb big" id="play" ${window.__ready?'':'disabled'}><i>▶</i><span>${playTxt.replace('▶ ','')}</span></button>
  ${window.ONLINE_BTN?ONLINE_BTN():''}
- <button class="lb" data-p="world"><i>🌍</i><span>${L('world')}</span><em>${WORLD===2?L('w2'):L('w1')}</em></button>
+ <button class="lb" data-p="world"><i>🌍</i><span>${L('world')}</span><em>${L('w'+WORLD)}</em></button>
  <button class="lb" data-p="chars"><i>🧍</i><span>${L('chars')}</span><em>${cname(curChar())}</em></button>
  <button class="lb" data-p="weap"><i>🔫</i><span>${L('weapons')}</span><em>${WEAP.length}</em></button>
  <button class="lb" data-p="shop" style="border-color:#5df08a"><i>🛒</i><span>${L('shop')}</span>${isVIP()?'<em>👑 VIP</em>':''}</button>
@@ -4171,7 +4171,7 @@ function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('l
  <button class="lb" data-p="set"><i>⚙️</i><span>${L('settings')}</span></button>
  <button class="lb" id="lMap"><i>🗺️</i><span>${L('map')}</span></button>
  <button class="lb" id="lInst" style="display:${window.__DPW&&!window.__inApp?'flex':'none'}"><i>📲</i><span>${L('install')}</span></button></div>`}
- else if(LOBBY_PANE==='world'){h+=`<div class="pane"><h2>🌍 ${L('world')}</h2><div class="wcards">${[1,2].map(w=>`<button class="wc ${WORLD===w?'sel':''}" data-w="${w}"><img src="ui/w${w}.jpg" alt=""><div><b>${L('w'+w)}</b><small>${L('w'+w+'d')}</small></div></button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
+ else if(LOBBY_PANE==='world'){h+=`<div class="pane"><h2>🌍 ${L('world')}</h2><div class="wcards">${[1,2,3].map(w=>`<button class="wc ${WORLD===w?'sel':''}" data-w="${w}"><img src="ui/w${w}.jpg" alt=""><div><b>${L('w'+w)}</b><small>${L('w'+w+'d')}</small></div></button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE==='chars'){h+=`<div class="pane"><h2>🧍 ${L('chars')}</h2><div class="chars">${charKeys.map(k=>`<button data-c="${k}" class="${curChar()===k?'sel':''}"><b>${owns(k)?CHARS[k].e:'🔒'}</b>${cname(k)}</button>`).join('')}</div>${CLOTHES_HTML()}<button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE==='shop'){h+=SHOP_PANE()}
  else if(LOBBY_PANE==='ach'){h+=ACH_PANE()}
@@ -4230,7 +4230,7 @@ window.__inApp=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: ful
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__DPW=e;if(!started)renderLobby()});
 renderLobby();
 // start: hide the lobby
-{const sg=startGame;startGame=function(){LB.classList.add('hide');LOBBY_PANE=null;sg();setWorld(WORLD);if(WORLD===2)toast('❄️ '+L('w2'),3)}}
+{const sg=startGame;startGame=function(){LB.classList.add('hide');LOBBY_PANE=null;sg();setWorld(WORLD);if(WORLD===2)toast('❄️ '+L('w2'),3);if(WORLD===3)toast('🏜️ '+L('w3'),3)}}
 {const gi=GAME_INIT;GAME_INIT=async function(){await gi();window.__ready=true;renderLobby();setTimeout(()=>LAZY_PEOPLE().catch(e=>console.warn('lazy',e)),1200);const bt=document.getElementById('boot');if(bt){const e=document.getElementById('bpct'),b=document.getElementById('bbar');if(e)e.textContent=100;if(b)b.style.width='100%';setTimeout(()=>{bt.classList.add('gone');setTimeout(()=>bt.remove(),600)},350)}}}
 // ---------- lobby frame (called from GAME while not started) ----------
 const LSPOT=V(2,0,-7.4);
@@ -4444,11 +4444,55 @@ Object.assign(TR,{w2:['EDODO الثلجية','EDODO ديال الثلج','Snowy 
 window.__EC.snow=SNOW;
 
 
+// ===== desert.js =====
+// ===== world 3 = desert EDODO: sand on upward surfaces + warm tint, palm trees along the avenue, wandering camels, sandstorms; double pay =====
+const SAND={value:WORLD===3?1:0};
+function sandMat(m){if(!m||m.userData.sanded||!(m.isMeshStandardMaterial))return;m.userData.sanded=1;const prev=m.onBeforeCompile;
+ m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uSand=SAND;
+  sh.fragmentShader='uniform float uSand;\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  {float up2=(vec4(normal,0.0)*viewMatrix).y;float sd=uSand*smoothstep(0.5,0.85,up2)*0.8;
+   diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.0),vec3(1.12,0.96,0.76),uSand),vec3(0.82,0.64,0.40),sd);}`)};
+ m.needsUpdate=true}
+function sandAll(){S.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh)return;let p=o;while(p){if(p.userData&&(p.userData.noSnow||p.userData.noSand))return;p=p.parent}[].concat(o.material).forEach(sandMat)})}
+const DES=new T.Group();DES.visible=false;S.add(DES);
+// palms
+{const trunkM=M('#8a6a42',{roughness:0.9}),leafM=new T.MeshStandardMaterial({color:'#3d7a2a',roughness:0.7,side:T.DoubleSide});
+ const leafG=new T.PlaneGeometry(0.7,3.2,1,4);{const p=leafG.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)+1.6;p.setY(i,y);p.setZ(i,-0.06*y*y)}leafG.computeVertexNormals()}
+ const avoid=Object.values(RC.P||{});
+ for(let x=-128;x<=128;x+=18)for(const z of [-7.7,7.7]){if(Math.abs(x-44)<7||Math.abs(x+48)<7)continue;if(avoid.some(q=>Math.hypot(q.x-x,q.z-z)<4))continue;
+  const g=new T.Group();const h=5+Math.random()*1.5;const tr=new T.Mesh(new T.CylinderGeometry(0.14,0.22,h,7),trunkM);tr.position.y=h/2;tr.rotation.z=(Math.random()-0.5)*0.12;tr.castShadow=true;g.add(tr);
+  for(let i=0;i<8;i++){const l=new T.Mesh(leafG,leafM);l.position.y=h-0.1;l.rotation.set(-1.0-Math.random()*0.3,i/8*Math.PI*2,0,'YXZ');l.castShadow=true;g.add(l)}
+  g.position.set(x,gy(x,z),z);DES.add(g)}}
+// camels (procedural, low poly) wandering in the open sand behind the park
+const CAMELS=[];
+function mkCamel(){const g=new T.Group();const c=M('#c8a06a',{roughness:0.9}),dk=M('#5a3a22',{roughness:0.8});
+ const body=new T.Mesh(new T.SphereGeometry(0.75,14,10),c);body.scale.set(1.5,0.75,0.7);body.position.y=1.75;body.castShadow=true;g.add(body);
+ const hump=new T.Mesh(new T.SphereGeometry(0.42,12,8),c);hump.scale.set(1,0.9,0.9);hump.position.set(-0.1,2.25,0);g.add(hump);
+ const neck=new T.Mesh(new T.CylinderGeometry(0.14,0.2,1.2,8),c);neck.position.set(1.15,2.25,0);neck.rotation.z=-0.7;g.add(neck);
+ const head=new T.Mesh(new T.BoxGeometry(0.55,0.26,0.26),c);head.position.set(1.62,2.8,0);g.add(head);const nose=new T.Mesh(new T.BoxGeometry(0.12,0.18,0.22),dk);nose.position.set(1.9,2.76,0);g.add(nose);
+ const legs=[];for(const [x,z] of [[0.75,0.28],[0.75,-0.28],[-0.75,0.28],[-0.75,-0.28]]){const pv=new T.Group();pv.position.set(x,1.45,z);const l=new T.Mesh(new T.CylinderGeometry(0.13,0.1,1.45,7),c);l.position.y=-0.72;pv.add(l);g.add(pv);legs.push(pv)}
+ const saddle=new T.Mesh(new T.BoxGeometry(0.8,0.12,0.9),M('#b01822',{roughness:0.6}));saddle.position.set(-0.1,2.0,0);g.add(saddle);
+ g.userData.legs=legs;return g}
+for(let i=0;i<5;i++){const g=mkCamel();const x=-28+Math.random()*50,z=36+Math.random()*24;g.position.set(x,gy(x,z),z);DES.add(g);CAMELS.push({g,a:Math.random()*6.28,t:Math.random()*5,ph:Math.random()*6})}
+function DES_TICK(t,dt){const on=WORLD===3&&!(PL&&PL.inside);DES.visible=on;SAND.value=WORLD===3&&!(PL&&PL.inside)?1:0;if(!on)return;
+ for(const c of CAMELS){c.t-=dt;if(c.t<0){c.t=3+Math.random()*6;c.a+=(Math.random()-0.5)*2;c.walk=Math.random()<0.7}const p=c.g.position;
+  if(c.walk){p.x+=Math.cos(c.a)*0.9*dt;p.z-=Math.sin(c.a)*0.9*dt;if(p.x<-30||p.x>26||p.z<34||p.z>62){c.a+=Math.PI;p.x=clamp(p.x,-30,26);p.z=clamp(p.z,34,62)}c.ph+=dt*4}
+  p.y=gy(p.x,p.z);c.g.rotation.y=c.a;c.g.userData.legs.forEach((l,i)=>l.rotation.z=c.walk?Math.sin(c.ph+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*0.35:0)}}
+{const sw=setWorld;setWorld=function(w){sw(w);SAND.value=w===3?1:0;if(w===3){TOD=10;if(typeof lastTodK!=='undefined')lastTodK=0}}}
+Object.assign(TR,{w3:['EDODO الصحراوية','EDODO ديال الصحرا','Desert EDODO','EDODO no Deserto','沙漠城 EDODO'],w3d:['مدينة في الصحراء: نخيل وجِمال وعواصف رملية… والأجر مضاعف','مدينة فالصحرا: نخل وجمال… والخلصة دوبل','A desert city: palms, camels and sandstorms… double pay','Uma cidade no deserto: palmeiras e camelos… pagamento a dobrar','沙漠城市：棕榈、骆驼和沙尘暴……工资翻倍']});
+{const X3={fr:['EDODO du désert','Palmiers, chameaux et tempêtes de sable… salaire double'],es:['EDODO del desierto','Palmeras, camellos y tormentas de arena… paga doble'],de:['Wüsten-EDODO','Palmen, Kamele und Sandstürme… doppelter Lohn'],it:['EDODO nel deserto','Palme, cammelli e tempeste di sabbia… paga doppia'],tr:['Çöl EDODO','Palmiyeler, develer ve kum fırtınaları… çift maaş'],ru:['Пустынный EDODO','Пальмы, верблюды и песчаные бури… двойная оплата'],ur:['صحرائی EDODO','کھجور، اونٹ اور ریت کے طوفان… دگنی تنخواہ'],fa:['EDODO صحرایی','نخل، شتر و طوفان شن… دستمزد دو برابر'],id:['EDODO Gurun','Pohon kurma, unta, badai pasir… gaji ganda'],ms:['EDODO Gurun','Pokok kurma, unta, ribut pasir… gaji berganda'],hi:['रेगिस्तानी EDODO','खजूर, ऊँट और रेत के तूफ़ान… दोगुना वेतन'],bn:['মরু EDODO','খেজুর গাছ, উট, বালুঝড়… দ্বিগুণ বেতন'],ja:['砂漠の EDODO','ヤシ、ラクダ、砂嵐…給料2倍'],ko:['사막 EDODO','야자수, 낙타, 모래폭풍… 급여 2배'],nl:['Woestijn-EDODO','Palmen, kamelen en zandstormen… dubbel loon'],pl:['Pustynne EDODO','Palmy, wielbłądy i burze piaskowe… podwójna płaca'],sw:['EDODO ya Jangwani','Mitende, ngamia na dhoruba za mchanga… malipo mara mbili'],ha:['EDODO na Hamada','Dabino, raƙuma da guguwar yashi… albashi ninki biyu'],so:['EDODO Lamadegaanka','Timir, geel iyo duufaan ciid… mushahar laba jibaar'],az:['Səhra EDODO','Xurma, dəvə və qum fırtınası… ikiqat maaş'],uz:['Choʻl EDODO','Palmalar, tuyalar va qum boʻronlari… ikki baravar maosh'],kk:['Шөл EDODO','Пальма, түйе және құм дауылы… екі есе жалақы'],uk:['Пустельне EDODO','Пальми, верблюди та піщані бурі… подвійна оплата']};
+ for(const k in X3)if(typeof XT!=='undefined'&&XT[k]){XT[k].w3=X3[k][0];XT[k].w3d=X3[k][1]}}
+{const gi=GAME_INIT;GAME_INIT=async function(){sandAll();return gi()}}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);DES_TICK(NOW,dt)}}
+{const lt=LOBBY_TICK;LOBBY_TICK=function(t,dt){lt(t,dt);SAND.value=WORLD===3?1:0;DES.visible=WORLD===3}}
+window.__EC.setWorld=w=>setWorld(w);
+
+
 // ===== weather.js =====
 // ===== weather (world 1): clear / rain / thunderstorm / dust storm, changes every few minutes =====
 const WX={st:'clear',k:0,tgt:0,t:150,col:new T.Color('#8a96a6'),fog:0,exp:1,next:8};
 const WXS={clear:{e:'☀️',fog:0,exp:1,col:'#c8d4e0'},rain:{e:'🌧️',fog:0.014,exp:0.72,col:'#8a96a6'},storm:{e:'⛈️',fog:0.02,exp:0.55,col:'#5e6878'},dust:{e:'🌪️',fog:0.035,exp:0.85,col:'#c9a36a'}};
-function wxPick(){const r=Math.random();return r<0.5?'clear':r<0.75?'rain':r<0.87?'storm':'dust'}
+function wxPick(){const r=Math.random();if(WORLD===3)return r<0.6?'clear':'dust';return r<0.5?'clear':r<0.75?'rain':r<0.87?'storm':'dust'}
 function wxSet(st){WX.st=st;WX.t=110+Math.random()*130;const d=WXS[st];WX.col.set(d.col);WX.fog=d.fog;WX.exp=d.exp;WX.tgt=st==='clear'?0:1;if(st!=='clear')toast(d.e+' '+L('wx_'+st))}
 Object.assign(TR,{wx_rain:['بدأ المطر','بدات الشتا','It started raining','Começou a chover','下雨了'],wx_storm:['عاصفة رعدية!','عاصفة ورعد!','Thunderstorm!','Trovoada!','雷暴！'],wx_dust:['عاصفة غبار!','عجاج!','Dust storm!','Tempestade de areia!','沙尘暴！']});
 // rain streaks + dust particles around the camera
@@ -4466,7 +4510,7 @@ function thunder(){if(!AC||SOUND_OFF)return;const t=AC.currentTime,b=AC.createBu
 let flashT=0;
 HOOKS.day.push(()=>{if(WX.k<=0.01||!PL||PL.inside||WORLD!==1)return;const k=WX.k;const F_=RL.FU.rlFog.value;F_.x=Math.max(F_.x,WX.fog*k);F_.w=1;S.fog.color.lerp(WX.col,k)});
 HOOKS.final.push(()=>{if(!PL||WORLD!==1)return;const k=PL.inside?0:WX.k;if(k>0.01){POST.exposure*=1+(WX.exp-1)*k;if(flashT>0)POST.exposure*=2.4}if(window.DIRECT)R.toneMappingExposure=POST.exposure});
-function WX_TICK(t,dt){if(WORLD!==1){WX.k=0;rainL.visible=dustP.visible=false;if(wxSnd)wxSnd.g.gain.value=0;return}
+function WX_TICK(t,dt){if(WORLD===2){WX.k=0;rainL.visible=dustP.visible=false;if(wxSnd)wxSnd.g.gain.value=0;return}
  WX.t-=dt;if(WX.t<=0)wxSet(WX.st==='clear'?wxPick():'clear');
  WX.k+=(WX.tgt-WX.k)*Math.min(1,dt*0.12);const k=WX.k,c=cam.position,ins=PL.inside;
  const wet=(WX.st==='rain'||WX.st==='storm')?k:0,dust=WX.st==='dust'?k:0;
