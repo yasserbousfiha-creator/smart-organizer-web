@@ -4161,7 +4161,7 @@ function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('l
  <button class="lb" id="lMap"><i>🗺️</i><span>${L('map')}</span></button>
  <button class="lb" id="lInst" style="display:${window.__DPW&&!window.__inApp?'flex':'none'}"><i>📲</i><span>${L('install')}</span></button></div>`}
  else if(LOBBY_PANE==='world'){h+=`<div class="pane"><h2>🌍 ${L('world')}</h2><div class="wcards">${[1,2].map(w=>`<button class="wc ${WORLD===w?'sel':''}" data-w="${w}"><img src="ui/w${w}.jpg" alt=""><div><b>${L('w'+w)}</b><small>${L('w'+w+'d')}</small></div></button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
- else if(LOBBY_PANE==='chars'){h+=`<div class="pane"><h2>🧍 ${L('chars')}</h2><div class="chars">${charKeys.map(k=>`<button data-c="${k}" class="${curChar()===k?'sel':''}"><b>${owns(k)?CHARS[k].e:'🔒'}</b>${cname(k)}</button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
+ else if(LOBBY_PANE==='chars'){h+=`<div class="pane"><h2>🧍 ${L('chars')}</h2><div class="chars">${charKeys.map(k=>`<button data-c="${k}" class="${curChar()===k?'sel':''}"><b>${owns(k)?CHARS[k].e:'🔒'}</b>${cname(k)}</button>`).join('')}</div>${CLOTHES_HTML()}<button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE==='shop'){h+=SHOP_PANE()}
  else if(LOBBY_PANE==='ach'){h+=ACH_PANE()}
  else if(LOBBY_PANE==='weap'){h+=`<div class="pane"><h2>🔫 ${L('weapons')}</h2><div class="chars">${WEAP.map((w,i)=>`<button class="${PL.w===i?'sel':''}" data-wp="${i}"><b>${w.e}</b>${wname(i)}</button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
@@ -4201,7 +4201,7 @@ function wireLobby(){const q=s=>LB.querySelector(s),qa=s=>LB.querySelectorAll(s)
  const r=q('#sReset');if(r)r.onclick=()=>{SAVE.money=150;saveNow();hud();renderLobby()};
  const nx=d=>{let i=charKeys.indexOf(curChar());for(let k=0;k<charKeys.length;k++){i=(i+d+charKeys.length)%charKeys.length;if(owns(charKeys[i]))break}setChar(charKeys[i]);emote0=NOW;emoteClip='wave';renderLobby()};
  const a=q('#cPrev'),b2=q('#cNext');if(a)a.onclick=()=>nx(-1);if(b2)b2.onclick=()=>nx(1);
- ADMIN_WIRE(q);SHOP_WIRE(q);const e=q('#lEmo');if(e)e.onclick=()=>{emoteClip=EMOTES[Math.floor(Math.random()*EMOTES.length)];emote0=NOW}}
+ ADMIN_WIRE(q);SHOP_WIRE(q);CLOTHES_WIRE();const e=q('#lEmo');if(e)e.onclick=()=>{emoteClip=EMOTES[Math.floor(Math.random()*EMOTES.length)];emote0=NOW}}
 // drag on the free area of the lobby turns the character
 addEventListener('pointerdown',e=>{if(started||e.target.closest('button,.pane,#bigmap'))return;lobbyDrag={x:e.clientX,id:e.pointerId}});
 addEventListener('pointermove',e=>{if(lobbyDrag&&e.pointerId===lobbyDrag.id){lobbyYaw+=(e.clientX-lobbyDrag.x)*0.012;lobbyDrag.x=e.clientX}});
@@ -4338,7 +4338,7 @@ Object.assign(TR,{
  vip:['VIP','VIP','VIP','VIP','VIP'],logout:['خروج من الأدمن','خرج من الأدمن','Leave admin','Sair do admin','退出管理员'],
  locked:['🔒 هذه الشخصية مقفلة — قريبًا في المتجر','🔒 هاد الشخصية مسدودة — قريبا فالمتجر','🔒 Locked — coming soon to the shop','🔒 Bloqueado — em breve na loja','🔒 已锁定 — 即将在商店推出'],
  checking:['⏳ جاري التحقق…','⏳ كنتأكد…','⏳ Checking…','⏳ A verificar…','⏳ 正在验证…']});
-charKeys.splice(charKeys.indexOf('boy'),1);charKeys.unshift('boy');charKeys.splice(charKeys.indexOf('adam'),1);charKeys.splice(1,0,'adam','gold');
+charKeys.splice(charKeys.indexOf('boy'),1);charKeys.unshift('boy');for(const x of ['adam','gold']){let i;while((i=charKeys.indexOf(x))>=0)charKeys.splice(i,1)}charKeys.splice(1,0,'adam','gold');
 function isAdmin(){return localStorage.getItem('ecr_admin')==='1'}
 function isVIP(){return isAdmin()||localStorage.getItem('ecr_vip')==='1'}
 function owns(k){if(k!=='gold'&&k!=='adam')return true;return isAdmin()||isVIP()||localStorage.getItem('ecr_'+k)==='1'}
@@ -4540,6 +4540,34 @@ function PET_TICK(t,dt){if(!PET)return;const on=ownsPet()&&started&&!PL.inside&&
 {const gi=GAME_INIT;GAME_INIT=async function(){try{await petInit()}catch(e){console.warn('pet',e)}return gi()}}
 {const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);PET_TICK(NOW,dt)}}
 window.__EC.pet=()=>PET;
+
+
+// ===== clothes.js =====
+// ===== clothes shop: modest shirt colours for the regular characters ($500 game money each colour, free for VIP) =====
+const SHIRTS=[['orig','—'],['#c8141e','🟥'],['#1f4fa8','🟦'],['#2e7d3a','🟩'],['#e8b416','🟨'],['#6a2c9c','🟪'],['#111114','⬛'],['#f2f2f2','⬜'],['#e86a17','🟧'],['#7a4a2a','🟫']];
+const SHIRT_PRICE=500;
+Object.assign(TR,{clothes:['الملابس','الحوايج','Clothes','Roupa','服装'],shirtTip:['اختر لون القميص ($500 لكل لون)','ختار لون التيشورت ($500)','Pick a shirt colour ($500 each)','Escolhe a cor da camisola ($500)','选择衣服颜色（每种$500）'],noClothes:['هذه الشخصية لها ملابسها الخاصة','هاد الشخصية عندها حوايجها','This character has its own outfit','Esta personagem tem roupa própria','该角色有专属服装']});
+const shirtOwned=c=>c==='orig'||isVIP()||(localStorage.getItem('ecr_shirts')||'').split(',').includes(c);
+const shirtOf=k=>localStorage.getItem('ecr_shirt_'+k)||'orig';
+const canDress=k=>CHARS[k]&&CHARS[k].id==='extra';
+function mulb_(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shirtLook(k,col){if(col==='orig')return null;const o=CHARS[k].o||{};const r=mulb_((o.seed||1)*9973+7);const sex=o.sex||(r()<.5?'m':'f');const age=o.age==='child'||o.age==='kid'?'child':(o.age||'adult');
+ const pool=Object.keys(RH.BASES).filter(b=>RH.has(b)&&RH.BASES[b].sex===sex&&RH.BASES[b].kind===(age==='child'?'child':'adult')&&b!=='police');
+ const base=pool.length?pool[Math.floor(r()*pool.length)]:'boy1';r();const h=age==='child'?1.3+r()*.22:(sex==='f'?1.6+r()*.1:1.7+r()*.12);
+ const id='shirt_'+base+'_'+col.slice(1);if(!RH.LOOKS[id]){const c=new T.Color(col);const y=age==='child'?75:95;
+  RH.LOOKS[id]={base,h,who:'extra',body:{glsl:`if((torso+arms)>.5&&hands<.5&&vP.y>${y}.) c=recol(c0,vec3(${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)}),.4,.9);`},acc:[],morph:{}}}
+ return id}
+async function dress(k){if(!canDress(k)||curChar()!==k)return;const col=shirtOf(k);if(col==='orig')return;const id=shirtLook(k,col);await RH.load(id);if(curChar()!==k)return;
+ const old=PL.P;const P=RH.make(id);S.add(P.g);P.phone=old.phone;P._sh=true;P.g.position.copy(old.g.position);P.g.rotation.copy(old.g.rotation);if(old.g.parent&&old.g.parent!==S)old.g.parent.add(P.g);old.g.removeFromParent();
+ const i=ALL.indexOf(old);if(i>=0)ALL.splice(i,1);PL.P=P;PL.N.P=P;PL.N.lph=0;P.gun=PL.models[PL.w||1]}
+{const sc=setChar;setChar=function(k){sc(k);if(canDress(k)&&shirtOf(k)!=='orig')dress(k)}}
+function CLOTHES_HTML(){const k=curChar();if(!canDress(k))return `<div class="srow" style="font-size:13px;opacity:.8">👕 ${L('noClothes')}</div>`;const cur=shirtOf(k);
+ return `<div class="clo"><div>👕 ${L('shirtTip')}</div><div class="sw">${SHIRTS.map(([c,e])=>`<button data-shirt="${c}" class="${cur===c?'sel':''}" style="background:${c==='orig'?'#444':c}">${shirtOwned(c)?'':'🔒'}</button>`).join('')}</div></div>`}
+function CLOTHES_WIRE(){LB.querySelectorAll('[data-shirt]').forEach(b=>b.onclick=()=>{const c=b.dataset.shirt,k=curChar();
+ if(!shirtOwned(c)){if(SAVE.money<SHIRT_PRICE)return toast(L('notEnough'));SAVE.money-=SHIRT_PRICE;saveNow();hud();localStorage.setItem('ecr_shirts',((localStorage.getItem('ecr_shirts')||'')+','+c));sfx('coin');toast(L('bought')+' 👕')}
+ localStorage.setItem('ecr_shirt_'+k,c);if(c==='orig')setChar(k);else dress(k);setTimeout(renderLobby,50)})}
+{const st=document.createElement('style');st.textContent=`#lobby .clo{margin-top:10px;font-weight:800;font-size:14px}#lobby .sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#lobby .sw button{width:36px;height:36px;border-radius:50%;border:3px solid rgba(255,255,255,.35);cursor:pointer;font-size:14px}#lobby .sw button.sel{border-color:#ffd21f;box-shadow:0 0 0 2px #ffd21f}`;document.head.appendChild(st)}
+{const gi=GAME_INIT;GAME_INIT=async function(){const r=await gi();dress(curChar());return r}}
 
 
 
