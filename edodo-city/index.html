@@ -3614,12 +3614,12 @@ lp(0,35);
 const EXTRAS=[{sex:'m',age:'adult',seed:1},{sex:'f',age:'adult',seed:2},{sex:'m',age:'adult',seed:3},{sex:'f',age:'adult',seed:4},{sex:'m',age:'child',seed:5},{sex:'f',age:'adult',seed:6},{sex:'m',age:'adult',seed:7},{sex:'f',age:'child',seed:8}];
 const LDK=new Set();const ldKey=(id,o)=>(id==='extra'||typeof id==='object')?'x'+((typeof id==='object'?id:o)||{}).seed:id;
 const isLd=(id,o)=>LDK.has(ldKey(id,o));
-async function ldP(...xs){await RH.load(...xs);xs.forEach(x=>LDK.add(ldKey(x)))}
+async function ldP(...xs){await RH.load(...xs);xs.forEach(x=>{if(typeof x!=='object'&&!(RH.LOOKS[x]&&RH.has(RH.LOOKS[x].base)))return;LDK.add(ldKey(x))})}
 const CH_X={man:2,man2:6,woman:1,woman2:5,boy:4,girl:7};const ch0=localStorage.getItem('ecr_char')||'boy';
 const EXR=[EXTRAS[1],EXTRAS[2],EXTRAS[4]];if(CH_X[ch0]!=null&&!EXR.includes(EXTRAS[CH_X[ch0]]))EXR.push(EXTRAS[CH_X[ch0]]);
 await ldP('adam','police',...(ch0==='grocer'||ch0==='baker'?[ch0]:[]),...EXR);lp(0,70);
 // the rest of the people load in the background after the game is shown (faster start)
-async function LAZY_PEOPLE(){for(const x of ['grocer','baker',...EXTRAS]){if(isLd(x))continue;try{await ldP(x)}catch(e){continue}if(typeof x==='object'){EXR.push(x);LAZY_SWAP(x)}await new Promise(r=>setTimeout(r,150))}}
+async function LAZY_PEOPLE(){for(const x of ['grocer','baker',...EXTRAS]){if(isLd(x))continue;try{await ldP(x)}catch(e){continue}if(typeof x==='object'&&isLd(x)){EXR.push(x);try{LAZY_SWAP(x)}catch(e){}}await new Promise(r=>setTimeout(r,150))}}
 function LAZY_SWAP(o){let n=0;for(const N of PEDS){if(n>=2)break;if(N.st!=='walk'||N.cop||N.job||N.P.g.visible===false)continue;const p=N.P.g.position;if(p.distanceTo(PL.pos)<30)continue;
  const nP=person('extra',o);nP.g.position.copy(p);nP.g.rotation.y=N.P.g.rotation.y;killP(N.P);N.P=nP;n++}}
 RA.def('pIdle',{take:'u1:Pistol_Idle_Loop',loop:true});RA.def('pAim',{take:'u1:Pistol_Aim_Neutral',loop:true});RA.def('pShoot',{take:'u1:Pistol_Shoot'});
@@ -4088,7 +4088,7 @@ $('sReset').onclick=()=>{SAVE.money=150;saveNow();hud();toast('💰 رجعت ا�
 {const pz=$('pause');const row=document.createElement('div');row.className='mrow';row.innerHTML='<button class="btn alt" id="pChar">🧍 الشخصية</button><button class="btn alt" id="pSet">⚙️ الإعدادات</button><button class="btn alt" id="pMap">🗺️ الخريطة</button>';pz.appendChild(row);
  const pm=document.createElement('button');pm.className='btn alt';pm.textContent='🏠 القائمة الرئيسية';pm.onclick=()=>location.reload();pz.appendChild(pm);
  $('pChar').onclick=()=>showP(CP);$('pSet').onclick=()=>showP(SP);$('pMap').onclick=()=>{pz.classList.add('hide');drawBig();BM.classList.remove('hide');mapWasPaused=true}}
-function setChar(k){const c=CHARS[k];if(!c)return;if(!isLd(c.id,c.o)){toast('⏳');ldP(c.o||c.id).then(()=>setChar(k)).catch(()=>{});return}localStorage.setItem('ecr_char',k);const old=PL.P;const P=RH.make(c.id,c.o);S.add(P.g);P.phone=old.phone;P._sh=true;
+function setChar(k){const c=CHARS[k];if(!c)return;setChar._want=k;if(!isLd(c.id,c.o)){toast('⏳');ldP(c.o||c.id).then(()=>{if(setChar._want===k&&isLd(c.id,c.o))setChar(k)}).catch(()=>{});return}localStorage.setItem('ecr_char',k);const old=PL.P;const P=RH.make(c.id,c.o);S.add(P.g);P.phone=old.phone;P._sh=true;
  P.g.position.copy(old.g.position);P.g.rotation.copy(old.g.rotation);if(old.g.parent&&old.g.parent!==S){old.g.parent.add(P.g)}old.g.removeFromParent();if(typeof ALL!=='undefined'){const i=ALL.indexOf(old);if(i>=0)ALL.splice(i,1)}PL.P=P;PL.N.P=P;PL.N.lph=0;P.gun=PL.models[PL.w||1];toast(c.e+' '+c.name)}
 addEventListener('keydown',e=>{if(e.code==='KeyM'&&started){BM.classList.contains('hide')?openMap():closeMap()}});
 function togglePause(){if(!started)return;if(!$('talk').classList.contains('hide'))return;if(!BM.classList.contains('hide')){closeMap();return}paused=!paused;$('pause').classList.toggle('hide',!paused);if(!paused){CP.classList.add('hide');SP.classList.add('hide')}}
@@ -4607,7 +4607,7 @@ function DEALER_WIRE(){LB.querySelectorAll('[data-buycar]').forEach(b=>b.onclick
   localStorage.setItem('ecr_cars',carsOwned().concat(c.k).join(','));localStorage.setItem('ecr_mycar',c.k);sfx('coin');toast(L('bought')+' '+c.e+' '+carName(c));renderLobby()});
  LB.querySelectorAll('[data-usecar]').forEach(b=>b.onclick=()=>{localStorage.setItem('ecr_mycar',b.dataset.usecar);renderLobby()})}
 // 🔑 button on the HUD
-{const b=document.createElement('button');b.id='bCar';b.textContent='🔑';b.style.cssText='position:fixed;top:calc(162px + env(safe-area-inset-top));right:calc(114px + env(safe-area-inset-right));pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid #ffd21f;background:rgba(20,8,40,.7);color:#fff;font-size:20px;z-index:6';
+{const b=document.createElement('button');b.id='bCar';b.textContent='🔑';b.style.cssText='position:fixed;top:calc(10px + env(safe-area-inset-top));right:calc(170px + env(safe-area-inset-right));pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid #ffd21f;background:rgba(20,8,40,.7);color:#fff;font-size:20px;z-index:6';
  b.onclick=e=>{e.stopPropagation();callMyCar()};b.onpointerdown=e=>e.stopPropagation();const h=document.getElementById('hud');(h||document.body).appendChild(b);
  const st=document.createElement('style');st.textContent='@media (max-height:420px){#bCar{top:calc(62px + env(safe-area-inset-top))!important;right:calc(136px + env(safe-area-inset-right))!important}#bPause{top:calc(10px + env(safe-area-inset-top))!important;right:calc(136px + env(safe-area-inset-right))!important}}';document.head.appendChild(st)}
 addEventListener('keydown',e=>{if(e.code==='KeyK'&&started&&!e.repeat)callMyCar()});
@@ -4789,7 +4789,7 @@ const STORY=[
  {t:'🏆 بطل المدينة',say:'أنت بطل مدينة EDODO! شكرًا لك 🌟 خذ هذه الجائزة الكبيرة',pay:3000}];
 let STO=+(localStorage.getItem('ecr_story')||0),SM=null,MAYOR=null;
 async function storyInit(){try{await ldP('mayor','fahd','shaheen')}catch(e){console.warn('story looks',e)}
- const id=isLd('mayor')?'mayor':'extra';MAYOR={P:person(id,id==='extra'?EXTRAS[6]:undefined),anim:{idle:'idle'}};MAYOR.P.g.position.set(MAYOR_POS.x,gy(MAYOR_POS.x,MAYOR_POS.z),MAYOR_POS.z);MAYOR.P.g.rotation.y=0;
+ const id=isLd('mayor')?'mayor':'extra';MAYOR={P:person(id,id==='extra'?EXR[0]:undefined),anim:{idle:'idle'}};MAYOR.P.g.position.set(MAYOR_POS.x,gy(MAYOR_POS.x,MAYOR_POS.z),MAYOR_POS.z);MAYOR.P.g.rotation.y=0;
  const tx=canvasTex(256,64,c=>{c.fillStyle='rgba(42,8,70,.85)';c.fillRect(0,0,256,64);c.fillStyle='#ffd21f';c.font='900 34px Tahoma';c.textAlign='center';c.fillText('🎯 العمدة منصور',128,44)});
  const tag=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true}));tag.scale.set(1.6,0.4,1);tag.position.y=2.25;MAYOR.P.g.add(tag);MAYOR.tag=tag}
 function storyStart(){const m=STORY[STO];if(!m)return;if(JOB)quitJob(true);SM={i:STO,stage:0,t:0};$('job').classList.remove('hide');
@@ -4800,7 +4800,7 @@ function storyStart(){const m=STORY[STO];if(!m)return;if(JOB)quitJob(true);SM={i
  beam.visible=true;toast('🎯 '+m.t,3)}
 function storyDone(){const m=STORY[STO];pay(m.pay,'🎯 '+m.t);STO++;localStorage.setItem('ecr_story',STO);if(SM&&SM.npc){const n=SM.npc;setTimeout(()=>rmPed(n),2500)}SM=null;beam.visible=false;$('job').classList.add('hide');if(STO>=STORY.length)achInc('story')}
 function storyFail(msg){toast('❌ '+msg,3);if(SM&&SM.npc)rmPed(SM.npc);SM=null;beam.visible=false;$('job').classList.add('hide')}
-function STORY_TICK(t,dt){if(MAYOR){const on=!PL.inside;MAYOR.P.g.visible=on;if(on){const d=dist2(MAYOR.P.g.position,PL.pos);MAYOR.anim={idle:d<4?'talk1':'idle',look:d<6?PL.P:null};animP(MAYOR,t,dt);MAYOR.tag.visible=STO<STORY.length}}
+function STORY_TICK(t,dt){if(SM&&!JOB&&!PL.inside)$('job').classList.remove('hide');if(MAYOR){const on=!PL.inside;MAYOR.P.g.visible=on;if(on){const d=dist2(MAYOR.P.g.position,PL.pos);MAYOR.anim={idle:d<4?'talk1':'idle',look:d<6?PL.P:null};animP(MAYOR,t,dt);MAYOR.tag.visible=STO<STORY.length}}
  if(!SM||PL.inside)return;const me=PL.veh?PL.veh.g.position:PL.pos;const N=SM.npc;let label='',tg=null;
  if(SM.i===0){if(SM.stage===0){tg=N.P.g.position;label='👦 ابحث عن فهد';if(dist2(tg,me)<2.5&&!PL.veh){SM.stage=1;toast('👦 فهد: الحمد لله لقيتني! خذني لأبوي',3)}}
   else{tg=MAYOR_POS;label='👨‍💼 أرجع فهد إلى العمدة';const p=N.P.g.position;const d=dist2(p,PL.pos);if(d>2&&!PL.veh){N.st='follow';stepTo(N,PL.pos.x,PL.pos.z,d>5?4.5:1.6,dt)}else N.st='calm';if(PL.veh){p.copy(PL.pos).add(V(1.5,0,0));p.y=gy(p.x,p.z)}
@@ -4812,10 +4812,57 @@ ACHL.splice(ACHL.length-1,0,['story','🎯',['أكمل قصة العمدة','ك�
 {const tf=tryF;tryF=function(){if(MAYOR&&!PL.inside&&!PL.veh&&dist2(MAYOR.P.g.position,PL.pos)<2.4){const m=STORY[STO];
   if(!m){toast('👨‍💼 منصور: أهلًا يا بطل المدينة! 🌟');return}if(SM){toast('🎯 '+STORY[SM.i].t);return}
   openPanel('👨‍💼 العمدة منصور',[{t:'🎯 '+m.t+'  (+$'+m.pay+')',fn:storyStart},{t:'👋 لاحقًا',fn:()=>{}}]);const b=$('talk');const s=document.createElement('div');s.className='say';s.textContent=m.say;b.insertBefore(s,b.children[1]);return}return tf()}}
-{const ct=ctxTick;ctxTick=function(...a){const r=ct.apply(this,a);const b=$('bF');if(b&&MAYOR&&!PL.inside&&!PL.veh&&dist2(MAYOR.P.g.position,PL.pos)<2.4){b.textContent=L('talkMayor');b.classList.remove('hide')}else if(b&&b.textContent===L('talkMayor'))b.classList.add('hide');return r}}
+{const ct=ctxTick;ctxTick=function(...a){const r=ct.apply(this,a);const b=$('bF');if(b&&MAYOR&&!PL.inside&&!PL.veh&&dist2(MAYOR.P.g.position,PL.pos)<2.4){b.textContent=L('talkMayor');b.classList.remove('hide')}else if(b&&b.textContent===L('talkMayor')){b.classList.add('hide');b._t=null}return r}}
 {const gi=GAME_INIT;GAME_INIT=async function(){const r=await gi();setTimeout(()=>storyInit().catch(e=>console.warn('story',e)),800);return r}}
 {const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);STORY_TICK(NOW,dt)}}
 window.__EC.story=()=>({STO,SM});window.__EC.storyStart=storyStart;
+
+
+// ===== biz.js =====
+// ===== my businesses: buy a shop in the city with game money, it earns money while you play (and a little while away); collect at the shop =====
+Object.assign(TR,{bizBuy:['🏪 اشترِ المحل','🏪 شري المحل','🏪 Buy the shop','🏪 Comprar a loja','🏪 买下商店'],bizGet:['💰 اجمع الأرباح','💰 جمع الأرباح','💰 Collect profit','💰 Recolher lucro','💰 收取利润'],
+ bizSale:['للبيع','للبيع','FOR SALE','À VENDA','出售'],bizNo:['ما عندك فلوس كافية','ما عندكش الفلوس','Not enough money','Dinheiro insuficiente','钱不够'],
+ bizYay:['🎉 مبروك! صار المحل لك','🎉 مبروك! المحل ديالك','🎉 The shop is yours!','🎉 A loja é tua!','🎉 商店归你了！'],bizEmpty:['الأرباح تتجمع… ارجع بعد شوي','الأرباح كتجمع…','Profit is building up… come back soon','O lucro está a crescer…','利润正在积累…'],
+ bizRate:['الدخل','الدخل','Income','Rendimento','收入'],perMin:['/دقيقة','/دقيقة','/min','/min','/分钟']});
+const BIZ=[
+ {id:'juice',e:'🧃',n:['كشك عصير','كشك العصير','Juice kiosk','Quiosque de sumos','果汁亭'],price:10000,rate:40,col:'#ff8a1f',w:3.2,d:2.4},
+ {id:'bakery',e:'🥐',n:['مخبز صغير','مخبزة صغيرة','Little bakery','Pequena padaria','小面包店'],price:40000,rate:120,col:'#c8781e',w:4.6,d:3.2},
+ {id:'garage',e:'🔧',n:['ورشة سيارات','گراج','Car garage','Oficina','汽车修理厂'],price:100000,rate:250,col:'#3a6fd8',w:5.6,d:4},
+ {id:'market',e:'🛒',n:['سوبرماركت','سوبرمارشي','Supermarket','Supermercado','超市'],price:250000,rate:500,col:'#2fae5a',w:6.6,d:4.6}];
+const BZS=JSON.parse(localStorage.getItem('ecr_biz')||'{}');const bzSave=()=>localStorage.setItem('ecr_biz',JSON.stringify(BZS));
+const bzName=b=>b.n[LI()]||b.n[2]||b.n[0];
+// offline earnings: up to 20 minutes of income while away
+{const now=Date.now(),last=+(localStorage.getItem('ecr_biz_t')||now);const away=Math.min(20,(now-last)/60000);for(const b of BIZ){const s=BZS[b.id];if(s&&s.own)s.bank=Math.min(b.rate*30,(s.bank||0)+b.rate*away)}bzSave()}
+setInterval(()=>localStorage.setItem('ecr_biz_t',Date.now()),15000);
+function bzFree(x,z,r){const c=V(x,0,z),b=c.clone();collide(c,r);if(c.distanceTo(b)>0.01)return false;for(const [dx,dz] of [[-r,-r],[r,-r],[-r,r],[r,r],[0,0]])if(gy(x+dx,z+dz)<0.1)return false;return true}
+function mkBizShop(b,own){const g=new T.Group();const wall=M('#efe6d8',{roughness:0.8}),roof=M(b.col,{roughness:0.5}),dark=M('#2a2a30',{roughness:0.4,metalness:0.3}),gls=new T.MeshStandardMaterial({color:'#9fc6e0',roughness:0.05,metalness:0.3,transparent:true,opacity:0.55});
+ const W=b.w,D=b.d,H=3;const box=new T.Mesh(new T.BoxGeometry(W,H,D),wall);box.position.y=H/2;box.castShadow=box.receiveShadow=true;g.add(box);
+ const win=new T.Mesh(new T.PlaneGeometry(W*0.62,1.5),gls);win.position.set(-W*0.1,1.45,D/2+0.01);g.add(win);
+ const door=new T.Mesh(new T.PlaneGeometry(0.9,2.1),dark);door.position.set(W/2-0.75,1.05,D/2+0.01);g.add(door);
+ const aw=new T.Mesh(new T.BoxGeometry(W+0.3,0.12,1.2),roof);aw.position.set(0,2.55,D/2+0.55);aw.rotation.x=0.25;aw.castShadow=true;g.add(aw);
+ const top=new T.Mesh(new T.BoxGeometry(W+0.2,0.25,D+0.2),roof);top.position.y=H+0.12;g.add(top);
+ const sg=new T.Mesh(new T.PlaneGeometry(W*0.9,0.7),new T.MeshBasicMaterial({transparent:true}));sg.position.set(0,H-0.2+0.62,D/2+0.12);g.add(sg);
+ g.userData.sign=sg;bzSign(g,b,own);return g}
+function bzSign(g,b,own){const tx=canvasTex(512,80,c=>{c.fillStyle=own?'#2a0846':'#b01822';c.fillRect(0,0,512,80);c.fillStyle='#ffd21f';c.font='900 44px Tahoma';c.textAlign='center';c.textBaseline='middle';
+  c.fillText(own?(b.e+' '+bzName(b)+' • EDODO'):('🏷️ '+L('bizSale')+'  $'+b.price.toLocaleString('en')),256,42)});const m=g.userData.sign.material;if(m.map)m.map.dispose();m.map=tx;m.needsUpdate=true}
+const BZ=[];
+const BZ_POS=[[-36,30,-Math.PI/2],[56,30,-Math.PI/2],[-60,48,Math.PI/2],[56,72,-Math.PI/2]];
+function bizInit(){BIZ.forEach((b,i)=>{const [x,z,ry]=BZ_POS[i];const own=!!(BZS[b.id]&&BZS[b.id].own);const g=mkBizShop(b,own);g.position.set(x,gy(x,z),z);g.rotation.y=ry;S.add(g);
+ const f=V(Math.sin(ry),0,Math.cos(ry));const spot=V(x,0,z).addScaledVector(f,b.d/2+1.3);const hx=Math.abs(f.x)>0.5?b.d/2:b.w/2,hz=Math.abs(f.x)>0.5?b.w/2:b.d/2;addCol(x-hx,x+hx,z-hz,z+hz,3.4);
+ BZ.push({b,g,spot,pos:V(x,0,z)})})}
+function bzNear(){if(PL.inside||PL.veh||PL.dead)return null;for(const z of BZ)if(dist2(z.spot,PL.pos)<2.6)return z;return null}
+function bizUse(z){const b=z.b,s=BZS[b.id];
+ if(!s||!s.own){openPanel(b.e+' '+bzName(b),[{t:L('bizBuy')+'  $'+b.price.toLocaleString('en')+'  •  '+L('bizRate')+' $'+b.rate+L('perMin'),fn:()=>{if(SAVE.money<b.price){toast('❌ '+L('bizNo'));return}SAVE.money-=b.price;saveNow();BZS[b.id]={own:1,bank:0};bzSave();bzSign(z.g,b,true);sfx('coin');bigMsg(L('bizYay'),b.e+' '+bzName(b),'#ffd21f');achInc('biz')}},{t:'👋',fn:()=>{}}]);return}
+ const m=Math.floor(s.bank||0);if(m<1){toast('⏳ '+L('bizEmpty'));return}s.bank-=m;bzSave();SAVE.money+=m;saveNow();sfx('coin');toast('💰 +$'+m+'  '+b.e+' '+bzName(b))}
+let bzT=0,bzL=performance.now();function BIZ_TICK(){const n=performance.now();bzT+=Math.min(5,(n-bzL)/1000);bzL=n;if(bzT>=1){for(const b of BIZ){const s=BZS[b.id];if(s&&s.own)s.bank=Math.min(b.rate*30,(s.bank||0)+b.rate*bzT/60)}bzT=0;if(Math.random()<0.1)bzSave()}}
+{const tf=tryF;tryF=function(){const z=bzNear();if(z){bizUse(z);return}return tf()}}
+{const ct=ctxTick;ctxTick=function(...a){const r=ct.apply(this,a);const b=$('bF');const z=paused?null:bzNear();if(b&&z){const s=BZS[z.b.id];const t=(s&&s.own)?L('bizGet')+' $'+Math.floor(s.bank||0):z.b.e+' '+L('bizBuy');if(b.textContent!==t){b.textContent=t;b._t=null}b.classList.remove('hide');b._bz=1}else if(b&&b._bz){b._bz=0;b.classList.add('hide');b._t=null}return r}}
+{const gi=GAME_INIT;GAME_INIT=async function(){const r=await gi();try{bizInit()}catch(e){console.warn('biz',e)}return r}}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);BIZ_TICK(dt)}}
+ACHL.splice(ACHL.length-1,0,['biz','🏪',['اشترِ أول محل','شري أول محل','Buy your first shop'],()=>(ACH.c.biz||0)>=1,1000]);
+window.__EC.biz=()=>({BZ:BZ.map(z=>({id:z.b.id,x:z.pos.x,z:z.pos.z,spot:[z.spot.x,z.spot.z]})),BZS});window.__EC.bizUse=i=>bizUse(BZ[i]);
+window.__EC.bzFree=bzFree;window.__EC.road=(x,z)=>typeof onRoad==='function'?onRoad(x,z):null;
+window.__EC.money=n=>{SAVE.money=n;saveNow()};
 
 
 // ===== online.js =====
