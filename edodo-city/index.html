@@ -21,6 +21,23 @@ html,body{margin:0;width:100%;height:100%;touch-action:none;overflow:hidden;back
 <div id="sub"><span id="who"></span><span id="txt"></span></div>
 <div id="flash"></div>
 <style>
+#menu{display:none!important}
+#boot{position:fixed;inset:0;z-index:60;background:radial-gradient(circle at 50% 35%,#4a1170,#14021f 75%);overflow:hidden;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#fff;transition:opacity .5s}
+#boot.gone{opacity:0;pointer-events:none}
+#boot .lg{position:absolute;top:14%;width:100%;text-align:center;font-size:min(13vw,74px);font-weight:900;color:#ffd21f;letter-spacing:4px;text-shadow:0 6px 0 #7a1fa0}
+#boot .road{position:absolute;left:0;right:0;bottom:22%;height:6px;background:repeating-linear-gradient(90deg,#ffd21f 0 40px,transparent 40px 80px);opacity:.5;animation:rd 1s linear infinite}
+@keyframes rd{to{background-position:80px 0}}
+#boot .walker{position:absolute;bottom:22%;left:0;width:90px;height:150px;animation:wx 9s linear infinite}
+@keyframes wx{0%{transform:translateX(-100px) scaleX(1)}49.99%{transform:translateX(calc(100vw + 10px)) scaleX(1)}50%{transform:translateX(calc(100vw + 10px)) scaleX(-1)}100%{transform:translateX(-100px) scaleX(-1)}}
+#boot svg{width:100%;height:100%;overflow:visible;animation:bob .45s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-4px)}}
+#boot .lA,#boot .aB{transform-origin:45px 92px;animation:sw .45s ease-in-out infinite alternate}
+#boot .lB,#boot .aA{transform-origin:45px 92px;animation:sw .45s ease-in-out infinite alternate-reverse}
+#boot .aA,#boot .aB{transform-origin:45px 52px}
+@keyframes sw{from{transform:rotate(-24deg)}to{transform:rotate(24deg)}}
+#boot .bar{position:absolute;bottom:9%;left:50%;transform:translateX(-50%);width:min(70vw,420px);height:14px;border-radius:9px;background:#2a0846;border:2px solid #ffd21f;overflow:hidden}
+#boot .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff3b3b,#ffd21f);transition:width .3s}
+#boot .pc{position:absolute;bottom:calc(9% + 22px);width:100%;text-align:center;font-weight:900;font-size:18px}
 #hud,#menu,#pause,#talk,#bigm,#rot,#loading,#fade,#hurt,#hud *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:#fff}
 #sub,#hook,#big,#small{display:none!important}
 
@@ -99,7 +116,16 @@ html,body{margin:0;width:100%;height:100%;touch-action:none;overflow:hidden;back
 </div>
 <div class="panel hide" id="pause"><div class="title">⏸ استراحة</div><button class="btn" id="resume">▶ أكمل</button><div class="qrow"><button data-q="0">منخفضة</button><button data-q="1">متوسطة</button><button data-q="2">عالية</button></div></div>
 <div class="panel hide" id="talk"></div>
-<div id="loading" style="position:fixed;bottom:12px;left:0;right:0;text-align:center;z-index:20;color:#fff;font-weight:900">⏳ <span id="lpct">0</span>%</div>
+<div id="loading" style="display:none"><span id="lpct">0</span></div><div id="boot"><div class="lg">EDODO</div><div class="road"></div><div class="walker"><svg viewBox="0 0 90 150">
+<g class="lB"><rect x="39" y="90" width="12" height="44" rx="5" fill="#1e2a55"/><rect x="37" y="130" width="20" height="9" rx="4" fill="#222"/></g>
+<g class="aB"><rect x="40" y="52" width="10" height="38" rx="5" fill="#5a1a8a"/><circle cx="45" cy="92" r="6" fill="#e9b48a"/></g>
+<rect x="30" y="48" width="30" height="46" rx="10" fill="#7b2cbf"/><text x="45" y="76" font-size="7" font-weight="900" fill="#ffd21f" text-anchor="middle">EDODO</text>
+<g class="lA"><rect x="39" y="90" width="12" height="44" rx="5" fill="#2b3a70"/><rect x="37" y="130" width="20" height="9" rx="4" fill="#333"/></g>
+<rect x="40" y="40" width="10" height="10" fill="#e0a77e"/>
+<circle cx="46" cy="28" r="15" fill="#efbb92"/><circle cx="53" cy="27" r="2" fill="#222"/><path d="M51 35 q4 2 7-1" stroke="#7a3b2a" stroke-width="2" fill="none"/>
+<path d="M29 24 q2-16 18-16 q16 0 17 16 z" fill="#e01b24"/><rect x="44" y="21" width="26" height="5" rx="2.5" fill="#b3121a"/><circle cx="44" cy="16" r="5" fill="#fff"/><text x="44" y="19" font-size="7" font-weight="900" fill="#e01b24" text-anchor="middle">E</text>
+<g class="aA"><rect x="40" y="52" width="10" height="38" rx="5" fill="#8f3bd9"/><circle cx="45" cy="92" r="6" fill="#efbb92"/></g>
+</svg></div><div class="pc">⏳ <span id="bpct">0</span>%</div><div class="bar"><i id="bbar"></i></div></div>
 <div id="rot">📱↻<br>دوّر الهاتف بالعرض</div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -122,7 +148,7 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SKU from 'three/addons/utils/SkeletonUtils.js';
 import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
 const VO=[];
-const QL=+(localStorage.getItem('ecr_q')??(matchMedia('(pointer:coarse)').matches?1:2));const RSCALE=[0.5,0.7,1][QL]*Math.min(devicePixelRatio,QL===2?1.5:1);let W=Math.round(innerWidth*RSCALE)&~1,H=Math.round(innerHeight*RSCALE)&~1;
+const QL=+(localStorage.getItem('ecr_q')??(matchMedia('(pointer:coarse)').matches?1:2));let RSCALE=[0.5,0.7,1][QL]*Math.min(devicePixelRatio,QL===2?1.5:1)*(+(localStorage.getItem('ecr_rs'))||1);let W=Math.round(innerWidth*RSCALE)&~1,H=Math.round(innerHeight*RSCALE)&~1;
 window.T=T;
 // ---------- PCSS soft shadows (contact-hardening) patched into three's PCF path. Lights whose shadow.radius<0 use PCSS with k=-radius ----------
 {const PCSS=`
@@ -3381,15 +3407,51 @@ pCafe:['مخبز ومقهى حسّان','فران وقهوة حسّان','Hassan
 pHosp:['مستشفى EDODO','سبيطار EDODO','EDODO Hospital','Hospital EDODO','EDODO医院'],pPolice:['شرطة EDODO','بوليس EDODO','EDODO Police','Polícia EDODO','EDODO警察局'],pTower:['برج EDODO','برج EDODO','EDODO Tower','Torre EDODO','EDODO大厦'],pApart:['عمارة','عمارة','Apartments','Prédio','公寓楼'],
 weapons:['الأسلحة','السلاح','Weapons','Armas','武器'],
 };
-const LI=()=>Math.max(0,LANGS.findIndex(l=>l[0]===LANG));
+let LI=()=>Math.max(0,LANGS.findIndex(l=>l[0]===LANG));
 function L(k){const a=TR[k];if(!a)return k;return a[LI()]||a[0]}
 // weapon & character names per language
 const WN=[['اليدين','اليدين','Fists','Punhos','拳头'],['مسدس','فردي','Pistol','Pistola','手枪'],['مسدس ثقيل','فردي تقيل','Heavy pistol','Pistola pesada','重型手枪'],['رشاش صغير','رشاش صغير','SMG','Submetralhadora','冲锋枪'],['شوزن','شوزن','Shotgun','Caçadeira','霰弹枪'],['بندقية','بندقية','Rifle','Espingarda','步枪'],['قنّاصة','قناصة','Sniper','Sniper','狙击枪'],
  ['سكين','موس','Knife','Faca','小刀'],['مضرب','مضرب','Bat','Taco','球棒'],['مسدس ذهبي','فردي ذهبي','Golden pistol','Pistola dourada','黄金手枪'],['رشاش ثقيل','رشاش تقيل','Minigun','Metralhadora pesada','加特林'],['قنبلة','قنبلة','Grenade','Granada','手雷'],['قاذف صواريخ','لانس روكيت','Rocket launcher','Lança-foguetes','火箭筒']];
 const CN={adam:['آدم','آدم','Adam','Adam','亚当'],police:['الشرطي سعيد','البوليسي سعيد','Officer Saeed','Agente Saeed','警官赛义德'],grocer:['أبو علي','با علي','Abu Ali','Abu Ali','阿布·阿里'],baker:['العم حسّان','عمي حسّان','Uncle Hassan','Tio Hassan','哈桑叔叔'],
  man:['شاب','دري','Young man','Jovem','年轻人'],man2:['رجل','راجل','Man','Homem','男人'],woman:['شابة','بنت شابة','Young woman','Jovem','年轻女子'],woman2:['امرأة','مرا','Woman','Mulher','女人'],boy:['ولد','ولد','Boy','Rapaz','男孩'],girl:['بنت','بنت','Girl','Rapariga','女孩']};
-const isRTL=()=>LANG==='ar'||LANG==='ma';
+let isRTL=()=>LANG==='ar'||LANG==='ma';
 function applyDir(){document.documentElement.dir=isRTL()?'rtl':'ltr';document.documentElement.lang=LANG==='ma'?'ar':LANG}
+applyDir();
+
+
+// ===== i18n_x.js =====
+// ===== more languages (flags + native names); missing keys fall back to English =====
+const XK='play|loading|chars|world|settings|map|back|done|install|emote|sub|tabCtl|tabCam|tabGfx|tabLang|quality|low|med|high|sound|on|off|camSpeed|slow|normal|fast|camDist|near|far|btnSize|small|big|money|w1|w1d|w2|w2d|chosen|exit|enter|ride|getOut|pause|resume|mainMenu|copsLook|wasted|busted|weapons|rot'.split('|');
+const XS={
+fr:"JOUER|Chargement de la ville…|Personnages|Monde|Paramètres|Carte|Retour|OK|Installer sur ton téléphone|Geste|Une ville entière : voitures, bâtiments, métiers et police|Commandes|Caméra|Image et son|Langue|Qualité|Basse|Moyenne|Haute|Son|Activé|Désactivé|Vitesse de la caméra|Lente|Normale|Rapide|Distance de la caméra|Proche|Loin|Taille des boutons|Petits|Grands|Argent|Ville EDODO|Journée ensoleillée, rues animées et plein de métiers|EDODO la nuit|Nuit sans fin, police plus rapide… salaire double|Choisi|Sortir|Entrer|Monter|Descendre|Pause|Reprendre|Menu principal|🚨 La police te recherche !|🏥 Tu t'es évanoui !|🚔 Arrêté !|Armes|Tourne ton téléphone",
+es:"JUGAR|Cargando la ciudad…|Personajes|Mundo|Ajustes|Mapa|Atrás|Listo|Instalar en tu móvil|Gesto|Una ciudad entera: coches, edificios, trabajos y policía|Controles|Cámara|Imagen y sonido|Idioma|Calidad|Baja|Media|Alta|Sonido|Sí|No|Velocidad de cámara|Lenta|Normal|Rápida|Distancia de cámara|Cerca|Lejos|Tamaño de botones|Pequeños|Grandes|Dinero|Ciudad EDODO|Día soleado, calles llenas y muchos trabajos|EDODO de noche|Noche sin fin, policía más rápida… paga doble|Elegido|Salir|Entrar|Subir|Bajar|Pausa|Continuar|Menú principal|🚨 ¡La policía te busca!|🏥 ¡Te desmayaste!|🚔 ¡Arrestado!|Armas|Gira el móvil",
+de:"SPIELEN|Stadt wird geladen…|Figuren|Welt|Einstellungen|Karte|Zurück|Fertig|Aufs Handy installieren|Geste|Eine ganze Stadt: Autos, Gebäude, Jobs und Polizei|Steuerung|Kamera|Bild & Ton|Sprache|Qualität|Niedrig|Mittel|Hoch|Ton|An|Aus|Kamera-Tempo|Langsam|Normal|Schnell|Kamera-Abstand|Nah|Weit|Tastengröße|Klein|Groß|Geld|EDODO-Stadt|Sonniger Tag, volle Straßen und viele Jobs|EDODO bei Nacht|Endlose Nacht, schnellere Polizei… doppelter Lohn|Gewählt|Verlassen|Betreten|Einsteigen|Aussteigen|Pause|Weiter|Hauptmenü|🚨 Die Polizei sucht dich!|🏥 Du bist ohnmächtig!|🚔 Verhaftet!|Waffen|Dreh dein Handy quer",
+it:"GIOCA|Caricamento della città…|Personaggi|Mondo|Impostazioni|Mappa|Indietro|Fatto|Installa sul telefono|Gesto|Una città intera: auto, edifici, lavori e polizia|Comandi|Telecamera|Immagine e suono|Lingua|Qualità|Bassa|Media|Alta|Suono|Sì|No|Velocità telecamera|Lenta|Normale|Veloce|Distanza telecamera|Vicina|Lontana|Dimensione pulsanti|Piccoli|Grandi|Soldi|Città EDODO|Giornata di sole, strade piene e tanti lavori|EDODO di notte|Notte infinita, polizia più veloce… paga doppia|Scelto|Esci|Entra|Sali|Scendi|Pausa|Riprendi|Menu principale|🚨 La polizia ti cerca!|🏥 Sei svenuto!|🚔 Arrestato!|Armi|Gira il telefono",
+tr:"OYNA|Şehir yükleniyor…|Karakterler|Dünya|Ayarlar|Harita|Geri|Tamam|Telefona yükle|Hareket|Koca bir şehir: arabalar, binalar, işler ve polis|Kontroller|Kamera|Görüntü ve ses|Dil|Kalite|Düşük|Orta|Yüksek|Ses|Açık|Kapalı|Kamera hızı|Yavaş|Normal|Hızlı|Kamera mesafesi|Yakın|Uzak|Düğme boyutu|Küçük|Büyük|Para|EDODO Şehri|Güneşli gün, kalabalık sokaklar ve bol iş|Gece EDODO|Bitmeyen gece, daha hızlı polis… çift maaş|Seçildi|Çık|Gir|Bin|İn|Duraklatıldı|Devam|Ana menü|🚨 Polis seni arıyor!|🏥 Bayıldın!|🚔 Yakalandın!|Silahlar|Telefonu yan çevir",
+ru:"ИГРАТЬ|Загрузка города…|Персонажи|Мир|Настройки|Карта|Назад|Готово|Установить на телефон|Жест|Целый город: машины, здания, работа и полиция|Управление|Камера|Изображение и звук|Язык|Качество|Низкое|Среднее|Высокое|Звук|Вкл|Выкл|Скорость камеры|Медленно|Нормально|Быстро|Дальность камеры|Близко|Далеко|Размер кнопок|Маленькие|Большие|Деньги|Город EDODO|Солнечный день, людные улицы и много работы|Ночной EDODO|Бесконечная ночь, полиция быстрее… двойная оплата|Выбрано|Выйти|Войти|Сесть|Выйти из машины|Пауза|Продолжить|Главное меню|🚨 Тебя ищет полиция!|🏥 Ты потерял сознание!|🚔 Арестован!|Оружие|Поверни телефон",
+uk:"ГРАТИ|Завантаження міста…|Персонажі|Світ|Налаштування|Мапа|Назад|Готово|Встановити на телефон|Жест|Ціле місто: машини, будівлі, робота й поліція|Керування|Камера|Зображення і звук|Мова|Якість|Низька|Середня|Висока|Звук|Увімк|Вимк|Швидкість камери|Повільно|Звичайно|Швидко|Відстань камери|Близько|Далеко|Розмір кнопок|Малі|Великі|Гроші|Місто EDODO|Сонячний день, людні вулиці й багато роботи|Нічне EDODO|Безкінечна ніч, швидша поліція… подвійна оплата|Обрано|Вийти|Увійти|Сісти|Вийти з авто|Пауза|Продовжити|Головне меню|🚨 Тебе шукає поліція!|🏥 Ти знепритомнів!|🚔 Заарештовано!|Зброя|Поверни телефон",
+pl:"GRAJ|Wczytywanie miasta…|Postacie|Świat|Ustawienia|Mapa|Wstecz|Gotowe|Zainstaluj na telefonie|Gest|Całe miasto: auta, budynki, praca i policja|Sterowanie|Kamera|Obraz i dźwięk|Język|Jakość|Niska|Średnia|Wysoka|Dźwięk|Wł.|Wył.|Szybkość kamery|Wolna|Normalna|Szybka|Odległość kamery|Blisko|Daleko|Rozmiar przycisków|Małe|Duże|Pieniądze|Miasto EDODO|Słoneczny dzień, pełne ulice i dużo pracy|EDODO nocą|Wieczna noc, szybsza policja… podwójna płaca|Wybrano|Wyjdź|Wejdź|Wsiądź|Wysiądź|Pauza|Wznów|Menu główne|🚨 Policja cię szuka!|🏥 Zemdlałeś!|🚔 Aresztowany!|Broń|Obróć telefon",
+nl:"SPELEN|Stad laden…|Personages|Wereld|Instellingen|Kaart|Terug|Klaar|Installeer op je telefoon|Gebaar|Een hele stad: auto's, gebouwen, banen en politie|Besturing|Camera|Beeld en geluid|Taal|Kwaliteit|Laag|Middel|Hoog|Geluid|Aan|Uit|Camerasnelheid|Langzaam|Normaal|Snel|Cameraafstand|Dichtbij|Ver|Knopgrootte|Klein|Groot|Geld|EDODO Stad|Zonnige dag, drukke straten en veel banen|EDODO bij nacht|Eindeloze nacht, snellere politie… dubbel loon|Gekozen|Verlaten|Binnengaan|Instappen|Uitstappen|Pauze|Verder|Hoofdmenu|🚨 De politie zoekt je!|🏥 Je bent flauwgevallen!|🚔 Opgepakt!|Wapens|Draai je telefoon",
+hi:"खेलें|शहर लोड हो रहा है…|किरदार|दुनिया|सेटिंग्स|नक्शा|वापस|हो गया|फ़ोन पर इंस्टॉल करें|इशारा|पूरा शहर: गाड़ियाँ, इमारतें, नौकरियाँ और पुलिस|कंट्रोल|कैमरा|तस्वीर और आवाज़|भाषा|क्वालिटी|कम|मध्यम|ऊँची|आवाज़|चालू|बंद|कैमरे की रफ़्तार|धीमी|सामान्य|तेज़|कैमरे की दूरी|पास|दूर|बटन का आकार|छोटे|बड़े|पैसे|EDODO शहर|धूप वाला दिन, भीड़ भरी सड़कें और बहुत काम|रात का EDODO|कभी न ख़त्म होने वाली रात, तेज़ पुलिस… दोगुनी कमाई|चुना गया|बाहर|अंदर जाएँ|बैठें|उतरें|रुका हुआ|जारी रखें|मुख्य मेन्यू|🚨 पुलिस तुम्हें ढूँढ रही है!|🏥 तुम बेहोश हो गए!|🚔 पकड़े गए!|हथियार|फ़ोन को आड़ा करें",
+ur:"کھیلیں|شہر لوڈ ہو رہا ہے…|کردار|دنیا|ترتیبات|نقشہ|واپس|ہو گیا|فون پر انسٹال کریں|اشارہ|پورا شہر: گاڑیاں، عمارتیں، نوکریاں اور پولیس|کنٹرول|کیمرہ|تصویر اور آواز|زبان|کوالٹی|کم|درمیانی|اعلیٰ|آواز|آن|آف|کیمرے کی رفتار|آہستہ|عام|تیز|کیمرے کا فاصلہ|قریب|دور|بٹن کا سائز|چھوٹے|بڑے|پیسے|EDODO شہر|دھوپ والا دن، بھری سڑکیں اور بہت کام|رات کا EDODO|نہ ختم ہونے والی رات، تیز پولیس… دگنی کمائی|منتخب|باہر|اندر جائیں|سوار ہوں|اتریں|وقفہ|جاری رکھیں|مین مینو|🚨 پولیس تمہیں ڈھونڈ رہی ہے!|🏥 تم بے ہوش ہو گئے!|🚔 گرفتار!|ہتھیار|فون کو افقی کریں",
+fa:"بازی|در حال بارگذاری شهر…|شخصیت‌ها|دنیا|تنظیمات|نقشه|بازگشت|تمام|نصب روی گوشی|حرکت|یک شهر کامل: ماشین‌ها، ساختمان‌ها، کارها و پلیس|کنترل|دوربین|تصویر و صدا|زبان|کیفیت|پایین|متوسط|بالا|صدا|روشن|خاموش|سرعت دوربین|آهسته|عادی|سریع|فاصله دوربین|نزدیک|دور|اندازه دکمه‌ها|کوچک|بزرگ|پول|شهر EDODO|روز آفتابی، خیابان‌های شلوغ و کار فراوان|EDODO در شب|شب بی‌پایان، پلیس سریع‌تر… دستمزد دوبرابر|انتخاب شد|خروج|ورود|سوار شو|پیاده شو|توقف|ادامه|منوی اصلی|🚨 پلیس دنبالت می‌گردد!|🏥 بیهوش شدی!|🚔 دستگیر شدی!|سلاح‌ها|گوشی را افقی کن",
+bn:"খেলো|শহর লোড হচ্ছে…|চরিত্র|জগৎ|সেটিংস|মানচিত্র|ফিরে যাও|হয়েছে|ফোনে ইনস্টল করো|ভঙ্গি|পুরো একটা শহর: গাড়ি, বাড়ি, কাজ আর পুলিশ|নিয়ন্ত্রণ|ক্যামেরা|ছবি ও শব্দ|ভাষা|মান|কম|মাঝারি|উঁচু|শব্দ|চালু|বন্ধ|ক্যামেরার গতি|ধীর|স্বাভাবিক|দ্রুত|ক্যামেরার দূরত্ব|কাছে|দূরে|বোতামের আকার|ছোট|বড়|টাকা|EDODO শহর|রোদেলা দিন, ব্যস্ত রাস্তা আর অনেক কাজ|রাতের EDODO|অফুরন্ত রাত, দ্রুত পুলিশ… দ্বিগুণ বেতন|বাছাই করা|বের হও|ঢোকো|ওঠো|নামো|বিরতি|চালিয়ে যাও|প্রধান মেনু|🚨 পুলিশ তোমাকে খুঁজছে!|🏥 তুমি অজ্ঞান হয়ে গেছ!|🚔 ধরা পড়েছ!|অস্ত্র|ফোনটা আড়াআড়ি ধরো",
+id:"MAIN|Memuat kota…|Karakter|Dunia|Pengaturan|Peta|Kembali|Selesai|Pasang di ponsel|Gerakan|Satu kota penuh: mobil, gedung, pekerjaan, dan polisi|Kontrol|Kamera|Gambar & suara|Bahasa|Kualitas|Rendah|Sedang|Tinggi|Suara|Nyala|Mati|Kecepatan kamera|Lambat|Normal|Cepat|Jarak kamera|Dekat|Jauh|Ukuran tombol|Kecil|Besar|Uang|Kota EDODO|Hari cerah, jalanan ramai, dan banyak pekerjaan|EDODO Malam|Malam tanpa akhir, polisi lebih cepat… gaji ganda|Dipilih|Keluar|Masuk|Naik|Turun|Jeda|Lanjut|Menu utama|🚨 Polisi mencarimu!|🏥 Kamu pingsan!|🚔 Tertangkap!|Senjata|Putar ponselmu",
+ms:"MAIN|Memuatkan bandar…|Watak|Dunia|Tetapan|Peta|Kembali|Siap|Pasang di telefon|Gerak|Sebuah bandar penuh: kereta, bangunan, kerja dan polis|Kawalan|Kamera|Gambar & bunyi|Bahasa|Kualiti|Rendah|Sederhana|Tinggi|Bunyi|Hidup|Mati|Kelajuan kamera|Perlahan|Biasa|Laju|Jarak kamera|Dekat|Jauh|Saiz butang|Kecil|Besar|Wang|Bandar EDODO|Hari cerah, jalan sibuk dan banyak kerja|EDODO Malam|Malam tanpa henti, polis lebih laju… gaji berganda|Dipilih|Keluar|Masuk|Naik|Turun|Jeda|Sambung|Menu utama|🚨 Polis sedang mencari kamu!|🏥 Kamu pengsan!|🚔 Ditangkap!|Senjata|Pusingkan telefon",
+ja:"プレイ|街を読み込み中…|キャラクター|ワールド|設定|マップ|戻る|OK|スマホにインストール|ジェスチャー|まるごと一つの街：車、建物、仕事、警察|操作|カメラ|画面と音|言語|画質|低|中|高|音|オン|オフ|カメラの速さ|遅い|普通|速い|カメラの距離|近い|遠い|ボタンの大きさ|小|大|お金|EDODOシティ|晴れた日、にぎやかな通り、たくさんの仕事|夜のEDODO|終わらない夜、速い警察…給料2倍|選択中|出る|入る|乗る|降りる|一時停止|再開|メインメニュー|🚨 警察が探している！|🏥 気を失った！|🚔 逮捕された！|武器|スマホを横にしてね",
+ko:"플레이|도시 불러오는 중…|캐릭터|월드|설정|지도|뒤로|완료|휴대폰에 설치|동작|도시 전체: 자동차, 건물, 직업, 경찰|조작|카메라|화면과 소리|언어|화질|낮음|중간|높음|소리|켜기|끄기|카메라 속도|느림|보통|빠름|카메라 거리|가까이|멀리|버튼 크기|작게|크게|돈|EDODO 시티|맑은 날, 붐비는 거리와 많은 직업|밤의 EDODO|끝없는 밤, 더 빠른 경찰… 두 배 급여|선택됨|나가기|들어가기|타기|내리기|일시정지|계속|메인 메뉴|🚨 경찰이 너를 찾고 있어!|🏥 기절했어!|🚔 체포됐어!|무기|휴대폰을 가로로 돌려줘",
+vi:"CHƠI|Đang tải thành phố…|Nhân vật|Thế giới|Cài đặt|Bản đồ|Quay lại|Xong|Cài lên điện thoại|Động tác|Cả một thành phố: xe, tòa nhà, việc làm và cảnh sát|Điều khiển|Camera|Hình ảnh & âm thanh|Ngôn ngữ|Chất lượng|Thấp|Vừa|Cao|Âm thanh|Bật|Tắt|Tốc độ camera|Chậm|Bình thường|Nhanh|Khoảng cách camera|Gần|Xa|Cỡ nút|Nhỏ|Lớn|Tiền|Thành phố EDODO|Ngày nắng, phố đông và nhiều việc làm|EDODO về đêm|Đêm bất tận, cảnh sát nhanh hơn… lương gấp đôi|Đã chọn|Thoát|Vào|Lên xe|Xuống xe|Tạm dừng|Tiếp tục|Menu chính|🚨 Cảnh sát đang tìm bạn!|🏥 Bạn bị ngất!|🚔 Bị bắt!|Vũ khí|Xoay ngang điện thoại",
+th:"เล่น|กำลังโหลดเมือง…|ตัวละคร|โลก|ตั้งค่า|แผนที่|กลับ|เสร็จ|ติดตั้งลงมือถือ|ท่าทาง|เมืองทั้งเมือง: รถ อาคาร งาน และตำรวจ|การควบคุม|กล้อง|ภาพและเสียง|ภาษา|คุณภาพ|ต่ำ|กลาง|สูง|เสียง|เปิด|ปิด|ความเร็วกล้อง|ช้า|ปกติ|เร็ว|ระยะกล้อง|ใกล้|ไกล|ขนาดปุ่ม|เล็ก|ใหญ่|เงิน|เมือง EDODO|วันแดดจ้า ถนนคึกคัก และงานมากมาย|EDODO ยามค่ำคืน|คืนที่ไม่สิ้นสุด ตำรวจเร็วขึ้น… ค่าจ้างสองเท่า|เลือกแล้ว|ออก|เข้า|ขึ้นรถ|ลงรถ|หยุดชั่วคราว|เล่นต่อ|เมนูหลัก|🚨 ตำรวจกำลังตามหาคุณ!|🏥 คุณหมดสติ!|🚔 ถูกจับ!|อาวุธ|หมุนมือถือเป็นแนวนอน",
+sw:"CHEZA|Inapakia mji…|Wahusika|Dunia|Mipangilio|Ramani|Rudi|Sawa|Sakinisha kwenye simu|Ishara|Mji mzima: magari, majengo, kazi na polisi|Vidhibiti|Kamera|Picha na sauti|Lugha|Ubora|Chini|Wastani|Juu|Sauti|Washa|Zima|Kasi ya kamera|Polepole|Kawaida|Haraka|Umbali wa kamera|Karibu|Mbali|Ukubwa wa vitufe|Vidogo|Vikubwa|Pesa|Mji wa EDODO|Siku ya jua, mitaa yenye watu na kazi nyingi|EDODO Usiku|Usiku usioisha, polisi wa kasi… malipo mara mbili|Imechaguliwa|Toka|Ingia|Panda|Shuka|Imesimamishwa|Endelea|Menyu kuu|🚨 Polisi wanakutafuta!|🏥 Umezimia!|🚔 Umekamatwa!|Silaha|Geuza simu kwa upana"};
+const XT={};for(const k in XS){const v=XS[k].split('|');XT[k]={};XK.forEach((key,i)=>{if(v[i])XT[k][key]=v[i]})}
+LANGS.length=0;LANGS.push(['ar','العربية','🇸🇦'],['ma','الدارجة','🇲🇦'],['en','English','🇬🇧'],['fr','Français','🇫🇷'],['es','Español','🇪🇸'],['pt','Português','🇧🇷'],['de','Deutsch','🇩🇪'],['it','Italiano','🇮🇹'],['tr','Türkçe','🇹🇷'],['ru','Русский','🇷🇺'],['uk','Українська','🇺🇦'],['pl','Polski','🇵🇱'],['nl','Nederlands','🇳🇱'],['zh','中文','🇨🇳'],['ja','日本語','🇯🇵'],['ko','한국어','🇰🇷'],['hi','हिन्दी','🇮🇳'],['ur','اردو','🇵🇰'],['fa','فارسی','🇮🇷'],['bn','বাংলা','🇧🇩'],['id','Indonesia','🇮🇩'],['ms','Melayu','🇲🇾'],['vi','Tiếng Việt','🇻🇳'],['th','ไทย','🇹🇭'],['sw','Kiswahili','🇰🇪']);
+const BASE5=['ar','ma','en','pt','zh'];
+LI=()=>{const i=BASE5.indexOf(LANG);return i<0?2:i};
+L=function(k){const x=XT[LANG];if(x&&x[k])return x[k];const a=TR[k];if(!a)return k;return a[LI()]||a[2]||a[0]};
+isRTL=()=>['ar','ma','ur','fa'].includes(LANG);
+applyDir=function(){document.documentElement.dir=isRTL()?'rtl':'ltr';document.documentElement.lang=LANG==='ma'?'ar':LANG};
+function langLocal(code){const ui=LANG==='ma'?'ar':LANG;try{return new Intl.DisplayNames([ui],{type:'language'}).of(code==='ma'?'ar-MA':code)}catch(e){return code}}
+if(!LANGS.some(l=>l[0]===LANG))LANG='ar';
 applyDir();
 
 
@@ -3400,7 +3462,7 @@ const PI_=Math.PI;const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const angD_=(a,b)=>{let d=b-a;while(d>PI_)d-=2*PI_;while(d<-PI_)d+=2*PI_;return d};
 const rnd01=Math.random;const pick=a=>a[Math.floor(rnd01()*a.length)];
 const dist2=(a,b)=>{const x=a.x-b.x,z=a.z-b.z;return Math.sqrt(x*x+z*z)};
-const lp=(id,v)=>{const e=document.getElementById('lpct');if(e)e.textContent=v};
+const lp=(id,v)=>{window.__LP=v;const e=document.getElementById('bpct');if(e)e.textContent=v;const b=document.getElementById('bbar');if(b)b.style.width=v+'%'};
 lp(0,5);
 // ---------- light ----------
 window.DIRECT=QL<2;window.NOPCSS=QL<2;
@@ -4015,7 +4077,7 @@ function setChar(k){const c=CHARS[k];if(!c)return;localStorage.setItem('ecr_char
 addEventListener('keydown',e=>{if(e.code==='KeyM'&&started){BM.classList.contains('hide')?openMap():closeMap()}});
 function togglePause(){if(!started)return;if(!$('talk').classList.contains('hide'))return;if(!BM.classList.contains('hide')){closeMap();return}paused=!paused;$('pause').classList.toggle('hide',!paused);if(!paused){CP.classList.add('hide');SP.classList.add('hide')}}
 $('bPause').onclick=togglePause;$('resume').onclick=togglePause;$('jobq').onclick=()=>quitJob();
-document.querySelectorAll('[data-q]').forEach(b=>{b.classList.toggle('sel',+b.dataset.q===QL);b.onclick=()=>{localStorage.setItem('ecr_q',b.dataset.q);location.reload()}});
+document.querySelectorAll('[data-q]').forEach(b=>{b.classList.toggle('sel',+b.dataset.q===QL);b.onclick=()=>{localStorage.setItem('ecr_q',b.dataset.q);localStorage.removeItem('ecr_ps');localStorage.removeItem('ecr_rs');location.reload()}});
 function startGame(){audioInit();$('menu').classList.add('hide');$('hud').classList.remove('hide');started=true;paused=false;camYaw=PL.rot+PI_;camPitch=0.25;camInit=false;
  try{if(matchMedia('(pointer:coarse)').matches&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
  if(!localStorage.getItem('ecr_help')){localStorage.setItem('ecr_help','1');toast(L('help'),6)}}
@@ -4065,7 +4127,7 @@ setWorld(WORLD);
 #lobby .tabs{display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap}#lobby .tabs button{flex:1;border:0;border-radius:12px;padding:8px 4px;font-weight:900;font-family:inherit;background:#2a0846;color:#fff;cursor:pointer;font-size:14px}#lobby .tabs button.sel{background:#ffd21f;color:#2a0846}
 #lobby .srow{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-top:9px;font-weight:900;flex-wrap:wrap}
 #lobby .srow span{display:flex;gap:5px;flex-wrap:wrap}#lobby .srow button{border:0;border-radius:10px;padding:7px 10px;font-weight:900;font-family:inherit;background:#2a0846;color:#fff;cursor:pointer}#lobby .srow button.sel{background:#ffd21f;color:#2a0846}
-#lobby .langs{display:grid;grid-template-columns:1fr 1fr;gap:8px}#lobby .langs button{border:3px solid transparent;border-radius:14px;padding:12px;font-weight:900;font-size:18px;font-family:inherit;background:#2a0846;color:#fff;cursor:pointer}#lobby .langs button.sel{border-color:#ffd21f;background:#5a1a8a}
+#lobby .langs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-height:56vh;overflow-y:auto;padding:2px}#lobby .langs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:16px 4px 8px!important;font-size:15px!important}#lobby .langs .fl{font-size:28px;line-height:1}#lobby .langs .ln{position:absolute;top:3px;inset-inline-end:6px;font-size:9px;font-weight:600;opacity:.65;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lobby .langs button{border:3px solid transparent;border-radius:14px;padding:12px;font-weight:900;font-size:18px;font-family:inherit;background:#2a0846;color:#fff;cursor:pointer}#lobby .langs button.sel{border-color:#ffd21f;background:#5a1a8a}
 #lobby .okb{display:block;width:100%;margin-top:12px;border:0;border-radius:14px;padding:11px;font-weight:900;font-size:19px;font-family:inherit;background:#ffd21f;color:#2a0846;cursor:pointer;box-shadow:0 5px 0 #b08a00}
 #lobby .keys{position:fixed;left:50%;transform:translateX(-50%);bottom:4px;font-size:11px;opacity:.75;text-align:center;max-width:60vw;text-shadow:0 1px 3px #000;pointer-events:none}
 #wheel{position:fixed;inset:0;z-index:28;background:rgba(10,4,24,.72);display:flex;align-items:center;justify-content:center}
@@ -4081,7 +4143,7 @@ const charKeys=Object.keys(CHARS);const curChar=()=>localStorage.getItem('ecr_ch
 const cname=k=>(CN[k]||[CHARS[k].name])[LI()]||CHARS[k].name;
 const wname=i=>(WN[i]||[WEAP[i].n])[LI()];
 function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('loading');
- let h=`<div class="shade"></div><div class="logo">${isRTL()?'مدينة <b>EDODO</b>':LANG==='zh'?'<b>EDODO</b>城':'<b>EDODO</b> City'}<small>${L('sub')}</small></div><div class="cash">$${Math.floor(SAVE.money)}</div>`;
+ let h=`<div class="shade"></div><div class="logo">${LANG==='ar'||LANG==='ma'?'مدينة <b>EDODO</b>':LANG==='zh'?'<b>EDODO</b>城':L('w1').replace('EDODO','<b>EDODO</b>')}<small>${L('sub')}</small></div><div class="cash">$${Math.floor(SAVE.money)}</div>`;
  if(!LOBBY_PANE){h+=`<div class="col"><button class="lb big" id="play" ${window.__ready?'':'disabled'}><i>▶</i><span>${playTxt.replace('▶ ','')}</span></button>
  <button class="lb" data-p="world"><i>🌍</i><span>${L('world')}</span><em>${WORLD===2?L('w2'):L('w1')}</em></button>
  <button class="lb" data-p="chars"><i>🧍</i><span>${L('chars')}</span><em>${cname(curChar())}</em></button>
@@ -4102,7 +4164,7 @@ function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('l
    <div class="srow">🚗 ${L('carCam')}<span>${B('cc',1,ST.carCam,L('on'))}${B('cc',0,!ST.carCam,L('off'))}</span></div>`;
   if(tab==='gfx')h+=`<div class="srow">🎨 ${L('quality')}<span>${B('q',0,QL===0,L('low'))}${B('q',1,QL===1,L('med'))}${B('q',2,QL===2,L('high'))}</span></div>
    <div class="srow">🔊 ${L('sound')}<span>${B('s',1,!SOUND_OFF,L('on'))}${B('s',0,SOUND_OFF,L('off'))}</span></div><div class="srow" style="font-size:13px;opacity:.85">💡 ${L('slowTip')}</div>`;
-  if(tab==='lang')h+=`<div class="langs">${LANGS.map(([k,n])=>`<button data-lang="${k}" class="${LANG===k?'sel':''}">${n}</button>`).join('')}</div>`;
+  if(tab==='lang')h+=`<div class="langs">${LANGS.map(([k,n,f])=>`<button data-lang="${k}" class="${LANG===k?'sel':''}"><small class="ln">${langLocal(k)}</small><span class="fl">${f}</span><span class="nn">${n}</span></button>`).join('')}</div>`;
   h+=`<button class="okb" data-back>✔ ${L('back')}</button></div>`}
  if(!LOBBY_PANE||LOBBY_PANE==='chars')h+=`<div class="who"><button class="arr" id="cPrev">${isRTL()?'▶':'◀'}</button><div class="nm">${CHARS[curChar()].e} ${cname(curChar())}</div><button class="arr" id="cNext">${isRTL()?'◀':'▶'}</button></div><button class="emo" id="lEmo">👋 ${L('emote')}</button>`;
  LB.innerHTML=h;wireLobby()}
@@ -4121,7 +4183,7 @@ function wireLobby(){const q=s=>LB.querySelector(s),qa=s=>LB.querySelectorAll(s)
  qa('[data-iy]').forEach(b=>b.onclick=()=>{ST.invY=b.dataset.iy==='1';localStorage.setItem('ecr_invy',ST.invY?'1':'0');renderLobby()});
  qa('[data-cd]').forEach(b=>b.onclick=()=>{ST.dist=+b.dataset.cd;localStorage.setItem('ecr_dist',b.dataset.cd);renderLobby()});
  qa('[data-cc]').forEach(b=>b.onclick=()=>{ST.carCam=b.dataset.cc==='1';localStorage.setItem('ecr_carcam',ST.carCam?'1':'0');renderLobby()});
- qa('[data-q]').forEach(b=>b.onclick=()=>{localStorage.setItem('ecr_q',b.dataset.q);location.reload()});
+ qa('[data-q]').forEach(b=>b.onclick=()=>{localStorage.setItem('ecr_q',b.dataset.q);localStorage.removeItem('ecr_ps');localStorage.removeItem('ecr_rs');location.reload()});
  qa('[data-s]').forEach(b=>b.onclick=()=>{SOUND_OFF=b.dataset.s==='0';localStorage.setItem('ecr_snd',SOUND_OFF?'0':'1');if(master)master.gain.value=SOUND_OFF?0:0.6;renderLobby()});
  qa('[data-lang]').forEach(b=>b.onclick=()=>{LANG=b.dataset.lang;localStorage.setItem('ecr_lang',LANG);applyDir();applyHudLang();renderLobby()});
  const r=q('#sReset');if(r)r.onclick=()=>{SAVE.money=150;saveNow();hud();renderLobby()};
@@ -4145,7 +4207,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__DPW=e;if(
 renderLobby();
 // start: hide the lobby
 {const sg=startGame;startGame=function(){LB.classList.add('hide');LOBBY_PANE=null;sg();setWorld(WORLD);if(WORLD===2)toast('🌙 '+L('w2'),3)}}
-{const gi=GAME_INIT;GAME_INIT=async function(){await gi();window.__ready=true;renderLobby()}}
+{const gi=GAME_INIT;GAME_INIT=async function(){await gi();window.__ready=true;renderLobby();const bt=document.getElementById('boot');if(bt){bt.classList.add('gone');setTimeout(()=>bt.remove(),600)}}}
 // ---------- lobby frame (called from GAME while not started) ----------
 const LSPOT=V(2,0,-7.4);
 function LOBBY_TICK(t,dt){menuT+=dt;const P=PL.P;if(!lobbyDrag)lobbyYaw+=dt*0.35;
@@ -4183,6 +4245,71 @@ function PROJ_TICK(dt){if(SHAKE>0){FX.shake=SHAKE*0.4;SHAKE-=dt}
   else{p.addScaledVector(q.v,dt);if(Math.random()<0.7)puffAt(p.clone(),0.5);if(p.y<gy(p.x,p.z)+0.1||inside3(p.x,p.y,p.z))boom=true;allTargets().forEach(N=>{if(dist2(N.P.g.position,p)<0.9&&Math.abs(p.y-1)<1.2)boom=true});VEH.forEach(v=>{if(!v.gone&&v!==PL.veh&&dist2(v.g.position,p)<2.2&&p.y<2)boom=true})}
   if(boom){explode(p.clone());q.m.removeFromParent();PROJ.splice(i,1)}}}
 window.__EC.start=()=>startGame();window.__EC.setWorld=w=>setWorld(w);
+
+
+// ===== animals.js =====
+// ===== animals: horses in the park, foxes on the sidewalks, bird flocks. They flee from the player and gunshots; they cannot be hurt =====
+const ANIM=[];let SCARE=null;
+{const _sfx=sfx;sfx=function(k,v,tn){if(k==='shot'||k==='boom'||k==='crash')SCARE={p:PL&&PL.pos?PL.pos.clone():null,t:2.5};return _sfx(k,v,tn)}}
+async function animalsInit(){
+ const A='real/assets/animals/';
+ const load=n=>loadGLB(A+n+'.glb').catch(()=>null);
+ const [horse,fox,parrot,stork,flam]=await Promise.all(['Horse','Fox','Parrot','Stork','Flamingo'].map(load));
+ const prep=(root,sh)=>{root.traverse(o=>{if(o.isMesh){o.castShadow=!!sh;o.receiveShadow=false;o.frustumCulled=false;if(o.material&&o.material.map)o.material.map.colorSpace=T.SRGBColorSpace}});return root};
+ const mk=(gl,scale,kind,sh)=>{const g=prep(SKU.clone(gl.scene),sh);const w=new T.Group();w.add(g);g.scale.setScalar(scale);S.add(w);const mx=new T.AnimationMixer(g);return {g:w,mx,clips:gl.animations,kind,act:null,ph:Math.random()*10}};
+ const play=(a,name,ts)=>{const c=a.clips.find(c=>c.name===name)||a.clips[0];if(!c)return;const ac=a.mx.clipAction(c);if(a.act!==ac){if(a.act)a.act.fadeOut(0.25);ac.reset().fadeIn(0.25).play();a.act=ac}ac.timeScale=ts==null?1:ts};
+ // horses: walk slowly around the park, gallop away when scared
+ if(horse)for(let i=0;i<2;i++){const a=mk(horse,0.007,'horse',true);a.c=i?V(12,0,16.5):V(-4,0,25.5);a.r=3;a.ang=Math.random()*6.28;a.sp=0.35;a.play=play;ANIM.push(a)}
+ // foxes: roam sidewalks near the player
+ if(fox)for(let i=0;i<3;i++){const a=mk(fox,0.0082,'fox',true);a.play=play;a.g.visible=false;ANIM.push(a)}
+ // birds: flocks circling above the player
+ const birds=[[parrot,0.016,6],[stork,0.014,4],[flam,0.01,3]];
+ birds.forEach(([gl,s,n],fi)=>{if(!gl)return;const c=V(0,0,0);for(let i=0;i<n;i++){const a=mk(gl,s,'bird',false);a.flock=fi;a.fc=c;a.off=V((Math.random()-0.5)*6,(Math.random()-0.5)*3,(Math.random()-0.5)*6);a.r=13+fi*6;a.h=12+fi*5;a.spd=(0.18+fi*0.04)*(fi%2?-1:1);play(a,null,0.9+Math.random()*0.3);ANIM.push(a)}});
+ ANIM.forEach(a=>{if(a.kind!=='bird')play(a,a.kind==='fox'?'Walk':null,a.kind==='horse'?0.45:1)});
+}
+function foxSpot(a){for(let k=0;k<20;k++){const w=pick(WALKS);const p=lerp(w.min,w.max,rnd01());const q=w.ax==='x'?V(p,0,w.c):V(w.c,0,p);const d=dist2(q,PL.pos);if(d<25||d>55)continue;a.walk=w;a.dir=rnd01()<0.5?1:-1;a.g.position.set(q.x,gy(q.x,q.z),q.z);a.g.visible=true;a.flee=0;return}}
+function ANIMALS_TICK(t,dt){if(!ANIM.length||!PL)return;
+ if(SCARE){SCARE.t-=dt;if(SCARE.t<=0)SCARE=null}
+ const pp=PL.pos,inside=PL.inside;
+ for(const a of ANIM){const g=a.g;if(inside){g.visible=false;continue}
+  if(a.kind==='bird'){g.visible=true;const s=a.spd*(SCARE?1.8:1);a.ang=(a.ang||a.off.x)+s*dt;
+   a.fc.lerp(pp,Math.min(1,dt*0.15));
+   const x=a.fc.x+Math.cos(a.ang)*a.r+a.off.x,z=a.fc.z+Math.sin(a.ang)*a.r+a.off.z,y=a.h+a.off.y+Math.sin(t*0.7+a.off.z)*1.5+(SCARE?6:0);
+   const nx=a.fc.x+Math.cos(a.ang+0.05*Math.sign(s))*a.r+a.off.x,nz=a.fc.z+Math.sin(a.ang+0.05*Math.sign(s))*a.r+a.off.z;
+   g.position.set(x,y,z);g.rotation.y=Math.atan2(nx-x,nz-z);a.mx.update(dt);continue}
+  const d=dist2(g.position,pp);
+  if(a.kind==='horse'){const scared=(d<4.5&&!PL.veh)||(SCARE&&d<30);const sp=scared?2.2:0.35;a.ang+=sp/a.r*dt;
+   const x=a.c.x+Math.cos(a.ang)*a.r,z=a.c.z+Math.sin(a.ang)*a.r;g.position.set(x,gy(x,z),z);g.rotation.y=-a.ang;
+   a.play(a,null,scared?1.1:0.45);if(d<60)a.mx.update(dt);continue}
+  if(a.kind==='fox'){if(!g.visible||d>70){foxSpot(a);continue}
+   const threat=(d<5&&!PL.veh)||(SCARE&&d<35)||(PL.veh&&d<7);if(threat)a.flee=3;a.flee=Math.max(0,a.flee-dt);
+   const w=a.walk;let sp=1.0;if(a.flee>0){sp=5.5;const along=w.ax==='x'?(g.position.x-pp.x):(g.position.z-pp.z);a.dir=along>=0?1:-1}
+   a.play(a,a.flee>0?'Run':(Math.sin(t*0.3+a.ph)>0.75?'Survey':'Walk'),1);if(a.act&&a.act.getClip().name==='Survey')sp=0;
+   if(w.ax==='x'){g.position.x+=a.dir*sp*dt;if(g.position.x>w.max||g.position.x<w.min)a.dir*=-1;g.position.z=w.c+(a.ph%1-0.5)*1.2}
+   else{g.position.z+=a.dir*sp*dt;if(g.position.z>w.max||g.position.z<w.min)a.dir*=-1;g.position.x=w.c+(a.ph%1-0.5)*1.2}
+   g.position.y=gy(g.position.x,g.position.z);g.rotation.y=w.ax==='x'?(a.dir>0?PI_/2:-PI_/2):(a.dir>0?0:PI_);
+   if(d<45)a.mx.update(dt)}
+ }}
+{const gi=GAME_INIT;GAME_INIT=async function(){try{await animalsInit()}catch(e){console.warn('animals',e)}return gi()}}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);ANIMALS_TICK(NOW,dt)}}
+window.__EC.ANIM=ANIM;
+
+
+// ===== perf.js =====
+// ===== less lag: shadows redrawn every other frame + automatic quality drop when the game is slow (remembered next time) =====
+{let fr=0;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;
+ HOOKS.final.push(()=>{fr++;if(QL===2||fr%2===0||!started)R.shadowMap.needsUpdate=true});
+ let last=performance.now(),acc=0,n=0,step=+(localStorage.getItem('ecr_ps')||0),warm=0;
+ const apply=()=>{if(step>=1)window.DIRECT=true;if(step>=1)window.NOPCSS=true;
+  if(step>=3&&sun.castShadow){sun.castShadow=false;R.shadowMap.enabled=false;S.traverse(o=>{if(o.material){[].concat(o.material).forEach(m=>m.needsUpdate=true)}})}};
+ apply();
+ HOOKS.final.push(()=>{const now=performance.now(),d=now-last;last=now;if(!started||paused||d>500){acc=0;n=0;warm=0;return}
+  warm+=d;if(warm<3000)return;acc+=d;n++;
+  if(acc>4000){const fps=n*1000/acc;acc=0;n=0;
+   if(fps<24&&step<5){step++;
+    if(step===2||step===4||step===5){const k=0.82;RSCALE*=k;localStorage.setItem('ecr_rs',((+(localStorage.getItem('ecr_rs'))||1)*k).toFixed(3));RESIZE()}
+    apply();localStorage.setItem('ecr_ps',step);console.log('auto quality step',step,'fps',fps.toFixed(1))}}})}
+window.__EC.perf=()=>({rs:RSCALE,ps:localStorage.getItem('ecr_ps'),W,H});
 
 
 

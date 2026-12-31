@@ -1,0 +1,2 @@
+Fox.glb - CC-BY 4.0: model by PixelMannequin, rigged and animated by @tomkranis (Khronos glTF-Sample-Models)
+Horse.glb, Parrot.glb, Stork.glb, Flamingo.glb - from the three.js examples (ro.me project by mirada.com), MIT license with three.js
