@@ -3655,7 +3655,7 @@ function animP(N,t,dt){const P=N.P;const o=N.anim||{};const L=[];let w=0;
  if(o.phone){P.phone.visible=true;RA.hold(P,'R',P.phone,{pos:[0,0.45,0.2],rot:[0,0,0],grip:0.6})}else P.phone.visible=false}
 // ================= PLAYER =================
 const CHARS={adam:{id:'adam',name:'آدم',e:'🧢'},police:{id:'police',name:'الشرطي سعيد',e:'👮'},grocer:{id:'grocer',name:'أبو علي',e:'🛒'},baker:{id:'baker',name:'العم حسّان',e:'🥖'},
- man:{id:'extra',o:EXTRAS[2],name:'شاب',e:'🧑'},man2:{id:'extra',o:EXTRAS[6],name:'رجل',e:'👨'},woman:{id:'extra',o:EXTRAS[1],name:'شابة',e:'👩'},woman2:{id:'extra',o:EXTRAS[5],name:'امرأة',e:'👱‍♀️'},boy:{id:'extra',o:EXTRAS[4],name:'ولد',e:'👦'},girl:{id:'extra',o:EXTRAS[7],name:'بنت',e:'👧'}};
+ man:{id:'extra',o:EXTRAS[2],name:'شاب',e:'🧑'},man2:{id:'extra',o:EXTRAS[6],name:'رجل',e:'👨'},woman:{id:'extra',o:EXTRAS[1],name:'شابة',e:'👩'},woman2:{id:'extra',o:EXTRAS[5],name:'امرأة',e:'👱‍♀️'},boy:{id:'extra',o:EXTRAS[4],name:'ولد',e:'👦'},girl:{id:'extra',o:EXTRAS[7],name:'بنت',e:'👧'}};CHARS.gold={id:'adam',gold:true,name:'آدم الذهبي',e:'🌟'};CN.gold=['آدم الذهبي','آدم الذهبي','Golden Adam','Adam Dourado','黄金亚当'];
 const PL={P:person(localStorage.getItem('ecr_char')&&CHARS[localStorage.getItem('ecr_char')]?CHARS[localStorage.getItem('ecr_char')].id:'adam',localStorage.getItem('ecr_char')&&CHARS[localStorage.getItem('ecr_char')]?CHARS[localStorage.getItem('ecr_char')].o:undefined),pos:V(2,0.18,-7.4),y:0,vy:0,rot:0.5,hp:100,veh:null,inside:null,busy:null,atkT:0,spd:0,lastHit:0,arrest:0,shotCd:0,dead:false,N:null};
 PL.N={P:PL.P,anim:{}};PL.w=0;PL.models=WEAP.map((w,i)=>{if(!i)return null;const m=mkWeapon(i);m.userData.two=!!w.two;return m});PL.P.gun.removeFromParent();PL.P.gun=PL.models[1];
 function setWeapon(i){PL.w=i;PL.gunOut=i>0;PL.models.forEach(m=>{if(m)m.visible=false});if(i>0)PL.P.gun=PL.models[i]}
@@ -4148,11 +4148,13 @@ function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('l
  <button class="lb" data-p="world"><i>🌍</i><span>${L('world')}</span><em>${WORLD===2?L('w2'):L('w1')}</em></button>
  <button class="lb" data-p="chars"><i>🧍</i><span>${L('chars')}</span><em>${cname(curChar())}</em></button>
  <button class="lb" data-p="weap"><i>🔫</i><span>${L('weapons')}</span><em>${WEAP.length}</em></button>
+ <button class="lb" data-p="shop" style="border-color:#5df08a"><i>🛒</i><span>${L('shop')}</span>${isVIP()?'<em>👑 VIP</em>':''}</button>
  <button class="lb" data-p="set"><i>⚙️</i><span>${L('settings')}</span></button>
  <button class="lb" id="lMap"><i>🗺️</i><span>${L('map')}</span></button>
  <button class="lb" id="lInst" style="display:${window.__DPW&&!window.__inApp?'flex':'none'}"><i>📲</i><span>${L('install')}</span></button></div>`}
  else if(LOBBY_PANE==='world'){h+=`<div class="pane"><h2>🌍 ${L('world')}</h2><div class="wcards">${[1,2].map(w=>`<button class="wc ${WORLD===w?'sel':''}" data-w="${w}"><img src="ui/w${w}.jpg" alt=""><div><b>${L('w'+w)}</b><small>${L('w'+w+'d')}</small></div></button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE==='chars'){h+=`<div class="pane"><h2>🧍 ${L('chars')}</h2><div class="chars">${charKeys.map(k=>`<button data-c="${k}" class="${curChar()===k?'sel':''}"><b>${owns(k)?CHARS[k].e:'🔒'}</b>${cname(k)}</button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
+ else if(LOBBY_PANE==='shop'){h+=SHOP_PANE()}
  else if(LOBBY_PANE==='weap'){h+=`<div class="pane"><h2>🔫 ${L('weapons')}</h2><div class="chars">${WEAP.map((w,i)=>`<button class="${PL.w===i?'sel':''}" data-wp="${i}"><b>${w.e}</b>${wname(i)}</button>`).join('')}</div><button class="okb" data-back>✔ ${L('done')}</button></div>`}
  else if(LOBBY_PANE.startsWith('set')){const tab=LOBBY_PANE.split(':')[1]||'ctl';const B=(attr,val,cur,txt)=>`<button data-${attr}="${val}" class="${cur?'sel':''}">${txt}</button>`;
   h+=`<div class="pane"><h2>⚙️ ${L('settings')}</h2><div class="tabs">${[['ctl','🎮 '+L('tabCtl')],['cam','🎥 '+L('tabCam')],['gfx','🎨 '+L('tabGfx')],['lang','🌐 '+L('tabLang')],['adm','🔑 '+L('admin')]].map(([k,t])=>`<button data-tab="${k}" class="${tab===k?'sel':''}">${t}</button>`).join('')}</div>`;
@@ -4190,7 +4192,7 @@ function wireLobby(){const q=s=>LB.querySelector(s),qa=s=>LB.querySelectorAll(s)
  const r=q('#sReset');if(r)r.onclick=()=>{SAVE.money=150;saveNow();hud();renderLobby()};
  const nx=d=>{let i=charKeys.indexOf(curChar());for(let k=0;k<charKeys.length;k++){i=(i+d+charKeys.length)%charKeys.length;if(owns(charKeys[i]))break}setChar(charKeys[i]);emote0=NOW;emoteClip='wave';renderLobby()};
  const a=q('#cPrev'),b2=q('#cNext');if(a)a.onclick=()=>nx(-1);if(b2)b2.onclick=()=>nx(1);
- ADMIN_WIRE(q);const e=q('#lEmo');if(e)e.onclick=()=>{emoteClip=EMOTES[Math.floor(Math.random()*EMOTES.length)];emote0=NOW}}
+ ADMIN_WIRE(q);SHOP_WIRE(q);const e=q('#lEmo');if(e)e.onclick=()=>{emoteClip=EMOTES[Math.floor(Math.random()*EMOTES.length)];emote0=NOW}}
 // drag on the free area of the lobby turns the character
 addEventListener('pointerdown',e=>{if(started||e.target.closest('button,.pane,#bigmap'))return;lobbyDrag={x:e.clientX,id:e.pointerId}});
 addEventListener('pointermove',e=>{if(lobbyDrag&&e.pointerId===lobbyDrag.id){lobbyYaw+=(e.clientX-lobbyDrag.x)*0.012;lobbyDrag.x=e.clientX}});
@@ -4327,8 +4329,6 @@ Object.assign(TR,{
  vip:['VIP','VIP','VIP','VIP','VIP'],logout:['خروج من الأدمن','خرج من الأدمن','Leave admin','Sair do admin','退出管理员'],
  locked:['🔒 هذه الشخصية مقفلة — قريبًا في المتجر','🔒 هاد الشخصية مسدودة — قريبا فالمتجر','🔒 Locked — coming soon to the shop','🔒 Bloqueado — em breve na loja','🔒 已锁定 — 即将在商店推出'],
  checking:['⏳ جاري التحقق…','⏳ كنتأكد…','⏳ Checking…','⏳ A verificar…','⏳ 正在验证…']});
-CN.gold=['آدم الذهبي','آدم الذهبي','Golden Adam','Adam Dourado','黄金亚当'];
-CHARS.gold={id:'adam',gold:true,name:'آدم الذهبي',e:'🌟'};
 charKeys.splice(1,0,'gold');
 function isAdmin(){return localStorage.getItem('ecr_admin')==='1'}
 function isVIP(){return isAdmin()||localStorage.getItem('ecr_vip')==='1'}
@@ -4354,6 +4354,39 @@ function ADMIN_WIRE(q){const go=q('#admGo');if(go){const inp=q('#admPass');const
  const gd=q('#admGold');if(gd)gd.onclick=()=>{setChar('gold');renderLobby()};
  const o=q('#admOut');if(o)o.onclick=()=>{localStorage.removeItem('ecr_admin');if(curChar()==='gold'&&!owns('gold'))setChar('adam');renderLobby()}}
 window.__EC.admin={isAdmin,owns,check:admCheck};
+
+
+// ===== shop.js =====
+// ===== shop: golden Adam (real money soon, or game money now), VIP pack $5 (VIP + golden Adam + 1,000,000), admin $50. No loot boxes. =====
+Object.assign(TR,{
+ shop:['المتجر','الحانوت','Shop','Loja','商店'],
+ soon:['💳 الدفع قريبًا','💳 الخلاص قريبا','💳 Payment coming soon','💳 Pagamento em breve','💳 即将支持付款'],
+ owned:['✔ عندك','✔ عندك','✔ Owned','✔ Tens','✔ 已拥有'],
+ notEnough:['ما عندك فلوس كافية','ما عندكش فلوس كافية','Not enough money','Dinheiro insuficiente','钱不够'],
+ bought:['🎉 مبروك! اشتريت','🎉 مبروك! شريتي','🎉 Bought','🎉 Compraste','🎉 已购买'],
+ goldD:['شخصية آدم كلها ذهب','آدم كامل ذهب','Adam made of pure gold','Adam todo em ouro','纯金亚当'],
+ vipN:['باقة VIP','باقة VIP','VIP pack','Pacote VIP','VIP 礼包'],
+ vipD:['👑 VIP + 🌟 آدم الذهبي + 💰 1,000,000 + فلوس الوظائف ×2','👑 VIP + 🌟 آدم الذهبي + 💰 1,000,000 + فلوس الخدمة ×2','👑 VIP + 🌟 Golden Adam + 💰 1,000,000 + ×2 job pay','👑 VIP + 🌟 Adam Dourado + 💰 1.000.000 + salário ×2','👑 VIP + 🌟 黄金亚当 + 💰 1,000,000 + 工资×2'],
+ admN:['صلاحية الأدمن','صلاحية الأدمن','Admin access','Acesso admin','管理员权限'],
+ admD:['فلوس بلا حدود، لا يموت، بدون شرطة، كل الشخصيات','فلوس بلا حدود، ما كيموتش، بلا بوليس، كاع الشخصيات','Unlimited money, can\'t die, no police, every character','Dinheiro infinito, imortal, sem polícia, todas as personagens','无限金钱、无敌、没有警察、所有角色'],
+ orGame:['أو بفلوس اللعبة','ولا بفلوس اللعبة','or with game money','ou com dinheiro do jogo','或用游戏币']});
+const SHOP=[
+ {k:'gold',e:'🌟',n:()=>cname('gold'),d:()=>L('goldD'),usd:'$1',game:250000,has:()=>owns('gold'),give:()=>localStorage.setItem('ecr_gold','1')},
+ {k:'vip',e:'👑',n:()=>L('vipN'),d:()=>L('vipD'),usd:'$5',has:()=>isVIP(),give:()=>{localStorage.setItem('ecr_vip','1');localStorage.setItem('ecr_gold','1');SAVE.money+=1e6;saveNow()},hot:true},
+ {k:'admin',e:'🔑',n:()=>L('admN'),d:()=>L('admD'),usd:'$50',has:()=>isAdmin()}];
+{const p0=pay;pay=function(n,why){if(isVIP()&&!isAdmin())n*=2;return p0(n,why)}}
+function SHOP_PANE(){return `<div class="pane"><h2>🛒 ${L('shop')}</h2><div class="shop">${SHOP.map(it=>{const has=it.has();
+  return `<div class="si ${it.hot?'hot':''}"><b class="se">${it.e}</b><div class="st"><b>${it.n()}</b><small>${it.d()}</small></div><div class="sb">${has?`<span class="own">${L('owned')}</span>`:`<button data-usd="${it.k}">${it.usd}</button>${it.game?`<button data-gm="${it.k}" title="${L('orGame')}">$${it.game.toLocaleString('en')}</button>`:''}`}</div></div>`}).join('')}</div>
+  <button class="okb" data-back>✔ ${L('done')}</button></div>`}
+function SHOP_WIRE(q){LB.querySelectorAll('[data-usd]').forEach(b=>b.onclick=()=>toast(L('soon')));
+ LB.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{const it=SHOP.find(i=>i.k===b.dataset.gm);if(!it||it.has())return;if(SAVE.money<it.game)return toast(L('notEnough'));SAVE.money-=it.game;it.give();saveNow();hud();sfx('coin');toast(L('bought')+' '+it.e+' '+it.n());if(it.k==='gold')setChar('gold');renderLobby()})}
+{const st=document.createElement('style');st.textContent=`#lobby .shop{display:flex;flex-direction:column;gap:9px}
+#lobby .si{display:flex;align-items:center;gap:10px;background:#2a0846;border:2px solid rgba(255,210,31,.4);border-radius:14px;padding:10px}
+#lobby .si.hot{background:linear-gradient(135deg,#5a1a8a,#2a0846);border-color:#ffd21f;box-shadow:0 0 16px rgba(255,210,31,.35)}
+#lobby .se{font-size:34px}#lobby .st{flex:1;display:flex;flex-direction:column;gap:2px}#lobby .st b{font-size:17px}#lobby .st small{font-size:12px;opacity:.85;font-weight:700}
+#lobby .sb{display:flex;flex-direction:column;gap:5px}#lobby .sb button{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:900;cursor:pointer;background:linear-gradient(#5df08a,#22b350);color:#06300f;white-space:nowrap}
+#lobby .sb button[data-gm]{background:linear-gradient(#ffe066,#ffc20e);color:#2a0846;font-size:12px}#lobby .own{color:#5df08a;font-weight:900}`;document.head.appendChild(st)}
+window.__EC.shop=SHOP;
 
 
 
