@@ -4914,6 +4914,56 @@ window.__EC.season=()=>SEASON;
 window.__EC.tod=h=>{TOD=h};
 
 
+// ===== gang.js =====
+// ===== police missions vs Shaheen's gang (from officer Saeed at the police station): tail the car, stop the van, find the hideout by helicopter =====
+Object.assign(TR,{gangBtn:['🚨 مهمة: عصابة شاهين','🚨 مهمة: عصابة شاهين','🚨 Mission: Shaheen\'s gang','🚨 Missão: gangue','🚨 任务：沙欣帮'],
+ gangDone:['👮 سعيد: العصابة في السجن! أنت بطل 🌟','👮 سعيد: العصابة فالحبس!','👮 Saeed: the gang is in jail! 🌟','👮 A gangue está presa!','👮 团伙已入狱！'],gangAch:['أوقف عصابة شاهين','حبس عصابة شاهين','Stop Shaheen\'s gang']});
+const GANG=[{t:'🕵️ تتبّع سيارة العصابة بدون ما يشوفونك',say:'سيارة سوداء فيها رجال شاهين. ابقَ قريبًا (أقل من 45م) لكن لا تقترب كثيرًا!',pay:1500},
+ {t:'🚐 أوقف شاحنة العصابة: اصدمها 3 مرات بسيارتك',say:'الشاحنة تهرب بالمسروقات! خذ سيارة واصدمها 3 مرات لتتوقف.',pay:2500},
+ {t:'🚁 اكتشف مخبأ شاهين بالطيارة وامسكه',say:'المخبأ مخفي! اركب الطيارة 🚁 من الحديقة وحلّق عاليًا لتراه، ثم انزل وامسك شاهين.',pay:5000}];
+let GST=+(localStorage.getItem('ecr_gang')||0),GM=null;
+const GROUTE=[V(-130,0,3.5),V(130,0,3.5),V(138,0,0),V(130,0,-3.5),V(-130,0,-3.5),V(-138,0,0)];
+function gangCar(col,type,spd){const g=RC.mkCar(col,{type});const st=PL.pos.x>0?0:1;const p=GROUTE[st];g.position.set(p.x+(st?-0:0),0,p.z);
+ let best=0,bd=1e9;GROUTE.forEach((q,i)=>{const d=dist2(q,PL.pos);if(d>60&&d<bd){bd=d;best=i}});const s=GROUTE[best];g.position.set(s.x,0,s.z);const n=GROUTE[(best+1)%GROUTE.length];g.rotation.y=Math.atan2(-(n.z-s.z),n.x-s.x);
+ const v=addVeh(g,'car',{gang:true,hasDriver:true,lane:null});v.ri=(best+1)%GROUTE.length;v.gspd=spd;v.top=spd+2;return v}
+function gangDrive(v,dt){const p=v.g.position;let tg=GROUTE[v.ri];if(dist2(p,tg)<7){v.ri=(v.ri+1)%GROUTE.length;tg=GROUTE[v.ri]}
+ const want=Math.atan2(-(tg.z-p.z),tg.x-p.x);let d=want-v.a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+ const thr=v.stop?0:(Math.abs(v.v)<v.gspd*(Math.abs(d)>0.6?0.5:1)?1:0.15);drive(v,thr,clamp(d*1.8,-1,1),!!v.stop,dt)}
+{const tt=trafficTick;trafficTick=function(v,dt,t){if(v.gang){if(v!==PL.veh)gangDrive(v,dt);return}return tt(v,dt,t)}}
+{const nv=nearVeh;nearVeh=function(r){const v=nv(r);return v&&v.gang?null:v}}
+function gangRm(){if(!GM)return;if(GM.car){const v=GM.car;v.gone=true;setTimeout(()=>v.g.removeFromParent(),200)}(GM.peds||[]).forEach(n=>setTimeout(()=>rmPed(n),3000));if(GM.hide)GM.hide.removeFromParent()}
+function gangStart(){const m=GANG[GST];if(!m)return;if(typeof SM!=='undefined'&&SM){toast('🎯 أكمل مهمة العمدة أولاً',3);return}if(JOB)quitJob(true);GM={i:GST,t:0,ok:0,far:0,hits:0,cd:0,peds:[],pending:true};toast('🚨 '+m.t+'  • اخرج من المركز',3.5)}
+function gangSpawn(){const m=GANG[GM.i];GM.pending=false;$('job').classList.remove('hide');
+ if(GM.i===0)GM.car=gangCar('#151518','sedan',9);
+ if(GM.i===1){GM.car=gangCar('#2a2a2e','suv',15);GM.t=150}
+ if(GM.i===2){const q=randWalk(90);GM.tgt=q;const g=new T.Group();const w=M('#6a5a48',{roughness:0.9}),r=M('#3a3a3a',{roughness:0.7});const b=new T.Mesh(new T.BoxGeometry(4,2.6,3.4),w);b.position.y=1.3;b.castShadow=true;g.add(b);const rf=new T.Mesh(new T.BoxGeometry(4.4,0.2,3.8),r);rf.position.y=2.7;g.add(rf);g.position.set(q.x+3,gy(q.x,q.z),q.z+3);S.add(g);GM.hide=g;
+  const N=mkPed(isLd('shaheen')?'shaheen':'extra',isLd('shaheen')?undefined:EXR[0]);N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='calm';N.story=true;N.thief=true;GM.peds.push(N);GM.boss=N;GM.seen=false}
+ toast('🚨 '+m.t,3.5)}
+function gangDone(){const m=GANG[GST];pay(m.pay,'🚨 '+m.t);GST++;localStorage.setItem('ecr_gang',GST);gangRm();GM=null;beam.visible=false;$('job').classList.add('hide');if(GST>=GANG.length){bigMsg('🚨 '+L('gangDone'),'','#ffd21f');achInc('gang')}}
+function gangFail(msg){toast('❌ '+msg,3.5);gangRm();GM=null;beam.visible=false;$('job').classList.add('hide')}
+function GANG_TICK(dt){if(!GM||!started||PL.inside)return;if(GM.pending){gangSpawn();return}if(!JOB)$('job').classList.remove('hide');const me=PL.veh?PL.veh.g.position:PL.pos;let tg=null,lab='';
+ if(GM.i===0){const d=dist2(GM.car.g.position,me);tg=GM.car.g.position;if(d<7){gangFail('شافوك! اقتربت كثيرًا');return}if(d<45){GM.ok+=dt;GM.far=0}else{GM.far+=dt;if(GM.far>8){gangFail('ضاعت السيارة منك');return}}
+  lab='🕵️ تتبّع السيارة '+Math.floor(GM.ok)+'/35 ث'+(d>=45?' • اقترب!':'');if(GM.ok>=35){toast('🕵️ عرفنا وين رايحين! 👍',3);gangDone();return}}
+ if(GM.i===1){GM.t-=dt;GM.cd-=dt;const v=GM.car;tg=v.g.position;const d=dist2(v.g.position,me);
+  if(PL.veh&&d<4.6&&GM.cd<=0&&!v.stop){GM.hits++;GM.cd=1.5;sfx('crash',0.8);v.v*=0.4;toast('💥 '+GM.hits+'/3',1.2);if(GM.hits>=3){v.stop=true;v.v=0;
+   for(let k=0;k<2;k++){const N=mkPed('extra',EXR[k%EXR.length]);N.P.g.position.copy(v.g.position).add(V(k?1.6:-1.6,0,2));N.P.g.position.y=gy(N.P.g.position.x,N.P.g.position.z);N.st='hands';N.t=0;N.story=true;GM.peds.push(N)}
+   toast('🙌 العصابة استسلمت!',3);setTimeout(()=>{if(GM&&GM.i===1)gangDone()},2500)}}
+  lab='🚐 اصدم الشاحنة '+GM.hits+'/3 • ⏱ '+Math.ceil(GM.t)+(PL.veh?'':' • اركب سيارة!');if(GM.t<=0&&!v.stop){gangFail('هربت الشاحنة');return}}
+ if(GM.i===2){const N=GM.boss;const p=N.P.g.position;const air=PL.veh&&PL.veh.kind==='heli'&&PL.veh.alt>18;if(air&&!GM.seen){GM.seen=true;toast('👀 شفت المخبأ! انزل وامسك شاهين',3.5)}
+  if(GM.seen){tg=p;const d=dist2(p,PL.pos);if(!PL.veh&&d<14&&N.st==='calm'){N.st='flee';N.t=1;N.fleeFrom.copy(PL.pos)}if(N.st==='down'||(!PL.veh&&d<1.8)){N.st='hands';N.t=0;toast('😤 شاهين: خلاص… استسلمت!',3);gangDone();return}lab='🛴 امسك شاهين • '+Math.round(d)+'م'}
+  else lab='🚁 اركب الطيارة وحلّق عاليًا (فوق 18م) لتكتشف المخبأ'}
+ if(tg){beam.visible=true;beam.position.set(tg.x,30,tg.z)}else beam.visible=false;JOB||($('jobt').textContent=lab)}
+{const tk=talkTo;talkTo=function(n){const r=tk(n);if(n&&n.role==='officer'&&STARS===0){const box=$('talk');const m=GANG[GST];const b=document.createElement('button');b.className='btn';
+  b.textContent=m?L('gangBtn')+' '+(GST+1)+'/3  (+$'+m.pay+')':'🏅 '+L('gangAch')+' ✔';box.insertBefore(b,box.children[2]||null);
+  b.onclick=()=>{box.classList.add('hide');paused=false;if(!m){toast(L('gangDone'),3);return}if(GM)return toast('🚨 '+GANG[GM.i].t);gangStart();setTimeout(()=>toast('👮 '+m.say,5),400)}}return r}}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);GANG_TICK(dt)}}
+ACHL.splice(ACHL.length-1,0,['gang','🚨',[TR.gangAch[0],TR.gangAch[1],TR.gangAch[2]],()=>(ACH.c.gang||0)>=1,3000]);
+window.__EC.gang=()=>({GST,GM:GM&&{i:GM.i,ok:GM.ok,hits:GM.hits,seen:GM.seen}});window.__EC.gangStart=gangStart;
+
+{const sj=startJob;startJob=function(...a){if(GM){toast('🚨 '+GANG[GM.i].t,2.5);return}return sj.apply(this,a)}}
+{const ss=storyStart;storyStart=function(){if(GM){toast('🚨 أكمل مهمة الشرطة أولاً',3);return}return ss()}}
+
+
 // ===== online.js =====
 // ===== online: every player has an ID; one button joins strangers automatically (max 15 per room) =====
 const SB_URL_='https://zzbjjbottjcpqbzydnyx.supabase.co',SB_KEY_='sb_publishable_fRHwD8Y7sLTzNRShc7Uj1Q_-tN2EJYm';
