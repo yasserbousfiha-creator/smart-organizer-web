@@ -3395,7 +3395,7 @@ barArrest:['🚔 الشرطة تقبض عليك! اهرب!','🚔 البوليس
 wasted:['🏥 أُغمي عليك!','🏥 طحتي!','🏥 You fainted!','🏥 Desmaiaste!','🏥 你晕倒了！'],wastedSub:['نُقلت إلى المستشفى','داوك لسبيطار','Taken to the hospital','Levado ao hospital','被送往医院'],
 busted:['🚔 قُبض عليك!','🚔 شدّوك!','🚔 Busted!','🚔 Apanhado!','🚔 被捕了！'],fine:['غرامة','ذعيرة','Fine','Multa','罚款'],
 jobStart:['بدأت وظيفة: ','بديتي خدمة: ','Job started: ','Começaste o trabalho: ','开始工作：'],
-jDel:['📦 توصيل طلبات','📦 توصيل الكوموندات','📦 Delivery','📦 Entregas','📦 送货'],jTaxi:['🚕 سائق تاكسي','🚕 شيفور طاكسي','🚕 Taxi driver','🚕 Taxista','🚕 出租车司机'],jMed:['🚑 مسعف','🚑 مسعف','🚑 Paramedic','🚑 Paramédico','🚑 急救员'],
+jDel:['📦 توصيل طلبات','📦 توصيل الكوموندات','📦 Delivery','📦 Entregas','📦 送货'],jTaxi:['🚕 سائق تاكسي','🚕 شيفور طاكسي','🚕 Taxi driver','🚕 Taxista','🚕 出租车司机'],jCafe:['☕ عامل المقهى','☕ خدام فالقهوة','☕ Café worker','☕ Empregado do café','☕ 咖啡店员'],jCop:['🚓 شرطي','🚓 بوليسي','🚓 Police officer','🚓 Polícia','🚓 警察'],jMed:['🚑 مسعف','🚑 مسعف','🚑 Paramedic','🚑 Paramédico','🚑 急救员'],
 timeUp:['⏰ انتهى الوقت!','⏰ سالا الوقت!','⏰ Time is up!','⏰ Acabou o tempo!','⏰ 时间到！'],quitJob:['تركت الوظيفة','خليتي الخدمة','You quit the job','Deixaste o trabalho','你辞职了'],
 help:['🗺️ امشِ، اركب سيارة، ادخل المباني، واشتغل في البقالة أو المحطة أو المستشفى!','🗺️ تمشى، ركب طوموبيل، دخل للبنيات، وخدم فالحانوت ولا البومبة ولا السبيطار!','🗺️ Walk, drive, enter buildings and work at the grocery, gas station or hospital!','🗺️ Anda, conduz, entra nos prédios e trabalha na mercearia, bomba ou hospital!','🗺️ 走路、开车、进入建筑，在杂货店、加油站或医院工作！'],
 legend:['🏠 بيت آدم • 🛒 البقالة • ☕ المقهى • ⛽ المحطة • 🕌 المسجد • 📚 المدرسة • 🎭 المسرح • 🏥 المستشفى • 🚓 الشرطة<br>⬆️ أنت • 🟡 هدف الوظيفة • 🔴🔵 الشرطة','🏠 دار آدم • 🛒 الحانوت • ☕ القهوة • ⛽ البومبة • 🕌 الجامع • 📚 المدرسة • 🎭 المسرح • 🏥 السبيطار • 🚓 البوليس<br>⬆️ نتا • 🟡 الهدف • 🔴🔵 البوليس','🏠 Adam\'s house • 🛒 Grocery • ☕ Café • ⛽ Gas station • 🕌 Mosque • 📚 School • 🎭 Theatre • 🏥 Hospital • 🚓 Police<br>⬆️ You • 🟡 Job target • 🔴🔵 Police','🏠 Casa do Adam • 🛒 Mercearia • ☕ Café • ⛽ Bomba • 🕌 Mesquita • 📚 Escola • 🎭 Teatro • 🏥 Hospital • 🚓 Polícia<br>⬆️ Tu • 🟡 Objetivo • 🔴🔵 Polícia','🏠 亚当的家 • 🛒 杂货店 • ☕ 咖啡馆 • ⛽ 加油站 • 🕌 清真寺 • 📚 学校 • 🎭 剧院 • 🏥 医院 • 🚓 警察局<br>⬆️ 你 • 🟡 工作目标 • 🔴🔵 警察'],
@@ -3738,11 +3738,13 @@ function randWalk(minD){for(let k=0;k<50;k++){const w=pick(WALKS);const p=lerp(w
 function setTarget(q,label){JOB.target=q;JOB.label=label;beam.visible=true;beam.position.set(q.x,30,q.z)}
 function killP(P){if(!P)return;P.gun&&P.gun!==PL.P.gun&&P.gun.removeFromParent();P.phone&&P.phone.removeFromParent();P.g.removeFromParent();try{P.dispose&&P.dispose()}catch(e){}if(typeof ALL!=='undefined'){const i=ALL.indexOf(P);if(i>=0)ALL.splice(i,1)}}
 function rmPed(N){const i=PEDS.indexOf(N);if(i>=0)PEDS.splice(i,1);killP(N.P)}
-function startJob(type){if(JOB)quitJob(true);JOB={type,n:0,stage:0,timer:0};toast(L('jobStart')+L({delivery:'jDel',taxi:'jTaxi',medic:'jMed'}[type]));nextJobStep()}
+function startJob(type){if(JOB)quitJob(true);JOB={type,n:0,stage:0,timer:0};toast(L('jobStart')+L({delivery:'jDel',taxi:'jTaxi',medic:'jMed',cop:'jCop',cafe:'jCafe'}[type]));nextJobStep()}
 function nextJobStep(){const j=JOB;
  if(j.pax){rmPed(j.pax);j.pax=null}
  if(j.type==='delivery'){const d=randDoor(40);setTarget(d.q,'📦 وصّل الطلب إلى '+d.name);j.timer=60+dist2(d.q,PL.pos)*0.9;j.pay=40+Math.round(dist2(d.q,PL.pos)*0.4)}
  if(j.type==='taxi'){j.stage=0;const q=randWalk(30);setTarget(q,'🚕 اذهب إلى الراكب');j.timer=90;const N=mkPed('extra',pick(EXTRAS));N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='wait';j.pax=N}
+ if(j.type==='cafe'){const d=randDoor(25);setTarget(d.q,'☕ وصّل القهوة والخبز إلى '+d.name);j.timer=45+dist2(d.q,PL.pos)*0.8;j.pay=35+Math.round(dist2(d.q,PL.pos)*0.45)}
+ if(j.type==='cop'){j.stage=0;const q=randWalk(25);j.timer=90;const N=mkPed('extra',pick(EXTRAS));N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='calm';N.thief=true;j.pax=N;setTarget(q,'🚓 امسك اللص')}
  if(j.type==='medic'){j.stage=0;const q=randWalk(30);setTarget(q,'🚑 أسعف المريض');j.timer=100;const N=mkPed('extra',pick(EXTRAS));N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='patient';N.t=10;j.pax=N}}
 function quitJob(silent){if(!JOB)return;if(JOB.pax)rmPed(JOB.pax);JOB=null;beam.visible=false;if(!silent)toast(L('quitJob'))}
 function pay(n,why){if(WORLD===2)n*=2;SAVE.money+=n;saveNow();sfx('coin');toast('💰 +$'+n+'  '+(why||''))}
@@ -3751,9 +3753,13 @@ function jobTick(dt){if(!JOB){$('job').classList.add('hide');return}const j=JOB;
  if(j.timer<=0){toast(L('timeUp'));nextJobStep();return}
  if(PL.inside)return;const slow=!PL.veh||Math.abs(PL.veh.v)<3;
  if(j.type==='delivery'&&d<3.5&&!PL.veh){j.n++;pay(j.pay,'تم التوصيل 📦');nextJobStep()}
+ if(j.type==='cafe'&&d<3.5&&!PL.veh){j.n++;pay(j.pay,'القهوة وصلت ساخنة ☕');nextJobStep()}
  if(j.type==='taxi'){if(j.stage===0&&d<7&&PL.veh&&PL.veh.kind==='car'&&slow){j.stage=1;j.pax.P.g.visible=false;j.pax.st='rider';const q=randDoor(50).q;setTarget(q,'🚕 أوصل الراكب');j.timer=40+dist2(q,me)*0.8;toast('🧍 ركب الراكب')}
   else if(j.stage===0&&d<7&&!(PL.veh&&PL.veh.kind==='car'))$('jobt').textContent='🚕 تحتاج سيارة لتأخذ الراكب';
   else if(j.stage===1&&d<7&&PL.veh&&slow){pay(60+Math.round(j.timer),'أجرة التاكسي 🚕');nextJobStep()}}
+ if(j.type==='cop'&&j.pax){const T_=j.pax.P.g.position;j.target=T_.clone();beam.position.set(T_.x,30,T_.z);const dt_=dist2(T_,me);
+  if(j.stage===0){if(dt_<16){j.pax.st='flee';j.pax.t=1;j.pax.fleeFrom.copy(me)}if(dt_<1.8&&!PL.veh){j.stage=1;j.pax.st='hands';j.pax.t=0;j.wait=2.2;pay(120+Math.round(j.timer),'قبضت على اللص 🚓');toast('🚔 أحسنت يا شرطي!')}else if(dt_<4&&PL.veh)$('jobt').textContent='🚓 انزل من السيارة وامسكه'}
+  else{j.pax.st='hands';j.pax.t=0;j.wait-=dt;if(j.wait<=0)nextJobStep()}}
  if(j.type==='medic'){if(j.stage===0&&d<5&&slow){j.stage=1;j.pax.P.g.visible=false;j.pax.st='rider';setTarget(V(-54.5,0,-36),'🏥 خذه إلى المستشفى');j.timer=90;toast('🚑 حملت المريض')}
   else if(j.stage===1&&d<6&&slow){pay(90+Math.round(j.timer*0.5),'أنقذت مريضًا ❤️');nextJobStep()}}}
 // ================= INTERIOR VISITS =================
@@ -3783,8 +3789,8 @@ function talkTo(n){const o=[];const add=(t,fn)=>o.push({t,fn});
  if(n.role==='grocer')add('📦 ابدأ وظيفة التوصيل',()=>startJob('delivery'));
  if(n.role==='cashier')add('🚕 ابدأ وظيفة التاكسي',()=>startJob('taxi'));
  if(n.role==='doctor'){add('🚑 اشتغل مسعفًا',()=>startJob('medic'));add('💊 علاج كامل ($40)',()=>{if(SAVE.money<40)return toast('ما عندك فلوس كافية');SAVE.money-=40;PL.hp=100;saveNow();toast('❤️ صحتك كاملة')})}
- if(n.role==='baker'){add('☕ قهوة ($5) +25 صحة',()=>{if(SAVE.money<5)return toast('ما عندك فلوس');SAVE.money-=5;PL.hp=Math.min(100,PL.hp+25);saveNow();toast('☕ لذيذ!')});add('🥐 كعك ($3) +12 صحة',()=>{if(SAVE.money<3)return toast('ما عندك فلوس');SAVE.money-=3;PL.hp=Math.min(100,PL.hp+12);saveNow();toast('😋')})}
- if(n.role==='officer'&&STARS>0)add('💸 ادفع الغرامة ($'+STARS*60+') وامسح النجوم',()=>{const c=STARS*60;if(SAVE.money<c)return toast('ما عندك فلوس كافية');SAVE.money-=c;STARS=0;saveNow();toast('✅ لم تعد مطلوبًا')});
+ if(n.role==='baker'){add('☕ اشتغل في المقهى (توصيل القهوة والخبز)',()=>startJob('cafe'));add('☕ قهوة ($5) +25 صحة',()=>{if(SAVE.money<5)return toast('ما عندك فلوس');SAVE.money-=5;PL.hp=Math.min(100,PL.hp+25);saveNow();toast('☕ لذيذ!')});add('🥐 كعك ($3) +12 صحة',()=>{if(SAVE.money<3)return toast('ما عندك فلوس');SAVE.money-=3;PL.hp=Math.min(100,PL.hp+12);saveNow();toast('😋')})}
+ if(n.role==='officer'&&STARS===0)add('🚓 اشتغل شرطيًا (امسك اللصوص)',()=>startJob('cop'));if(n.role==='officer'&&STARS>0)add('💸 ادفع الغرامة ($'+STARS*60+') وامسح النجوم',()=>{const c=STARS*60;if(SAVE.money<c)return toast('ما عندك فلوس كافية');SAVE.money-=c;STARS=0;saveNow();toast('✅ لم تعد مطلوبًا')});
  if(JOB)add('🛑 اترك الوظيفة الحالية',()=>quitJob());
  add('👋 مع السلامة',()=>{});
  const box=$('talk');box.innerHTML=`<div class="who">${n.name}</div><div class="say">${said}</div>`+o.map((x,i)=>`<button class="btn ${i===o.length-1?'alt':''}" data-i="${i}">${x.t}</button>`).join('');box.classList.remove('hide');paused=true;
