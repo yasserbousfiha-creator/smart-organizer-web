@@ -3886,7 +3886,7 @@ function respawn(where,msg,sub,col){PL.dead=true;PL.dead0=NOW;bigMsg(msg,sub,col
 function wasted(){if(PL.dead)return;const lost=Math.min(SAVE.money,100);SAVE.money-=lost;saveNow();const w=V(-54.8,0,-36);w.ry=PI_/2;respawn(w,L('wasted'),L('wastedSub')+'  −$'+lost,'#ff6a7a')}
 function busted(){if(PL.dead)return;const lost=Math.min(SAVE.money,Math.round(SAVE.money*0.15)+30);SAVE.money-=lost;saveNow();const w=V(61,0,-36);w.ry=-PI_/2;respawn(w,L('busted'),L('fine')+'  −$'+lost,'#7ab8ff')}
 // ================= DAY / NIGHT =================
-function dayTick(dt){if(WORLD===2)TOD=23;else TOD=(TOD+dt/40)%24;// 16 min per game day
+function dayTick(dt){TOD=(TOD+dt/40)%24;// 16 min per game day
  let s;const h=TOD;if(h>=7&&h<16.5)s=0;else if(h>=16.5&&h<20)s=(h-16.5)/3.5;else if(h>=20||h<4.5)s=1;else s=1-(h-4.5)/2.5;
  s=Math.round(s*0.78*24)/24;lastTodK=s;return s}
 // ================= MINIMAP =================
@@ -4216,7 +4216,7 @@ window.__inApp=/[?&]app=1/.test(location.search)||matchMedia('(display-mode: ful
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__DPW=e;if(!started)renderLobby()});
 renderLobby();
 // start: hide the lobby
-{const sg=startGame;startGame=function(){LB.classList.add('hide');LOBBY_PANE=null;sg();setWorld(WORLD);if(WORLD===2)toast('🌙 '+L('w2'),3)}}
+{const sg=startGame;startGame=function(){LB.classList.add('hide');LOBBY_PANE=null;sg();setWorld(WORLD);if(WORLD===2)toast('❄️ '+L('w2'),3)}}
 {const gi=GAME_INIT;GAME_INIT=async function(){await gi();window.__ready=true;renderLobby();const bt=document.getElementById('boot');if(bt){const e=document.getElementById('bpct'),b=document.getElementById('bbar');if(e)e.textContent=100;if(b)b.style.width='100%';setTimeout(()=>{bt.classList.add('gone');setTimeout(()=>bt.remove(),600)},350)}}}
 // ---------- lobby frame (called from GAME while not started) ----------
 const LSPOT=V(2,0,-7.4);
@@ -4398,6 +4398,36 @@ function SHOP_WIRE(q){LB.querySelectorAll('[data-usd]').forEach(b=>b.onclick=()=
 #lobby .sb{display:flex;flex-direction:column;gap:5px}#lobby .sb button{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:900;cursor:pointer;background:linear-gradient(#5df08a,#22b350);color:#06300f;white-space:nowrap}
 #lobby .sb button[data-gm]{background:linear-gradient(#ffe066,#ffc20e);color:#2a0846;font-size:12px}#lobby .own{color:#5df08a;font-weight:900}`;document.head.appendChild(st)}
 window.__EC.shop=SHOP;
+
+
+// ===== world2.js =====
+// ===== world 2 = snowy EDODO (different look, same day/night cycle). Snow on every upward surface via a shader uniform, falling snow, colder light =====
+const SNOW={value:WORLD===2?1:0};
+function snowMat(m){if(!m||m.userData.snowed||!(m.isMeshStandardMaterial))return;m.userData.snowed=1;const prev=m.onBeforeCompile;
+ m.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);sh.uniforms.uSnow=SNOW;
+  sh.fragmentShader='uniform float uSnow;\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+  {float up=(vec4(normal,0.0)*viewMatrix).y;float sn=uSnow*smoothstep(0.45,0.8,up);
+   diffuseColor.rgb=mix(diffuseColor.rgb*mix(vec3(1.0),vec3(0.88,0.93,1.02),uSnow),vec3(0.92,0.95,1.0),sn);roughnessFactor=mix(roughnessFactor,0.55,sn);}`)};
+ m.needsUpdate=true}
+function snowAll(){S.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh)return;let p=o;while(p){if(p.userData&&p.userData.noSnow)return;p=p.parent}[].concat(o.material).forEach(snowMat)})}
+// falling snow around the camera
+const SNOWN=QL===0?700:QL===1?1300:2200;
+const snowG=new T.BufferGeometry();{const a=new Float32Array(SNOWN*3);for(let i=0;i<SNOWN;i++){a[i*3]=(Math.random()-0.5)*50;a[i*3+1]=Math.random()*22;a[i*3+2]=(Math.random()-0.5)*50}snowG.setAttribute('position',new T.BufferAttribute(a,3))}
+const snowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');const g=x.createRadialGradient(16,16,0,16,16,16);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,32,32);return new T.CanvasTexture(c)})();
+const snowP=new T.Points(snowG,new T.PointsMaterial({size:0.09,map:snowTex,transparent:true,depthWrite:false,opacity:0.9,fog:true}));snowP.frustumCulled=false;snowP.visible=false;snowP.userData.noSnow=1;S.add(snowP);
+function SNOW_TICK(t,dt){const on=WORLD===2&&!(PL&&PL.inside);snowP.visible=on;SNOW.value=on?1:0;if(!on)return;
+ const a=snowG.attributes.position.array,c=cam.position;for(let i=0;i<SNOWN;i++){let y=a[i*3+1]-dt*(1.2+(i%7)*0.12);let x=a[i*3]+Math.sin(t*0.6+i)*dt*0.3;if(y<0)y+=22;a[i*3]=x;a[i*3+1]=y}
+ snowG.attributes.position.needsUpdate=true;snowP.position.set(Math.floor(c.x/50)*50,c.y-8,Math.floor(c.z/50)*50);
+ // keep the box centred on the camera by wrapping
+ for(let i=0;i<SNOWN;i++){const ix=i*3;let wx=a[ix]+snowP.position.x-c.x,wz=a[ix+2]+snowP.position.z-c.z;if(wx>25)a[ix]-=50;else if(wx<-25)a[ix]+=50;if(wz>25)a[ix+2]-=50;else if(wz<-25)a[ix+2]+=50}}
+setWorld=function(w){WORLD=w;localStorage.setItem('ecr_world',String(w));SNOW.value=w===2?1:0};
+Object.assign(TR,{w2:['EDODO الثلجية','EDODO ديال الثلج','Snowy EDODO','EDODO na Neve','雪城 EDODO'],w2d:['مدينة مغطاة بالثلج، الثلج يتساقط… والأجر مضاعف','مدينة كلها ثلج، الثلج كيطيح… والخلصة دوبل','A city covered in snow, snow falling… double pay','Uma cidade coberta de neve… pagamento a dobrar','白雪覆盖的城市，雪花飘落……工资翻倍']});
+{const X2={fr:['EDODO sous la neige','Une ville couverte de neige… salaire double'],es:['EDODO nevada','Una ciudad cubierta de nieve… paga doble'],de:['Verschneites EDODO','Eine verschneite Stadt… doppelter Lohn'],it:['EDODO innevata','Una città coperta di neve… paga doppia'],tr:['Karlı EDODO','Karla kaplı bir şehir… çift maaş'],ru:['Снежный EDODO','Город в снегу… двойная оплата'],uk:['Сніжне EDODO','Місто в снігу… подвійна оплата'],pl:['Śnieżne EDODO','Miasto pod śniegiem… podwójna płaca'],nl:['Besneeuwd EDODO','Een stad vol sneeuw… dubbel loon'],hi:['बर्फ़ीला EDODO','बर्फ़ से ढका शहर… दोगुनी कमाई'],ur:['برفانی EDODO','برف سے ڈھکا شہر… دگنی کمائی'],fa:['EDODO برفی','شهری پوشیده از برف… دستمزد دوبرابر'],bn:['বরফের EDODO','বরফে ঢাকা শহর… দ্বিগুণ বেতন'],id:['EDODO Bersalju','Kota tertutup salju… gaji ganda'],ms:['EDODO Bersalji','Bandar dilitupi salji… gaji berganda'],ja:['雪のEDODO','雪に覆われた街…給料2倍'],ko:['눈 덮인 EDODO','눈으로 덮인 도시… 두 배 급여'],vi:['EDODO tuyết','Thành phố phủ tuyết… lương gấp đôi'],th:['EDODO หิมะ','เมืองที่มีหิมะปกคลุม… ค่าจ้างสองเท่า'],sw:['EDODO ya Theluji','Mji uliofunikwa na theluji… malipo mara mbili']};
+ for(const k in X2)if(XT[k]){XT[k].w2=X2[k][0];XT[k].w2d=X2[k][1]}}
+{const gi=GAME_INIT;GAME_INIT=async function(){snowAll();return gi()}}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);SNOW_TICK(NOW,dt)}}
+{const lt=LOBBY_TICK;LOBBY_TICK=function(t,dt){lt(t,dt);SNOW.value=WORLD===2?1:0}}
+window.__EC.snow=SNOW;
 
 
 
