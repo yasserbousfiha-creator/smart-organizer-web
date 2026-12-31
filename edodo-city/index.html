@@ -5230,6 +5230,72 @@ ACHL.splice(ACHL.length-1,0,['build','🏠',[TR.bAch[0],TR.bAch[1],TR.bAch[2]],(
 window.__EC.build=()=>({BST,carry:!!CARRY,pile:[PILE.x,PILE.z],site:[SITE.x,SITE.z]});
 
 
+// ===== airport.js =====
+// ===== EDODO airport (south-east plain): runway, tower, terminal, a big EDODO plane. Buy a ticket at the terminal to fly to another city (world), or fly the plane yourself =====
+Object.assign(TR,{apN:['مطار EDODO','مطار EDODO','EDODO Airport','Aeroporto EDODO','EDODO机场'],apF:['✈️ صالة السفر','✈️ صالة السفر','✈️ Travel desk','✈️ Balcão de viagens','✈️ 旅行柜台'],
+ apFly:['✈️ رحلة إلى','✈️ رحلة ل','✈️ Flight to','✈️ Voo para','✈️ 飞往'],apLand:['🛬 وصلت إلى','🛬 وصلتي ل','🛬 Welcome to','🛬 Bem-vindo a','🛬 欢迎来到'],
+ plTip:['✈️ اجرِ (الجويستك للأمام) حتى تسرع، ثم زر القفز ⬆️ للإقلاع، والجري ⬇️ للنزول','✈️ زيد السرعة ومن بعد النقزة باش تطير','✈️ Speed up on the runway, then Jump ⬆️ to take off, Run ⬇️ to descend','✈️ Acelera e salta para descolar','✈️ 加速后按跳跃起飞'],
+ plSlow:['✈️ السرعة قليلة للطيران!','✈️ السرعة قليلة','✈️ Too slow to fly!','✈️ Muito lento!','✈️ 速度太慢！'],apAch:['سافر بالطائرة','سافر بالطيارة','Take a flight']});
+const RWY=V(100,0,-78),RWL=78,RWW=14,TERM=V(100,0,-60),DESK=V(100,0,-55.2),PLANE0=V(70,0,-78);
+{const yb=gy(RWY.x,RWY.z);const g=new T.Group();
+ const asph=new T.Mesh(new T.PlaneGeometry(RWL,RWW),M('#2a2a2e',{roughness:0.9}));asph.rotation.x=-PI_/2;asph.position.y=0.03;asph.receiveShadow=true;g.add(asph);
+ const wh=new T.MeshBasicMaterial({color:'#f2f2f2'});for(let x=-RWL/2+6;x<RWL/2-6;x+=7){const d=new T.Mesh(new T.PlaneGeometry(3.6,0.35),wh);d.rotation.x=-PI_/2;d.position.set(x,0.04,0);g.add(d)}
+ for(const sx of [-1,1])for(let i=0;i<6;i++){const d=new T.Mesh(new T.PlaneGeometry(0.5,2),wh);d.rotation.x=-PI_/2;d.position.set(sx*(RWL/2-2.5),0.04,-RWW/2+2+i*2);g.add(d)}
+ const lm=new T.MeshStandardMaterial({color:'#ffd21f',emissive:'#ffb020',emissiveIntensity:2});for(let x=-RWL/2;x<=RWL/2;x+=6)for(const z of [-RWW/2-0.4,RWW/2+0.4]){const l=new T.Mesh(new T.SphereGeometry(0.12,6,4),lm);l.position.set(x,0.15,z);g.add(l)}
+ g.position.set(RWY.x,yb,RWY.z);S.add(g);
+ // terminal
+ const t=new T.Group();const glass=new T.MeshStandardMaterial({color:'#8ab8d8',roughness:0.05,metalness:0.5,transparent:true,opacity:0.7}),wall=M('#e8ecf0',{roughness:0.6}),red=M('#d01218',{roughness:0.4});
+ const body=new T.Mesh(new T.BoxGeometry(26,6,8),wall);body.position.y=3;body.castShadow=body.receiveShadow=true;t.add(body);
+ for(const sz of [-1,1]){const gl=new T.Mesh(new T.PlaneGeometry(24,3.6),glass);gl.position.set(0,2.6,sz*4.01);if(sz<0)gl.rotation.y=Math.PI;t.add(gl)}
+ const roof=new T.Mesh(new T.BoxGeometry(28,0.4,10),red);roof.position.y=6.2;t.add(roof);
+ const tx=canvasTex(1024,160,c=>{c.fillStyle='#d01218';c.fillRect(0,0,1024,160);c.fillStyle='#fff';c.font='900 96px Tahoma';c.textAlign='center';c.textBaseline='middle';c.fillText('✈️ مطار EDODO',512,86)});
+ const sg=new T.Mesh(new T.PlaneGeometry(12,1.9),new T.MeshBasicMaterial({map:tx,toneMapped:false}));sg.position.set(0,7.4,4.2);t.add(sg);const sg2=sg.clone();sg2.position.z=-4.2;sg2.rotation.y=Math.PI;t.add(sg2);
+ const door=new T.Mesh(new T.PlaneGeometry(2.4,2.8),M('#223344',{roughness:0.2,metalness:0.6}));door.position.set(0,1.4,4.03);t.add(door);
+ // tower
+ const tw=new T.Mesh(new T.CylinderGeometry(1.1,1.4,16,12),wall);tw.position.set(16,8,0);tw.castShadow=true;t.add(tw);const cab=new T.Mesh(new T.CylinderGeometry(2.4,2,2.4,12),glass);cab.position.set(16,17.2,0);t.add(cab);const ct=new T.Mesh(new T.CylinderGeometry(2.6,2.6,0.4,12),red);ct.position.set(16,18.6,0);t.add(ct);
+ t.position.set(TERM.x,gy(TERM.x,TERM.z),TERM.z);S.add(t);addCol(TERM.x-13,TERM.x+13,TERM.z-4,TERM.z+4,6);addCol(TERM.x+14.6,TERM.x+17.4,TERM.z-1.4,TERM.z+1.4,16)}
+function mkPlane(){const g=new T.Group();const wht=M('#f6f6f6',{roughness:0.35,metalness:0.2}),red=M('#d01218',{roughness:0.4}),blk=M('#1a1a1e',{roughness:0.4}),gls=M('#223344',{roughness:0.1,metalness:0.6});
+ const fus=new T.Mesh(new T.CylinderGeometry(1.1,1.1,13,16),wht);fus.rotation.z=PI_/2;fus.position.y=2.1;fus.castShadow=true;g.add(fus);
+ const nose=new T.Mesh(new T.SphereGeometry(1.1,16,12),wht);nose.scale.set(1.8,1,1);nose.position.set(6.5,2.1,0);g.add(nose);const tail=new T.Mesh(new T.ConeGeometry(1.1,3.4,16),wht);tail.rotation.z=PI_/2;tail.position.set(-8.2,2.3,0);g.add(tail);
+ const cock=new T.Mesh(new T.BoxGeometry(0.9,0.4,1.3),gls);cock.position.set(7.4,2.7,0);g.add(cock);
+ const stripe=new T.Mesh(new T.CylinderGeometry(1.12,1.12,12.6,16,1,true,Math.PI*0.42,Math.PI*0.16),red);stripe.rotation.z=PI_/2;stripe.position.y=2.1;g.add(stripe);
+ const wing=new T.Mesh(new T.BoxGeometry(3,0.22,14),wht);wing.position.set(0.4,1.7,0);wing.castShadow=true;g.add(wing);
+ for(const z of [-3.4,3.4]){const e=new T.Mesh(new T.CylinderGeometry(0.45,0.4,2.2,12),blk);e.rotation.z=PI_/2;e.position.set(1.2,1.1,z);g.add(e)}
+ const fin=new T.Mesh(new T.BoxGeometry(2.2,2.8,0.2),red);fin.position.set(-8.4,3.9,0);g.add(fin);const hs=new T.Mesh(new T.BoxGeometry(1.6,0.15,5),wht);hs.position.set(-8.6,2.6,0);g.add(hs);
+ const tx=canvasTex(512,128,c=>{c.fillStyle='rgba(0,0,0,0)';c.clearRect(0,0,512,128);c.fillStyle='#d01218';c.font='900 96px Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('EDODO',256,70)});
+ for(const sz of [-1,1]){const l=new T.Mesh(new T.PlaneGeometry(4.4,1.1),new T.MeshBasicMaterial({map:tx,transparent:true}));l.position.set(1.5,2.5,sz*1.13);if(sz<0)l.rotation.y=Math.PI;g.add(l)}
+ for(const [x,z] of [[5.5,0],[-0.5,-1.4],[-0.5,1.4]]){const w=new T.Mesh(new T.CylinderGeometry(0.32,0.32,0.25,12),blk);w.rotation.x=PI_/2;w.position.set(x,0.32,z);g.add(w);const st=new T.Mesh(new T.CylinderGeometry(0.06,0.06,0.9,6),blk);st.position.set(x,0.8,z);g.add(st)}
+ return g}
+let PLANE=null;{const g=mkPlane();g.position.set(PLANE0.x,gy(PLANE0.x,PLANE0.z),PLANE0.z);S.add(g);const before=new Set(g.children);PLANE=addVeh(g,'plane',{owner:'adam',name:'✈️',alt:0,vy:0,top:32});PLANE.lane=null;g.children.forEach(c=>{if(!before.has(c))c.visible=false})}
+{const si=seatIn;seatIn=function(P,v){si(P,v);if(v.kind==='plane'){P.g.position.set(6.8,1.45,0);P.g.visible=true}}}
+{const d=drive;drive=function(v,thr,steer,hand,dt){if(v.kind!=='plane')return d(v,thr,steer,hand,dt);
+ const up=(hand?1:0)-((KEYS.ShiftLeft||KEYS.ShiftRight||HOLD.run)?1:0);const air=v.alt>0.3;
+ v.v+=((thr>0?thr*32:thr<0?-4:0)-v.v)*Math.min(1,dt*(thr?0.45:air?0.15:0.9));if(air&&v.v<14)v.v=14;
+ if(v.v>17||air){v.vy+=((up*6-(air&&v.v<16?3:0))-v.vy)*Math.min(1,dt*1.5)}else{v.vy=0;if(up>0&&v===PL.veh&&!v._sl){v._sl=1;toast(L('plSlow'),1.5);setTimeout(()=>v._sl=0,2500)}}
+ if(v.autoLand){v.vy=-4;v.v=Math.max(14,v.v*0.995)}
+ v.alt=clamp(v.alt+v.vy*dt,0,70);if(v.alt<=0&&v.vy<0)v.vy=0;
+ v.steer=lerp(v.steer,steer,clamp(dt*3,0,1));v.a+=v.steer*(air?0.7:0.45)*dt*(Math.abs(v.v)>0.5?1:0);
+ const f=fwdOf(v.a),p=v.g.position;p.x+=f.x*v.v*dt;p.z+=f.z*v.v*dt;
+ if(Math.abs(p.x)>140||Math.abs(p.z)>88){if(air){v.a+=dt*1.2}else bound(p)}p.x=clamp(p.x,-150,150);p.z=clamp(p.z,-95,95);
+ if(!air){for(const [o,r] of [[5,1.4],[-5,1.4]]){const c=V(p.x+f.x*o,0,p.z+f.z*o);const b=c.clone();if(collide(c,r)){p.x+=c.x-b.x;p.z+=c.z-b.z;v.v*=0.4}}}
+ p.y=gy(p.x,p.z)+v.alt;v.g.rotation.order='YXZ';v.g.rotation.y=v.a;v.g.rotation.z=clamp(v.vy*0.05,-0.25,0.3);v.g.rotation.x=-v.steer*(air?0.35:0);
+ if(v.autoLand&&v.alt<=0.02){v.autoLand=false;v.v=0;if(PL.veh===v)PLANE_EXIT()}}}
+let PLANE_EXIT=null;{const tf=tryF;PLANE_EXIT=()=>tf();tryF=function(){if(PL.veh&&PL.veh.kind==='plane'&&PL.veh.alt>0.3){PL.veh.autoLand=true;toast('🛬 ...',2);return}return tf()}}
+{const nv=nearVeh;nearVeh=function(r){const v=nv(r);if(v&&v.kind==='plane'&&v.alt>0.5)return null;if(!v&&!PL.veh&&PLANE&&!PLANE.gone&&PLANE.alt<0.5&&dist2(PLANE.g.position,PL.pos)<7.5)return PLANE;return v}}
+{const vp=vehVsPeds;vehVsPeds=function(v){if(v.kind==='plane'&&v.alt>0.5)return;return vp(v)}}
+{const gi=getIn;getIn=function(v,...a){const r=gi.call(this,v,...a);if(v&&v.kind==='plane'&&PL.veh===v){toast(L('plTip'),5);achInc('fly')}return r}}
+// travel desk → another world with a short flight scene
+const atDesk=()=>!PL.veh&&!PL.inside&&dist2(PL.pos,DESK)<2.6;
+function travel(w){if(SAVE.money<300){toast('❌ '+L('notEnough'));return}SAVE.money-=300;saveNow();const f=$('fade');f.classList.add('on');
+ f.innerHTML='<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:900;font-size:28px;background:linear-gradient(#5aa8ff,#bfe2ff)"><div style="font-size:90px;animation:apfly 3s linear">✈️</div><div>'+L('apFly')+' '+L('w'+w)+'</div></div><style>@keyframes apfly{from{transform:translateX(-40vw) rotate(-10deg)}to{transform:translateX(40vw) rotate(-10deg)}}</style>';
+ setTimeout(()=>{try{if(typeof NET!=='undefined'&&NET.on&&typeof netLeave==='function')netLeave()}catch(e){}setWorld(w);PL.pos.set(DESK.x,0,DESK.z+2);PL.P.g.position.copy(PL.pos);achInc('fly');
+  setTimeout(()=>{f.classList.remove('on');f.innerHTML='';bigMsg(L('apLand'),L('w'+w),'#ffd21f')},600)},3000)}
+{const tf=tryF;tryF=function(){if(atDesk()){openPanel('✈️ '+L('apN'),[1,2,3].filter(w=>w!==WORLD).map(w=>({t:L('apFly')+' '+L('w'+w)+'  ($300)',fn:()=>travel(w)})).concat([{t:'👋',fn:()=>{}}]));return}return tf()}}
+{const ct=ctxTick;ctxTick=function(...a){const r=ct.apply(this,a);const b=$('bF');if(!b)return r;const on=!paused&&atDesk();if(on){const t=L('apF');if(b.textContent!==t){b.textContent=t;b._t=null}b.classList.remove('hide');b._ap=1}else if(b._ap){b._ap=0;b._t=null;b.classList.add('hide')}return r}}
+ACHL.splice(ACHL.length-1,0,['fly','✈️',[TR.apAch[0],TR.apAch[1],TR.apAch[2]],()=>(ACH.c.fly||0)>=1,800]);
+window.__EC.plane=()=>PLANE&&{alt:PLANE.alt,v:PLANE.v,x:PLANE.g.position.x,z:PLANE.g.position.z};window.__EC.desk=[DESK.x,DESK.z];window.__EC.travel=travel;
+
+
 // ===== online.js =====
 // ===== online: every player has an ID; one button joins strangers automatically (max 15 per room) =====
 const SB_URL_='https://zzbjjbottjcpqbzydnyx.supabase.co',SB_KEY_='sb_publishable_fRHwD8Y7sLTzNRShc7Uj1Q_-tN2EJYm';
