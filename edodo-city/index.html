@@ -5142,7 +5142,7 @@ function netRecv(m){if(!m||m.id===MYID)return;let p=NET.peers.get(m.id);
  if(m.v&&!p.car){p.car=m.v==='heli'?mkHeli():RC.mkCar(m.vc||'#888',{type:m.v==='suv'?'suv':'sedan'});S.add(p.car)}else if(!m.v&&p.car){p.car.removeFromParent();p.car=null}}
 function NET_TICK(t,dt){if(!NET.on||!NET.ch)return;NET.sendT-=dt;
  if(NET.sendT<=0){NET.sendT=0.12;const v=PL.veh;const pos=v?v.g.position:PL.pos;
-  NET.ch.send({type:'broadcast',event:'s',payload:{id:MYID,c:curChar(),x:+pos.x.toFixed(2),y:+(v?pos.y:(PL.y||0)).toFixed(2),z:+pos.z.toFixed(2),r:+(v?v.a:PL.rot).toFixed(2),v:v?(v.kind==='heli'?'heli':v.kind==='moto'?'moto':'car'):0,vc:v&&v.col||0,i:PL.inside?1:0}})}
+  NET.ch.send({type:'broadcast',event:'s',payload:{id:MYID,c:curChar(),x:+pos.x.toFixed(2),y:+(v?pos.y:(PL.y||0)).toFixed(2),z:+pos.z.toFixed(2),r:+(v?v.a:PL.rot).toFixed(2),v:v?(v.kind==='heli'?'heli':v.kind==='moto'?'moto':v.kind==='horse'?0:'car'):0,vc:v&&v.col||0,i:PL.inside?1:0}})}
  for(const [id,p] of NET.peers){if(performance.now()-p.last>8000){netDrop(id);continue}
   const before=p.pos.clone();p.pos.lerp(p.tgt,Math.min(1,dt*8));const sp=before.distanceTo(p.pos)/Math.max(dt,0.001);p.spd+=(sp-p.spd)*Math.min(1,dt*6);
   const hide=PL.inside||p.inside;p.P.g.visible=!hide&&!p.veh;if(p.car){p.car.visible=!hide;p.car.position.copy(p.pos);p.car.rotation.y=p.trot||0;if(p.car.userData.rotor)p.car.userData.rotor.rotation.y+=dt*25}
@@ -5171,6 +5171,30 @@ async function mqJoin(){const mod=await import('https://cdn.jsdelivr.net/npm/mqt
  if(ok){NET.on=true;NET.mq=true;NET.ch={send:({payload})=>{if(MQ.c&&MQ.c.connected)MQ.c.publish(MQ.topic,JSON.stringify(payload),{qos:0})}};toast(L('onJoin')+'  #'+NET.room,3);NET.busy=false;if(!started)renderLobby();return}
  NET.busy=false;if(NET.sb===null){try{return await nj()}catch(e){}}toast(L('onFail'))}}
 {const nl=netLeave;netLeave=function(){if(NET.mq){try{MQ.c&&MQ.c.end(true)}catch(e){}MQ.c=null;NET.mq=false;NET.ch=null;NET.on=false;for(const id of [...NET.peers.keys()])netDrop(id);if(!started)renderLobby();return}return nl()}}
+
+
+// ===== chat.js =====
+// ===== online quick chat: only ready-made phrases (safe for kids, no free typing). Bubble over your head for everyone in the room =====
+const QCHAT=[['السلام عليكم 👋','Salam 👋'],['وعليكم السلام 😊','Wa alaikum salam 😊'],['تعال هنا 👉','Come here 👉'],['اتبعني 🏃','Follow me 🏃'],['سباق؟ 🏁','Race? 🏁'],['يلا نلعب كرة ⚽','Football? ⚽'],
+ ['شكرًا 🙏','Thanks 🙏'],['أحسنت 👏','Well done 👏'],['انتظرني ⏳','Wait for me ⏳'],['مع السلامة 👋','Bye 👋'],['😂','😂'],['👍','👍']];
+const qTxt=i=>{const q=QCHAT[i];return q?(LANG==='ar'||LANG==='ma'?q[0]:q[1]):''};
+function bubble(txt){const tx=canvasTex(512,128,c=>{c.fillStyle='rgba(255,255,255,.96)';c.beginPath();c.roundRect(6,6,500,96,40);c.fill();c.beginPath();c.moveTo(230,100);c.lineTo(256,124);c.lineTo(282,100);c.fill();c.fillStyle='#2a0846';c.font='900 50px Tahoma';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,256,56)});
+ const s=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true}));s.scale.set(2.2,0.55,1);s.position.y=2.55;s.renderOrder=999;return s}
+function showBubble(P,txt){if(!P||!P.g)return;if(P._bub){P.g.remove(P._bub);P._bub.material.map.dispose();P._bub.material.dispose()}const s=bubble(txt);P.g.add(s);P._bub=s;const my=s;setTimeout(()=>{if(P._bub===my){P.g.remove(my);my.material.map.dispose();my.material.dispose();P._bub=null}},4500)}
+function chatLog(who,txt){let el=document.getElementById('chlog');if(!el){el=document.createElement('div');el.id='chlog';el.style.cssText='position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(150px + env(safe-area-inset-top));z-index:6;display:flex;flex-direction:column;gap:3px;pointer-events:none;font:800 13px Tahoma;direction:rtl;max-width:46vw';document.body.appendChild(el)}
+ const d=document.createElement('div');d.style.cssText='background:rgba(20,8,40,.72);color:#fff;border-radius:9px;padding:3px 9px;border:1px solid #5df08a';d.textContent=who+': '+txt;el.appendChild(d);while(el.children.length>4)el.firstChild.remove();setTimeout(()=>d.remove(),9000)}
+let chatCD=0;
+function sendChat(i){if(!NET.on||!NET.ch)return;if(performance.now()<chatCD){toast('⏳',0.8);return}chatCD=performance.now()+2500;
+ NET.ch.send({type:'broadcast',event:'s',payload:{id:MYID,chat:1,q:i}});showBubble(PL.P,qTxt(i));chatLog('أنت',qTxt(i))}
+{const nr=netRecv;netRecv=function(m){if(m&&m.chat){if(m.id===MYID)return;const p=NET.peers.get(m.id);const t=qTxt(+m.q);if(!t)return;if(p)showBubble(p.P,t);chatLog('🌐 '+m.id,t);return}return nr(m)}}
+// 💬 HUD button + phrase grid
+{const b=document.createElement('button');b.id='bChat';b.textContent='💬';b.style.cssText='position:fixed;top:calc(40px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;pointer-events:auto;width:44px;height:44px;border-radius:50%;border:2px solid #5df08a;background:rgba(20,8,40,.75);color:#fff;font-size:20px;display:none';
+ const g=document.createElement('div');g.id='chatg';g.style.cssText='position:fixed;top:calc(90px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:8;display:none;grid-template-columns:repeat(3,auto);gap:6px;background:rgba(20,8,40,.9);padding:8px;border-radius:14px;border:2px solid #5df08a;pointer-events:auto';
+ document.body.appendChild(b);document.body.appendChild(g);
+ const render=()=>{g.innerHTML=QCHAT.map((q,i)=>`<button data-q="${i}" style="font:800 14px Tahoma;padding:7px 9px;border-radius:10px;border:none;background:#fff;color:#2a0846">${qTxt(i)}</button>`).join('');g.querySelectorAll('button').forEach(x=>{x.onpointerdown=e=>e.stopPropagation();x.onclick=e=>{e.stopPropagation();g.style.display='none';sendChat(+x.dataset.q)}})};
+ b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();if(g.style.display==='grid'){g.style.display='none';return}render();g.style.display='grid'};
+ setInterval(()=>{const on=!!(NET.on&&started);b.style.display=on?'block':'none';if(!on)g.style.display='none'},500)}
+window.__EC.sendChat=sendChat;window.__EC.netRecv=m=>netRecv(m);
 
 
 
