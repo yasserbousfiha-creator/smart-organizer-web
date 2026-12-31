@@ -4389,7 +4389,7 @@ const SHOP=[
  {k:'admin',e:'🔑',n:()=>L('admN'),d:()=>L('admD'),usd:'$50',has:()=>isAdmin()}];
 {const p0=pay;pay=function(n,why){if(isVIP()&&!isAdmin())n*=2;return p0(n,why)}}
 function SHOP_PANE(){return `<div class="pane"><h2>🛒 ${L('shop')}</h2><div class="shop">${SHOP.map(it=>{const has=it.has();
-  return `<div class="si ${it.hot?'hot':''}"><b class="se">${it.e}</b><div class="st"><b>${it.n()}</b><small>${it.d()}</small></div><div class="sb">${has?`<span class="own">${L('owned')}</span>`:`<button data-usd="${it.k}">${it.usd}</button>${it.game?`<button data-gm="${it.k}" title="${L('orGame')}">$${it.game.toLocaleString('en')}</button>`:''}`}</div></div>`}).join('')}</div>
+  return `<div class="si ${it.hot?'hot':''}"><b class="se">${it.e}</b><div class="st"><b>${it.n()}</b><small>${it.d()}</small></div><div class="sb">${has?`<span class="own">${L('owned')}</span>`:`${it.usd?`<button data-usd="${it.k}">${it.usd}</button>`:''}${it.game?`<button data-gm="${it.k}" title="${L('orGame')}">$${it.game.toLocaleString('en')}</button>`:''}`}</div></div>`}).join('')}</div>
   <button class="okb" data-back>✔ ${L('done')}</button></div>`}
 function SHOP_WIRE(q){LB.querySelectorAll('[data-usd]').forEach(b=>b.onclick=()=>toast(L('soon')));
  LB.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{const it=SHOP.find(i=>i.k===b.dataset.gm);if(!it||it.has())return;if(SAVE.money<it.game)return toast(L('notEnough'));SAVE.money-=it.game;it.give();saveNow();hud();sfx('coin');toast(L('bought')+' '+it.e+' '+it.n());if(it.k==='gold'||it.k==='adam')setChar(it.k);if(it.k==='both')setChar('adam');renderLobby()})}
@@ -4516,6 +4516,30 @@ function ACH_PANE(){return `<div class="pane"><h2>🏆 ${L('ach')} (${Object.key
 {const gi=GAME_INIT;GAME_INIT=async function(){const r=await gi();setTimeout(dailyCheck,900);return r}}
 window.__EC.ach=ACH;
 window.ACH_COUNT=()=>Object.keys(ACH.done).length+'/'+ACHL.length;
+
+
+// ===== pet.js =====
+// ===== pet: «فوكسي» the fox follows you (buy in the shop with game money; free for VIP/admin) =====
+Object.assign(TR,{petN:['فوكسي الثعلب الأليف','فوكسي الثعلب','Foxy the pet fox','Foxy, a raposa','宠物狐狸Foxy'],petD:['يمشي معك في كل مكان','كيتمشى معاك فكل بلاصة','Follows you everywhere','Segue-te para todo o lado','到处跟着你'],
+ petOn:['🦊 فوكسي معك!','🦊 فوكسي معاك!','🦊 Foxy is with you!','🦊 A Foxy está contigo!','🦊 Foxy和你在一起！']});
+const ownsPet=()=>isAdmin()||isVIP()||localStorage.getItem('ecr_pet')==='1';
+SHOP.splice(3,0,{k:'pet',e:'🦊',n:()=>L('petN'),d:()=>L('petD'),game:5000,has:ownsPet,give:()=>{localStorage.setItem('ecr_pet','1');setTimeout(()=>toast(L('petOn')),400)}});
+let PET=null;
+async function petInit(){const gl=await loadGLB('real/assets/animals/Fox.glb').catch(()=>null);if(!gl)return;
+ const g=SKU.clone(gl.scene);g.scale.setScalar(0.0075);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});const w=new T.Group();w.add(g);w.visible=false;S.add(w);
+ // little red collar so it reads as a pet
+ const col=new T.Mesh(new T.TorusGeometry(0.075,0.014,6,16),M('#e01b24',{roughness:0.5}));col.position.set(0,0.36,0.27);col.rotation.x=1.2;w.add(col);
+ const mx=new T.AnimationMixer(g);PET={g:w,mx,clips:gl.animations,act:null,pos:V(PL.pos.x+1,0,PL.pos.z+1)}}
+function petPlay(n){const c=PET.clips.find(c=>c.name===n);if(!c)return;const a=PET.mx.clipAction(c);if(PET.act!==a){if(PET.act)PET.act.fadeOut(0.2);a.reset().fadeIn(0.2).play();PET.act=a}}
+function PET_TICK(t,dt){if(!PET)return;const on=ownsPet()&&started&&!PL.inside&&!PL.veh&&!PL.dead;PET.g.visible=on;if(!on){if(PL.veh||PL.inside)PET.pos.set(PL.pos.x+1.2,0,PL.pos.z+1.2);return}
+ const side=V(Math.cos(PL.rot)*0.9,0,-Math.sin(PL.rot)*0.9);const tgt=PL.pos.clone().add(side).add(V(-Math.sin(PL.rot)*0.6,0,-Math.cos(PL.rot)*0.6));
+ const d=dist2(PET.pos,tgt);if(d>25)PET.pos.copy(tgt);
+ let sp=0;if(d>0.35){sp=Math.min(d*2.2,d>3?7.5:2.2);const dir=tgt.clone().sub(PET.pos).setY(0).normalize();PET.pos.addScaledVector(dir,sp*dt);PET.g.rotation.y=Math.atan2(dir.x,dir.z)}else PET.g.rotation.y+=(((PL.rot-PET.g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,dt*3);
+ petPlay(sp>4?'Run':sp>0.3?'Walk':'Survey');if(PET.act)PET.act.timeScale=sp>4?1.1:sp>0.3?Math.max(0.6,sp/2):1;
+ PET.g.position.set(PET.pos.x,gy(PET.pos.x,PET.pos.z),PET.pos.z);PET.mx.update(dt)}
+{const gi=GAME_INIT;GAME_INIT=async function(){try{await petInit()}catch(e){console.warn('pet',e)}return gi()}}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);PET_TICK(NOW,dt)}}
+window.__EC.pet=()=>PET;
 
 
 
