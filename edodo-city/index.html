@@ -4430,6 +4430,45 @@ Object.assign(TR,{w2:['EDODO الثلجية','EDODO ديال الثلج','Snowy 
 window.__EC.snow=SNOW;
 
 
+// ===== weather.js =====
+// ===== weather (world 1): clear / rain / thunderstorm / dust storm, changes every few minutes =====
+const WX={st:'clear',k:0,tgt:0,t:150,col:new T.Color('#8a96a6'),fog:0,exp:1,next:8};
+const WXS={clear:{e:'☀️',fog:0,exp:1,col:'#c8d4e0'},rain:{e:'🌧️',fog:0.014,exp:0.72,col:'#8a96a6'},storm:{e:'⛈️',fog:0.02,exp:0.55,col:'#5e6878'},dust:{e:'🌪️',fog:0.035,exp:0.85,col:'#c9a36a'}};
+function wxPick(){const r=Math.random();return r<0.5?'clear':r<0.75?'rain':r<0.87?'storm':'dust'}
+function wxSet(st){WX.st=st;WX.t=110+Math.random()*130;const d=WXS[st];WX.col.set(d.col);WX.fog=d.fog;WX.exp=d.exp;WX.tgt=st==='clear'?0:1;if(st!=='clear')toast(d.e+' '+L('wx_'+st))}
+Object.assign(TR,{wx_rain:['بدأ المطر','بدات الشتا','It started raining','Começou a chover','下雨了'],wx_storm:['عاصفة رعدية!','عاصفة ورعد!','Thunderstorm!','Trovoada!','雷暴！'],wx_dust:['عاصفة غبار!','عجاج!','Dust storm!','Tempestade de areia!','沙尘暴！']});
+// rain streaks + dust particles around the camera
+const RAINN=QL===0?600:QL===1?1100:1800;
+const rainG=new T.BufferGeometry();{const a=new Float32Array(RAINN*6);for(let i=0;i<RAINN;i++){const x=(Math.random()-0.5)*40,y=Math.random()*20,z=(Math.random()-0.5)*40;a.set([x,y,z,x,y-0.5,z],i*6)}rainG.setAttribute('position',new T.BufferAttribute(a,3))}
+const rainM=new T.LineBasicMaterial({color:'#b8c4d4',transparent:true,opacity:0,depthWrite:false});
+const rainL=new T.LineSegments(rainG,rainM);rainL.frustumCulled=false;rainL.userData.noSnow=1;S.add(rainL);
+const dustM=new T.PointsMaterial({color:'#d8b27a',size:0.12,transparent:true,opacity:0,depthWrite:false});
+const dustP=new T.Points(snowG,dustM);dustP.frustumCulled=false;dustP.userData.noSnow=1;S.add(dustP);
+// sound: looped filtered noise
+let wxSnd=null;function wxAudio(){if(wxSnd||!AC)return;const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const s=AC.createBufferSource();s.buffer=b;s.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1400;f.Q.value=0.6;const g=AC.createGain();g.gain.value=0;s.connect(f);f.connect(g);g.connect(master);s.start();wxSnd={g,f}}
+function thunder(){if(!AC||SOUND_OFF)return;const t=AC.currentTime,b=AC.createBuffer(1,AC.sampleRate*2.5,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,2);
+ const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=220;const g=AC.createGain();g.gain.setValueAtTime(1.4,t);s.connect(f);f.connect(g);g.connect(master);s.start(t+0.4+Math.random()*0.8)}
+let flashT=0;
+HOOKS.day.push(()=>{if(WX.k<=0.01||!PL||PL.inside||WORLD!==1)return;const k=WX.k;const F_=RL.FU.rlFog.value;F_.x=Math.max(F_.x,WX.fog*k);F_.w=1;S.fog.color.lerp(WX.col,k)});
+HOOKS.final.push(()=>{if(!PL||WORLD!==1)return;const k=PL.inside?0:WX.k;if(k>0.01){POST.exposure*=1+(WX.exp-1)*k;if(flashT>0)POST.exposure*=2.4}if(window.DIRECT)R.toneMappingExposure=POST.exposure});
+function WX_TICK(t,dt){if(WORLD!==1){WX.k=0;rainL.visible=dustP.visible=false;if(wxSnd)wxSnd.g.gain.value=0;return}
+ WX.t-=dt;if(WX.t<=0)wxSet(WX.st==='clear'?wxPick():'clear');
+ WX.k+=(WX.tgt-WX.k)*Math.min(1,dt*0.12);const k=WX.k,c=cam.position,ins=PL.inside;
+ const wet=(WX.st==='rain'||WX.st==='storm')?k:0,dust=WX.st==='dust'?k:0;
+ rainL.visible=wet>0.02&&!ins;dustP.visible=dust>0.02&&!ins;
+ if(rainL.visible){rainM.opacity=0.75*wet;const a=rainG.attributes.position.array,sp=(WX.st==='storm'?24:17)*dt,wind=WX.st==='storm'?3*dt:0.8*dt;
+  for(let i=0;i<RAINN;i++){const o=i*6;let y=a[o+1]-sp,x=a[o]+wind;if(y<0){y+=20;x=(Math.random()-0.5)*40}if(x>20)x-=40;a[o]=x;a[o+1]=y;a[o+3]=x-wind*2;a[o+4]=y-0.8}
+  rainG.attributes.position.needsUpdate=true;rainL.position.set(c.x,c.y-9,c.z)}
+ if(dustP.visible){dustM.opacity=0.7*dust;dustP.position.set(c.x+Math.sin(t*0.2)*3,c.y-8,c.z+(t*4%50)-25)}
+ wxAudio();if(wxSnd){const v=SOUND_OFF?0:(ins?0.25:1)*(wet*0.32+dust*0.22);wxSnd.g.gain.value+=(v-wxSnd.g.gain.value)*Math.min(1,dt*2);wxSnd.f.frequency.value=dust>0?600:1400}
+ flashT-=dt;if(WX.st==='storm'&&k>0.6&&!ins){WX.next-=dt;if(WX.next<=0){WX.next=6+Math.random()*10;flashT=0.12;setTimeout(()=>flashT=0.08,180);thunder()}}
+ const el=document.getElementById('wxe');if(el){const e=WXS[WX.st].e;if(el.textContent!==e)el.textContent=e}}
+{const ck=document.getElementById('clock');if(ck){const s=document.createElement('span');s.id='wxe';s.style.cssText='margin-inline-start:6px';ck.parentNode.insertBefore(s,ck.nextSibling)}}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);WX_TICK(NOW,dt)}}
+window.__EC.wx=st=>{wxSet(st);WX.k=WX.tgt;return WX.st};
+
+
 
 // ================= game frame loop (tailG.js) =================
 function FRAME(t,dt){
