@@ -3656,6 +3656,7 @@ function animP(N,t,dt){const P=N.P;const o=N.anim||{};const L=[];let w=0;
 // ================= PLAYER =================
 const CHARS={adam:{id:'adam',name:'آدم',e:'🧢'},police:{id:'police',name:'الشرطي سعيد',e:'👮'},grocer:{id:'grocer',name:'أبو علي',e:'🛒'},baker:{id:'baker',name:'العم حسّان',e:'🥖'},
  man:{id:'extra',o:EXTRAS[2],name:'شاب',e:'🧑'},man2:{id:'extra',o:EXTRAS[6],name:'رجل',e:'👨'},woman:{id:'extra',o:EXTRAS[1],name:'شابة',e:'👩'},woman2:{id:'extra',o:EXTRAS[5],name:'امرأة',e:'👱‍♀️'},boy:{id:'extra',o:EXTRAS[4],name:'ولد',e:'👦'},girl:{id:'extra',o:EXTRAS[7],name:'بنت',e:'👧'}};CHARS.gold={id:'adam',gold:true,name:'آدم الذهبي',e:'🌟'};CN.gold=['آدم الذهبي','آدم الذهبي','Golden Adam','Adam Dourado','黄金亚当'];
+{const c=localStorage.getItem('ecr_char');if(!c||!CHARS[c]||!owns(c))localStorage.setItem('ecr_char','boy')}
 const PL={P:person(localStorage.getItem('ecr_char')&&CHARS[localStorage.getItem('ecr_char')]?CHARS[localStorage.getItem('ecr_char')].id:'adam',localStorage.getItem('ecr_char')&&CHARS[localStorage.getItem('ecr_char')]?CHARS[localStorage.getItem('ecr_char')].o:undefined),pos:V(2,0.18,-7.4),y:0,vy:0,rot:0.5,hp:100,veh:null,inside:null,busy:null,atkT:0,spd:0,lastHit:0,arrest:0,shotCd:0,dead:false,N:null};
 PL.N={P:PL.P,anim:{}};PL.w=0;PL.models=WEAP.map((w,i)=>{if(!i)return null;const m=mkWeapon(i);m.userData.two=!!w.two;return m});PL.P.gun.removeFromParent();PL.P.gun=PL.models[1];
 function setWeapon(i){PL.w=i;PL.gunOut=i>0;PL.models.forEach(m=>{if(m)m.visible=false});if(i>0)PL.P.gun=PL.models[i]}
@@ -4139,7 +4140,7 @@ setWorld(WORLD);
 const LB=document.createElement('div');LB.id='lobby';document.body.appendChild(LB);
 let LOBBY_PANE=null,lobbyYaw=0.4,emote0=-9,emoteClip='wave',lobbyDrag=null;
 const EMOTES=['wave','cheer','clap','jumpHappy','nod','happy','wave2'];
-const charKeys=Object.keys(CHARS);const curChar=()=>localStorage.getItem('ecr_char')||'adam';
+const charKeys=Object.keys(CHARS);const curChar=()=>localStorage.getItem('ecr_char')||'boy';
 const cname=k=>(CN[k]||[CHARS[k].name])[LI()]||CHARS[k].name;
 const wname=i=>(WN[i]||[WEAP[i].n])[LI()];
 function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('loading');
@@ -4329,15 +4330,15 @@ Object.assign(TR,{
  vip:['VIP','VIP','VIP','VIP','VIP'],logout:['خروج من الأدمن','خرج من الأدمن','Leave admin','Sair do admin','退出管理员'],
  locked:['🔒 هذه الشخصية مقفلة — قريبًا في المتجر','🔒 هاد الشخصية مسدودة — قريبا فالمتجر','🔒 Locked — coming soon to the shop','🔒 Bloqueado — em breve na loja','🔒 已锁定 — 即将在商店推出'],
  checking:['⏳ جاري التحقق…','⏳ كنتأكد…','⏳ Checking…','⏳ A verificar…','⏳ 正在验证…']});
-charKeys.splice(1,0,'gold');
+charKeys.splice(charKeys.indexOf('boy'),1);charKeys.unshift('boy');charKeys.splice(charKeys.indexOf('adam'),1);charKeys.splice(1,0,'adam','gold');
 function isAdmin(){return localStorage.getItem('ecr_admin')==='1'}
 function isVIP(){return isAdmin()||localStorage.getItem('ecr_vip')==='1'}
-function owns(k){return k!=='gold'||isAdmin()||isVIP()||localStorage.getItem('ecr_gold')==='1'}
+function owns(k){if(k!=='gold'&&k!=='adam')return true;return isAdmin()||isVIP()||localStorage.getItem('ecr_'+k)==='1'}
 const AF={god:localStorage.getItem('ecr_god')==='1',nocop:localStorage.getItem('ecr_nocop')==='1'};
 const goldM=new T.MeshStandardMaterial({color:'#ffc43a',metalness:1,roughness:0.26,envMapIntensity:1.4});
 function goldenify(P){P.g.traverse(o=>{if(o.isMesh&&o.material){const one=m=>{const g=goldM.clone();if(m.normalMap)g.normalMap=m.normalMap;return g};o.material=Array.isArray(o.material)?o.material.map(one):one(o.material)}})}
 {const sc=setChar;setChar=function(k){if(!owns(k)){toast(L('locked'));return}sc(k);if(CHARS[k]&&CHARS[k].gold)goldenify(PL.P)}}
-if(localStorage.getItem('ecr_char')==='gold'){if(owns('gold'))goldenify(PL.P);else localStorage.setItem('ecr_char','adam')}
+if(localStorage.getItem('ecr_char')==='gold'){if(owns('gold'))goldenify(PL.P);else localStorage.setItem('ecr_char','boy')}
 {const hp=hurtPlayer;hurtPlayer=function(n){if(isAdmin()&&AF.god)return;return hp(n)}}
 HOOKS.final.push(()=>{if(isAdmin()&&AF.nocop&&STARS>0)STARS=0});
 function ADMIN_PANE(){if(!isAdmin())return `<div class="srow" style="flex-wrap:wrap;gap:8px">🔑 ${L('admPass')}<span><input id="admPass" type="password" autocomplete="off" style="font:inherit;font-weight:800;padding:8px 10px;border-radius:10px;border:2px solid #ffd21f;background:#14021f;color:#fff;width:150px"><button id="admGo">${L('admEnter')}</button></span></div><div id="admErr" class="srow" style="min-height:22px;font-size:14px"></div>`;
@@ -4352,7 +4353,7 @@ function ADMIN_WIRE(q){const go=q('#admGo');if(go){const inp=q('#admPass');const
  const g=q('#admGod');if(g)g.onclick=()=>{AF.god=!AF.god;localStorage.setItem('ecr_god',AF.god?'1':'0');renderLobby()};
  const c=q('#admCop');if(c)c.onclick=()=>{AF.nocop=!AF.nocop;localStorage.setItem('ecr_nocop',AF.nocop?'1':'0');renderLobby()};
  const gd=q('#admGold');if(gd)gd.onclick=()=>{setChar('gold');renderLobby()};
- const o=q('#admOut');if(o)o.onclick=()=>{localStorage.removeItem('ecr_admin');if(curChar()==='gold'&&!owns('gold'))setChar('adam');renderLobby()}}
+ const o=q('#admOut');if(o)o.onclick=()=>{localStorage.removeItem('ecr_admin');if(!owns(curChar()))setChar('boy');renderLobby()}}
 window.__EC.admin={isAdmin,owns,check:admCheck};
 
 
@@ -4366,20 +4367,24 @@ Object.assign(TR,{
  bought:['🎉 مبروك! اشتريت','🎉 مبروك! شريتي','🎉 Bought','🎉 Compraste','🎉 已购买'],
  goldD:['شخصية آدم كلها ذهب','آدم كامل ذهب','Adam made of pure gold','Adam todo em ouro','纯金亚当'],
  vipN:['باقة VIP','باقة VIP','VIP pack','Pacote VIP','VIP 礼包'],
- vipD:['👑 VIP + 🌟 آدم الذهبي + 💰 1,000,000 + فلوس الوظائف ×2','👑 VIP + 🌟 آدم الذهبي + 💰 1,000,000 + فلوس الخدمة ×2','👑 VIP + 🌟 Golden Adam + 💰 1,000,000 + ×2 job pay','👑 VIP + 🌟 Adam Dourado + 💰 1.000.000 + salário ×2','👑 VIP + 🌟 黄金亚当 + 💰 1,000,000 + 工资×2'],
+ adamD:['آدم بقبعته الحمراء وقميص EDODO','آدم بالكاسكيطة الحمرا وتيشورت EDODO','Adam with his red cap and EDODO shirt','Adam com o boné vermelho e a camisola EDODO','戴红帽穿EDODO衫的亚当'],
+ bothN:['آدم + آدم الذهبي','آدم + آدم الذهبي','Adam + Golden Adam','Adam + Adam Dourado','亚当 + 黄金亚当'],bothD:['الشخصيتان معًا بسعر أرخص','بجوج بثمن رخيص','Both characters for less','As duas personagens mais barato','两个角色更便宜'],
+ vipD:['👑 VIP + 🧢 آدم + 🌟 آدم الذهبي + 💰 1,000,000 + فلوس الوظائف ×2','👑 VIP + 🧢 آدم + 🌟 آدم الذهبي + 💰 1,000,000 + فلوس الخدمة ×2','👑 VIP + 🧢 Adam + 🌟 Golden Adam + 💰 1,000,000 + ×2 job pay','👑 VIP + 🌟 Adam Dourado + 💰 1.000.000 + salário ×2','👑 VIP + 🌟 黄金亚当 + 💰 1,000,000 + 工资×2'],
  admN:['صلاحية الأدمن','صلاحية الأدمن','Admin access','Acesso admin','管理员权限'],
  admD:['فلوس بلا حدود، لا يموت، بدون شرطة، كل الشخصيات','فلوس بلا حدود، ما كيموتش، بلا بوليس، كاع الشخصيات','Unlimited money, can\'t die, no police, every character','Dinheiro infinito, imortal, sem polícia, todas as personagens','无限金钱、无敌、没有警察、所有角色'],
  orGame:['أو بفلوس اللعبة','ولا بفلوس اللعبة','or with game money','ou com dinheiro do jogo','或用游戏币']});
 const SHOP=[
+ {k:'adam',e:'🧢',n:()=>cname('adam'),d:()=>L('adamD'),usd:'$1',game:200000,has:()=>owns('adam'),give:()=>localStorage.setItem('ecr_adam','1')},
  {k:'gold',e:'🌟',n:()=>cname('gold'),d:()=>L('goldD'),usd:'$1',game:250000,has:()=>owns('gold'),give:()=>localStorage.setItem('ecr_gold','1')},
- {k:'vip',e:'👑',n:()=>L('vipN'),d:()=>L('vipD'),usd:'$5',has:()=>isVIP(),give:()=>{localStorage.setItem('ecr_vip','1');localStorage.setItem('ecr_gold','1');SAVE.money+=1e6;saveNow()},hot:true},
+ {k:'both',e:'🧢🌟',n:()=>L('bothN'),d:()=>L('bothD'),usd:'$1.5',game:400000,has:()=>owns('adam')&&owns('gold'),give:()=>{localStorage.setItem('ecr_adam','1');localStorage.setItem('ecr_gold','1')}},
+ {k:'vip',e:'👑',n:()=>L('vipN'),d:()=>L('vipD'),usd:'$5',has:()=>isVIP(),give:()=>{localStorage.setItem('ecr_vip','1');localStorage.setItem('ecr_gold','1');localStorage.setItem('ecr_adam','1');SAVE.money+=1e6;saveNow()},hot:true},
  {k:'admin',e:'🔑',n:()=>L('admN'),d:()=>L('admD'),usd:'$50',has:()=>isAdmin()}];
 {const p0=pay;pay=function(n,why){if(isVIP()&&!isAdmin())n*=2;return p0(n,why)}}
 function SHOP_PANE(){return `<div class="pane"><h2>🛒 ${L('shop')}</h2><div class="shop">${SHOP.map(it=>{const has=it.has();
   return `<div class="si ${it.hot?'hot':''}"><b class="se">${it.e}</b><div class="st"><b>${it.n()}</b><small>${it.d()}</small></div><div class="sb">${has?`<span class="own">${L('owned')}</span>`:`<button data-usd="${it.k}">${it.usd}</button>${it.game?`<button data-gm="${it.k}" title="${L('orGame')}">$${it.game.toLocaleString('en')}</button>`:''}`}</div></div>`}).join('')}</div>
   <button class="okb" data-back>✔ ${L('done')}</button></div>`}
 function SHOP_WIRE(q){LB.querySelectorAll('[data-usd]').forEach(b=>b.onclick=()=>toast(L('soon')));
- LB.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{const it=SHOP.find(i=>i.k===b.dataset.gm);if(!it||it.has())return;if(SAVE.money<it.game)return toast(L('notEnough'));SAVE.money-=it.game;it.give();saveNow();hud();sfx('coin');toast(L('bought')+' '+it.e+' '+it.n());if(it.k==='gold')setChar('gold');renderLobby()})}
+ LB.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{const it=SHOP.find(i=>i.k===b.dataset.gm);if(!it||it.has())return;if(SAVE.money<it.game)return toast(L('notEnough'));SAVE.money-=it.game;it.give();saveNow();hud();sfx('coin');toast(L('bought')+' '+it.e+' '+it.n());if(it.k==='gold'||it.k==='adam')setChar(it.k);if(it.k==='both')setChar('adam');renderLobby()})}
 {const st=document.createElement('style');st.textContent=`#lobby .shop{display:flex;flex-direction:column;gap:9px}
 #lobby .si{display:flex;align-items:center;gap:10px;background:#2a0846;border:2px solid rgba(255,210,31,.4);border-radius:14px;padding:10px}
 #lobby .si.hot{background:linear-gradient(135deg,#5a1a8a,#2a0846);border-color:#ffd21f;box-shadow:0 0 16px rgba(255,210,31,.35)}
