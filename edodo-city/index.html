@@ -4152,6 +4152,7 @@ const wname=i=>(WN[i]||[WEAP[i].n])[LI()];
 function renderLobby(){const playTxt=window.__ready?'▶ '+L('play'):'⏳ '+L('loading');
  let h=`<div class="shade"></div><div class="logo">${LANG==='ar'||LANG==='ma'?'مدينة <b>EDODO</b>':LANG==='zh'?'<b>EDODO</b>城':L('w1').replace('EDODO','<b>EDODO</b>')}<small>${L('sub')}</small></div><div class="cash">${isVIP()?'👑 VIP • ':''}$${Math.floor(SAVE.money).toLocaleString('en')}</div>`;
  if(!LOBBY_PANE){h+=`<div class="col"><button class="lb big" id="play" ${window.__ready?'':'disabled'}><i>▶</i><span>${playTxt.replace('▶ ','')}</span></button>
+ ${window.ONLINE_BTN?ONLINE_BTN():''}
  <button class="lb" data-p="world"><i>🌍</i><span>${L('world')}</span><em>${WORLD===2?L('w2'):L('w1')}</em></button>
  <button class="lb" data-p="chars"><i>🧍</i><span>${L('chars')}</span><em>${cname(curChar())}</em></button>
  <button class="lb" data-p="weap"><i>🔫</i><span>${L('weapons')}</span><em>${WEAP.length}</em></button>
@@ -4203,7 +4204,7 @@ function wireLobby(){const q=s=>LB.querySelector(s),qa=s=>LB.querySelectorAll(s)
  const r=q('#sReset');if(r)r.onclick=()=>{SAVE.money=150;saveNow();hud();renderLobby()};
  const nx=d=>{let i=charKeys.indexOf(curChar());for(let k=0;k<charKeys.length;k++){i=(i+d+charKeys.length)%charKeys.length;if(owns(charKeys[i]))break}setChar(charKeys[i]);emote0=NOW;emoteClip='wave';renderLobby()};
  const a=q('#cPrev'),b2=q('#cNext');if(a)a.onclick=()=>nx(-1);if(b2)b2.onclick=()=>nx(1);
- ADMIN_WIRE(q);SHOP_WIRE(q);CLOTHES_WIRE();DEALER_WIRE();const e=q('#lEmo');if(e)e.onclick=()=>{emoteClip=EMOTES[Math.floor(Math.random()*EMOTES.length)];emote0=NOW}}
+ ADMIN_WIRE(q);SHOP_WIRE(q);CLOTHES_WIRE();DEALER_WIRE();if(window.ONLINE_WIRE)ONLINE_WIRE(q);const e=q('#lEmo');if(e)e.onclick=()=>{emoteClip=EMOTES[Math.floor(Math.random()*EMOTES.length)];emote0=NOW}}
 // drag on the free area of the lobby turns the character
 addEventListener('pointerdown',e=>{if(started||e.target.closest('button,.pane,#bigmap'))return;lobbyDrag={x:e.clientX,id:e.pointerId}});
 addEventListener('pointermove',e=>{if(lobbyDrag&&e.pointerId===lobbyDrag.id){lobbyYaw+=(e.clientX-lobbyDrag.x)*0.012;lobbyDrag.x=e.clientX}});
@@ -4705,6 +4706,105 @@ function HELI_TICK(t,dt){if(!HELI)return;const v=HELI,g=v.g;const on=PL.veh===v;
  if(on){PL.pos.copy(g.position)}}
 {const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);HELI_TICK(NOW,dt)}}
 window.__EC.heli=()=>HELI;
+
+
+// ===== house.js =====
+// ===== my flat: buy in the shop ($50,000 game money), reach it by the 🛗 lift in any apartment block, decorate it with furniture =====
+Object.assign(TR,{flatN:['شقتي الخاصة','الشقة ديالي','My own flat','O meu apartamento','我的公寓'],flatD:['ادخلها من المصعد 🛗 في أي عمارة وزيّنها','دخل ليها من الأسانسور 🛗 فأي عمارة','Enter by the 🛗 lift in any apartment block and decorate it','Entra pelo elevador 🛗 em qualquer prédio','从任何公寓楼的🛗电梯进入并装饰'],
+ lift:['🛗 المصعد إلى شقتي','🛗 الأسانسور للشقة','🛗 Lift to my flat','🛗 Elevador','🛗 电梯'],noFlat:['🏠 اشترِ شقة من المتجر أولاً','🏠 شري شقة من الحانوت','🏠 Buy a flat in the shop first','🏠 Compra um apartamento na loja','🏠 先在商店买公寓'],
+ decor:['🛋️ زيّن شقتك','🛋️ زوق الشقة','🛋️ Decorate your flat','🛋️ Decora','🛋️ 装饰公寓'],sleep:['😴 نم (صحتك كاملة)','😴 نعس','😴 Sleep (full health)','😴 Dormir','😴 睡觉']});
+const ownsFlat=()=>isAdmin()||localStorage.getItem('ecr_flat')==='1';
+SHOP.splice(4,0,{k:'flat',e:'🏠',n:()=>L('flatN'),d:()=>L('flatD'),game:50000,has:ownsFlat,give:()=>localStorage.setItem('ecr_flat','1')});
+const FURN=[['sofa','🛋️','كنبة',2000],['tv','📺','تلفاز',3000],['bed','🛏️','سرير',2500],['table','🪑','طاولة وكراسي',1500],['rug','🟥','سجادة',800],['plant','🪴','نباتات',600],['lamp','💡','مصباح',700],['art','🖼️','لوحة',900],['shelf','📚','مكتبة كتب',1200],['aqua','🐠','حوض سمك',4000]];
+const furnOwned=k=>isAdmin()||(localStorage.getItem('ecr_furn')||'').split(',').includes(k);
+let FLAT=null,FLAT_ITEMS=null;
+{const bc=buildCustom;buildCustom=function(name){if(name!=='myflat')return bc(name);
+ FLAT=customRoom('myflat',10,8,3,mt('#a8784e',{roughness:0.55}),mt('#efe3cf',{roughness:0.85}),c=>{const items={};
+  const grp=(k,fn)=>{const before=c.g.children.length;fn();const kids=c.g.children.slice(before);const g=new T.Group();g.name='f_'+k;c.g.add(g);kids.forEach(o=>g.attach(o));items[k]=g};
+  grp('sofa',()=>{rbox(c,'#7a2e2e',2.6,0.45,0.95,-2.6,0,-3.3);rbox(c,'#7a2e2e',2.6,0.55,0.25,-2.6,0.45,-3.7);rbox(c,'#7a2e2e',0.25,0.35,0.95,-3.8,0.45,-3.3);rbox(c,'#7a2e2e',0.25,0.35,0.95,-1.4,0.45,-3.3)});
+  grp('tv',()=>{box(c,'#5a3a24',2,0.5,0.45,-2.6,0,0.2);box(c,'#0a0a0c',1.8,1,0.06,-2.6,0.95,0.2,{roughness:0.2});G(new T.MeshStandardMaterial({color:'#123',emissive:'#3a7bd5',emissiveIntensity:0.8}),new T.PlaneGeometry(1.7,0.9),[-2.6,1.45,0.17],c.g).rotation.y=PI_});
+  grp('bed',()=>{rbox(c,'#f2f2f2',1.7,0.5,2.1,3.3,0,-2.6);rbox(c,'#3a5a9a',1.72,0.12,1.3,3.3,0.5,-2.2);rbox(c,'#fff',1.2,0.15,0.4,3.3,0.5,-3.4);box(c,'#5a3a24',1.8,1,0.1,3.3,0,-3.75)});
+  grp('table',()=>{box(c,'#6b4a2e',1.4,0.06,0.9,0.6,0.72,1.6);for(const [x,z] of [[0,1.25],[1.2,1.25],[0,1.95],[1.2,1.95]])box(c,'#6b4a2e',0.06,0.72,0.06,x,0,z);for(const x of [0.1,1.1]){box(c,'#3a2a1e',0.45,0.45,0.45,x,0,0.85);box(c,'#3a2a1e',0.45,0.45,0.45,x,0,2.35)}});
+  grp('rug',()=>{const m=G(mt('#9a1e2a',{roughness:0.95}),new T.PlaneGeometry(3,2),[-2.6,0.012,-1.6],c.g);m.rotation.x=-PI_/2;m.castShadow=false});
+  grp('plant',()=>{for(const [x,z] of [[-4.5,-3.5],[4.4,1.5],[-4.5,3.2]]){G(mt('#8a5a3a'),new T.CylinderGeometry(0.22,0.16,0.45,12),[x,0.22,z],c.g);G(mt('#2e6b2e',{roughness:0.8}),new T.SphereGeometry(0.42,10,8),[x,0.85,z],c.g)}});
+  grp('lamp',()=>{G(mt('#222'),new T.CylinderGeometry(0.03,0.03,1.6,8),[-4.4,0.8,-1.2],c.g);G(new T.MeshStandardMaterial({color:'#fff4d8',emissive:'#ffcf80',emissiveIntensity:1.5}),new T.ConeGeometry(0.3,0.35,16,1,true),[-4.4,1.7,-1.2],c.g);const l=new T.PointLight('#ffcf80',3,6,1.5);l.position.set(-4.4,1.6,-1.2);c.g.add(l)});
+  grp('art',()=>{panelTxt(c,'🏞️',1.4,0.9,'#2a4a6a','#fff',0.5,1.7,-3.88,0)});
+  grp('shelf',()=>{box(c,'#5a3a24',1.6,2,0.35,4.6,0,0.6);for(let i=0;i<4;i++)for(let j=0;j<5;j++)box(c,['#c8141e','#1f4fa8','#2e7d3a','#e8b416','#6a2c9c'][(i+j)%5],0.18,0.32,0.25,4.5,0.25+i*0.45,-0.05+j*0.26)});
+  grp('aqua',()=>{box(c,'#222',1.3,0.8,0.5,1.8,0,-3.6);G(new T.MeshStandardMaterial({color:'#3aa8e8',transparent:true,opacity:0.45,roughness:0.05,emissive:'#1a6aa8',emissiveIntensity:0.4}),new T.BoxGeometry(1.25,0.7,0.45),[1.8,1.15,-3.6],c.g);for(let i=0;i<4;i++)G(mt(['#ff8a1e','#ffd21f','#e8579a','#5df08a'][i]),new T.SphereGeometry(0.05,6,4),[1.4+i*0.25,1.1+(i%2)*0.15,-3.55],c.g)});
+  panelTxt(c,'🛋️',0.5,0.5,'#ffd21f','#2a0846',0,1.4,3.88,PI_);
+  FLAT_ITEMS=items;c.P.catalog=V(0,0,3.3);c.P.bed=V(3.3,0,-1.2)});return FLAT}}
+function flatRefresh(){if(!FLAT_ITEMS)return;for(const [k,g] of Object.entries(FLAT_ITEMS))g.visible=furnOwned(k)}
+function openPanel(title,opts){const box=$('talk');box.innerHTML=`<div class="who">${title}</div>`+opts.map((x,i)=>`<button class="btn ${i===opts.length-1?'alt':''}" data-i="${i}">${x.t}</button>`).join('');box.classList.remove('hide');paused=true;
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>{box.classList.add('hide');paused=false;opts[+b.dataset.i].fn();try{hud()}catch(e){}})}
+function decorMenu(){const o=FURN.map(([k,e,n,p])=>({t:(furnOwned(k)?'✔ ':'')+e+' '+n+(furnOwned(k)?'':'  $'+p.toLocaleString('en')),fn:()=>{if(furnOwned(k))return;if(SAVE.money<p)return toast(L('notEnough'));SAVE.money-=p;saveNow();localStorage.setItem('ecr_furn',(localStorage.getItem('ecr_furn')||'')+','+k);flatRefresh();sfx('coin');toast(L('bought')+' '+e);setTimeout(decorMenu,250)}}));o.push({t:'👋',fn:()=>{}});openPanel(L('decor'),o)}
+{const tf=tryF;tryF=function(){const rc=PL.inside;
+ if(rc&&rc.room.name==='apart'){const lp=V(0,0,-3.6).add(rc.O);if(dist2(PL.pos,lp)<2.2){if(!ownsFlat()){toast(L('noFlat'));return}const dr=Object.assign({},outDoor,{type:'myflat',name:L('flatN')});
+   rc.room.setVisible(false);PL.inside=null;enter(dr).then(()=>setTimeout(flatRefresh,600));return}}
+ if(rc&&rc.room.name==='myflat'){flatRefresh();if(dist2(PL.pos,rc.room.P.catalog)<1.8){decorMenu();return}if(furnOwned('bed')&&dist2(PL.pos,rc.room.P.bed)<2){PL.hp=100;TOD=7;toast('☀️ '+L('sleep'));return}}
+ return tf()}}
+{const ct=ctxTick;ctxTick=function(...a){const r=ct.apply(this,a);const rc=PL.inside,b=$('bF');if(!rc||!b)return r;
+ if(rc.room.name==='apart'&&dist2(PL.pos,V(0,0,-3.6).add(rc.O))<2.2){b.textContent=L('lift');b.classList.remove('hide')}
+ else if(rc.room.name==='myflat'&&rc.room.P.catalog&&dist2(PL.pos,rc.room.P.catalog)<1.8){b.textContent=L('decor');b.classList.remove('hide')}
+ else if(rc.room.name==='myflat'&&furnOwned('bed')&&dist2(PL.pos,rc.room.P.bed)<2){b.textContent=L('sleep');b.classList.remove('hide')}else if([L('lift'),L('decor'),L('sleep')].includes(b.textContent))b.classList.add('hide');return r}}
+window.__EC.flat=()=>FLAT;
+window.__EC.flatDbg=()=>{const r=FLAT&&FLAT.root;return r?r.children.filter(o=>o.name&&o.name.startsWith('f_')).map(o=>o.name+':'+o.visible+':'+o.children.length).join(' ')+' pos '+r.position.x+','+r.position.z+' pl '+PL.pos.x.toFixed(1)+','+PL.pos.z.toFixed(1):'noflat'};
+
+
+// ===== prayer.js =====
+// ===== prayer times (game clock): banner + soft chime, the mosque lights up green; visiting the mosque at prayer time gives a reward =====
+const PRAYERS=[['fajr',5,['الفجر','الفجر','Fajr']],['dhuhr',12.5,['الظهر','الظهر','Dhuhr']],['asr',15.75,['العصر','العصر','Asr']],['maghrib',18.5,['المغرب','المغرب','Maghrib']],['isha',20,['العشاء','العشا','Isha']]];
+Object.assign(TR,{prayTime:['🕌 حان وقت صلاة','🕌 وقت صلاة','🕌 Time for','🕌 Hora da oração','🕌 礼拜时间'],prayed:['🤲 تقبّل الله','🤲 الله يتقبل','🤲 May Allah accept it','🤲 Que Allah aceite','🤲 愿真主接受'],prayAch:['صلِّ في المسجد','صلي فالجامع','Pray at the mosque']});
+const pName=p=>p[2][LANG==='ar'?0:LANG==='ma'?1:2];
+let lastPrayer=null,prayWin=0,prayedAt=null;
+const mosqueGlow=new T.PointLight('#3aff8a',0,40,1.5);{const m=RC.P&&RC.P.mosque||V(-29,0,-9);mosqueGlow.position.set(m.x,14,m.z-6)}S.add(mosqueGlow);
+function chime(){if(!AC||SOUND_OFF)return;const t=AC.currentTime;[523.25,659.25,783.99,659.25].forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t+i*0.5);g.gain.linearRampToValueAtTime(0.12,t+i*0.5+0.08);g.gain.exponentialRampToValueAtTime(0.001,t+i*0.5+1.4);o.connect(g);g.connect(master);o.start(t+i*0.5);o.stop(t+i*0.5+1.5)})}
+function PRAYER_TICK(t,dt){if(!started)return;const h=TOD;let cur=null;for(const p of PRAYERS){if(h>=p[1]&&h<p[1]+0.75)cur=p}
+ if(cur&&lastPrayer!==cur[0]){lastPrayer=cur[0];prayWin=1;toast(L('prayTime')+' '+pName(cur),4);chime()}
+ if(!cur){prayWin=0;if(lastPrayer&&h>=PRAYERS[PRAYERS.length-1][1]+1)lastPrayer=null}
+ mosqueGlow.intensity+=((prayWin&&!PL.inside?60:0)-mosqueGlow.intensity)*Math.min(1,dt*2);
+ if(prayWin&&PL.inside&&PL.inside.room&&PL.inside.room.name==='mosque'&&prayedAt!==lastPrayer){prayedAt=lastPrayer;setTimeout(()=>{toast(L('prayed')+'  +$50',3);SAVE.money+=50;saveNow();try{hud()}catch(e){}achInc('pray')},1200)}}
+ACHL.splice(ACHL.length-1,0,['pray','🕌',[...[TR.prayAch[0],TR.prayAch[1],TR.prayAch[2]]],()=>ACH.c.pray>=1,300]);
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);PRAYER_TICK(NOW,dt)}}
+
+
+// ===== story.js =====
+// ===== story missions with the mayor منصور, his son فهد and the bully شاهين =====
+Object.assign(TR,{talkMayor:['🎯 كلّم العمدة منصور','🎯 هضر مع العمدة منصور','🎯 Talk to Mayor Mansour','🎯 Falar com o presidente Mansour','🎯 和曼苏尔市长说话']});
+const MAYOR_POS=V(-3,0,11.2);
+const STORY=[
+ {t:'👦 ابن العمدة ضائع',say:'يا بطل! ابني فهد ضاع في المدينة… ساعدني ألقاه وأرجعه لي 🙏',pay:1000},
+ {t:'🛴 شاهين سرق دراجة فهد',say:'شاهين المشاغب أخذ دراجة فهد وهرب! الحقه وامسكه — بدون أذى 👮',pay:1500},
+ {t:'🎁 هدية العمدة',say:'خذ هذه الهدية إلى العم حسّان في المقهى بسرعة قبل ما يسكّر ☕',pay:800},
+ {t:'🏆 بطل المدينة',say:'أنت بطل مدينة EDODO! شكرًا لك 🌟 خذ هذه الجائزة الكبيرة',pay:3000}];
+let STO=+(localStorage.getItem('ecr_story')||0),SM=null,MAYOR=null;
+async function storyInit(){try{await RH.load('mayor','fahd','shaheen')}catch(e){console.warn('story looks',e)}
+ const id=RH.LOOKS.mayor?'mayor':'extra';MAYOR={P:person(id,id==='extra'?EXTRAS[6]:undefined),anim:{idle:'idle'}};MAYOR.P.g.position.set(MAYOR_POS.x,gy(MAYOR_POS.x,MAYOR_POS.z),MAYOR_POS.z);MAYOR.P.g.rotation.y=0;
+ const tx=canvasTex(256,64,c=>{c.fillStyle='rgba(42,8,70,.85)';c.fillRect(0,0,256,64);c.fillStyle='#ffd21f';c.font='900 34px Tahoma';c.textAlign='center';c.fillText('🎯 العمدة منصور',128,44)});
+ const tag=new T.Sprite(new T.SpriteMaterial({map:tx,depthTest:false,transparent:true}));tag.scale.set(1.6,0.4,1);tag.position.y=2.25;MAYOR.P.g.add(tag);MAYOR.tag=tag}
+function storyStart(){const m=STORY[STO];if(!m)return;if(JOB)quitJob(true);SM={i:STO,stage:0,t:0};$('job').classList.remove('hide');
+ if(STO===0){const q=randWalk(60);const N=mkPed(RH.LOOKS.fahd?'fahd':'extra',RH.LOOKS.fahd?undefined:EXTRAS[4]);N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='calm';N.story=true;SM.npc=N;SM.tgt=q}
+ if(STO===1){const q=randWalk(35);const N=mkPed(RH.LOOKS.shaheen?'shaheen':'extra',RH.LOOKS.shaheen?undefined:EXTRAS[2]);N.P.g.position.copy(q).setY(gy(q.x,q.z));N.st='calm';N.thief=true;N.story=true;SM.npc=N}
+ if(STO===2){SM.tgt=V(26,0,10);SM.t=70}
+ if(STO===3){storyDone();return}
+ beam.visible=true;toast('🎯 '+m.t,3)}
+function storyDone(){const m=STORY[STO];pay(m.pay,'🎯 '+m.t);STO++;localStorage.setItem('ecr_story',STO);if(SM&&SM.npc){const n=SM.npc;setTimeout(()=>rmPed(n),2500)}SM=null;beam.visible=false;$('job').classList.add('hide');if(STO>=STORY.length)achInc('story')}
+function storyFail(msg){toast('❌ '+msg,3);if(SM&&SM.npc)rmPed(SM.npc);SM=null;beam.visible=false;$('job').classList.add('hide')}
+function STORY_TICK(t,dt){if(MAYOR){const on=!PL.inside;MAYOR.P.g.visible=on;if(on){const d=dist2(MAYOR.P.g.position,PL.pos);MAYOR.anim={idle:d<4?'talk1':'idle',look:d<6?PL.P:null};animP(MAYOR,t,dt);MAYOR.tag.visible=STO<STORY.length}}
+ if(!SM||PL.inside)return;const me=PL.veh?PL.veh.g.position:PL.pos;const N=SM.npc;let label='',tg=null;
+ if(SM.i===0){if(SM.stage===0){tg=N.P.g.position;label='👦 ابحث عن فهد';if(dist2(tg,me)<2.5&&!PL.veh){SM.stage=1;toast('👦 فهد: الحمد لله لقيتني! خذني لأبوي',3)}}
+  else{tg=MAYOR_POS;label='👨‍💼 أرجع فهد إلى العمدة';const p=N.P.g.position;const d=dist2(p,PL.pos);if(d>2&&!PL.veh){N.st='follow';stepTo(N,PL.pos.x,PL.pos.z,d>5?4.5:1.6,dt)}else N.st='calm';if(PL.veh){p.copy(PL.pos).add(V(1.5,0,0));p.y=gy(p.x,p.z)}
+   if(dist2(p,MAYOR_POS)<4){toast('👨‍💼 منصور: شكرًا يا بطل! 🙏',3);storyDone();return}}}
+ if(SM.i===1){tg=N.P.g.position;label='🛴 امسك شاهين';const d=dist2(tg,me);if(SM.stage===0){if(d<18){N.st='flee';N.t=1;N.fleeFrom.copy(me)}if(d<1.8&&!PL.veh){SM.stage=1;N.st='hands';N.t=0;toast('😤 شاهين: خلاص خلاص! هذي الدراجة… آسف',3);storyDone();return}}}
+ if(SM.i===2){SM.t-=dt;tg=SM.tgt;label='🎁 وصّل الهدية للمقهى  •  ⏱ '+Math.ceil(SM.t);if(dist2(tg,me)<4){toast('☕ حسّان: الله! هدية من العمدة؟ شكرًا 😊',3);storyDone();return}if(SM.t<=0){storyFail('انتهى الوقت');return}}
+ if(tg){beam.position.set(tg.x,30,tg.z);JOB||($('jobt').textContent='🎯 '+label+'  •  '+Math.round(dist2(tg,me))+'م')}}
+ACHL.splice(ACHL.length-1,0,['story','🎯',['أكمل قصة العمدة','كمل قصة العمدة','Finish the mayor story'],()=>ACH.c.story>=1,2000]);
+{const tf=tryF;tryF=function(){if(MAYOR&&!PL.inside&&!PL.veh&&dist2(MAYOR.P.g.position,PL.pos)<2.4){const m=STORY[STO];
+  if(!m){toast('👨‍💼 منصور: أهلًا يا بطل المدينة! 🌟');return}if(SM){toast('🎯 '+STORY[SM.i].t);return}
+  openPanel('👨‍💼 العمدة منصور',[{t:'🎯 '+m.t+'  (+$'+m.pay+')',fn:storyStart},{t:'👋 لاحقًا',fn:()=>{}}]);const b=$('talk');const s=document.createElement('div');s.className='say';s.textContent=m.say;b.insertBefore(s,b.children[1]);return}return tf()}}
+{const ct=ctxTick;ctxTick=function(...a){const r=ct.apply(this,a);const b=$('bF');if(b&&MAYOR&&!PL.inside&&!PL.veh&&dist2(MAYOR.P.g.position,PL.pos)<2.4){b.textContent=L('talkMayor');b.classList.remove('hide')}else if(b&&b.textContent===L('talkMayor'))b.classList.add('hide');return r}}
+{const gi=GAME_INIT;GAME_INIT=async function(){try{await storyInit()}catch(e){console.warn('story',e)}return gi()}}
+{const pt=PROJ_TICK;PROJ_TICK=function(dt){pt(dt);STORY_TICK(NOW,dt)}}
+window.__EC.story=()=>({STO,SM});window.__EC.storyStart=storyStart;
 
 
 
