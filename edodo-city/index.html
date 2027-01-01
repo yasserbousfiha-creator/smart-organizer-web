@@ -5298,6 +5298,28 @@ window.__EC.plane=()=>PLANE&&{alt:PLANE.alt,v:PLANE.v,x:PLANE.g.position.x,z:PLA
 {const sw=setWorld;setWorld=function(w){sw(w);try{if(w===3&&WX.st!=='clear'&&WX.st!=='dust')wxSet('clear');if(w===2&&WX.st!=='clear')wxSet('clear')}catch(e){}}}
 
 
+// ===== map2.js =====
+// ===== map: draw every new place (airport, lake, arena, garage, building site, my shops, helipad, race) on the minimap + big map =====
+function mapExtras(){const b=base.getContext('2d');const X=x=>(x+160)*2,Z=z=>(z+100)*2;
+ // airport runway + terminal
+ b.fillStyle='#3a3a40';b.fillRect(X(RWY.x-RWL/2),Z(RWY.z-RWW/2),RWL*2,RWW*2);b.fillStyle='#f2f2f2';for(let x=RWY.x-RWL/2+6;x<RWY.x+RWL/2-6;x+=7)b.fillRect(X(x),Z(RWY.z)-1,7,2);
+ b.fillStyle='#d8dde4';b.fillRect(X(TERM.x-13),Z(TERM.z-4),52,16);
+ // lake
+ b.fillStyle='#3a8ac0';b.fillRect(X(LAKE.x-LW/2),Z(LAKE.z-LD/2),LW*2,LD*2);b.fillStyle='#8a5a32';b.fillRect(X(LAKE.x-1.1),Z(LAKE.z-LD/2),4.4,16);
+ // building site + finished houses
+ b.fillStyle='#9a9a9a';b.fillRect(X(SITE.x-HW/2),Z(SITE.z-HD/2),HW*2,HD*2);
+ // icons
+ b.font='bold 22px Segoe UI';b.textAlign='center';b.textBaseline='middle';
+ const ic=[['✈️',TERM.x,TERM.z-9],['🎣',LAKE.x,LAKE.z],['⚽',FB_DOOR.x,FB_DOOR.z],['🔧',TUNE_B.x,TUNE_B.z],['🏗️',SITE.x,SITE.z],['🚁',HELIPAD.x,HELIPAD.z],['🏁',-112,3.5],['👨‍💼',-3,11.2]];
+ try{BZ.forEach(z=>ic.push([z.b.e,z.pos.x,z.pos.z]))}catch(e){}
+ ic.forEach(([e,x,z])=>{b.fillStyle='rgba(20,8,40,.55)';b.beginPath();b.arc(X(x),Z(z),14,0,7);b.fill();b.fillStyle='#fff';b.fillText(e,X(x),Z(z)+1)})}
+{const gi=GAME_INIT;GAME_INIT=async function(){const r=await gi();try{mapExtras()}catch(e){console.warn('map2',e)}return r}}
+window.__EC.mapShot=()=>base.toDataURL('image/jpeg',0.8).length;
+{const add='<br>✈️ المطار • 🎣 البحيرة • ⚽ الملعب • 🔧 ورشة التعديل • 🏗️ موقع البناء • 🧃🥐🔧🛒 محلات للبيع • 🚁 الطيارة • 🏁 السباق • 👨‍💼 العمدة';
+ const fix=()=>{const el=[...BM.querySelectorAll('div')].reverse().find(d=>d.innerHTML.includes('🟡'));if(el&&!el.innerHTML.includes('✈️ المطار'))el.innerHTML+=add};
+ {const om=openMap;openMap=function(){om();fix()}}}
+
+
 // ===== online.js =====
 // ===== online: every player has an ID; one button joins strangers automatically (max 15 per room) =====
 const SB_URL_='https://zzbjjbottjcpqbzydnyx.supabase.co',SB_KEY_='sb_publishable_fRHwD8Y7sLTzNRShc7Uj1Q_-tN2EJYm';
